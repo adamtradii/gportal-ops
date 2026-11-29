@@ -40,6 +40,20 @@
 #
 # The update runs over FTP while the server may be online; ask the owner to STOP the server first (a restart in the
 # middle boots a mixed pack). Expect ~25-45 min (wipe 4-11 min, upload 5-25 min).
+# FAILSAFES (2026-11-29, owner: "please enable/write failsafes"; details in CLAUDE.md "Failsafes"):
+#   1 stage + verify before delete: pack built, serverpack size checked, every staged file's size+sha256 recorded and re-checked
+#     right before the wipe (tfg_ftp.py stagemanifest/stagecheck). Any failure before the wipe = nothing on the server changes.
+#   2 backup + automatic rollback: the INSTALLED pack is rebuilt from the server's marker (scripts/old_pack.py), the server's
+#     mods/ (names+sizes) and config/ are read before the wipe (tfg_ftp.py backup -> rollback-stage/, rollback.json); after a
+#     failed upload/fixes/put-back/verify the run puts that tree back (tfg_ftp.py rollback). Marker unchanged.
+#   3 post-install verify: mods/ read back = staged jars + crew jar, exact sizes; folders present (tfg_ftp.py verify) BEFORE
+#     the marker is written; a mismatch -> rollback.
+#   4 crew jar gate: the server's crew jar against the NEW pack's bundled TFC (scripts/crew_gate.py). Schedule: MISSING = no install.
+#   5 time guard: a scheduled run never starts within 90 min of the 4 AM / 4 PM Pacific restarts (or 30 min after one) and never
+#     wipes with less than 120 min left (tfg_ftp.py timeguard).
+#   6 concurrency group + failure summary + an issue "TFG auto-update failed <date>" on any failure.
+#   7 auto-refreeze: a failed scheduled run writes 'off' to .github/TFG_AUTO_UPDATE.
+#   A scheduled run also refuses when no rollback is possible. Manual runs warn instead of refusing (gates 4, 5, rollback).
 name: TFG auto-update
 on:
   schedule:
@@ -80,9 +94,10 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 200
     permissions:
-      contents: write      # only the "Push the refreshed lock" step writes, and only to a new pack-refresh/* branch
+      contents: write      # "Push the refreshed lock" (a new pack-refresh/* branch) and the auto-refreeze commit to main
+      issues: write        # the failure issue
     env:
       PACK: ${{ inputs.pack || 'crownfall' }}
       # Files that are not the pack's but live inside the folders the update wipes: tfgworkers' deploy-gportal puts the
@@ -94,6 +109,13 @@ jobs:
       WIPE_WORLD: ${{ inputs.wipe_world }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # old_pack.py finds the installed pack's mod lock in the history
+
+      - uses: actions/setup-java@v4    # javap for the crew jar gate
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Freeze gate
         id: gate
@@ -115,6 +137,8 @@ jobs:
             echo "run=no" >> "$GITHUB_OUTPUT"
             echo "## TFG auto-update is FROZEN" >> "$GITHUB_STEP_SUMMARY"
             echo "The daily run skipped. Start an update by hand (Run workflow), or put 'on' in .github/TFG_AUTO_UPDATE to unfreeze the schedule." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EVENT" = "schedule" ] && ! PHASE=start python3 scripts/tfg_ftp.py timeguard; then
+            echo "run=no" >> "$GITHUB_OUTPUT"      # failsafe 5: too close to a server restart; tomorrow's run tries again
           else
             echo "run=yes" >> "$GITHUB_OUTPUT"
           fi
@@ -197,11 +221,24 @@ jobs:
 
       # Everything that can be wrong with the pack (a bad hash, a missing url, two jars of one mod, a missing dependency)
       # fails HERE, before the first destructive FTP step. Also writes wipe-extra.txt (folders the overrides bring).
+      # Failsafe 1: the serverpack's size must equal the release's; every staged file's size + sha256 is recorded.
       - name: Build server payload
         if: steps.check.outputs.update == 'yes'
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 scripts/build_pack.py server
+        run: |
+          python3 scripts/build_pack.py server
+          python3 scripts/tfg_ftp.py stagemanifest
+
+      # Failsafe 2: the rollback source = the pack the server has now, rebuilt from its marker. Never fails the job
+      # itself; without it the backup step says "rollback not possible" and a scheduled run refuses below.
+      - name: Rebuild the installed pack (rollback source)
+        if: steps.check.outputs.update == 'yes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/old_pack.py
 
       - name: Save files that are not the pack's (crew mod, its config)
         id: save
@@ -213,9 +250,66 @@ jobs:
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
         run: python3 scripts/tfg_ftp.py save
 
+      # Read-only. Manifest of the server's pack folders, a copy of its config/ and of any mod the rebuilt old pack lacks,
+      # and rollback-stage/ = the tree that puts the server back. Only names and sizes leave the runner (artifact).
+      - name: Backup the installed pack (rollback plan)
+        id: backup
+        if: steps.check.outputs.update == 'yes'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py backup
+
+      - name: Keep the server manifest (names and sizes only)
+        if: always() && steps.backup.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-manifest-${{ github.run_id }}
+          path: |
+            backup/manifest-*
+            rollback.json
+            stage-manifest.json
+          retention-days: 30
+          if-no-files-found: warn
+
+      # Failsafe 4: the crew jar the server runs against the NEW pack's TFC. Schedule: anything but OK = no install.
+      - name: Crew mod compatibility gate
+        id: crewgate
+        if: steps.check.outputs.update == 'yes'
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          rc=0; python3 scripts/crew_gate.py || rc=$?
+          if [ "$rc" != 0 ] && [ "$EVENT" = "schedule" ]; then
+            echo "::error::crew mod check: $(head -c 300 crew-gate.txt). The new pack is NOT installed; the server keeps its pack."
+            exit 1
+          fi
+          [ "$rc" = 0 ] || echo "::warning::crew mod check is not OK ($(head -c 200 crew-gate.txt)); a manual run goes on. Rebuild the crew jar (tfgworkers) before starting the server."
+
+      # The last stop before anything is deleted: stage unchanged, rollback ready (schedule), time left (schedule).
+      - name: Pre-wipe safety gate
+        id: prewipe
+        if: steps.check.outputs.update == 'yes'
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 scripts/tfg_ftp.py stagecheck
+          ready=$(python3 -c "import json;print('yes' if json.load(open('rollback.json')).get('ready') else 'no')" 2>/dev/null || echo no)
+          if [ "$ready" != yes ]; then
+            if [ "$EVENT" = "schedule" ]; then
+              echo "::error::no automatic rollback is possible ($(python3 -c "import json;print(json.load(open('rollback.json')).get('reason'))" 2>/dev/null)). A scheduled run does not install without one. Nothing was deleted."
+              exit 1
+            fi
+            echo "::warning::NO automatic rollback for this manual run (see the rollback plan). A failed upload leaves a partial install."
+          fi
+          if [ "$EVENT" = "schedule" ]; then PHASE=prewipe python3 scripts/tfg_ftp.py timeguard; fi
+
       - name: Remove old pack folders (world untouched)
         id: wipe
         if: steps.check.outputs.update == 'yes'
+        timeout-minutes: 40
         env:
           HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
           PORT: ${{ secrets.GPORTAL_FTP_PORT }}
@@ -226,6 +320,7 @@ jobs:
       - name: Upload (listing-free, chunked, verified)
         id: upload
         if: steps.check.outputs.update == 'yes'
+        timeout-minutes: 70
         env:
           HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
           PORT: ${{ secrets.GPORTAL_FTP_PORT }}
@@ -255,14 +350,115 @@ jobs:
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
         run: python3 scripts/tfg_ftp.py restore
 
-      # The marker says "this version is installed". Only an install whose upload and fixes succeeded may claim it;
-      # otherwise the next run sees the old marker and retries.
+      # Failsafe 3: read the server back before claiming the version. (A dry run prints the comparison and passes.)
+      - name: Post-install verify (mods/ names + sizes, crew jar, folders)
+        id: verify
+        if: always() && steps.check.outputs.update == 'yes' && steps.upload.outcome == 'success' && steps.fixes.outcome == 'success' && steps.restore.outcome == 'success'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py verify
+
+      # The marker says "this version is installed". Only a verified install may claim it.
       - name: Write version marker (verified)
         id: marker
-        if: always() && steps.check.outputs.update == 'yes' && steps.upload.outcome == 'success' && steps.fixes.outcome == 'success'
+        if: always() && steps.check.outputs.update == 'yes' && steps.verify.outcome == 'success'
         env:
           HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
           PORT: ${{ secrets.GPORTAL_FTP_PORT }}
           FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
         run: python3 scripts/tfg_ftp.py marker
+
+      # Failsafe 2: anything after the wipe went wrong -> put the old pack back (the marker still names it).
+      - name: ROLL BACK to the installed pack
+        id: rollback
+        if: always() && steps.check.outputs.update == 'yes' && steps.wipe.outcome != 'skipped' && steps.verify.outcome != 'success' && env.DRY_RUN != 'true'
+        timeout-minutes: 90
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py rollback
+
+      # Failsafe 6: loud failure. One issue per day (a later failure the same day comments on it).
+      - name: Report the failure (summary + issue)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          S_CREW: ${{ steps.crewgate.outcome }}
+          S_PRE: ${{ steps.prewipe.outcome }}
+          S_WIPE: ${{ steps.wipe.outcome }}
+          S_UPLOAD: ${{ steps.upload.outcome }}
+          S_FIXES: ${{ steps.fixes.outcome }}
+          S_RESTORE: ${{ steps.restore.outcome }}
+          S_VERIFY: ${{ steps.verify.outcome }}
+          S_MARKER: ${{ steps.marker.outcome }}
+          S_ROLLBACK: ${{ steps.rollback.outcome }}
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          TITLE="TFG auto-update failed $DATE"
+          if [ "$S_WIPE" = "skipped" ] || [ -z "$S_WIPE" ]; then
+            STATE="Nothing on the server was changed (the run stopped before the wipe)."
+          elif [ "$S_ROLLBACK" = "success" ]; then
+            STATE="The install failed and the server was ROLLED BACK to its previous pack (verified). Marker unchanged."
+          elif [ "$S_ROLLBACK" = "failure" ] || [ "$S_ROLLBACK" = "skipped" ]; then
+            STATE="DANGER: the server may hold a PARTIAL install (rollback ${S_ROLLBACK}). Keep it STOPPED; re-run by hand with force=true."
+          else
+            STATE="The new pack is installed but the run failed after verify (marker step: $S_MARKER)."
+          fi
+          {
+            echo "## TFG auto-update FAILED ($EVENT)"
+            echo "$STATE"
+            echo ""
+            echo "| step | outcome |"; echo "|---|---|"
+            for kv in "crew gate=$S_CREW" "pre-wipe gate=$S_PRE" "wipe=$S_WIPE" "upload=$S_UPLOAD" "fixes=$S_FIXES" "put back=$S_RESTORE" "verify=$S_VERIFY" "marker=$S_MARKER" "rollback=$S_ROLLBACK"; do
+              echo "| ${kv%%=*} | ${kv#*=} |"
+            done
+            for f in crew-gate.txt verify-report.txt rollback-result.txt upload-failed.txt; do
+              [ -s "$f" ] && { echo ""; echo "**$f**"; echo '```'; head -c 3000 "$f"; echo '```'; }
+            done
+            echo ""
+            echo "Run: $RUN_URL"
+            [ "$EVENT" = "schedule" ] && echo "The daily schedule is switched OFF (.github/TFG_AUTO_UPDATE). Put 'on' back after fixing the cause."
+          } > failure-report.md
+          cat failure-report.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n' >> failure-report.md
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq ".[] | select(.title==\"$TITLE\") | .number" | head -n1 || true)
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file failure-report.md || echo "::warning::could not comment on issue #$num"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file failure-report.md || echo "::warning::could not open the failure issue"
+          fi
+
+      # Failsafe 7: a failed scheduled run never retries unattended.
+      - name: Refreeze the daily schedule
+        if: failure() && github.event_name == 'schedule'
+        run: |
+          python3 - <<'PY'
+          import datetime, re
+          p = '.github/TFG_AUTO_UPDATE'
+          lines = open(p).read().splitlines()
+          out = [('off' if re.fullmatch(r'\s*on\s*', l, re.I) else l) for l in lines if not re.fullmatch(r'\s*off\s*', l, re.I)]
+          if 'off' not in out:
+              out.append('off')
+          i = out.index('off')
+          out.insert(i, '# %s: the scheduled run failed or was rolled back -> auto-refrozen (failsafe 7). Put on back after fixing it.'
+                     % datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC'))
+          open(p, 'w').write('\n'.join(out) + '\n')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/TFG_AUTO_UPDATE
+          git commit -q -m "Refreeze TFG auto-update after failed run ${GITHUB_RUN_ID} [skip ci]"
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && { echo "schedule refrozen"; exit 0; }
+            sleep 10
+          done
+          echo "::error::could not push the refreeze; put 'off' in .github/TFG_AUTO_UPDATE by hand"
+          exit 1

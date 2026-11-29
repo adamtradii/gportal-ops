@@ -482,7 +482,9 @@ def build_server(additions, stage='stage', workdir='.', overrides=None, min_file
     try:
         say('downloading the TFG serverpack')
         zp = os.path.join(workdir, 'serverpack.zip')
-        download(open(os.path.join(workdir, 'asset_url.txt')).read().strip(), zp)
+        sz = os.path.join(workdir, 'asset_size.txt')         # the release API's size: a short/long download is refused
+        download(open(os.path.join(workdir, 'asset_url.txt')).read().strip(), zp,
+                 size=int(open(sz).read().strip()) if os.path.exists(sz) else None)
         n = stage_base(zp, stage, workdir)
     except BuildError as e:
         shutil.rmtree(stage, ignore_errors=True)

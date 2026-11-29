@@ -21,6 +21,8 @@ Facts this is built around (all read out of the failed runs 40356210574 and 4053
 Environment: HOST PORT FUSER FPASS (secrets), DRY_RUN=true (read-only: print plans, change nothing),
 WIPE_WORLD, KEEP_FILES, LATEST (= the pack version string: TFG tag, or '<tag>+cf<n>' for the Crownfall pack), SLEEP (seconds between retries, default 10), LFTP_CMD (JSON argv, tests only).
 Subcommands: current | release | save | wipe | upload | fixes | restore | marker
+             | stagemanifest | stagecheck | backup | verify | rollback | timeguard   (failsafes, 2026-11-29; see CLAUDE.md "Failsafes")
+STAGE (default stage): the tree upload/verify use (rollback-stage for the rollback). PHASE=start|prewipe for timeguard.
 """
 import filecmp
 import json
@@ -30,10 +32,14 @@ import re
 import subprocess
 import sys
 import time
+import hashlib
+import shutil
+import datetime
 import urllib.request
 
 DRY = os.environ.get('DRY_RUN', '').strip().lower() == 'true'
 SLEEP = float(os.environ.get('SLEEP', '10'))
+STAGE = os.environ.get('STAGE', 'stage')
 WIPE_DIRS = ['mods', 'config', 'kubejs', 'defaultconfigs', 'scripts', 'tacz', 'patchouli_books']
 WORLD_DIRS = ['world', 'world_nether', 'world_the_end']
 # Folders that must never be wiped, whatever a pack's overrides ask for (wipe-extra.txt, written by build_pack.py).
@@ -221,6 +227,8 @@ def cmd_release():
     open('latest.txt', 'w').write(r['tag_name'])
     open('tfg_tag.txt', 'w').write(r['tag_name'])          # build_pack.py 'version' turns this into the pack version
     open('asset_url.txt', 'w').write(asset['browser_download_url'])
+    if asset.get('size'):                                   # build_pack.py refuses a serverpack download of another size
+        open('asset_size.txt', 'w').write(str(asset['size']))
     open('release_url.txt', 'w').write(r['html_url'])
     client = pick_client_asset(r)
     if client:
@@ -278,11 +286,11 @@ def cmd_save():
 # ---------------------------------------------------------------- wipe
 def staged_samples(d, n=3, max_bytes=2 * 1024 * 1024):
     out = []
-    for dp, _, fns in os.walk(os.path.join('stage', d)):
+    for dp, _, fns in os.walk(os.path.join(STAGE, d)):
         for fn in fns:
             fp = os.path.join(dp, fn)
             if os.path.getsize(fp) <= max_bytes:
-                out.append((os.path.getsize(fp), os.path.relpath(fp, 'stage').replace(os.sep, '/')))
+                out.append((os.path.getsize(fp), os.path.relpath(fp, STAGE).replace(os.sep, '/')))
     return [rel for _, rel in sorted(out)[:n]]
 
 
@@ -355,11 +363,11 @@ def cmd_wipe():
 # ---------------------------------------------------------------- upload
 def build_chunks():
     chunks, cur, cur_bytes = [], [], 0
-    for dp, dns, fns in os.walk('stage'):
+    for dp, dns, fns in os.walk(STAGE):
         dns.sort()
         for fn in sorted(fns):
             full = os.path.join(dp, fn)
-            rel = os.path.relpath(full, 'stage').replace(os.sep, '/')
+            rel = os.path.relpath(full, STAGE).replace(os.sep, '/')
             size = os.path.getsize(full)
             if cur and (cur_bytes + size > CHUNK_BYTES or len(cur) >= CHUNK_FILES):
                 chunks.append(cur)
@@ -575,8 +583,355 @@ def cmd_marker():
     return 0
 
 
+# ================================================================ FAILSAFES (2026-11-29, owner: "please enable/write failsafes")
+# Stage + verify before any delete, backup + automatic rollback, post-install read-back, restart timing guard.
+OLD_STAGE = os.environ.get('OLD_STAGE', os.path.join('old', 'stage'))
+ROLLBACK_STAGE = 'rollback-stage'
+DIFF_MAX_BYTES = int(os.environ.get('DIFF_MAX_MB', '600')) << 20
+
+
+def sized_listing(path, tries=3):
+    """'cls -1 -s --block-size=1 <path>' -> ({name: size} of files, set of sub-folder names); ({}, set()) when the
+    folder is absent; None when the server cannot say (after retries). Never guesses."""
+    for i in range(tries):
+        rc, out = run_lftp(PRELUDE + 'cls -1 -s --block-size=1 %s\nbye\n' % q(path), 300)
+        if rc != 0:
+            if any(ABSENT.search(l) for l in out):
+                return {}, set()
+            say('listing %s: try %d failed (%s)' % (path, i + 1, ' | '.join(out[-2:]) or 'rc=%s' % rc))
+            if i < tries - 1:
+                nap()
+            continue
+        files, dirs, pre = {}, set(), path.rstrip('/') + '/'
+        for l in out:
+            m = re.match(r'\s*(\d+)\s+(.+?)\s*$', l)
+            if not m:
+                continue
+            name = m.group(2)
+            if name.startswith(pre):
+                name = name[len(pre):]
+            if name.endswith('/'):
+                if name.rstrip('/') not in ('.', '..', ''):
+                    dirs.add(name.rstrip('/'))
+            elif name not in ('.', '..'):
+                files[name] = int(m.group(1))
+        return files, dirs
+    return None
+
+
+def local_files(d):
+    """{name: size} of the plain files directly in folder d (no sub-folders)."""
+    if not os.path.isdir(d):
+        return {}
+    return {f: os.path.getsize(os.path.join(d, f)) for f in os.listdir(d) if os.path.isfile(os.path.join(d, f))}
+
+
+def compare_files(server, expected):
+    """(missing, wrong size [(name, server, expected)], extra) - pure, unit tested."""
+    missing = sorted(n for n in expected if n not in server)
+    wrong = sorted((n, server[n], expected[n]) for n in expected if n in server and server[n] != expected[n])
+    extra = sorted(n for n in server if n not in expected)
+    return missing, wrong, extra
+
+
+def kept_mods():
+    """{name: size} of the saved keep files that live directly in mods/ (the crew jar)."""
+    out = {}
+    for f in read_keep():
+        if f.startswith('mods/') and f.count('/') == 1 and os.path.exists('keep/' + f):
+            out[f[5:]] = os.path.getsize('keep/' + f)
+    return out
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def tree_manifest(root):
+    out = {}
+    for dp, dns, fns in os.walk(root):
+        for fn in fns:
+            fp = os.path.join(dp, fn)
+            out[os.path.relpath(fp, root).replace(os.sep, '/')] = [os.path.getsize(fp), sha256(fp)]
+    return out
+
+
+def cmd_stagemanifest():
+    """Right after the pack build: size + sha256 of every staged file (stage-manifest.json)."""
+    m = tree_manifest(STAGE)
+    json.dump(m, open('stage-manifest.json', 'w'), indent=0, sort_keys=True)
+    say('stage manifest: %d files, %d MB' % (len(m), sum(v[0] for v in m.values()) >> 20))
+    return 0
+
+
+def cmd_stagecheck():
+    """Right before the wipe: the staged tree is exactly what was built and verified (nothing lost or changed on the
+    runner), it is a real pack (TFG Core jar in mods/, enough files). Fails = nothing on the server is touched."""
+    if not os.path.exists('stage-manifest.json'):
+        gha('error', 'no stage-manifest.json: the pack was not staged and verified. Nothing was deleted.')
+        return 1
+    want = json.load(open('stage-manifest.json'))
+    have = tree_manifest(STAGE)
+    bad = sorted(set(want) ^ set(have)) + sorted(k for k in want if k in have and want[k] != have[k])
+    errs = []
+    if bad:
+        errs.append('staged tree changed since it was verified (%d files): %s' % (len(bad), ', '.join(bad[:10])))
+    n_min = int(os.environ.get('MIN_STAGED_FILES', '1000'))
+    if len(have) < n_min:
+        errs.append('only %d staged files (minimum %d)' % (len(have), n_min))
+    if not any(re.match(r'(?i)terrafirmagreg-core.*\.jar$', f) for f in local_files(os.path.join(STAGE, 'mods'))):
+        errs.append('no TerraFirmaGreg-Core jar in the staged mods/')
+    for e in errs:
+        gha('error', e + '. Nothing was deleted.')
+    if not errs:
+        say('stage check: %d files, sizes + sha256 unchanged since the build' % len(have))
+    return 1 if errs else 0
+
+
+def write_plan(plan):
+    json.dump(plan, open('rollback.json', 'w'), indent=1, sort_keys=True)
+    say('rollback plan: ' + json.dumps(plan, sort_keys=True))
+    summary('### Rollback (backup) plan\n- ready: **%s**%s\n- mods: %s\n- config: %s\n' % (
+        'yes' if plan.get('ready') else 'NO', '' if plan.get('ready') else ' (%s)' % plan.get('reason'),
+        plan.get('mods', '?'), plan.get('config', '?')))
+
+
+def cmd_backup():
+    """Read-only. Before the wipe: manifest of what the server holds now (backup/manifest-*), a copy of what the
+    rebuilt OLD pack (old/stage, scripts/old_pack.py) cannot supply, and rollback-stage/ = the tree that puts the
+    server back exactly as it is (mods/ by name + size). Writes rollback.json {ready, reason, ...}. File CONTENTS
+    stay on this runner only (configs can hold tokens); only names and sizes are published."""
+    os.makedirs('backup', exist_ok=True)
+    plan = {'ready': False}
+    lst = sized_listing('mods')
+    if lst is None:
+        plan['reason'] = 'the server mods/ listing could not be read'
+        write_plan(plan)
+        return 0
+    mods, mod_dirs = lst
+    with open('backup/manifest-mods.tsv', 'w') as f:
+        f.write(''.join('%d\t%s\n' % (v, k) for k, v in sorted(mods.items())))
+        f.write(''.join('dir\t%s/\n' % d for d in sorted(mod_dirs)))
+    say('server mods/: %d files, %d MB, %d sub-folder(s)' % (len(mods), sum(mods.values()) >> 20, len(mod_dirs)))
+    for d in WIPE_DIRS[1:]:                                    # best effort, names and sizes only
+        rc, out = run_lftp(PRELUDE + 'find -l %s\nbye\n' % q(d), 600)
+        open('backup/manifest-%s.txt' % d, 'w').write('\n'.join(out) + '\n')
+    # config/: the server's own copy (mods write and change their configs at run time). Complete = every file the
+    # recursive listing names was downloaded with its size; otherwise the rollback uses the old pack's config.
+    cfg_ok, cfg_note = False, 'old pack defaults (server copy not taken)'
+    want = {}
+    for l in open('backup/manifest-config.txt'):
+        m = re.match(r'-\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+(config/.+?)\s*$', l)
+        if m:
+            want[m.group(2)] = int(m.group(1))
+    if want:
+        shutil.rmtree('backup/server-config', ignore_errors=True)
+        rc, out = run_lftp(PRELUDE + 'mirror --no-perms --parallel=4 config %s\nbye\n'
+                           % q(os.path.abspath('backup/server-config')), 1500)
+        got = {}
+        for dp, _, fns in os.walk('backup/server-config'):
+            for fn in fns:
+                fp = os.path.join(dp, fn)
+                got['config/' + os.path.relpath(fp, 'backup/server-config').replace(os.sep, '/')] = os.path.getsize(fp)
+        miss = [k for k in want if got.get(k) != want[k]]
+        if not miss:
+            cfg_ok, cfg_note = True, 'server copy (%d files)' % len(got)
+        else:
+            cfg_note = 'old pack defaults (server copy incomplete: %d of %d files, e.g. %s)' % (
+                len(want) - len(miss), len(want), ', '.join(miss[:3]))
+    plan['config'] = cfg_note
+    if not os.path.isdir(OLD_STAGE):
+        why = open('old/why.txt').read().strip() if os.path.exists('old/why.txt') else 'not built'
+        plan['reason'] = 'the installed pack could not be rebuilt: ' + why
+        write_plan(plan)
+        return 0
+    keep = kept_mods()
+    keep_names = set(keep) | {p[5:] for p in os.environ.get('KEEP_FILES', '').split() if p.startswith('mods/')}
+    old = local_files(os.path.join(OLD_STAGE, 'mods'))
+    need = {n: v for n, v in mods.items() if n not in keep_names and old.get(n) != v}
+    plan['exact_old_pack'] = not need and all(n in mods for n in old)
+    if sum(need.values()) > DIFF_MAX_BYTES:
+        plan['reason'] = ('the server holds %d MB of mods the rebuilt pack does not have (%s): it is not that pack'
+                          % (sum(need.values()) >> 20, ', '.join(sorted(need)[:5])))
+        write_plan(plan)
+        return 0
+    os.makedirs('backup/mods', exist_ok=True)
+    for n, v in sorted(need.items()):
+        st, out = fetch('mods/' + n, 'backup/mods/' + n)
+        if st != 'ok' or os.path.getsize('backup/mods/' + n) != v:
+            plan['reason'] = 'could not copy mods/%s from the server (%s)' % (n, st)
+            write_plan(plan)
+            return 0
+        say('copied mods/%s (%d bytes, not in the rebuilt pack)' % (n, v))
+    shutil.rmtree(ROLLBACK_STAGE, ignore_errors=True)
+    shutil.copytree(OLD_STAGE, ROLLBACK_STAGE)
+    rmods = os.path.join(ROLLBACK_STAGE, 'mods')
+    for n in local_files(rmods):
+        os.remove(os.path.join(rmods, n))
+    for n in mods:
+        if n in keep_names:
+            continue
+        shutil.copyfile(os.path.join('backup/mods', n) if n in need else os.path.join(OLD_STAGE, 'mods', n),
+                        os.path.join(rmods, n))
+    if cfg_ok:
+        skip = set(read_keep())
+        for dp, _, fns in os.walk('backup/server-config'):
+            for fn in fns:
+                rel = 'config/' + os.path.relpath(os.path.join(dp, fn), 'backup/server-config').replace(os.sep, '/')
+                if rel in skip:
+                    continue
+                dst = os.path.join(ROLLBACK_STAGE, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(os.path.join(dp, fn), dst)
+    got = local_files(rmods)
+    if any(got.get(n) != v for n, v in mods.items() if n not in keep_names):
+        plan['reason'] = 'rollback-stage/mods does not equal the server mods/ listing'
+        write_plan(plan)
+        return 0
+    plan.update(ready=True, reason='', mods='%d jars = the server mods/ now (%d copied from the server, rest from the '
+                'rebuilt %s pack)' % (len(got), len(need), open('old/version.txt').read().strip()
+                                      if os.path.exists('old/version.txt') else 'old'),
+                marker=open('current.txt').read().strip() if os.path.exists('current.txt') else '?')
+    write_plan(plan)
+    return 0
+
+
+def cmd_verify():
+    """After the install: read the server back. mods/ must hold exactly the staged jars + the kept files (crew jar)
+    with their exact sizes; every staged top-level entry of the other pack folders must exist. Extra jars (would
+    load twice / old versions) are deleted once and the listing read again. Any mismatch = exit 1 (-> rollback)."""
+    expected = local_files(os.path.join(STAGE, 'mods'))
+    expected.update(kept_mods())
+    errs, lst = [], None
+    for attempt in (1, 2):
+        lst = sized_listing('mods')
+        if lst is None:
+            break
+        missing, wrong, extra = compare_files(lst[0], expected)
+        if not extra or DRY or attempt == 2:
+            break
+        say('removing %d jar(s) that are not in the pack: %s' % (len(extra), ', '.join(extra[:20])))
+        run_lftp(PRELUDE + ''.join('rm -f %s\n' % q('mods/' + n) for n in extra) + 'bye\n', 900)
+    if lst is None:
+        errs.append('mods/ listing could not be read back')
+    else:
+        if missing:
+            errs.append('%d jar(s) missing: %s' % (len(missing), ', '.join(missing[:20])))
+        if wrong:
+            errs.append('%d jar(s) with the wrong size: %s' % (len(wrong), ', '.join(
+                '%s (server %d, pack %d)' % w for w in wrong[:10])))
+        if extra:
+            errs.append('%d jar(s) not in the pack: %s' % (len(extra), ', '.join(extra[:20])))
+        say('mods/: %d on the server, %d expected (crew jar(s) kept: %s)' % (
+            len(lst[0]), len(expected), ', '.join('%s %d bytes' % kv for kv in kept_mods().items()) or 'none'))
+    extra_dirs, _ = read_extra_wipe()
+    for d in WIPE_DIRS[1:] + extra_dirs:
+        top = sorted(os.listdir(os.path.join(STAGE, d))) if os.path.isdir(os.path.join(STAGE, d)) else []
+        if not top:
+            continue
+        names = listing(d)
+        if names is None:
+            errs.append('%s/ listing could not be read back' % d)
+            continue
+        gone = [t for t in top if t not in names]
+        if gone:
+            errs.append('%s/: %d staged entr(y/ies) missing: %s' % (d, len(gone), ', '.join(gone[:10])))
+    open('verify-report.txt', 'w').write('\n'.join(errs) + '\n' if errs else 'OK\n')
+    if errs:
+        for e in errs:
+            gha('notice' if DRY else 'error', 'verify (%s): %s' % (STAGE, e))
+        summary('### Post-install verify (%s): %s\n%s\n' % (STAGE, 'DRY RUN, server not changed' if DRY else 'FAILED',
+                                                            '\n'.join('- ' + e for e in errs)))
+        return 0 if DRY else 1
+    say('verify (%s): server matches the pack' % STAGE)
+    summary('### Post-install verify (%s): OK (mods/ names + sizes, crew jar, folders)' % STAGE)
+    return 0
+
+
+def cmd_rollback():
+    """Put the server back to the pack it had (rollback-stage/ from cmd_backup) after a failed install or a failed
+    verify: wipe -> upload -> fixes -> put back the kept files -> verify. The version marker was never changed."""
+    global STAGE
+    plan = json.load(open('rollback.json')) if os.path.exists('rollback.json') else {}
+    if not plan.get('ready') or not os.path.isdir(ROLLBACK_STAGE):
+        gha('error', 'NO ROLLBACK POSSIBLE (%s). The server holds a partial install.' % plan.get('reason', 'no plan'))
+        summary('## ROLLBACK NOT POSSIBLE: %s\nKeep the server STOPPED. Re-run "TFG auto-update" by hand with '
+                'force=true (and version_match = the old version) or fix it with the steps above.' % plan.get('reason'))
+        return 1
+    say('=== ROLLBACK to %s' % plan.get('marker'))
+    STAGE = ROLLBACK_STAGE
+    steps = [('wipe', cmd_wipe), ('upload', cmd_upload), ('fixes', cmd_fixes), ('restore', cmd_restore),
+             ('verify', cmd_verify)]
+    res = []
+    for name, fn in steps:
+        rc = fn()
+        res.append('%s=%s' % (name, 'ok' if rc == 0 else 'FAILED'))
+        say('rollback %s: %s' % (name, res[-1]))
+    ok = all(r.endswith('=ok') for r in res)
+    open('rollback-result.txt', 'w').write(('OK ' if ok else 'FAILED ') + ' '.join(res) + '\n')
+    summary('## %s: server put back to %s (%s)' % ('ROLLED BACK' if ok else 'ROLLBACK FAILED', plan.get('marker'),
+                                                    ', '.join(res)))
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- restart timing guard
+TZ_NAME = 'America/Los_Angeles'
+RESTART_LOCAL = [(4, 0), (16, 0)]          # the server restarts itself at 4 AM and 4 PM Pacific
+
+
+def restarts_around(now_utc):
+    """Every restart (UTC) from yesterday to the day after tomorrow, Pacific time with DST, sorted."""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(TZ_NAME)
+    local = now_utc.astimezone(tz).date()
+    out = []
+    for dd in (-1, 0, 1, 2):
+        d = local + datetime.timedelta(days=dd)
+        for h, m in RESTART_LOCAL:
+            out.append(datetime.datetime(d.year, d.month, d.day, h, m, tzinfo=tz).astimezone(datetime.timezone.utc))
+    return sorted(out)
+
+
+def time_guard(now_utc, phase):
+    """(ok, text). start: refuse within START_GUARD_MIN (90) before a restart or AFTER_RESTART_MIN (30) after one.
+    prewipe: refuse unless PREWIPE_NEED_MIN (120: install + a full rollback) remain before the next restart."""
+    before = int(os.environ.get('START_GUARD_MIN', '90'))
+    after = int(os.environ.get('AFTER_RESTART_MIN', '30'))
+    need = int(os.environ.get('PREWIPE_NEED_MIN', '120'))
+    rs = restarts_around(now_utc)
+    nxt = min(r for r in rs if r > now_utc)
+    prev = max(r for r in rs if r <= now_utc)
+    to_next = (nxt - now_utc).total_seconds() / 60
+    since = (now_utc - prev).total_seconds() / 60
+    txt = 'next server restart %s UTC in %.0f min, last one %.0f min ago' % (nxt.strftime('%Y-%m-%d %H:%M'), to_next, since)
+    if since < after:
+        return False, txt + ' (server may still be booting; wait %d min after a restart)' % after
+    limit = before if phase == 'start' else need
+    if to_next < limit:
+        return False, txt + ' (%s needs %d min before the next restart)' % (phase, limit)
+    return True, txt
+
+
+def cmd_timeguard():
+    phase = os.environ.get('PHASE', 'start')
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if os.environ.get('NOW_UTC'):                                    # tests
+        now = datetime.datetime.fromisoformat(os.environ['NOW_UTC']).replace(tzinfo=datetime.timezone.utc)
+    ok, txt = time_guard(now, phase)
+    say('time guard (%s): %s -> %s' % (phase, txt, 'ok' if ok else 'REFUSED'))
+    if not ok:
+        summary('## Time guard (%s): not now. %s. Nothing on the server was touched.' % (phase, txt))
+    return 0 if ok else 1
+
+
 COMMANDS = {'current': cmd_current, 'release': cmd_release, 'save': cmd_save, 'wipe': cmd_wipe,
-            'upload': cmd_upload, 'fixes': cmd_fixes, 'restore': cmd_restore, 'marker': cmd_marker}
+            'upload': cmd_upload, 'fixes': cmd_fixes, 'restore': cmd_restore, 'marker': cmd_marker,
+            'stagemanifest': cmd_stagemanifest, 'stagecheck': cmd_stagecheck, 'backup': cmd_backup,
+            'verify': cmd_verify, 'rollback': cmd_rollback, 'timeguard': cmd_timeguard}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
