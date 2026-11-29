@@ -81,7 +81,7 @@ on:
         required: false
         type: choice
         options: [crownfall, tfg]
-        default: crownfall
+        default: tfg
       refresh_mods:
         description: 'look for newer mod files first (crownfall only). A changed lock is pushed to a pack-refresh/* branch and the run stops ("true"/"false")'
         required: false
@@ -99,7 +99,7 @@ jobs:
       contents: write      # "Push the refreshed lock" (a new pack-refresh/* branch) and the auto-refreeze commit to main
       issues: write        # the failure issue
     env:
-      PACK: ${{ inputs.pack || 'crownfall' }}
+      PACK: ${{ inputs.pack || 'tfg' }}
       # Files that are not the pack's but live inside the folders the update wipes: tfgworkers' deploy-gportal puts the
       # crew mod + its config there. Saved before the wipe, put back after the upload, read back and compared.
       # Exact paths only (G-Portal FTP cannot list). A server-side .keep-files (one path per line) adds to this list.
