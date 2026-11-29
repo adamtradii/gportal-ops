@@ -49,6 +49,11 @@ All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommand
 7. **Auto-refreeze:** a failed scheduled run writes `off` to `.github/TFG_AUTO_UPDATE` (commit `[skip ci]` to main).
 Also: a scheduled run refuses without a ready rollback. The refresh_mods review-branch rule is unchanged (schedule never refreshes).
 `FAILSAFES_READY` in the Freeze gate step holds the schedule until the failsafes were dry-run on the real server.
+**Dry run 46221251375 (2026-11-29 03:38-03:45 UTC, green):** server marker `0.13.17` (plain TFG), newest = `0.13.19+cf2`
+(TFG 0.13.19 = TerraFirmaGreg-Core 0.9.36, + the 31 Crownfall mods for the FIRST time); rollback ready (old 0.13.17 rebuilt, all 216
+server jars matched by name+size, server config/ copied, 581 files); crew jar `tfgcrew-1.20.1-0.2.0.jar` (845,904 bytes) vs Core 0.9.36:
+OK, 0 missing (also tfgworkers api-check run 46221253788 on main's jar: 0 missing); stage check 4,302 files; dry verify lists the
+expected 0.13.17 -> 0.13.19 differences. FAILSAFES_READY = yes after it. Backup step ~4.5 min (config mirror).
 
 ## Current state (2026-10-30): the pack is "TFG Crownfall" (TFG + Crownfall mods); updater still frozen
 Owner 2026-10-29 22:45 PT: "Add the crownfall mods and TFG into a new pack and configure the autoupdater using that pack."
@@ -82,7 +87,7 @@ Running notes (what is verified, what is next, exact commands): **docs/CROWNFALL
 - **Verified TFG assets (0.13.17):** `TerraFirmaGreg-Modern-<ver>-serverpack.zip` (no root folder: mods/ config/ kubejs/ defaultconfigs/
   tacz/ ...) and `TerraFirmaGreg-Modern-<ver>-curseforge.zip` (manifest.json + overrides/). The release API 403s from the cloud sandbox;
   tags (`git ls-remote`) and `releases/download/...` URLs work.
-- **Schedule still FROZEN** (`.github/TFG_AUTO_UPDATE` = off). The refresh never runs on the schedule.
+- **Schedule ON since 2026-11-28** (`.github/TFG_AUTO_UPDATE` = on, owner) with the failsafes above. The refresh never runs on the schedule.
 
 ## Earlier state (2026-10-27): INCIDENT + updater frozen (v2 updater, still how the FTP half works)
 - **Incident.** Unattended `tfg-update.yml` runs 40356210574 (10-26, ->0.13.16) and 40530320802 (10-27 15:22-15:57 UTC,
