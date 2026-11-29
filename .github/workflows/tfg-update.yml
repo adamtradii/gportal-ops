@@ -102,6 +102,15 @@ jobs:
         run: |
           mode=$(grep -vE '^[[:space:]]*(#|$)' .github/TFG_AUTO_UPDATE 2>/dev/null | head -n1 | tr -d '[:space:]' | tr 'A-Z' 'a-z' || true)
           echo "event=$EVENT TFG_AUTO_UPDATE='${mode:-missing}'"
+          # FAILSAFE GATE (2026-11-29): the schedule installs only once every failsafe of CLAUDE.md "Failsafes" is built
+          # (stage+verify before delete, backup+rollback, post-install verify, crew-jar API gate, restart timing guard,
+          # loud failure, auto-refreeze). Until FAILSAFES_READY says yes a scheduled run skips. Dispatch is unchanged.
+          FAILSAFES_READY="no"
+          if [ "$EVENT" = "schedule" ] && [ "$FAILSAFES_READY" != "yes" ]; then
+            echo "run=no" >> "$GITHUB_OUTPUT"
+            echo "## TFG auto-update: scheduled run skipped (failsafes not complete)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$EVENT" = "schedule" ] && [ "$mode" != "on" ]; then
             echo "run=no" >> "$GITHUB_OUTPUT"
             echo "## TFG auto-update is FROZEN" >> "$GITHUB_STEP_SUMMARY"
