@@ -22,6 +22,34 @@ merge a PR for an ops change - this repo is pushed to `main` directly.
 4. Never put the FTP password anywhere but repository secrets. Never publish
    the Star Wars repo (it carries third-party jars).
 
+## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
+All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,
+`scripts/crew_api_check.py` (vendored copy of tfgworkers `lab/api_check.py`). Tests: `python3 scripts/test_failsafes.py` (needs lftp).
+1. **Stage + verify before delete.** Serverpack size must equal the release asset size (`asset_size.txt` -> build_pack), every staged
+   file's size+sha256 goes to `stage-manifest.json` (`stagemanifest`) and is re-checked right before the wipe (`stagecheck`, also: a
+   TerraFirmaGreg-Core jar in mods/, >= MIN_STAGED_FILES). Any failure before the wipe = nothing on the server changes.
+2. **Backup + automatic rollback.** `old_pack.py` rebuilds the INSTALLED pack from the server's `.tfg-version` (`<tag>` = plain TFG,
+   `<tag>+cf<n>` = TFG + the additions lock with additions_version n from git history, checkout fetch-depth 0) into `old/stage`.
+   `backup` (read-only) lists the server's mods/ with sizes, `find -l` manifests of the other pack folders, mirrors config/ (the server's
+   own, runtime-edited copy; used only if every listed file came down with its size), copies any server jar the rebuilt pack lacks
+   (<= 600 MB), and builds `rollback-stage/` = the server's mods/ exactly + old pack + server config; `rollback.json` says ready/why.
+   Only names/sizes are published (artifact `server-manifest-<run>`); file contents stay on the runner (configs hold tokens).
+   After the wipe, if upload/fixes/put-back/verify fail, `rollback` = wipe -> upload rollback-stage -> fixes -> put back crew files ->
+   verify. The marker is never changed by a failed run, so it still names the old pack.
+3. **Post-install verify** (`verify`, before the marker): mods/ read back = staged jars + kept files (crew jar) with exact sizes; a jar
+   that is not in the pack is deleted once and re-listed; every staged top-level entry of config/kubejs/defaultconfigs/... exists.
+   Mismatch -> rollback. A dry run prints the comparison against the NEW pack (differences expected) and passes.
+4. **Crew jar gate** (`crew_gate.py`): the crew jar saved from the server vs the TFC bundled in the NEW pack's TerraFirmaGreg-Core
+   (META-INF/jarjar). Schedule: MISSING / no crew jar / cannot check = no install. Manual run: warning only.
+5. **Time guard** (`timeguard`, Pacific time with DST, restarts 4 AM / 4 PM PT): a scheduled run does not start within 90 min before
+   or 30 min after a restart, and does not wipe with < 120 min left (install + full rollback). NOTE: GitHub fires the 09:17 UTC cron
+   hours late (runs 87-94 started 16:48-21:27 UTC). Manual runs are not time-guarded.
+6. **Loud failure:** concurrency group `tfg-update`; on any failure a step-summary table + issue `TFG auto-update failed <date>`
+   (comment if it exists) saying whether the server was untouched, rolled back, or is PARTIAL.
+7. **Auto-refreeze:** a failed scheduled run writes `off` to `.github/TFG_AUTO_UPDATE` (commit `[skip ci]` to main).
+Also: a scheduled run refuses without a ready rollback. The refresh_mods review-branch rule is unchanged (schedule never refreshes).
+`FAILSAFES_READY` in the Freeze gate step holds the schedule until the failsafes were dry-run on the real server.
+
 ## Current state (2026-10-30): the pack is "TFG Crownfall" (TFG + Crownfall mods); updater still frozen
 Owner 2026-10-29 22:45 PT: "Add the crownfall mods and TFG into a new pack and configure the autoupdater using that pack."
 Running notes (what is verified, what is next, exact commands): **docs/CROWNFALL-PACK.md**.
