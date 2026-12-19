@@ -104,7 +104,9 @@ jobs:
       # crew mod + its config there. Saved before the wipe, put back after the upload, read back and compared.
       # Exact paths only (G-Portal FTP cannot list). A server-side .keep-files (one path per line) adds to this list.
       # A path that is not on the server is only a warning (nothing to keep), never a failure.
-      KEEP_FILES: "mods/tfgcrew-1.20.1-0.2.0.jar config/tfgcrew-common.toml"
+      # Owner 2026-12-19: "remove the Crew" -> nothing of the crew is kept; KEEP_DROP drops crew paths from the server .keep-files too.
+      KEEP_FILES: ""
+      KEEP_DROP: "tfgcrew"
       DRY_RUN: ${{ inputs.dry_run }}
       WIPE_WORLD: ${{ inputs.wipe_world }}
     steps:

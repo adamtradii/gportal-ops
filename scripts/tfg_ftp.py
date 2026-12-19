@@ -265,7 +265,9 @@ def cmd_save():
     if st == 'ok':
         extra = [l.strip() for l in open('keep/.list', errors='replace').read().replace('\r', '').split('\n')
                  if l.strip() and not l.strip().startswith('#')]
-    names = sorted({p for p in os.environ.get('KEEP_FILES', '').split() + extra if valid_keep(p)})
+    drop = os.environ.get('KEEP_DROP', '').strip()
+    names = sorted({p for p in os.environ.get('KEEP_FILES', '').split() + extra
+                    if valid_keep(p) and not (drop and re.search(drop, p))})
     saved = []
     for f in names:
         st, out = fetch(f, 'keep/' + f)
