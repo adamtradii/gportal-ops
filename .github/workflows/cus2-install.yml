@@ -1,0 +1,192 @@
+# Put the modpack "Create Ultimate Selection 2" on the G-Portal server (NeoForge, Minecraft 1.21.1), on a new world.
+# Only a person starts this (no schedule). What goes on the server and why: scripts/build_cus2.py; the plan: docs/CUS2-PLAN.md.
+#
+# BEFORE install, in the G-Portal panel: pick Minecraft 1.21.1 + NeoForge 21.1.268 (this empties the server), press Start
+# once, wait for Done, press Stop. The install reads that first start's log and refuses if it does not show NeoForge.
+#
+#   mode=build_only  (default) download, check and stage the pack on the runner. NEVER opens an FTP connection: every step
+#                    that gets the FTP secrets has an "if: inputs.mode == ..." (scripts/test_cus2_workflow.py checks that).
+#   mode=check       read-only FTP: is the server switched and stopped? Green = ready to install, red = not yet (why: summary).
+#   mode=install     needs confirm=INSTALL. check -> build -> check -> wipe mods config kubejs defaultconfigs -> upload ->
+#                    fixes -> read back -> marker .cus2-version. A failed install can simply be run again.
+#   source           serverpack (default) = the owner's server pack 13.9.0, release cus2-serverpack of this repo;
+#                    mrpack = fall-back, 12.0.0 from Modrinth. Players need the client of the SAME version.
+#   wipe_world=true  also delete the world folders. Wanted for the first install: the empty first start made a world without
+#                    the pack's mods. Never set by default.
+#   server_stopped=true  only when the server IS stopped but its log does not show it.
+name: Install Create Ultimate Selection 2
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: build_only (no server contact) / check (read-only) / install
+        type: choice
+        options: [build_only, check, install]
+        default: build_only
+      confirm:
+        description: type INSTALL to allow mode=install
+        required: false
+        default: ""
+      source:
+        description: "serverpack (13.9.0, the owner's zip) or mrpack (12.0.0 from Modrinth)"
+        type: choice
+        options: [serverpack, mrpack]
+        default: serverpack
+      wipe_world:
+        description: ALSO delete the world - right for the first install, never after people have played ("true")
+        required: false
+        default: "false"
+      server_stopped:
+        description: the server is stopped although its log does not show it ("true")
+        required: false
+        default: "false"
+
+concurrency:
+  group: tfg-update            # shared with the TFG updater: never two runs on one server
+  cancel-in-progress: false
+
+permissions:
+  contents: read               # the checkout and the release asset
+
+jobs:
+  cus2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      SOURCE: ${{ inputs.source }}
+      # scripts/tfg_ftp.py for this pack (its defaults are TFG's)
+      WIPE_DIRS: mods config kubejs defaultconfigs
+      MARKER: .cus2-version
+      REQUIRE_JAR: 'create-1\.21\.1-.*\.jar'
+      MIN_STAGED_FILES: "1000"
+      STRICT_WIPE: "true"
+      RERUN: 'Run "Install Create Ultimate Selection 2" again with mode=install (safe to repeat)'
+      WIPE_WORLD: ${{ inputs.wipe_world }}
+      SERVER_STOPPED: ${{ inputs.server_stopped }}
+      FIXES: |
+        eula.txt|eula=true
+        server.properties|enable-query=false
+        server.properties|enable-rcon=true
+    steps:
+      - name: Check the inputs
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          case "$MODE" in build_only|check|install) ;; *) echo "::error::unknown mode"; exit 1;; esac
+          if [ "$MODE" = install ] && [ "$CONFIRM" != INSTALL ]; then
+            echo "::error::mode=install needs confirm=INSTALL (capital letters). Nothing was done."
+            exit 1
+          fi
+          echo "mode=$MODE source=$SOURCE wipe_world=$WIPE_WORLD"
+
+      - uses: actions/checkout@v4
+
+      - name: Install lftp
+        if: inputs.mode == 'check' || inputs.mode == 'install'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Is the server switched to NeoForge 1.21.1? (read-only)
+        if: inputs.mode == 'check' || inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/cus2_gate.py check
+
+      - name: Build and check the payload (no server contact)
+        if: inputs.mode == 'build_only' || inputs.mode == 'install'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/build_cus2.py
+          python3 scripts/tfg_ftp.py stagemanifest
+          python3 scripts/tfg_ftp.py stagecheck
+
+      - name: Look again right before the first change (read-only)
+        if: inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/cus2_gate.py check
+
+      - name: Mark the install as started
+        id: begin
+        if: inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/cus2_gate.py begin
+
+      - name: Remove mods, config, kubejs, defaultconfigs (and the world only with wipe_world=true)
+        id: wipe
+        if: inputs.mode == 'install'
+        timeout-minutes: 40
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py wipe
+
+      - name: Upload (chunked, verified)
+        id: upload
+        if: inputs.mode == 'install'
+        timeout-minutes: 120
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py upload
+
+      - name: Server fixes (eula, query off, rcon on)
+        id: fixes
+        if: inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py fixes
+
+      - name: Read the server back (every jar by name and size, folders)
+        id: verify
+        if: inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/tfg_ftp.py verify
+
+      - name: Write the version marker
+        id: marker
+        if: inputs.mode == 'install'
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: |
+          LATEST=$(python3 -c "import json;print(json.load(open('cus2-build.json'))['version'])") python3 scripts/tfg_ftp.py marker
+          echo "**Now press Start in the G-Portal panel.** The first start takes several minutes. Then run \"Fetch server logs\"." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say what state the server is in
+        if: failure() && inputs.mode == 'install'
+        env:
+          BEGIN: ${{ steps.begin.outcome }}
+          WIPE: ${{ steps.wipe.outcome }}
+        run: |
+          if [ -z "$WIPE" ] || [ "$WIPE" = skipped ]; then
+            S="Stopped before anything was deleted or uploaded (marker step: ${BEGIN:-skipped})."
+          else
+            S="DANGER: the pack is only PARTLY installed. Keep the server STOPPED and run this workflow again with the same inputs."
+          fi
+          echo "::error::$S"
+          { echo "## INSTALL FAILED"; echo "$S"; } >> "$GITHUB_STEP_SUMMARY"

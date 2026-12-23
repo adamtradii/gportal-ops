@@ -27,6 +27,8 @@
 #   pack              crownfall (default) | tfg. See above.
 #   refresh_mods      "true" (default) | "false": look for newer mod files first (manual runs only). A changed lock goes to a
 #                     review branch and the run stops; it is never installed by the run that found it.
+#   replace_cus2=true needed when the server holds Create Ultimate Selection 2 (.cus2-version, cus2-install.yml); without it
+#                     the run stops before anything is deleted.
 #   wipe_world=true   ALSO delete the world. Only when a TFG release note requires it.
 #
 # What a run does (all FTP work lives in scripts/tfg_ftp.py, tested by scripts/test_tfg_ftp.py):
@@ -86,6 +88,10 @@ on:
         description: 'look for newer mod files first (crownfall only). A changed lock is pushed to a pack-refresh/* branch and the run stops ("true"/"false")'
         required: false
         default: "true"
+      replace_cus2:
+        description: the server holds Create Ultimate Selection 2 - replace it with TFG ("true")
+        required: false
+        default: "false"
 
 concurrency:
   group: tfg-update
@@ -109,6 +115,7 @@ jobs:
       KEEP_DROP: "tfgcrew"
       DRY_RUN: ${{ inputs.dry_run }}
       WIPE_WORLD: ${{ inputs.wipe_world }}
+      REPLACE_CUS2: ${{ inputs.replace_cus2 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -202,6 +209,7 @@ jobs:
           FORCE: ${{ inputs.force }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          python3 scripts/tfg_ftp.py cus2guard        # refuses while the server holds Create Ultimate Selection 2
           python3 scripts/tfg_ftp.py release          # TFG tag + asset urls
           python3 scripts/build_pack.py version       # latest.txt := the PACK VERSION (tag, or tag+cf<n>) the marker will hold
           python3 scripts/tfg_ftp.py current

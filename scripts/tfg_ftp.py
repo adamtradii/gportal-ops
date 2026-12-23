@@ -22,6 +22,10 @@ Environment: HOST PORT FUSER FPASS (secrets), DRY_RUN=true (read-only: print pla
 WIPE_WORLD, KEEP_FILES, LATEST (= the pack version string: TFG tag, or '<tag>+cf<n>' for the Crownfall pack), SLEEP (seconds between retries, default 10), LFTP_CMD (JSON argv, tests only).
 Subcommands: current | release | save | wipe | upload | fixes | restore | marker
              | stagemanifest | stagecheck | backup | verify | rollback | timeguard   (failsafes, 2026-11-29; see CLAUDE.md "Failsafes")
+             | cus2guard   (tfg-update.yml only: refuse while the server holds the CUS2 pack)
+Another pack uses the same code through these (unset = exactly the TFG behaviour, see .github/workflows/cus2-install.yml):
+WIPE_DIRS (folder names), FIXES (one "file|key=value" a line), MARKER (default .tfg-version), REQUIRE_JAR (regex: a jar the
+stage must hold), RERUN (what the failure text tells a person to do), STRICT_WIPE=true (leftovers after the wipe = exit 1).
 STAGE (default stage): the tree upload/verify use (rollback-stage for the rollback). PHASE=start|prewipe for timeguard.
 """
 import filecmp
@@ -40,7 +44,12 @@ import urllib.request
 DRY = os.environ.get('DRY_RUN', '').strip().lower() == 'true'
 SLEEP = float(os.environ.get('SLEEP', '10'))
 STAGE = os.environ.get('STAGE', 'stage')
-WIPE_DIRS = ['mods', 'config', 'kubejs', 'defaultconfigs', 'scripts', 'tacz', 'patchouli_books']
+WIPE_DIRS = (os.environ.get('WIPE_DIRS') or 'mods config kubejs defaultconfigs scripts tacz patchouli_books').split()
+MARKER = os.environ.get('MARKER') or '.tfg-version'
+CUS2_MARKER = '.cus2-version'
+REQUIRE_JAR = os.environ.get('REQUIRE_JAR') or r'terrafirmagreg-core.*\.jar'
+RERUN = os.environ.get('RERUN') or ('Re-run "TFG auto-update" with force=true (safe to repeat: every file is overwritten by '
+                                    'exact name)')
 WORLD_DIRS = ['world', 'world_nether', 'world_the_end']
 # Folders that must never be wiped, whatever a pack's overrides ask for (wipe-extra.txt, written by build_pack.py).
 # MineColonies keeps ALL colony data in <world>/minecolonies/ (ldtteam/minecolonies BackUpHelper: LevelResource.ROOT +
@@ -65,6 +74,10 @@ FIXES = [  # (file, "key=value") - the same fixes the workflow has always re-app
     # A fresh G-Portal reinstall ships no eula.txt; without it the host never launches Java.
     ('eula.txt', 'eula=true'),
 ]
+if os.environ.get('FIXES'):
+    FIXES = [tuple(l.strip().split('|', 1)) for l in os.environ['FIXES'].splitlines() if l.strip()]
+    if any(len(f) != 2 or '=' not in f[1] for f in FIXES):
+        raise SystemExit('FIXES must hold one "file|key=value" a line')
 
 
 # ---------------------------------------------------------------- plumbing
@@ -238,11 +251,11 @@ def cmd_release():
 
 
 def cmd_current():
-    st, out = fetch('.tfg-version', 'current.txt')
+    st, out = fetch(MARKER, 'current.txt')
     if st == 'error':
-        gha('error', 'cannot read .tfg-version (network, not "missing"): %s. Nothing was changed; '
+        gha('error', 'cannot read %s (network, not "missing"): %s. Nothing was changed; '
                      're-run later. NOT treating this as "no version" because that would reinstall the pack.'
-            % ' | '.join(out[-2:]))
+            % (MARKER, ' | '.join(out[-2:])))
         return 3
     cur = open('current.txt').read().strip() if st == 'ok' else 'none'
     open('current.txt', 'w').write(cur or 'none')
@@ -313,8 +326,9 @@ def leftovers(d):
 
 def cmd_wipe():
     extra, rejected = read_extra_wipe()
+    rejected += [d for d in WIPE_DIRS if not valid_wipe_dir(d)]
     if rejected:                                           # before anything is deleted
-        gha('error', 'wipe-extra.txt names protected/invalid folder(s): %s. Nothing was deleted.' % ', '.join(rejected))
+        gha('error', 'the wipe list names protected/invalid folder(s): %s. Nothing was deleted.' % ', '.join(rejected))
         return 1
     dirs = WIPE_DIRS + extra + (WORLD_DIRS if os.environ.get('WIPE_WORLD', '').strip().lower() == 'true' else [])
     if extra:
@@ -359,6 +373,9 @@ def cmd_wipe():
                % ', '.join(pending))
         gha('warning' if not DRY else 'notice', msg)
         summary('- WIPE INCOMPLETE: ' + ', '.join(pending))
+        if os.environ.get('STRICT_WIPE', '').strip().lower() == 'true':
+            gha('error', 'the wipe must be complete for this pack; nothing was uploaded')
+            return 1
     return 0
 
 
@@ -486,10 +503,9 @@ def cmd_upload():
     open('upload-failed.txt', 'w').write(''.join('%s\t%s\n' % kv for kv in sorted(failed.items())))
     if failed:
         gha('error', '%d file(s) did not upload: %s' % (len(failed), ', '.join(sorted(failed)[:25])))
-        summary('## UPLOAD INCOMPLETE: %d file(s)\n%s\n\nNext steps: the pack is partly installed. Re-run '
-                '"TFG auto-update" with force=true (safe to repeat: every file is overwritten by exact name), '
+        summary('## UPLOAD INCOMPLETE: %d file(s)\n%s\n\nNext steps: the pack is partly installed. %s, '
                 'or put the listed files by hand with server-file.yml. Do not trust a restart until it is green.\n'
-                % (len(failed), '\n'.join('- `%s` (%s)' % kv for kv in sorted(failed.items())[:60])))
+                % (len(failed), '\n'.join('- `%s` (%s)' % kv for kv in sorted(failed.items())[:60]), RERUN))
         return 1
     say('upload complete: %d files, sample verified' % total)
     return 0
@@ -572,17 +588,44 @@ def cmd_marker():
     latest = os.environ['LATEST']
     open('tfg-version.txt', 'w').write(latest)
     if DRY:
-        say('WOULD WRITE .tfg-version = %s' % latest)
+        say('WOULD WRITE %s = %s' % (MARKER, latest))
         return 0
-    ok = put_verified('tfg-version.txt', '.tfg-version')
+    ok = put_verified('tfg-version.txt', MARKER)
     say('marker on the server wanted %r: %s' % (latest, 'verified' if ok else 'NOT written'))
     if not ok:
         gha('error', 'the version marker did not write; the next run would reinstall again')
         return 1
+    if MARKER == '.tfg-version' and os.environ.get('REPLACE_CUS2', '').strip().lower() == 'true':
+        run_lftp(PRELUDE + 'rm -f %s\nbye\n' % q(CUS2_MARKER), 300)        # TFG replaced CUS2: drop its marker
+        if fetch(CUS2_MARKER, 'probe.tmp', tries=2)[0] != 'absent':
+            gha('warning', '%s is still on the server; the next update will ask for replace_cus2 again' % CUS2_MARKER)
     summary('## Pack updated to %s' % latest)
+    if MARKER != '.tfg-version':
+        summary('- Players need the client of exactly this version.')
+        return 0
     summary('- Players must install the matching client from %s' % os.environ.get('RELEASE_URL', ''))
     summary('- World untouched (wipe_world was not set). Restart the server in G-Portal to load the update.')
     return 0
+
+
+def cmd_cus2guard():
+    """TFG updater only, before anything is deleted: the server holds Create Ultimate Selection 2 (or a started install of
+    it) when .cus2-version is there. TFG would wipe it, so that needs replace_cus2=true. Unreadable = refused."""
+    st, out = fetch(CUS2_MARKER, 'cus2.txt')
+    if st == 'absent':
+        say('no %s on the server: not a CUS2 server' % CUS2_MARKER)
+        return 0
+    if st == 'error':
+        gha('error', 'cannot read %s (network). Nothing was changed; re-run later.' % CUS2_MARKER)
+        return 1
+    txt = 'the server holds Create Ultimate Selection 2 (%s)' % open('cus2.txt', errors='replace').read().strip()
+    if os.environ.get('REPLACE_CUS2', '').strip().lower() == 'true':
+        gha('warning', '%s; replace_cus2=true, so TFG will replace it' % txt)
+        return 0
+    gha('error', '%s. TFG was NOT installed and nothing was changed. To really go back to TFG: switch the G-Portal panel '
+                 'to Forge 1.20.1-47.4.13 first, then run this with replace_cus2=true.' % txt)
+    summary('## STOPPED: %s. Nothing was changed.' % txt)
+    return 1
 
 
 # ================================================================ FAILSAFES (2026-11-29, owner: "please enable/write failsafes")
@@ -685,8 +728,8 @@ def cmd_stagecheck():
     n_min = int(os.environ.get('MIN_STAGED_FILES', '1000'))
     if len(have) < n_min:
         errs.append('only %d staged files (minimum %d)' % (len(have), n_min))
-    if not any(re.match(r'(?i)terrafirmagreg-core.*\.jar$', f) for f in local_files(os.path.join(STAGE, 'mods'))):
-        errs.append('no TerraFirmaGreg-Core jar in the staged mods/')
+    if not any(re.fullmatch(REQUIRE_JAR, f, re.I) for f in local_files(os.path.join(STAGE, 'mods'))):
+        errs.append('no jar like %s in the staged mods/' % REQUIRE_JAR)
     for e in errs:
         gha('error', e + '. Nothing was deleted.')
     if not errs:
@@ -933,7 +976,7 @@ def cmd_timeguard():
 COMMANDS = {'current': cmd_current, 'release': cmd_release, 'save': cmd_save, 'wipe': cmd_wipe,
             'upload': cmd_upload, 'fixes': cmd_fixes, 'restore': cmd_restore, 'marker': cmd_marker,
             'stagemanifest': cmd_stagemanifest, 'stagecheck': cmd_stagecheck, 'backup': cmd_backup,
-            'verify': cmd_verify, 'rollback': cmd_rollback, 'timeguard': cmd_timeguard}
+            'verify': cmd_verify, 'rollback': cmd_rollback, 'timeguard': cmd_timeguard, 'cus2guard': cmd_cus2guard}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

@@ -22,6 +22,14 @@ merge a PR for an ops change - this repo is pushed to `main` directly.
 4. Never put the FTP password anywhere but repository secrets. Never publish
    the Star Wars repo (it carries third-party jars).
 
+## Create Ultimate Selection 2 (2026-12-23): the installer is built, the server is not switched yet
+The owner is replacing TFG with this pack (NeoForge 21.1.268, Minecraft 1.21.1). Read **docs/CUS2-PLAN.md**. Workflow `cus2-install.yml`
+(modes build_only | check | install), code `scripts/build_cus2.py` (payload, no server contact), `scripts/cus2_gate.py` (is the server
+switched?), `scripts/tfg_ftp.py` (FTP half, set per pack by env: WIPE_DIRS, FIXES, MARKER, REQUIRE_JAR, STRICT_WIPE; unset = TFG).
+Tests: `test_build_cus2.py`, `test_cus2_gate.py`. **All FTP tests need `lftp` installed** (`apt-get install lftp`): without it
+test_tfg_ftp.py shows 7 failures that say nothing about the code. While `.cus2-version` is on the server, `tfg-update.yml` refuses
+unless `replace_cus2=true`.
+
 ## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
 All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,
 `scripts/crew_api_check.py` (vendored copy of tfgworkers `lab/api_check.py`). Tests: `python3 scripts/test_failsafes.py` (needs lftp).
