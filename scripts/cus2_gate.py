@@ -45,10 +45,11 @@ def parse_log(text):
     # "You need to agree to the EULA" / a crash before the world loads: that process has ended too
     dead = any('You need to agree to the EULA' in l or 'Crash report saved to' in l for l in lines)
     return {'neoforge': arg('neoForgeVersion'), 'minecraft': arg('mcVersion'), 'forge': arg('forgeVersion'),
-            'when': when.group(1) if when else '?', 'stopped': stop >= 0 or dead}
+            'when': when.group(1) if when else '?', 'stopped': stop >= 0 or dead,
+            'new_world': 'No existing world data, creating new world' in text}
 
 
-def judge(log, pack, tfg_marker, stopped_said, wipe_world, level_name, world):
+def judge(log, pack, tfg_marker, stopped_said, wipe_world, level_name, world, world_name=''):
     """(errors, warnings) - pure. log: parse_log() result, or 'absent'/'error'. tfg_marker/world: 'ok'|'absent'|'error'."""
     errs, warns = [], []
     start = FIRST_START % pack['neoforge']
@@ -87,9 +88,14 @@ def judge(log, pack, tfg_marker, stopped_said, wipe_world, level_name, world):
     if wipe_world:
         if level_name is None:
             errs.append('wipe_world=true, but server.properties could not be read to see which folder is the world.')
-        elif level_name != 'world':
-            errs.append('wipe_world=true deletes only the folders world, world_nether and world_the_end, but this server\'s '
-                        'world is %r (level-name). Nothing is deleted on a guess.' % level_name)
+        elif level_name != (world_name or 'world'):
+            errs.append('wipe_world=true would delete %s, but this server\'s world is %r (level-name). Nothing is deleted on a '
+                        'guess: run again with world_name=%s if that world may go.' % (
+                            repr(world_name) if world_name else 'only world, world_nether and world_the_end', level_name,
+                            level_name))
+        elif world_name and not (isinstance(log, dict) and log.get('new_world')):
+            errs.append('the last start did not create %r as a new world, so it may be one that people played on. It is not '
+                        'deleted.' % world_name)
     elif world == 'ok':
         warns.append('there is a world on the server already. If it is the one the empty first start made, it was made WITHOUT '
                      'the pack\'s mods (no modded biomes or ores near spawn): install with wipe_world=true to get a new one.')
@@ -120,7 +126,12 @@ def cmd_check():
     world, _ = read('%s/level.dat' % level) if level else ('error', '')
     F.say('level-name: %s; world on the server: %s; .tfg-version: %s; %s: %s' % (
         level, world, tfg, F.CUS2_MARKER, marker.strip() if mst == 'ok' else mst))
-    errs, warns = judge(log, pack, tfg, on('SERVER_STOPPED'), on('WIPE_WORLD'), level, world)
+    if world == 'ok':                                      # what is in it, before anybody deletes it
+        for d in (level, level + '/playerdata'):
+            names = F.listing(d)
+            F.say('%s holds: %s' % (d, 'could not be listed' if names is None else ', '.join(sorted(names)) or 'nothing'))
+    errs, warns = judge(log, pack, tfg, on('SERVER_STOPPED'), on('WIPE_WORLD'), level, world,
+                        os.environ.get('WORLD_NAME', '').strip())
     for w in warns:
         F.gha('warning', w)
     for e in errs:

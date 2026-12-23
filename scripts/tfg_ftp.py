@@ -50,7 +50,10 @@ CUS2_MARKER = '.cus2-version'
 REQUIRE_JAR = os.environ.get('REQUIRE_JAR') or r'terrafirmagreg-core.*\.jar'
 RERUN = os.environ.get('RERUN') or ('Re-run "TFG auto-update" with force=true (safe to repeat: every file is overwritten by '
                                     'exact name)')
-WORLD_DIRS = ['world', 'world_nether', 'world_the_end']
+WORLD_NAME = os.environ.get('WORLD_NAME', '').strip()   # the server's level-name when it is not 'world' (cus2-install only)
+if WORLD_NAME and not re.fullmatch(r'[A-Za-z0-9_-]+', WORLD_NAME):
+    raise SystemExit('WORLD_NAME %r is not a plain folder name; nothing was changed' % WORLD_NAME)
+WORLD_DIRS = [WORLD_NAME] if WORLD_NAME else ['world', 'world_nether', 'world_the_end']
 # Folders that must never be wiped, whatever a pack's overrides ask for (wipe-extra.txt, written by build_pack.py).
 # MineColonies keeps ALL colony data in <world>/minecolonies/ (ldtteam/minecolonies BackUpHelper: LevelResource.ROOT +
 # "minecolonies": colonies.dat, <dimension>/colony<N>.dat, backups) i.e. INSIDE the world folder, which only

@@ -91,6 +91,11 @@ class T(unittest.TestCase):
         self.assertIn('install with wipe_world=true', out)
         self.e.remote({'server.properties': 'level-name=galaxy\n'})
         self.assertEqual(self.gate(WIPE_WORLD='true')[0], 1)
+        self.assertEqual(self.gate(WIPE_WORLD='true', WORLD_NAME='other')[0], 1)
+        self.assertEqual(self.gate(WIPE_WORLD='true', WORLD_NAME='galaxy')[0], 1)   # right name, but not made by that start
+        self.e.remote({'logs/latest.log': self.e.read('logs/latest.log') + '\nNo existing world data, creating new world\n'})
+        rc, out = self.gate(WIPE_WORLD='true', WORLD_NAME='galaxy')
+        self.assertEqual(rc, 0, out)
 
     def test_whole_install_with_the_workflows_settings(self):
         s = dict(settings(), MIN_STAGED_FILES='3')

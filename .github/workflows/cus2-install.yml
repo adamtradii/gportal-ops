@@ -36,6 +36,10 @@ on:
         description: ALSO delete the world - right for the first install, never after people have played ("true")
         required: false
         default: "false"
+      world_name:
+        description: with wipe_world=true, the server's level-name when it is not "world" (must match exactly)
+        required: false
+        default: ""
       server_stopped:
         description: the server is stopped although its log does not show it ("true")
         required: false
@@ -62,11 +66,13 @@ jobs:
       STRICT_WIPE: "true"
       RERUN: 'Run "Install Create Ultimate Selection 2" again with mode=install (safe to repeat)'
       WIPE_WORLD: ${{ inputs.wipe_world }}
+      WORLD_NAME: ${{ inputs.world_name }}
       SERVER_STOPPED: ${{ inputs.server_stopped }}
       FIXES: |
         eula.txt|eula=true
         server.properties|enable-query=false
         server.properties|enable-rcon=true
+        server.properties|level-type=minecraft:normal
     steps:
       - name: Check the inputs
         env:
