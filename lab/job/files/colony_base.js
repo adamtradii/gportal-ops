@@ -137,7 +137,7 @@ ServerEvents.commandRegistry(event => {
     } catch (e) { if (!told.sable) { told.sable = 1; console.warn('[colony] cannot ask for vehicles: ' + e) }; return false }
   }
   // is the box of a building free? 1 = yes, 2 = no, and the chat says what is there. The words behind the six numbers are the building's name.
-  // Monsters on the site go away. An animal that belongs to somebody (tame, named, on a lead) and an armor stand are a reason to wait, any other animal is not
+  // Monsters on the site go away. An animal that belongs to somebody (tame, named, on a lead) is a reason to wait, any other animal is not
   let look = (player, level, text) => {
     let n = nums(text), goes = String(text).trim().split(/\s+/).slice(6).join(' ') || 'next building', hits = [], count = 0, vehicle = parked(level, n)
     inBox(level, n, (p, s) => {
@@ -149,7 +149,7 @@ ServerEvents.commandRegistry(event => {
       if (q.isLiving()) {
         if (q.isPlayer() || type.indexOf('minecolonies:') == 0) return                                                      // the data pack asks players to step off and sends colonists into the headquarters
         if (q.isMonster && q.isMonster()) { q.discard(); return }
-        if (q.getTarget && !(q.hasCustomName() || q.isTame && q.isTame() || q.isTamed && q.isTamed() || q.isLeashed && q.isLeashed())) return      // no getTarget: not an animal but an armor stand or a training dummy, somebody has put it there
+        if (!(q.hasCustomName() || q.isTame && q.isTame() || q.isTamed && q.isTamed() || q.isLeashed && q.isLeashed())) return
       } else if (HARMLESS.test(type)) return
       let w = q.blockPosition()
       if (Math.abs(w.getX()) > 1000000 || Math.abs(w.getZ()) > 1000000) { vehicle = true; return }                          // the parts of an assembled vehicle live far outside the world, only their picture is here
