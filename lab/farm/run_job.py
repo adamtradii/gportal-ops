@@ -265,7 +265,7 @@ class Job:
     def type(self, text, done=None, fail=FAIL, seconds=900, who=PLAYER):
         """the player types it and waits for the line that says it is finished"""
         s, text = self.srv, text.lstrip('/')
-        done = done or (COLONY_DONE + '|' + DONE if text.startswith('colony') else DONE)
+        done = done or (COLONY_DONE if text.startswith('colony') else DONE)
         self.ticks()
         self.mark = m = s.size()
         t = time.time()
@@ -302,7 +302,7 @@ class Job:
         say('PLAYER TYPES  /%s   (and %d s later: %s)' % (cmd, after, how))
         s.cmd('lab as %s %s' % (PLAYER, cmd.lstrip('/')))
         time.sleep(after)
-        done = done or (COLONY_DONE + '|' + DONE if cmd.lstrip('/').startswith('colony') else DONE)
+        done = done or (COLONY_DONE if cmd.lstrip('/').startswith('colony') else DONE)
         r = r'(?:CHAT to \w+[^:]*: |\[Not Secure\] \[).*?(?:%s|%s)' % (done, FAIL)
         early = s.wait(r, 0, m)
         for a, b in self.chat(m):
@@ -405,7 +405,9 @@ class Job:
         elif v == 'snap':
             self.snap(w[1])
         elif v == 'dress':
-            a = [w[1]] + [os.path.join(FILES, q) if os.path.exists(os.path.join(FILES, q)) else q for q in w[2:-1]] + [os.path.join(self.r, os.path.basename(w[-1])) if len(w) > 3 else w[-1]]
+            a = w[1:]
+            if a[0] in ('sweep', 'cells', 'spawn', 'shapes', 'ents'):     # questions with an answer file; the others (dig, put, use, hunger) name a player and a place
+                a = [a[0]] + [os.path.join(FILES, q) if os.path.exists(os.path.join(FILES, q)) else q for q in a[1:-1]] + [os.path.join(self.r, os.path.basename(a[-1]))]
             l = s.ask('dress ' + ' '.join(a), r'DRESS |LAB|Unknown', self.left(600))
             self.check(line, bool(l) and 'failed' not in l and 'Unknown' not in l, str(l).strip()[-300:])
         elif v == 'run':
