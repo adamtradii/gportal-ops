@@ -161,15 +161,19 @@ def near_pose(ok, box, x, z, k, r=3):
     return best[1] if best else None
 
 
+def overlay(a, b, pal):
+    """lays the planned blocks of a hill pack over a box of the world and fills the building boxes with stone (a look before any lab run: no light, no doors)"""
+    q = np.load(a.overlay + '/target.npz'); ids = np.array([pal.get(s) for s in json.loads(bytes(q['states']).decode())], np.int32); o = [int(v) for v in q['origin']]; T = ids[q['T']]; ch = q['changed']; n = ch.shape
+    y0, z0, x0 = max(o[1], b.y0), max(o[2], b.z0), max(o[0], b.x0); y1, z1, x1 = min(o[1] + n[0] - 1, b.y1), min(o[2] + n[1] - 1, b.z1), min(o[0] + n[2] - 1, b.x1); src = (slice(y0 - o[1], y1 - o[1] + 1), slice(z0 - o[2], z1 - o[2] + 1), slice(x0 - o[0], x1 - o[0] + 1)); v = b.ids[b.cut(x0, x1, y0, y1, z0, z1)]; v[ch[src]] = T[src][ch[src]]
+    for h_ in json.load(open(a.huts))['buildings']: x = h_['box']; k = b.cut(min(x[0], x[3]), max(x[0], x[3]), max(69, min(x[1], x[4])), min(b.y1, max(x[1], x[4])), min(x[2], x[5]), max(x[2], x[5])); b.ids[k] = pal.get('minecraft:stone')
+    print('planned blocks of %s laid over the world: %d cells' % (a.overlay, int(ch.sum())))
+
+
 class Look:
     """the hill side of the finished world with everything the checks need"""
     def __init__(self, a, X=(-1330, -1080), Y=(55, 112), Z=(4672, 4960)):
         self.a = a; self.pal = A.Palette(); w = a.world or '%s/runs/%s/world' % (H, a.n); self.reg = A.Regions(w + '/region'); t = time.time(); self.b = A.Box(self.reg, self.pal, *X, *Y, *Z)
-        if a.overlay:
-            q = np.load(a.overlay + '/target.npz'); ids = np.array([self.pal.get(s) for s in json.loads(bytes(q['states']).decode())], np.int32); o = [int(v) for v in q['origin']]; T = ids[q['T']]; ch = q['changed'] | (T != 0) & q['changed']; n = ch.shape; b = self.b
-            y0, z0, x0 = max(o[1], b.y0), max(o[2], b.z0), max(o[0], b.x0); y1, z1, x1 = min(o[1] + n[0] - 1, b.y1), min(o[2] + n[1] - 1, b.z1), min(o[0] + n[2] - 1, b.x1); src = (slice(y0 - o[1], y1 - o[1] + 1), slice(z0 - o[2], z1 - o[2] + 1), slice(x0 - o[0], x1 - o[0] + 1)); v = b.ids[b.cut(x0, x1, y0, y1, z0, z1)]; v[ch[src]] = T[src][ch[src]]
-            for h_ in json.load(open(a.huts))['buildings']: x = h_['box']; k = b.cut(min(x[0], x[3]), max(x[0], x[3]), max(69, min(x[1], x[4])), max(x[1], x[4]), min(x[2], x[5]), max(x[2], x[5])); b.ids[k] = self.pal.get('minecraft:stone')
-            print('planned blocks of %s laid over the world: %d cells' % (a.overlay, int(ch.sum())))
+        a.overlay and overlay(a, self.b, self.pal)
         f = '%s/runs/%s/a_shapes.txt' % (H, a.n); f = f if os.path.exists(f) else H + '/a_shapes.txt'; self.sh = Shapes(f); self.lo, self.hi = self.sh.arrays(self.pal)
         tape = 'constructiontape'               # the tape round a building site stops nobody
         self.door = self.pal.mask(lambda s: bool(DOOR.search(A.base(s))) and 'iron_door' not in s or tape in s); self.V, self.VC = tops(self.b, self.lo, self.hi); self.W, self.WC = tops(self.b, self.lo, self.hi, self.door)
@@ -628,10 +632,12 @@ def fields(pts):
 
 def traps(a, L):
     """a trap is new when a player could get out of the same place before tonight, or when the place did not exist"""
-    q = (-1345, -1080, 55, 118, 4600, 4985); b = A.Box(L.reg, L.pal, *q, False, False); g0 = A.Box(A.Regions(a.before + '/region'), L.pal, *q, False, False); now, n = trapped(b, L.sh); was, _ = trapped(g0, L.sh)
+    q = (-1345, -1080, 55, 118, 4600, 4985); b = A.Box(L.reg, L.pal, *q, False, False); a.overlay and overlay(a, b, L.pal); g0 = A.Box(A.Regions(a.before + '/region'), L.pal, *q, False, False); now, n = trapped(b, L.sh); was, _ = trapped(g0, L.sh)
     new = {k: [y for y in v if not any(abs(y - u) < 3 for u in was.get(k, ()))] for k, v in now.items()}; new = {k: v for k, v in new.items() if v}; F = [g for g in fields(new) if len(g) >= 3]; L.trap = F
     txt = lambda g: '%d places x %d..%d z %d..%d y %.0f..%.0f, floor %s' % (len(g), min(k[0] for k in g), max(k[0] for k in g), min(k[1] for k in g), max(k[1] for k in g), min(min(new[k]) for k in g), max(max(new[k]) for k in g), collections.Counter(A.base(b.at(k[0], int(math.ceil(min(new[k]))) - 1, k[1])).split(':')[1] for k in g).most_common(2))
-    res('h3 nowhere trapped', not F, 'a player on foot, from anywhere on the hill: %d places looked at; places without a way out that were not there or had a way out before tonight: %d fields of 3 or more: %s; for comparison, natural holes without a way out: %d places before, %d now' % (n, len(F), [txt(g) for g in F[:8]] or 'none', sum(map(len, was.values())), sum(map(len, now.values()))))
+    K = json.load(open(H + '/known-crevices.json')); known = [g for g in F if any(min(k[0] for k in g) >= f['x'][0] - 1 and max(k[0] for k in g) <= f['x'][1] + 1 and min(k[1] for k in g) >= f['z'][0] - 1 and max(k[1] for k in g) <= f['z'][1] + 1 and min(min(new[k]) for k in g) >= f['y'][0] - 2 and max(max(new[k]) for k in g) <= f['y'][1] + 2 for f in K)]; fresh = [g for g in F if g not in known]
+    res('h3 nowhere trapped', not fresh, 'a player on foot, from anywhere on the hill: %d places looked at; places without a way out that were not there or had a way out before tonight, and are not the known crevices on the hilltop: %d fields of 3 or more: %s; for comparison, natural holes without a way out: %d places before, %d now' % (n, len(fresh), [txt(g) for g in fresh[:8]] or 'none', sum(map(len, was.values())), sum(map(len, now.values()))))
+    if known: res('h4 known crevices', None, 'finding F10, natural, open before tonight as well, not closed by order of the lead: %d fields inside the hill under crevices on its top; who falls in has to dig: %s' % (len(known), [txt(g) for g in known[:8]]))
 
 
 def disk(a, L):
