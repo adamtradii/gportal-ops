@@ -257,8 +257,9 @@ def arch_profile(width, rise):
 
 def arch_roof(c, x0, z0, x1, z1, y, rise, along='z', roof=None, rib=None, rib_every=6, light=None, light_every=3):
     """Barrel roof between the side walls. along='z': the vault runs north-south, the arch spans x0..x1.
-    The roof skin starts at y (walls end at y-1). Ribs of `rib` every rib_every cells (and at both ends) and
-    optional lights in the crown between ribs. Returns the crown y."""
+    The roof skin starts at y (walls end at y-1). Ribs of `rib` at both ends and evenly spaced between them (at most
+    rib_every apart); optional lights in the crown midway between ribs (light_every is ignored, kept for old callers).
+    Returns the crown y."""
     roof = roof or P['roof']
     rib = P['trim'] if rib is None else rib
     if along == 'z':
@@ -267,8 +268,13 @@ def arch_roof(c, x0, z0, x1, z1, y, rise, along='z', roof=None, rib=None, rib_ev
         s0, s1, l0, l1 = z0, z1, x0, x1
     prof = arch_profile(s1 - s0 + 1, rise)
     crown = y + rise - 1
+    # ribs at both ends and evenly spaced between them, at most rib_every apart; lights midway between two ribs
+    length = l1 - l0
+    nseg = max(1, -(-length // rib_every))
+    ribs = sorted({l0 + (k * length + nseg // 2) // nseg for k in range(nseg + 1)}) if rib else []
+    lights = {(a + b) // 2 for a, b in zip(ribs, ribs[1:]) if b - a >= 2} if (light and ribs) else set()
     for li in range(l0, l1 + 1):
-        is_rib = rib and ((li - l0) % rib_every == 0 or li == l1)
+        is_rib = li in ribs
         for i, h in enumerate(prof):
             s = s0 + i
             top = y + h - 1
@@ -285,11 +291,40 @@ def arch_roof(c, x0, z0, x1, z1, y, rise, along='z', roof=None, rib=None, rib_ev
             for yy in range(y, lowest):
                 p = (s, yy, li) if along == 'z' else (li, yy, s)
                 c.set(*p, AIR, over=False)
-        if light and not is_rib and (li - l0) % rib_every == light_every:
+        if li in lights and not is_rib:
             mid = (s0 + s1) // 2
             p = (mid, crown, li) if along == 'z' else (li, crown, mid)
             c.set(*p, light)
     return crown
+
+
+def arch_soffit(width, rise):
+    """For each cell across the span: height (0 = the springing course y) of the LOWEST roof block over it, as
+    arch_roof builds it. The cell below that is the highest free cell under the vault: a hanging lantern goes there."""
+    prof = arch_profile(width, rise)
+    out = []
+    for i, h in enumerate(prof):
+        lowest = h - 1
+        for j in (i - 1, i + 1):
+            if 0 <= j < len(prof) and prof[j] < h:
+                lowest = min(lowest, prof[j])
+        if i in (0, len(prof) - 1):
+            lowest = 0
+        out.append(lowest)
+    return out
+
+
+def arch_lantern(c, x0, x1, spring, rise, x, z, along='z'):
+    """Hang a lantern directly under the vault skin of an arch_roof / shed_shell (span x0..x1, first roof course at
+    `spring`) over the cell x (along='z'; for along='x' pass the z span and swap x / z). Returns the lantern's y."""
+    sof = arch_soffit(x1 - x0 + 1, rise)
+    if along == 'z':
+        y = spring + sof[x - x0] - 1
+        lantern(c, x, y, z)
+    else:
+        y = spring + sof[z - x0] - 1
+        lantern(c, x, y, z)
+    return y
 
 
 def arch_end(c, x0, z0, x1, z1, y, rise, along='z', at=None, block=None):

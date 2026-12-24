@@ -87,9 +87,13 @@ def finalize_levels(levels):
         cells = {}
         for p, st in c.blocks.items():
             cells[(p[0] - lo[0], p[1] - lo[1], p[2] - lo[2])] = st
+        # Upgrade clean-up. Above the ground a block of a lower level that this level no longer draws is removed (air).
+        # In the ground layer and below it, air would dig a trench where a lower level had paving: there the cell
+        # becomes the solid placeholder, which keeps a sound floor block (the old paving) and fills anything else.
+        gy = (getattr(c, 'ground_y', 0) or 0) - lo[1]
         for p in lower_real:
             if p not in cells:
-                cells[p] = AIR
+                cells[p] = AIR if p[1] > gy else SOLID
         out[n] = cells
         lower_real |= {p for p, st in cells.items() if real_block(st)}
     anchor = (hut[0] - lo[0], hut[1] - lo[1], hut[2] - lo[2])
