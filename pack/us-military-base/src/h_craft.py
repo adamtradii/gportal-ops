@@ -243,7 +243,7 @@ def deliveryman(b, l, m):
     if l >= 5:                                                      # radio room over the office, reached by ladder
         b.frame(0, 0, 0, 16, 16, 4); flat(b, 9, 14, 8, z1, m, 3, step=4, lights=False); b.shell(9, 14, 0, 0, 8, z1, m.top); b.box(10, 13, 2, 2, 8, 8, m.glass)
         lamp(b, 11, 3, 10); Row(b, 'F', 10, 13, 9, z1-1, m).add('O E K c', l); b.put(11, 1, 10, 'dark_oak_stairs[facing=south]'); b.pop()
-        b.box(13, 13, 1, 4, z1-1, z1-1, 'ladder[facing=north]'); mast(b, 13, 12, 9, 2)
+        b.box(13, 13, 1, 5, z1-1, z1-1, 'ladder[facing=north]'); mast(b, 13, 12, 9, 2)
         b.pad(2, 14, 14, 15, m.pad); crates(b, 3, 14, 5); crates(b, 6, 14, 3, 1); b.put(4, 2, 14, 'lantern')
 
 # ---------- metallurgy

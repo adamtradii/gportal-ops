@@ -272,6 +272,14 @@ def fence_line(b, pts, q='spruce_fence', y=1):
         for x in range(min(x0, x1), max(x0, x1)+1):
             for z in range(min(z0, z1), max(z0, z1)+1): b.put(x, y, z, q)
 def gate(b, x, z, face='south', y=1): b.put(x, y, z, f'spruce_fence_gate[facing={face}]')
+def jumpladder(b, x, z, y1, f, y=2):
+    """ladder for players only, where nobody from the colony has to go: the lowest rung is missing. The mod sends people up a ladder only from a
+    spot that has a rung in it, a player jumps on. So no colonist and no builder ever hangs at its upper end (rule 11 in CLAUDE.md)"""
+    b.box(x, x, y, y1, z, z, f'ladder[facing={f}]')
+def foothold(b, x0, x1, z0, z1, q, y=1):
+    """step at the foot of a ladder: under the ladder, in front of it and on every open side. It makes the climb one block shorter, because
+    nobody gets off the top of an even climb (rule 11 in CLAUDE.md)"""
+    b.box(x0, x1, y, y, z0, z1, q)
 def table(b, x, z, m, seats=(), tag='sit'):
     """one-block table, chairs on the listed sides"""
     b.put(x, 1, z, m.desk)

@@ -5,7 +5,8 @@ All designs are original, based on our own airbase schematic (`src/airport.py`).
 
 **Status: version 2 (2026-12-24).** Passes every script check. On two real test servers (same Minecraft, NeoForge and MineColonies versions) every
 file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a town of 82 huts with 151
-colonists lived for several days. Nobody has looked at it in the game client yet: that is the next job, the steps are in the testing guide
+colonists lived for several days. In a real game client (those mods only) every building was looked at from outside and inside, and camp, town hall, builder and
+the first upgrade were done by hand. Still open: the owner's own game with all its other mods, and their opinion. The steps are in the testing guide
 (`docs/minecolonies/INGAME-TEST.md` in the repository, `Testing guide.txt` in the zip).
 
 ## Target
@@ -61,6 +62,20 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 9. A wall that closes all the way round needs a gate on two opposite sides. The mod stops searching for a way after about 1,000 to 8,000 spots, then
    sends people to the nearest point outside the wall and they stand there. Barracks 4 and 5 had only the front gate; now there is a back gate.
 10. One of the four spots right beside the hut block stays free, at every level (`check.py` refuses otherwise).
+11. Ladders. Whoever hangs at the top of a ladder hangs there for good, the mod never frees a builder. `check.py` refuses all of these:
+    - Nobody from the colony has to go up? Leave out the lowest rung (`jumpladder()`). The mod plans no way up there, a player jumps on.
+    - People go up? Then at most 4 blocks from one floor or landing to the next. Else the builder has no place to stand near the last rungs, and the
+      mod sends him up over the rung that is still missing. That stopped the Fuel Depot.
+    - They rise 0.12 a tick and get off only in a tick that sees them 0 to 0.1 above the last rung. So the top rung stands an odd number of blocks above
+      the floor. Does not fit? Put a step under and around the foot (`foothold()`). Or set one more rung level with the upper floor and a block behind it
+      (`climb(..., post=)`): from there they walk off sideways at any height. An even climb kept Gatehouse 1 from ever being finished.
+    - The wall behind the ladder changes from one level to the next? Then change the block behind the lowest rung too. The builder takes the old wall
+      away first and the rungs on it drop. A stump that still starts at the floor is a trap: that stopped Guard Tower 3 to 4.
+12. A gate keeps its place and its kind, wood or iron, at every level, and it goes into the blueprint raised (`portcullis()`). The builder sets it row by
+    row. One or two rows never open, from three on they do, and rows of two kinds do not open together. The path search takes every gate for open, so he
+    stands in front of it for good. A raised gate drops by itself when something beside it changes (`check.py` refuses both).
+13. No carpet right beside something two blocks high that can be climbed from another side, such as a shelf with a barrel next to it. The mod takes
+    the carpet for a floor one block higher and jumps at the shelf for ever. Town Hall 3 to 5 had it (`check.py` refuses it).
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.

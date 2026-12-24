@@ -15,8 +15,12 @@ GRAY, WHITE, RED = 'light_gray_concrete', 'white_concrete', 'red_concrete'
 def bed(b, x, z, f, y=1):
     """bed with the pillow at x,z; f is the way the pillow end points"""
     dx, dz = STEP[OPP[f]]; b.put(x, y, z, f'green_bed[facing={f},part=head]'); b.put(x+dx, y, z+dz, f'green_bed[facing={f},part=foot]')
-def climb(b, x, z, y1, f):
-    for y in range(1, y1+1): b.put(x, y, z, f'ladder[facing={f}]')
+def climb(b, x, z, y1, f, post=None):
+    """ladder up through the deck at height y1. With a post one more rung stands level with the upper floor and people walk off sideways:
+    who got on from the side or in mid-jump can miss the top by a hair and then hangs there for good (rule 11 in CLAUDE.md)"""
+    dx, dz = {'north': (0, 1), 'south': (0, -1), 'west': (1, 0), 'east': (-1, 0)}[f]
+    if post: b.put(x+dx, y1+1, z+dz, post)
+    for y in range(1, y1+(2 if post else 1)): b.put(x, y, z, f'ladder[facing={f}]')
 def lamp(b, x, y, z): b.put(x, y, z, 'lantern[hanging=true]')
 def rack(b, x, y, z, f): b.put(x, y, z, f'blockminecoloniesrack[facing={f}]')
 def chair(b, x, y, z, m, back): b.put(x, y, z, f'{m.chair}_stairs[facing={back}]')
@@ -44,7 +48,7 @@ def guardtower(b, l, m):
     for z in (3, 4): b.put(1, 2, z, m.glass); b.put(6, 2, z, m.glass)
     fdoor(b, 3, 1, m); sign(b, 4, 2, 0); b.box(3, 3, 1, 3, 5, 5, m.rib)
     b.hut(5, 2, 'guardtower', 'west'); bed(b, 5, 5, 'south'); b.put(4, 1, 5, 'crafting_table'); b.put(2, 1, 5, 'barrel[facing=up]'); lamp(b, 4, 3, 3)
-    if l >= 3: rack(b, 2, 1, 3, 'east')
+    if l >= 3: rack(b, 2, 1, 3, 'east'); b.put(2, 1, 4, 'barrel[facing=up]')     # fills the dead corner beside the ladder
     # ---- legs or shaft
     if l == 2:
         posts(b, (1, 6), (1, 6), 5, 7, m.rib); b.box(3, 3, 5, 7, 5, 5, m.rib)
@@ -52,8 +56,10 @@ def guardtower(b, l, m):
     if l >= 3:
         for y in range(5, P): b.shell(2, 5, y, y, 2, 5, GRAY if l == 3 else RED if (y-5) % 4 > 1 else WHITE)
         for y in range(6, P-1, 3): b.put(2, y, 3, m.glass); b.put(5, y, 3, m.glass)
+        for y in pick(l, (), (), (7,), (8,), (7, 10)): b.box(3, 4, y, y, 3, 4, m.top)      # landings beside the ladder, never more than 4 up to the next floor (rule 11)
+    if l == 4: b.put(3, 1, 5, 'deepslate_bricks')                         # another block than on levels 3 and 5, or the upgrade leaves the lower half of the ladder standing (rule 11)
     # ---- lookout
-    b.box(0, 7, P, P, 0, 7, m.top); climb(b, 3, 4, P, 'north')
+    b.box(0, 7, P, P, 0, 7, m.top); climb(b, 3, 4, P, 'north', m.rib)
     if l == 1:
         b.shell(0, 7, 5, 5, 0, 7, 'spruce_fence'); posts(b, (0, 7), (0, 7), 5, 6, m.rib); b.put(0, 7, 0, 'lantern'); b.put(7, 7, 7, 'lantern'); b.put(6, 5, 6, 'barrel[facing=up]')
         return
@@ -81,7 +87,7 @@ def corner_tower(b, l, m):
         if y == 0: b.shell(0, 7, 1, 1, 0, 7, m.base)
         posts(b, (0, 7), (0, 7), y+1, y+3, m.rib); b.box(0, 7, y+4, y+4, 0, 7, m.top); lamp(b, 3, y+3, 4)
         for a in (3, 4): b.put(a, y+2, 0, m.glass); b.put(0, y+2, a, m.glass); b.put(7, y+2, a, m.glass); b.put(a, y+2, 7, m.glass)
-    fdoor(b, 4, 7, m, 'north'); climb(b, 6, 1, top, 'west')
+    fdoor(b, 4, 7, m, 'north'); climb(b, 6, 1, top, 'west', wall if l > 1 else None)
     # ---- ground floor: hut, two bunks, stores
     b.hut(4, 1, 'barrackstower', 'south'); b.put(2, 1, 1, 'crafting_table'); b.put(3, 1, 1, 'barrel[facing=up]'); bed(b, 1, 1, 'north')
     rack(b, 6, 1, 6, 'west')
@@ -163,6 +169,12 @@ def barracks(b, l, m):
             b.pad(0, 7, 0, 7, 'gravel'); [b.put(x, 0, z, 'yellow_concrete') for x in (0, 7) for z in (0, 7)]
         b.pop()
 
+def portcullis(b, x0, z):
+    """iron gate three wide and four high. It goes into the blueprint raised, or the builder shuts himself out: he sets it row by row, two rows
+    alone do not open yet, and the mod takes every gate for a way through (rule 12 in CLAUDE.md). A raised gate drops as soon as something
+    next to it changes. Who faces north and who south does not show; this pattern leaves it shut at the end in nearly every rotation"""
+    for y, row in enumerate(('nns', 'snn', 'sss', 'sss'), 1):
+        for i, f in enumerate(row): b.put(x0+i, y, z, f'gate_iron[facing={"north" if f == "n" else "south"},hinge=left,open={"true" if y < 3 or (y, i) in ((3, 0), (3, 1)) else "false"}]')
 @hut('military/gatehouse', 24, 16, 14, levels=3)
 def gatehouse(b, l, _):
     """eight-wide road through the middle, a guard room on each side and a walkway over the top"""
@@ -175,7 +187,7 @@ def gatehouse(b, l, _):
         flat(b, x0, x1, 4, 11, m, 4, floor=m.floor, lights=False, win=False)
         for z in (4, 11): b.box(x0+2, x0+3, 2, 3, z, z, m.glass)
         b.box(out, out, 2, 3, 5, 6, m.glass); b.box(inn, inn, 2, 3, 5, 6, m.glass)
-        door(b, inn, 9, f); lamp(b, x0+2, 4, 7); climb(b, lx, 10, 5, 'north')
+        door(b, inn, 9, f); lamp(b, x0+2, 4, 7); climb(b, lx, 10, 5, 'north'); foothold(b, *((2, 3) if x0 == 1 else (20, 21)), 9, 10, m.top)
         wing = 0 if x0 == 1 else 23; b.box(wing, wing, 0, 0, 7, 8, 'stone_bricks'); b.box(wing, wing, 1, 4, 7, 8, wall); b.box(wing, wing, 5, 5, 7, 8, m.edge)      # stub for the perimeter wall to meet
     b.hut(2, 5, 'gatehouse', 'east'); sign(b, 2, 2, 3); b.put(2, 1, 6, 'crafting_table'); rack(b, 2, 1, 7, 'east'); b.put(5, 1, 5, m.desk); chair(b, 5, 1, 6, m, 'south')
     bed(b, 21, 5, 'north'); bed(b, 19, 5, 'north'); b.put(20, 1, 5, 'barrel[facing=up]')
@@ -192,8 +204,8 @@ def gatehouse(b, l, _):
         for x in (7, 16):
             b.put(x, 1, 3, 'cobblestone_wall'); [b.put(x, y, 3, 'red_wool' if y % 2 else 'white_wool') for y in range(2, 6)]
             for z in (5, 10): b.put(x, 7, z, 'lantern')
-    if l >= 2:                                                           # sliding gates close both lanes
-        for x in (8, 13): b.box(x, x+2, 1, 4, 7, 7, f'{pick(l, None, "gate_wood", "gate_iron")}[facing=south,hinge=left]')
+    if l >= 2:                                                           # sliding gates close both lanes; one kind for both levels, rows of two kinds stay shut while the builder swaps them
+        for x in (8, 13): portcullis(b, x, 7)
         for x in (1, 3, 5, 18, 20, 22): b.put(x, 1, 1, 'stone_brick_wall')
     if l == 2:                                                           # pitched roof over the walkway
         posts(b, (6, 17), (5, 10), 6, 8, m.rib); lamp(b, 9, 9, 7); lamp(b, 14, 9, 7)
@@ -250,7 +262,7 @@ def archery(b, l, m):
     for x in (9, X1+1): b.put(x, 4, 29, 'lantern')                        # on the ends of the earth bank
     if l >= 4:                                                           # range officer's tower
         posts(b, (3, 7), (20, 24), 0, 3, m.rib); b.box(3, 7, 4, 4, 20, 24, m.top); b.shell(3, 7, 5, 5, 20, 24, m.wall); posts(b, (3, 7), (20, 24), 5, 7, m.rib); flatroof(b, 3, 7, 20, 24, 8, m)
-        b.box(5, 5, 0, 3, 23, 23, m.rib); climb(b, 5, 22, 4, 'north'); lamp(b, 4, 7, 21); lamp(b, 4, 3, 21); b.put(6, 5, 21, 'lectern[facing=west]')
+        b.box(5, 5, 0, 3, 23, 23, m.rib); jumpladder(b, 5, 22, 4, 'north'); lamp(b, 4, 7, 21); lamp(b, 4, 3, 21); b.put(6, 5, 21, 'lectern[facing=west]')
     if l >= 5:                                                           # lights over the targets, made with lanterns
         for x, dx in ((9, 1), (23, -1)):
             b.put(x, 0, 24, 'stone_bricks'); b.put(x, 1, 24, 'polished_deepslate'); b.box(x, x, 2, 7, 24, 24, 'polished_deepslate_wall'); b.box(x, x, 8, 8, 23, 25, 'polished_deepslate')
@@ -271,7 +283,7 @@ def combatacademy(b, l, m):
     for x, z in ((10, 2), (22, 2), (22, 21), (10, 21), (10, 14), (22, 12), (16, 21)): b.put(x, 2, z, 'lantern')   # yard lamps on the fence posts
     if l >= 2: b.box(13, 19, 1, 1, 14, 14, 'spruce_log[axis=x]')         # balance beam
     if l >= 3:                                                           # climbing wall, ladders on both sides
-        b.box(13, 19, 1, 3, 17, 17, 'spruce_planks'); [b.put(x, y, z, f'ladder[facing={f}]') for x in (15, 16, 17) for y in (1, 2, 3) for z, f in ((16, 'north'), (18, 'south'))]
+        b.box(13, 19, 1, 3, 17, 17, 'spruce_planks'); [jumpladder(b, x, z, 3, f) for x in (15, 16, 17) for z, f in ((16, 'north'), (18, 'south'))]
     if l >= 4:                                                           # rope frame
         posts(b, (12, 20), (20,), 1, 4, m.post); b.box(12, 20, 4, 4, 20, 20, 'spruce_log[axis=x]'); [b.put(x, 3, 20, 'chain[axis=y]') for x in (14, 16, 18)]
         flood(b, 23, 12, 8, 'west')

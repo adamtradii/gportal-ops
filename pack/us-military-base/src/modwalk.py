@@ -145,12 +145,75 @@ def back(seen, w):
         for r in rev[p]:
             if r not in ok: ok.add(r); Q.append(r)
     return ok
+def height(w, P):
+    """real height of the feet of somebody standing in cell P"""
+    x, y, z = P; n, p, b = w.q(x, y, z)
+    if b is not None and b[3] <= .1: return y+b[3]
+    b = w.q(x, y-1, z)[2]; return y-1+(b[3] if b else 0)
+def traps(w, seen):
+    """steps up the search plans although no body can make them. It takes every drop of one block for a way back up as well, and it counts
+    a carpet or slab as a full block, so the real step can be nearly two blocks. Whoever is sent that way jumps at the wall for good"""
+    out = []; ladder = lambda x, y, z: w.q(x, y, z)[0] == 'ladder'
+    for x, y, z in seen:
+        if ladder(x, y, z) or ladder(x, y-1, z): continue
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            L = (x+dx, y-1, z+dz)
+            if w.ground((x, y, z), x+dx, y, z+dz) == y-1 and not ladder(*L) and not ladder(L[0], y-2, L[2]) and height(w, (x, y, z))-height(w, L) > 1.25: out.append((L, (x, y, z)))
+    return out
+def climbs(w, seen):
+    """[(top rung, height of the climb)] for every floor where people get on a ladder and off again above its top rung. Only odd climbs up to 7
+    are safe there (rule 11 in CLAUDE.md). Not listed: ladders whose top rung is level with the upper floor, people walk off those sideways,
+    and mine pieces, where the ladder goes on in the next piece"""
+    N = ((1, 0), (-1, 0), (0, 1), (0, -1)); out = set(); furn = re.compile('shelf|rack|barrel|chest|table|composter|furnace')
+    floors = lambda x, y, z: [w.q(x+dx, y-1, z+dz)[0] for dx, dz in N if (x+dx, y, z+dz) in seen and w.surf(x+dx, y-1, z+dz) == 'W']
+    for x, y, z in w.s.find(lambda k, p: k == 'ladder'):
+        if w.q(x, y+1, z)[0] == 'ladder' or y == w.s.b.shape[0]-1 or floors(x, y, z) or not floors(x, y+1, z): continue
+        q = y-1
+        while w.q(x, q, z)[0] == 'ladder':
+            if any(not furn.search(k) for k in floors(x, q, z)): out.add(((x, y, z), y-q))
+            q -= 1
+    return sorted(out)
+class NoLadder(W):
+    """the same building without one ladder"""
+    def q(s, x, y, z): return ('air', {}, None) if (x, z) == s.col and super().q(x, y, z)[0] == 'ladder' else super().q(x, y, z)
+def columns(bp):
+    """{(x, z): [rungs from the lowest up]}"""
+    out = collections.defaultdict(list); [out[(x, z)].append(y) for x, y, z in sorted(bp.find(lambda k, p: k == 'ladder'), key=lambda c: c[1])]; return out
+def ladders(w, seen):
+    """[(ladder, what is wrong)] (rule 11 in CLAUDE.md). While the builder sets the rungs he needs a place to stand within four blocks of the next one. Without
+    it the mod sends him up over the rung that is still missing, and he hangs there. So people never climb more than four blocks from one floor or landing
+    to the next. A ladder nobody needs has no lowest rung: the mod plans no way up there, and a player jumps on"""
+    N = ((1, 0), (-1, 0), (0, 1), (0, -1)); out = []; furn = re.compile('shelf|rack|barrel|chest|table|composter|furnace')
+    if 'mineshaft' in w.s.path: return out
+    for (x, z), Y in columns(w.s).items():
+        F = lambda sn, v: [y for y in range(Y[0]-1, Y[-1]+2) if any((x+i, y, z+j) in sn and v.surf(x+i, y-1, z+j) == 'W' and not furn.search(v.q(x+i, y-1, z+j)[0]) for i, j in N)]
+        if not any((x, y, z) in seen for y in Y):
+            if (x, Y[0]-1, z) not in seen or w.surf(x, Y[0]-2, z) != 'W': out.append(((x, Y[0], z), 'nobody gets on: the lowest rung has to be one block above a floor in the open'))
+            continue
+        v = NoLadder(w.s); v.col = (x, z); base = F(v.walk(), v); L = F(seen, w)
+        out += [((x, z), f'{b-a} blocks from the floor at {a} up to the next one at {b}: at most 4, set a landing beside the ladder') for a, b in zip(L, L[1:]) if b-a > 4 and b not in base]
+    return out
+def upgrade(A, B):
+    """[(ladder, what is wrong)] while level A becomes level B. The builder takes a wall block of another kind away first and the rung on it drops. If the
+    lowest rung drops first, nobody gets on until the new ladder stands. A stump in the middle, or a new floor one step above the old ladder, is a trap"""
+    w = W(A); seen = w.walk(); out = []; N = ((1, 0), (-1, 0), (0, 1), (0, -1)); D = {'north': (0, 1), 'south': (0, -1), 'west': (1, 0), 'east': (-1, 0)}
+    v = W(B)
+    for (x, z), Y in columns(A).items():
+        if not any((x, y, z) in seen for y in Y): continue
+        dx, dz = D[A.at(x, Y[0], z)[1]['facing']]; ch = [y for y in Y if A.at(x+dx, y, z+dz) != B.at(x+dx, y, z+dz)]; t = Y[-1]
+        if ch and Y[0] not in ch: out.append(((x, z), f'the wall behind the rungs {ch[0]} to {ch[-1]} changes, the ladder below stays and ends in the air. Change the block behind the lowest rung as well'))
+        if not ch and v.q(x, t+1, z)[0] != 'ladder' and any(v.surf(x+i, t+1, z+j) == 'W' and v.passable(x+i, t+2, z+j) for i, j in N): out.append(((x, z), f'the new floor is one step above the old ladder that ends at {t}'))
+    return out
 def beside(seen, c, dy=(0, -1, 1)):
     x, y, z = c; return any((x+dx, y+d, z+dz) in seen for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)) for d in dy) or (x, y+1, z) in seen
 def run(path, verbose=True):
     b = S(path); w = W(b); seen = w.walk(); ok = back(seen, w); out = []
     trap = [p for p in seen if p not in ok]
     if trap: out.append(f'{len(trap)} spots with no way back out e.g. {sorted(trap)[:4]}')
+    t = traps(w, seen)
+    if t: out.append(f'{len(t)} steps up that are too high for a body e.g. from {t[0][0]} to {t[0][1]}')
+    t = [c for c in climbs(w, seen) if c[1] % 2 == 0 or c[1] > 7]
+    if t: out.append(f'{len(t)} ladders people do not get off e.g. top rung {t[0][0]}, {t[0][1]} above the floor')
     if w.falls: out.append(f'{len(w.falls)} possible long falls e.g. {sorted(w.falls)[:2]}')
     F = lambda *ks: b.find(lambda k, p: k in ks)
     T = [('hut', [b.a])]+[(k, F(k)) for k in ('blockminecoloniesrack', 'furnace', 'crafting_table', 'brewing_stand', 'smoker', 'bookshelf', 'barrel', 'chest')]+[('bed', b.find(lambda k, p: k.endswith('_bed') and p['part'] == 'foot'))]

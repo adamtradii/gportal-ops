@@ -3,16 +3,17 @@
 Work through this in a **creative copy**, never in the live world first. About an hour for everything. Tell Claude what you see after each
 step, or just say "step 3 done"; Claude reads `logs/latest.log` in between.
 
-## What the test servers have already shown
-Two real servers (same Minecraft, NeoForge and MineColonies versions as yours) have loaded, placed and used the pack. You only need to look
-for what a machine cannot judge: does it look right, is anything odd to walk through.
+## What has already been tried
+Two real servers and one real game (same Minecraft, NeoForge and MineColonies versions as yours, but none of your other mods) have loaded, placed and
+used the pack. You only need to look for what is left: do you like it, and does it get along with your pack of mods and your terrain.
 
-| already proven there | still open: your eyes |
+| already proven there | still open: you |
 |---|---|
-| all 340 blueprints load, every building goes up level by level, 1 to 5, also turned and mirrored | looks, colours, proportions |
+| all 340 blueprints load, every building goes up level by level, 1 to 5, also turned and mirrored | do you like the looks and proportions |
 | every worker finds the way to work, bed, seat, rack and furnace, and fits through everywhere on that way | does it feel like a base |
-| a town of 82 huts with 151 colonists lives in it: they work, eat, sleep, train, patrol, get healed, go to school | the real client: menus, icons, preview in your hand |
+| a town of 82 huts with 151 colonists lives in it: they work, eat, sleep, train, patrol, get healed, go to school | the pack together with all your other mods |
 | barracks with their towers, quarry pits, mine tunnels, fields, supply camp and ship | your own terrain |
+| in the game itself: menus, icons, preview, step 2 below clicked through, every building at level 5 seen from outside and inside | |
 
 ## Before you start (10 minutes)
 1. **Pack:** unpack `US Military Base v2.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
@@ -21,7 +22,7 @@ for what a machine cannot judge: does it look right, is anything odd to walk thr
 2. **World A, the look-at-everything world:** Create New World, Creative. Tab *World*: World Type *Superflat*, Generate Structures *OFF*, *Customize*,
    *Presets*, put this line into the box at the top, *Use Preset*, *Done*:
    `minecraft:bedrock,120*minecraft:stone,3*minecraft:dirt,minecraft:grass_block;minecraft:plains`
-   (flat and green, with 120 blocks of stone below, so mines and quarries work too).
+   (flat and green, with 120 blocks of stone below, so mines and quarries work too). The list must then show *Stone 120*.
 3. **World B, the copy of your own world:** copy its folder inside `saves\` in the File Explorer and give the copy another name. Open the copy, press Esc,
    *Open to LAN*, Game Mode *Creative*, Allow Commands *ON*. That switches this copy to creative with commands, the original stays as it is.
 4. **Two items:** the *Build Tool* and the *Supply Camp*, both in the creative tab *Minecolonies General*. The huts are in *Minecolonies Huts*.
@@ -30,15 +31,26 @@ for what a machine cannot judge: does it look right, is anything odd to walk thr
 Right-click with the Build Tool, **Switch Pack**, heading **Local**, *US Military Base*, **Select**. Next to it stands a pack with your own player name, and the
 two swap places now and then: type `US` into the search box at the top.
 Look for: its icon, and nine category icons in the build tool.
+After every start of the game the tool is back on some other pack. The name next to *Switch Pack* must say *US Military Base* before you place anything.
 
 ## Step 2: camp, town hall, builder (World B)
-1. Stand on flat ground (16 x 17 blocks, no grass, flowers or holes) and right-click with the *Supply Camp*. Works once per player and world.
-2. Build Tool, *US Military Base*, Town Hall, level 1. Confirm, then **Constructed**. (*Schematic Paste* is the wrong button: it leaves helper blocks standing.)
-3. Right-click the Town Hall's hut block, **Sign Covenant and Found Colony**. The colony takes over the pack that is selected in the build tool at
-   that moment, so step 1 comes first.
-4. Put down a Builder's Hut with the Build Tool, this time **Assign to Builder**. Right-click its hut block, *Build Options*, *Build Building*. The builder needs
-   material: page *Required Resources* in the hut window; in creative mode the add button hands it over without you having it.
-5. When level 1 stands: the same way to level 2. Look for: nothing left over from level 1, nothing missing.
+1. **Supply Camp:** right-click with it on open ground of 16 x 17 blocks (up to a third may be bumpy). *Select Style*, *US Military Base*, *Place Supply Camp*, green
+   check mark. Works once per player and world.
+2. **Town Hall:** Build Tool, *Fundamentals* (the flag), *Town Hall*, *Level: 1*. The arrows on the right move the preview, *+* and *-* raise and lower it. The brown
+   and white pattern of the lot must lie level with the lawn; if you clicked on a tuft of grass it starts one too high, press *-* once. Green check mark,
+   then **Constructed**, then the red X. (*Schematic Paste* is the wrong button: it leaves helper blocks standing.)
+3. **Colony:** right-click the Town Hall's hut block, **Sign Covenant and Found Colony**. The colony takes over the pack that is selected in the build tool at that
+   moment; the window that follows must say *Colony Pack: US Military Base*.
+4. **Builder's Hut:** the same way, but this time **Assign to Builder**. A colonist moves in by themselves. Right-click the hut block, *Build Options*, *Build Building*.
+   Dirt in the list is for filling up the lot, so flat ground is cheap.
+5. **Material:** in the hut window the third tab on the left (chest, *Required Resources*). In creative the small button on each line hands over the whole amount without you
+   having it. *Building inventory is full*: wait until the builder has taken some, then press the rest.
+6. **Requests:** a red mark over a worker's head means they are waiting for something: here first a shovel, a pickaxe if stone is in the way, or a thing that did not fit
+   in before. Right-click the worker (the first click may only show what they say, then click again), envelope tab, *Fulfill*. In creative you do not need to have it.
+7. When level 1 stands: *Build Options* again, now the button is called *Upgrade*. The list shows only what is new. Look for: nothing left over from level 1, nothing missing.
+
+Single holes in the lawn come from tall grass or sunflowers that stood one block lower: the mod takes two-high plants for solid ground, in every style pack.
+Fill them by hand, or cut tall plants first.
 
 ## Step 3: every building at level 5 (World A)
 The quick way is the test town, a data pack that lays out every building along streets (270 x 200 blocks).

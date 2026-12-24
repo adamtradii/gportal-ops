@@ -279,7 +279,7 @@ def headquarters(b, l, m):
     b.box(5, 6, 1, 1, 26, 26, 'bookshelf'); b.box(9, 9, 1, 2, 26, 26, 'bookshelf'); table(b, 7, 24, m, ('east', 'west'), 'sit_in')
     # east wing: offices, stores
     for z in (13, 16, 19): b.put(27, 1, z, m.desk); b.put(27, 1, z+1, m.desk if z == 16 else 'barrel[facing=up]'); chair(b, 26, z, 'west', m)
-    b.box(22, 22, 1, 2, 12, 14, 'bookshelf'); b.put(22, 1, 15, 'barrel[facing=up]'); b.box(23, 25, 1, 1, 14, 18, 'gray_carpet')
+    b.box(22, 22, 1, 2, 12, 14, 'bookshelf'); b.put(22, 1, 15, 'barrel[facing=up]'); b.box(23, 25, 1, 1, 15, 18, 'gray_carpet')         # no carpet beside the shelf: the mod sends people from it up two blocks
     rack(b, 25, 26); b.put(27, 1, 22, 'crafting_table'); [b.put(x, 1, z, 'barrel[facing=up]') for x, z in ((24, 26), (27, 26), (26, 22))]
     if l >= 4: rack(b, 27, 23, 'south'); b.put(27, 1, 25, 'barrel[facing=up]')
     for x, z in ((7, 13), (7, 17), (7, 24), (13, 14), (18, 14), (15, 21), (12, 24), (19, 24), (24, 13), (24, 18), (24, 24)): lamp(b, x, 4, z)
@@ -340,7 +340,7 @@ def control_tower(b, m):
     # glass cab, reached by a short ladder from the last landing
     b.box(11, 20, 21, 21, 20, 29, D); b.box(12, 19, 21, 21, 21, 28, 'gray_concrete'); b.shell(11, 20, 22, 22, 20, 29, W); b.shell(11, 20, 23, 25, 20, 29, 'light_blue_stained_glass'); b.box(10, 21, 26, 26, 19, 30, D)
     for x in (11, 20): [b.box(x, x, 22, 25, z, z, D) for z in (20, 29)]
-    b.put(17, 17, 25, 'stone_bricks'); b.box(17, 17, 17, 20, 24, 24, 'stone_bricks'); b.box(17, 17, 18, 21, 25, 25, 'ladder[facing=west]')
+    b.put(17, 17, 25, 'stone_bricks'); b.box(17, 17, 17, 20, 24, 24, 'stone_bricks'); b.put(18, 22, 25, D); b.box(17, 17, 18, 22, 25, 25, 'ladder[facing=west]')
     for x in range(12, 20): b.put(x, 22, 21, 'lectern[facing=south]' if x in (15, 16) else 'polished_deepslate_stairs[facing=north,half=top]')
     for z in range(22, 27): b.put(12, 22, z, 'polished_deepslate_stairs[facing=west,half=top]'); b.put(19, 22, z, 'polished_deepslate_stairs[facing=east,half=top]')
     for x in (13, 15, 18): chair(b, x, 22, 'south', m, y=22)
@@ -460,4 +460,4 @@ def helipad(b, m, z1):
     W = 'white_concrete'; b.shell(5, 18, 6, 6, 5, z1, 'polished_deepslate_wall')
     b.box(7, 16, 5, 5, 8, 17, 'gray_concrete'); b.shell(7, 16, 5, 5, 8, 17, 'yellow_concrete'); [b.put(x, 5, z, 'glowstone') for x in (7, 16) for z in (8, 17)]
     b.box(9, 9, 5, 5, 10, 15, W); b.box(14, 14, 5, 5, 10, 15, W); b.box(9, 14, 5, 5, 12, 13, W)
-    b.box(19, 19, 1, 5, 19, 19, 'ladder[facing=east]'); b.pad(19, 21, 18, 20, m.pad); b.put(18, 6, 19, AIR)
+    jumpladder(b, 19, 19, 5, 'east'); b.pad(19, 21, 18, 20, m.pad); b.put(18, 6, 19, AIR)

@@ -158,6 +158,16 @@ def check(s):
     if c: bad(f'{len(c)} spots under a closed trapdoor where people get stuck e.g. {c[:3]}')
     c = [q for t in ('sit_in', 'sit_out') for q in s.tags.get(t, ()) for dx, dz in N4.values() if s.at(q[0]+dx, q[1]+2, q[2]+dz)[0].endswith('lantern') and kind(s.at(q[0]+dx, q[1], q[2]+dz)) in 'OH']
     if c: bad(f'{len(c)} seats with a lamp in front of them at head height, whoever climbs on hits it e.g. {c[:3]}')
+    # places the mod's path search sends people to although they cannot get there (rules 11 and 13 in CLAUDE.md)
+    import modwalk
+    w = modwalk.W(s); paths = w.walk()
+    for top, n in modwalk.climbs(w, paths):
+        if n % 2 == 0 or n > 7: bad(f'top rung {top} is {n} above the floor: people miss the top and hang there. Odd and at most 7, or one more rung level with the upper floor')
+    for c, m2 in modwalk.ladders(w, paths): bad(f'ladder {c}: {m2}')
+    c = [(x, y, z) for x, y, z in s.find(lambda k, p: k in ('gate_iron', 'gate_wood') and p.get('open') != 'true') if s.k((x, y+1, z)) == s.k((x, y, z)) != s.k((x, y-2, z))]
+    if c: bad(f'gate shut in the blueprint at {c[0]}: the two lowest rows have to be raised (open=true), or the builder shuts himself out while he sets it')
+    c = modwalk.traps(w, paths)
+    if c: bad(f'{len(c)} steps too high for a body that the mod takes for a way, e.g. from {c[0][0]} on {s.k((c[0][0][0], c[0][0][1]-1, c[0][0][2]))} up to {c[0][1]}')
     # floating pieces: every block must connect to the ground through neighbours
     solidset = {c for c in s.find(lambda k, p: k not in ('air', 'blocksubstitution', 'blockfluidsubstitution', 'water', 'blocktagsubstitution'))}
     Q = collections.deque(c for c in solidset if c[1] <= s.g); seen = set(Q)
@@ -214,6 +224,7 @@ def check(s):
     if dark: bad(f'{len(dark)} dark indoor spots (mobs) e.g. {sorted(dark)[:3]}')
     return out, stats
 def main(flt):
+    import modwalk
     files = blueprint_files(); fam = collections.defaultdict(dict); nbad = 0
     for p in files:
         s = S(p)
@@ -230,6 +241,9 @@ def main(flt):
             if A.a != B.a or A.at(*A.a) != B.at(*B.a): print('FAIL', f, a, '->', b, 'hut block moves', A.a, B.a); nbad += 1
             r = {c for c in A.find(lambda k, p: k == 'blockminecoloniesrack')}-{c for c in B.find(lambda k, p: k == 'blockminecoloniesrack')}
             if r: print('FAIL', f, a, '->', b, f'{len(r)} racks vanish (players would lose the slot) e.g. {sorted(r)[:3]}'); nbad += 1
+            g = [{c: X.k(c) for c in X.find(lambda k, p: k in ('gate_iron', 'gate_wood'))} for X in (A, B)]; g = [c for c in g[0] if g[1].get(c, g[0][c]) != g[0][c]]
+            if g: print('FAIL', f, a, '->', b, f'gate of another kind at {sorted(g)[0]}: while it is swapped the gate stays shut and the builder waits in front of it for good'); nbad += 1
+            for c, m2 in modwalk.upgrade(A, B): print('FAIL', f, a, '->', b, f'ladder {c}: {m2}'); nbad += 1
             if b > 1 and A.b.shape == B.b.shape and A.pal == B.pal and (A.b == B.b).all(): print('FAIL', f, a, '->', b, 'levels identical'); nbad += 1
     print(sum(len(d) for d in fam.values()), 'files checked,', nbad, 'with problems')
 if __name__ == '__main__': main([a for a in sys.argv[1:] if not a.startswith('-')])

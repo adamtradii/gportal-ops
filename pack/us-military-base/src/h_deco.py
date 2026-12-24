@@ -178,7 +178,7 @@ def hangar(b):
     for x in (7, 19, 31):                                                # flush floor lights: the roof lamps are too high to keep the floor lit
         for z in (5, 17, 29, 41): b.put(x, 0, z, 'glowstone')
 @deco(A+'control_tower', 16, 16, 36, None, 1, False)
-def ctower(b): lift(b, 91, 106, 76, 91, lambda x, y, z: y >= 28 and z in (6, 7)); radar(b, 8, 28, 7, 4); plaque(b, 1, 0)
+def ctower(b): lift(b, 91, 106, 76, 91, lambda x, y, z: y >= 28 and z in (6, 7)); b.put(8, 1, 9, AIR); radar(b, 8, 28, 7, 4); plaque(b, 1, 0)
 @deco(A+'fuel_depot', 24, 24, 11, None, 1, False)
 def fuel(b):
     """four tanks inside a spill wall, joined by a pipe with red valves"""
@@ -190,7 +190,7 @@ def fuel(b):
         b.box(9, 14, 1, 1, cz, cz, 'polished_andesite'); b.box(11, 12, 2, 2, cz, cz, 'red_wool')
         for cx in (6, 17):
             tank(b, cx, cz, 7, 3); s, f = (-4, 'west') if cx < 12 else (4, 'east')
-            for y in range(1, 8): b.put(cx+s, y, cz, f'ladder[facing={f}]')
+            jumpladder(b, cx+s, cz, 7, f)
     for x, z in ((0, 0), (23, 0), (0, 23), (23, 23), (9, 0), (14, 0)): b.put(x, 2, z, 'lantern')
     b.deco(8, 1, 1, 'north')
 @deco(A+'vehicle_garage', 24, 24, 12, None, 1, False)
@@ -282,7 +282,7 @@ def d7(b):
     b.put(3, 1, 11, 'barrel[facing=north]'); b.put(4, 1, 11, 'lectern[facing=north]'); b.box(5, 6, 1, 2, 11, 11, 'bookshelf'); b.put(6, 1, 7, 'cartography_table')
     b.box(9, 11, 1, 7, 9, 11, 'light_gray_concrete'); b.box(8, 12, 8, 8, 8, 12, 'polished_deepslate')
     for x, z in ((8, 8), (12, 8), (8, 12), (12, 12)): b.put(x, 9, z, 'lantern')
-    for y in range(1, 9): b.put(10, y, 8, 'ladder[facing=north]')
+    jumpladder(b, 10, 8, 8, 'north')
     radar(b, 10, 9, 11, 4); b.put(8, 0, 2, 'glowstone'); b.deco(5, 1, 1, 'north')
 @deco(A+'water_tower', 11, 11, 17)
 def d8(b):
@@ -292,7 +292,7 @@ def d8(b):
     for y in (4, 7): b.shell(3, 7, y, y, 3, 7, 'iron_bars'); [b.put(x, y, z, 'polished_deepslate') for x in (3, 7) for z in (3, 7)]
     b.box(5, 5, 0, 8, 5, 5, 'light_gray_concrete'); b.oy = 9; tank(b, 5, 5, 5, 3, 'green_concrete'); b.oy = 0
     b.box(0, 10, 9, 9, 0, 10, 'polished_deepslate'); b.shell(0, 10, 10, 10, 0, 10, 'iron_bars'); [b.put(x, 10, z, 'polished_deepslate') for x in (0, 10) for z in (0, 10)]; [b.put(x, 11, z, 'lantern') for x in (0, 10) for z in (0, 10)]
-    for y in range(1, 10): b.put(3, y, 2, 'ladder[facing=north]')
+    jumpladder(b, 3, 2, 9, 'north')
     for x, z in ((5, 1), (5, 9), (1, 5), (9, 5)): b.put(x, 8, z, 'lantern[hanging=true]')
     b.put(3, 0, 2, 'stone_bricks'); plaque(b, 5, 2, 'stone_bricks')
 @deco(A+'comms_mast', 7, 7, 24)
@@ -514,7 +514,7 @@ def landing_craft(b):
     # deckhouse, bridge on its roof
     b.shell(3, 11, 1, 4, 19, 27, TRIM); b.shell(3, 11, 1, 1, 19, 27, HULL); b.box(3, 11, 5, 5, 18, 28, RIB); door(b, 7, 19); [b.put(x, 2, 19, m5.glass) for x in (5, 9)]; [b.put(x, 2, z, m5.glass) for x in (3, 11) for z in (21, 24)]
     b.shell(4, 10, 6, 8, 20, 26, TRIM); b.shell(4, 10, 7, 7, 20, 26, m5.glass); [b.put(x, 7, z, TRIM) for x in (4, 10) for z in (20, 26)]; b.box(3, 11, 9, 9, 19, 27, RIB)
-    b.box(9, 9, 1, 4, 26, 26, TRIM); b.box(9, 9, 1, 5, 25, 25, 'ladder[facing=north]')                                                                  # inside ladder up to the bridge
+    b.box(9, 9, 1, 4, 26, 26, TRIM); jumpladder(b, 9, 25, 5, 'north')                                                                                # inside ladder up to the bridge
     for x in (4, 6): b.put(x, 1, 26, 'green_bed[facing=south,part=head]'); b.put(x, 1, 25, 'green_bed[facing=south,part=foot]')
     b.put(5, 1, 26, 'barrel[facing=up]'); b.put(4, 1, 20, 'crafting_table'); b.put(10, 1, 20, 'furnace[facing=west]'); b.put(10, 1, 22, 'blockminecoloniesrack[facing=south,variant=blockrackempty]'); b.put(10, 1, 23, 'blockminecoloniesrack[facing=north,variant=blockrackair]')
     b.put(7, 4, 23, 'lantern[hanging=true]'); b.put(7, 8, 23, 'lantern[hanging=true]'); b.box(5, 9, 6, 6, 21, 21, 'polished_deepslate_stairs[facing=north,half=top]'); b.put(7, 6, 21, 'lectern[facing=south]'); b.put(7, 6, 23, 'dark_oak_stairs[facing=south]')

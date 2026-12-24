@@ -9,7 +9,7 @@ from paths import DATA as _S
 STATES = json.load(open(_S+'vanilla_states.json')); STATES.update(json.load(open(_S+'mod_states.json')))
 for _k in ('blockbarreldeco_onside', 'blockbarreldeco_standing', 'multiblock', 'caliper', 'sceptergold', 'sceptersteel'): STATES.pop('structurize:'+_k, None)      # listed in the assets, but no such block in the installed version
 DEF = json.load(open(_S+'vanilla_defaults.json')); BE = json.load(open(_S+'be_ids.json'))
-MOD_DEF = {'facing': 'north', 'variant': 'blockrackemptysingle', 'hinge': 'left', 'mirror': 'false'}
+MOD_DEF = {'facing': 'north', 'variant': 'blockrackemptysingle', 'hinge': 'left', 'open': 'false', 'mirror': 'false'}
 AIR, SUB, SOLID, WATERSUB = 'minecraft:air', 'structurize:blocksubstitution', 'structurize:blocksolidsubstitution', 'structurize:blockfluidsubstitution'
 DIRS = ['north', 'east', 'south', 'west']; STEP = {'north': (0, -1), 'east': (1, 0), 'south': (0, 1), 'west': (-1, 0)}
 OPP = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
