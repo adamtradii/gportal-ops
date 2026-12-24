@@ -1,5 +1,5 @@
 {
- "name": "works-3",
+ "name": "works-4",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -10,9 +10,7 @@
  "commands": [
   "function camp:start",
   "function greathall:start",
-  "crash 8 function works:start",
-  "function works:start",
-  "restart",
+  "stop 14 function works:start",
   "function works:start",
   "colony"
  ],
@@ -25,5 +23,5 @@
   "greathall_pack.zip",
   "works_pack.zip"
  ],
- "sent": "2026-12-24 22:44:37"
+ "sent": "2026-12-24 22:44:49"
 }
