@@ -38,7 +38,7 @@ class Gates:
                 fr = z0 - p <= z <= z1 + p and y <= fy
                 if y > fy: front = ST['rib'] if pil or y == top else ST['board'] if t0 + 3 <= z <= t1 - 3 else ST['concrete2']
                 else: front = hz(z, y) if fr else ST['rib'] if pil or y <= 70 else ST['wing'] if y <= 76 else ST['concrete'] if y <= fy - 1 else ST['field2']
-                hidden = d.kt(xf + 1, y, z) not in (C_AIR, C_PLANT, C_LEAF, C_WATER) and d.kt(xf + 1, y + 1, z) not in (C_AIR, C_PLANT, C_LEAF)
+                hidden = d.kt(xf + 1, y, z) not in (C_AIR, C_PLANT, C_LEAF, C_LOG, C_WATER) and d.kt(xf + 1, y + 1, z) not in (C_AIR, C_PLANT, C_LEAF, C_LOG)
                 if not hidden or fr: d.S_(xf, y, z, front)
                 for u in range(1, deep):
                     if fr: d.S_(xf - u, y, z, hz(z, y) if u == deep - 1 and deep > 2 else ST['rib'])

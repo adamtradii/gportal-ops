@@ -20,6 +20,7 @@ W, B, TT = codes(w.states)[w.ids], codes(b.states)[b.ids], codes(states)[T]; nm 
 bad_in = (W != TT) & ch; bad_out = (W != B) & ~ch
 green = np.array([q in ('minecraft:grass_block[snowy=false]', 'minecraft:dirt') for q in nm.values()]); noise = green[W] & np.where(ch, green[TT], green[B]) & (bad_in | bad_out); bad_in &= ~noise; bad_out &= ~noise
 print('grass that turned to dirt or dirt that turned to grass by itself (not counted): %d in the mask, %d outside' % ((noise & ch).sum(), (noise & ~ch).sum()))
+guano = np.array(['guano' in q for q in nm.values()]); g = bad_out & (guano[W] | guano[B]); bad_out &= ~g; print('bat guano beside the work that came or went by itself (not counted): %d %s' % (g.sum(), [(int(x) + x0, int(y) + y0, int(z) + z0) for y, z, x in np.argwhere(g)[:6]]))        # the live copies of one day differ by such blocks too (9 -> 12)
 print('1+2 cells in the mask: %d, different from the target: %d; cells outside the mask: %d, changed: %d' % (ch.sum(), bad_in.sum(), (~ch).sum(), bad_out.sum()))
 def show(m, ref, n=25):
     c = {}
