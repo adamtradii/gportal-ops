@@ -1,5 +1,5 @@
 {
- "name": "hall-b1",
+ "name": "hall-b2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,12 +8,13 @@
   "name": "phase1"
  },
  "commands": [
+  "function greathall:start",
+  "function greathall:start",
+  "restart",
+  "colony",
   "function camp:start",
   "function greathall:start",
   "function greathall:start",
-  "colony",
-  "day 6000",
-  "restart",
   "colony"
  ],
  "checks": [],
@@ -24,5 +25,5 @@
   "camp_pack.zip",
   "greathall_pack.zip"
  ],
- "sent": "2026-12-24 22:39:39"
+ "sent": "2026-12-24 22:39:42"
 }
