@@ -1,5 +1,5 @@
 {
- "name": "colony-crash-1",
+ "name": "colony-crash-2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,7 +8,7 @@
   "name": "phase1"
  },
  "commands": [
-  "crash 75 colony start => Make your base safe tonight|is not finished",
+  "crash 150 colony start => Make your base safe tonight|is not finished",
   "colony",
   "colony status => All 57|Not complete|not begun yet|wait\\.",
   "colony report"
@@ -26,5 +26,5 @@
   "garrison_pack.zip",
   "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 22:50:02"
+ "sent": "2026-12-24 22:50:10"
 }
