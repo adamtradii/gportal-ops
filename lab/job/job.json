@@ -1,5 +1,5 @@
 {
- "name": "rel-c1wrong",
+ "name": "rel-c1r1",
  "base": {
   "world": 17804974936,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run rel/farmdrive.py wrong"
+  "run rel/farmdrive.py evening,morning --quick"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 45,
  "save_world": true,
  "files": [
   "camp_pack.zip",
@@ -23,5 +23,5 @@
   "works_pack.zip",
   "colony_base.js"
  ],
- "sent": "2026-12-24 23:55:07"
+ "sent": "2026-12-24 23:55:09"
 }
