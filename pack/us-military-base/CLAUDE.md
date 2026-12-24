@@ -29,7 +29,7 @@ python src/check.py [filter] [-v]         reachability, tight spots, beds, racks
 python src/audit/all.py                   file format, upgrades, barracks towers
 python src/pit_test.py                    quarry yard stacked on its pit, walked to the bottom
 python src/modwalk.py military/           second walking test with the mod's own path rules
-python src/between.py [filter]            half-built states: nothing that stops a builder in the middle of an upgrade
+python src/between.py [filter]            half-built states: nothing that stops a builder in the middle of an upgrade, no falling lamp
 python src/render.py out.png fundamentals/townhall5 military/barracks3
 python src/pack.py                        icons, pack.json, dist folder and zip
 python src/testtown.py [out.zip]          data pack that lays out every building along streets, by command
@@ -88,7 +88,12 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
       meets the lamp, his feet stay on the edge. It stopped a hired builder in Barracks Tower 2 to 3. Hang lamps where no later level puts such a block beside.
     - A slab in front of a block one block higher, such as a new roof edge before the old ridge: 1.5 up, a body jumps 1.25. It stopped people on the roof of
       Town Hall 2 to 3. Use whole blocks there.
-    `between.py` finds both.
+    `between.py` finds both. A third one it does not see, the lab does: a builder on top of a wall or tank he is just raising goes away for material and
+    comes back over a bed or slab beside it, again 1.5 up. So no bed right beside an outer wall (a locker there), and whole blocks round a tank.
+15. The server pack has the mod Amendments: a hanging lamp that loses its hold falls, and from more than 2.4 blocks it sets a fire where it lands. An upgrade
+    clears from the top down, so the block above an old lamp goes first. Keep the lamp's place through the next level, put a solid block of the next level
+    there, or hang it on a chain two blocks above whatever stands below. `between.py` finds these (FIRE).
+16. A ladder that colonists climb every day has walls on both sides (Miner pit). Beside a free one they slide off now and then: a minute instead of ten seconds.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.

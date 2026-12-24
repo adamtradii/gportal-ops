@@ -166,6 +166,9 @@ def check(s):
     for c, m2 in modwalk.ladders(w, paths): bad(f'ladder {c}: {m2}')
     c = [(x, y, z) for x, y, z in s.find(lambda k, p: k in ('gate_iron', 'gate_wood') and p.get('open') != 'true') if s.k((x, y+1, z)) == s.k((x, y, z)) != s.k((x, y-2, z))]
     if c: bad(f'gate shut in the blueprint at {c[0]}: the two lowest rows have to be raised (open=true), or the builder shuts himself out while he sets it')
+    if any(q[0] == 'minecraft:chain' for q in s.pal):
+        c = sorted(set(modwalk.Chains(s).walk())-set(paths))
+        if c: bad(f'{len(c)} places people only get into where chains can be climbed, as on the server, e.g. {c[:3]} (rule 17): they get caught there')
     c = modwalk.traps(w, paths)
     if c: bad(f'{len(c)} steps too high for a body that the mod takes for a way, e.g. from {c[0][0]} on {s.k((c[0][0][0], c[0][0][1]-1, c[0][0][2]))} up to {c[0][1]}')
     # floating pieces: every block must connect to the ground through neighbours

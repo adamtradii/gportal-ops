@@ -194,7 +194,7 @@ def stable(b, l, m):
     b.pad(7, X-2, 14, Z-2, 'coarse_dirt' if l < 3 else 'sand'); trough(b, 9, 10, 12, 12)
     top = gable(b, 1, x1, 4, 11, m, hw=4, win=False)
     quonset(b, 1, 5, 12, zb, m, 3, 1, 3, front='open', lights=False); door(b, 3, 11)    # bunkhouse, its lamps between the lockers: beside a bed they stop the builder (rule 14)
-    for z in range(14, zb, 3): b.put(3, 3, z, 'lantern[hanging=true]')
+    for z in range(12, zb, 3): b.put(3, 3, z, 'lantern[hanging=true]')
     for z in range(5, 11): b.box(5, 5, 1, top[z]-1, z, z, m.wall if z % 5 else m.rib)
     door(b, 5, 6, 'east'); b.box(6, 6, 1, 3, 11, 11, AIR); b.box(6, x1-1, 5, 5, 8, 8, m.top)
     # tack room
@@ -204,9 +204,9 @@ def stable(b, l, m):
     if l >= 3: racks(b, 4, 9, 'south')
     if l >= 4: racks(b, 2, 7, 'south', 2)
     if l >= 5: racks(b, 2, 9, 'south', 2)
-    # bunks: every head has the middle aisle beside it
+    # bunks: every head has the middle aisle beside it, the locker stands at the head: from a bed nobody gets up on a half-built wall (rule 14)
     for x, z in ((2, 12), (4, 12), (2, 15), (4, 15), (2, 18))[:l]:
-        b.put(x, 1, z, 'green_bed[facing=north,part=head]'); b.put(x, 1, z+1, 'green_bed[facing=north,part=foot]'); b.put(x, 1, z+2, 'barrel[facing=up]')
+        b.put(x, 1, z, 'barrel[facing=up]'); b.put(x, 1, z+1, 'green_bed[facing=north,part=head]'); b.put(x, 1, z+2, 'green_bed[facing=north,part=foot]')
     if l >= 5: table(b, 4, 18, m, ('south',), 'sit_in'); each(b, 1, 'bookshelf', (4, 20))
     # stalls
     for i in range(l):
@@ -267,7 +267,7 @@ def fisherman(b, l, m):
     # yard: net frames, smokehouse, fish crates
     for x, z in ((3, 16), (3, 18))[:min(l, 2)]:
         for i in (x, x+4): b.box(i, i, 1, 2, z, z, 'spruce_fence')
-        b.box(x, x+4, 3, 3, z, z, 'spruce_slab'); b.box(x+1, x+3, 2, 2, z, z, 'chain[axis=y]')
+        b.box(x, x+4, 3, 3, z, z, 'spruce_slab'); b.box(x+1, x+3, 2, 2, z, z, 'iron_bars')          # no chains: rule 17
     crates(b, 9, 19 if l < 3 else 20, pick(l, 1, 2, 3, 4, 6))
     if l >= 3:
         b.box(4, 6, 1, 2, 21, 22, 'stone_bricks'); b.put(5, 1, 21, 'smoker[facing=north]'); b.box(4, 6, 3, 3, 21, 22, 'stone_brick_slab'); b.box(5, 5, 3, 4, 22, 22, 'stone_bricks'); b.put(5, 5, 22, 'campfire'); lamp_post(b, 9, 17)

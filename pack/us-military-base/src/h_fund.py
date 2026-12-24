@@ -190,6 +190,7 @@ def miner(b, l, m):
     for y in range(-6, 0): b.shell(4, 12, y, y, 13, 21, 'cobblestone')
     b.box(5, 11, -5, 0, 14, 20, AIR); b.box(5, 11, -6, -6, 14, 20, SUB)            # the bottom layer keeps whatever is there, so an upgrade never plugs a dug mine
     for y in range(-6, 1): b.put(X, y, Z, 'ladder[facing=north]')
+    for x in (X-1, X+1): b.box(x, x, -5, -1, Z, Z, 'cobblestone')      # walls on both sides of the ladder: beside a free one the miner slides off now and then and needs a minute
     b.put(X, 0, Z+1, 'cobblestone'); b.tag(X, 0, Z, 'ladder'); b.tag(X, 0, Z+1, 'cobble')
     fence = 'spruce_fence' if l < 3 else 'dark_oak_fence'; b.shell(4, 12, 1, 1, 13, 21, fence); b.put(X, 1, Z+1, AIR)     # rail all round, open only at the ladder
     for x, z in ((X-1, Z), (X+1, Z), (X-1, Z-1), (X, Z-1), (X+1, Z-1)): b.put(x, 0, z, 'cobblestone' if l < 3 else 'smooth_stone'); b.put(x, 1, z, fence)     # a manhole at the ladder: without it the miner oversteps the top rung and falls down his own shaft

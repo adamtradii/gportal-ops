@@ -357,6 +357,8 @@ def family(name, at, levels=range(1, 6), files=5):
     def go(town):
         b = builder_hut(town)
         pos = town.pos(name + "1", at, town.rotmir)
+        if levels[0] > 1:                                                     # the level before stands already
+            town.paste(name + str(levels[0] - 1), at, levels[0] - 1, town.rotmir)
         for level in levels:
             town.level(name + str(level), pos, level, files, town.rotmir, builder=b)
         mend_gates(town, name + str(levels[-1]), town.rotmir, pos, levels[-1], files, b)
@@ -750,7 +752,9 @@ SCENARIOS = {
 
 
 def expand(name, info):
-    """a family of huts ("military/archery"), "all" (every family with levels that no scenario of its own covers), a piece or "pieces" """
+    """a family of huts ("military/archery", or "military/archery:4-5" = level 3 is placed, 4 and 5 are built), "all" (every family with levels
+    that no scenario of its own covers), a piece or "pieces" """
+    name, _, some = name.partition(":")
     if name == "pieces" or name in info and not info[name]["building_type"]:
         # not by a builder: the pits and tunnels (quarrier, miner), the camp and the ship (placed with an item)
         out = [p for p, b in info.items() if not b["building_type"] and (p == name or name == "pieces" and "/mineshafts/" not in p and "/supplies/" not in p)]
@@ -764,8 +768,11 @@ def expand(name, info):
     out = []
     for f, ps in fams.items():
         if (name == "all" and f not in skip) or f == name:
-            SCENARIOS[f] = family(f, (74, 0) if f.endswith(("warehouse", "mediumquarry")) else (40, 0), levels=range(1, len(ps) + 1), files=len(ps))
-            out.append(f)
+            a, _, z = some.partition("-")
+            levels = range(int(a), int(z or a) + 1) if some else range(1, len(ps) + 1)
+            key = f + (":" + some if some else "")
+            SCENARIOS[key] = family(f, (74, 0) if f.endswith(("warehouse", "mediumquarry")) else (40, 0), levels=levels, files=len(ps))
+            out.append(key)
     if not out:
         raise SystemExit("no scenario or family %r" % name)
     return out

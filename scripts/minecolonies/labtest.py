@@ -43,7 +43,8 @@ Known differences that are NOT findings (they are the mods' own doing, read from
   flowing water / lava                 the paste places sources only; the test waits until it has flowed, then compares
   named graves, way points             the handlers place nothing: the colony keeps the spot for later (REG checks graves)
   pressure plates                      an item of the old level that lies on one presses it
-  MineColonies gates                   canSurvive is only asked when a player places one by hand
+  MineColonies gates                   canSurvive is only asked when a player places one by hand; a gate raises or shuts itself as soon as
+                                       a block beside it changes (open, hinge); counted
   racks                                two single racks that touch become one double rack (variant, facing); counted
   corner stairs in a mirrored piece    vanilla mirrors some of them with left and right swapped; counted
   leaves distance, hopper enabled      computed by the game
@@ -525,6 +526,8 @@ def judge(rules, e, w, b, rotmir="NONE"):
         diff.discard("enabled")
     if en == "minecraft:target":
         diff.discard("power")                    # an arrow has just hit it
+    if diff and en.startswith("minecolonies:gate_") and diff <= {"open", "hinge", "powered"}:
+        return "note", "gate cells the mod raised or shut itself"
     if not diff:
         return None
     return "STATE", ",".join("%s: %s -> %s" % (k, ep.get(k), wp.get(k)) for k in sorted(diff))
@@ -833,6 +836,14 @@ def check_placed(ctx, out, site, file, rotmir, pos, level, files, bp, before, li
     # water moves one block in 5 ticks, lava in 30
     flows = {parse(s)[0] for s in bp["palette"] if parse(s)[1].get("level", "0") != "0" and parse(s)[0] in ("minecraft:water", "minecraft:lava")}
     sv.call("ticks %d" % (150 if "minecraft:lava" in flows else 60 if flows else 4))
+    wet = [(i, parse(bp["palette"][v])[0]) for i, v in enumerate(bp["blocks"]) if parse(bp["palette"][v])[1].get("level", "0") != "0" and parse(bp["palette"][v])[0] in flows]
+    for again in range(20 if wet else 0):        # it flows only where the chunks tick already, and that takes real time on a busy server
+        sv.call("blocks %s %s" % (box, sv.file("world.json")))
+        w = sv.load("world.json")
+        if all(parse(w["palette"][w["blocks"][i]])[0] == f for i, f in wet):
+            break
+        time.sleep(0.25)
+        sv.call("ticks 60")
     tags = [sv.send("blocks %s %s" % (box, sv.file("world.json"))), sv.send("shapecheck %s %s" % (box, sv.file("shape.json"))),
             sv.send("match %s %s %d %d %d %s %s" % (q(ctx.pack), q(file), *pos, rotmir, sv.file("match.json")))]
     if hut:

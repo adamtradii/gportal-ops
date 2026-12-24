@@ -65,7 +65,7 @@ def guardtower(b, l, m):
     if l == 1:
         b.shell(0, 7, 5, 5, 0, 7, 'spruce_fence'); posts(b, (0, 7), (0, 7), 5, 6, m.rib); b.put(0, 7, 0, 'lantern'); b.put(7, 7, 7, 'lantern'); b.put(6, 5, 6, 'barrel[facing=up]')
         return
-    lamp(b, 4, P+3, 3); b.put(6, P+1, 6, 'barrel[facing=up]')
+    lamp(b, 4, P+3, 1 if l == 4 else 3); b.put(6, P+1, 6, 'barrel[facing=up]')      # level 4: where level 5 puts the map table (rule 15)
     b.shell(0, 7, P+1, P+1, 0, 7, pick(l, None, 'spruce_planks', GRAY, m.rib)); flatroof(b, 0, 7, 0, 7, P+4, m)
     if l >= 4: b.shell(0, 7, P+2, P+3, 0, 7, m.glass)
     posts(b, (0, 7), (0, 7), P+1, P+3, m.rib)

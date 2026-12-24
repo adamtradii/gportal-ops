@@ -5,6 +5,8 @@ Two things stop him for good although both finished levels are fine (rule 14 in 
   STEP  a slab or another low thing in front of a block that is one block higher, old or new: 1.5 up, and a body jumps 1.25. The search takes every step
         down by one for a way back up as well, so it sends him there again and again
 A step that lasts one or two layers is left out: by the time he gets there it is gone.
+And one thing that sets the house on fire where the mod Amendments is installed, as in the owner's pack (rule 15):
+  FIRE  the old rest is cleared from the top down, so a hanging lamp of the old level loses its hold first. It falls, and from more than 2.4 blocks it burns
 usage: python src/between.py [filter ...]      about a minute for all upgrades"""
 import collections, os, re, sys
 from multiprocessing import Pool
@@ -85,9 +87,28 @@ def head(A, B):
             if 2+(.0625 if lamp and q[1].get('hanging') == 'true' else 0) < t+1.8 and top(now(c[0], y, c[1], y)) <= .1 and top(now(c[0], y+1, c[1], y)) <= .1 and top(now(c[0], y-1, c[1], y)) >= .4:
                 out.append(((n[0], (x, y, z)), (c[0], y, c[1]), (q[0], (c[0], y+2, c[1]))))
     return out
+def holds(q):
+    """does a lamp hang on under this block: the middle of its lower face"""
+    n, p, b = q
+    if b is None: return n == 'chain'
+    if n.endswith(('_slab', '_stairs', 'trapdoor')): return p.get('type') in ('bottom', 'double') or p.get('half') == 'bottom' and p.get('open') != 'true'
+    return b[2] == 0 and b[0] < .44 and b[1] > .56 and b[4] < .44 and b[5] > .56
+def fire(A, B):
+    """[(state, lamp, blocks it falls, what it lands on)]"""
+    out = []; gone = set()
+    for name, m in Mix(A, B).states():
+        w = modwalk.W(m)
+        for x, y, z in m.find(lambda k, p: k in ('lantern', 'soul_lantern') and p.get('hanging') == 'true'):
+            if (x, y, z) in gone or holds(w.q(x, y+1, z)): continue
+            gone.add((x, y, z)); g = y-1
+            while g > 0 and not ((b := w.q(x, g, z)[2]) and b[0] < .69 and b[1] > .31 and b[4] < .69 and b[5] > .31): g -= 1
+            b = w.q(x, g, z)[2]; d = y-g-(b[3] if b else 1)
+            if d > 2.4: out.append((name, (x, y, z), d, w.q(x, g, z)[0]))
+    return out
 def look(job):
     r, p, q = job; A, B = S(p), S(q)
     out = [f'HEAD  {r}: new {n[0]} {n[1]}, and beside it at {c} a {h[0]} hangs at {h[1]}' for n, c, h in head(A, B)]
+    out += [f'FIRE  {r}: lamp {c} loses its hold at {n} and falls {d:g} blocks onto {k}' for n, c, d, k in fire(A, B)]
     return out+[f'STEP  {r}: from {a} up to {b}, {v[0]} .. {v[-1]} ({len(v)} layers)' for (a, b), v in sorted(step(A, B).items())]
 if __name__ == '__main__':
     F = {p[len(ROOT):-10]: p for p in files()}; J = []
@@ -98,4 +119,4 @@ if __name__ == '__main__':
     with Pool(min(4, os.cpu_count() or 1)) as pool:
         for out in pool.imap(look, sorted(J, key=lambda j: -os.path.getsize(j[2]))):
             for line in out: print(line, flush=True); n += 1
-    print(f'{len(J)} upgrades checked, {n} places where a builder can get stuck'); sys.exit(n > 0)
+    print(f'{len(J)} upgrades checked, {n} places to change'); sys.exit(n > 0)

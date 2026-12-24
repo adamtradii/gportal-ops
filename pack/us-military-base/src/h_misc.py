@@ -93,7 +93,7 @@ def swing(b, x, z):
     """two-seat swing along x, 5 wide"""
     for k in (0, 4): b.box(x+k, x+k, 1, 3, z, z, 'spruce_fence')
     b.box(x, x+4, 4, 4, z, z, 'spruce_log[axis=x]')
-    for k in (1, 3): b.box(x+k, x+k, 2, 3, z, z, 'chain[axis=y]'); b.put(x+k, 1, z, 'spruce_trapdoor[half=top]')
+    for k in (1, 3): b.box(x+k, x+k, 2, 3, z, z, 'iron_bars'); b.put(x+k, 1, z, 'spruce_trapdoor[half=top]')          # no chains: rule 17
 
 @hut('education/school', 16, 24, 17)
 def school(b, l, m):
@@ -111,9 +111,9 @@ def school(b, l, m):
         if z > 9 or not big: b.box(x1, x1, 2, hi, z, z, m.glass)
     for x in (x0, x1):
         if big: b.box(x, x, 1, H, mid, mid, m.rib); b.put(x, H+2, mid, 'iron_bars')
-    lamps = [(x, z) for x in ((5, 10) if l < 3 else (4, 11)) for z in ((9,) if l < 2 else (8, 12) if l < 4 else (8, 12, 16))]
+    lamps = [(x, z) for x in ((5, 10) if l < 2 else (4, 11)) for z in ((9,) if l < 2 else (8, 12) if l < 4 else (8, 12, 16))]
     for x, z in lamps:
-        y = top[z]-1 if l < 3 else 4; b.box(x, x, y+1, top[z]-1, z, z, 'chain[axis=y]'); b.put(x, y, z, 'lantern[hanging=true]')
+        y = top[z]-1 if l < 2 else 4; b.box(x, x, y+1, top[z]-1, z, z, 'chain[axis=y]'); b.put(x, y, z, 'lantern[hanging=true]')
     b.put(11 if l > 1 else 8, H, z1+1, 'lantern[hanging=true]')               # under the back eave
     # class: rows of desks facing the blackboard on the back wall
     b.hut(4, 7, 'school', 'south'); b.put(10, 1, 7, 'barrel[facing=up]')
@@ -208,7 +208,7 @@ def library(b, l, m):
     if l == 4:                                                             # glazed roof lantern over the reading table
         b.box(9, 14, 6, 6, 9, 13, AIR); b.shell(8, 15, 7, 8, 8, 14, m.glass); ribs(b, [(x, z) for x in (8, 15) for z in (8, 14)], 7, 8, m)
         b.shell(7, 16, 9, 9, 7, 15, m.edge); b.box(8, 15, 9, 9, 8, 14, m.top); b.box(10, 13, 9, 9, 10, 12, m.roof)
-        for x, z in ((11, 10), (12, 12)): b.box(x, x, 6, 8, z, z, 'chain[axis=y]'); b.put(x, 5, z, 'lantern[hanging=true]')
+        for x, z in ((11, 10), (12, 12)): b.box(x, x, 5, 8, z, z, 'chain[axis=y]'); b.put(x, 4, z, 'lantern[hanging=true]')
         b.put(12, 5, 6, 'lantern[hanging=true]')
     if l == 4: portico(b, m, 8, 15, 1, 3, 4, (8, 15))
     if l == 5: gallery(b, m, bays); portico(b, m, 7, 16, 1, 3, 6, (7, 10, 13, 16))
@@ -261,6 +261,7 @@ def university(b, l, m):
     b.pad(14, 17, 0, 7, m.pad)
     if l < 3:                                                              # arched field laboratory
         x0, x1, z1 = pick(l, (10, 21, 15), (8, 23, 18)); quonset(b, x0, x1, 8, z1, m, 3, pick(l, 3, 4), 4 if l == 1 else 5); fdoor(b, 15, 8, m, n=2); sign(b, 17, 2, 7); zb = z1-1
+        if l == 1: b.put(15, 5, 12, 'chain[axis=y]'); b.put(15, 4, 12, 'lantern[hanging=true]')
         bench(b, x0+1, 10, 'south', 'Cfw_*m' if l == 1 else 'Cfw_*-_mf'[:zb-9]); bench(b, x1-1, zb-3, 'south', 'KK' if l == 1 else 'KKK')
         b.box(15, 16, 1, 1, zb, zb, m.desk); b.box(14, 17, 2, 3, zb, zb, 'black_concrete'); bench(b, 14, zb, 'west', 'S' if l == 1 else 'SK'); bench(b, 17, zb, 'east', 'S' if l == 1 else 'SK')
         for z in (12,) if l == 1 else (12, 15): b.box(15, 16, 1, 1, z, z, m.desk); seat(b, 15, z-1, 'north', m, 'sit_in'); seat(b, 16, z+1, 'south', m, 'sit_in'); b.put(16, 2, z, 'lantern')

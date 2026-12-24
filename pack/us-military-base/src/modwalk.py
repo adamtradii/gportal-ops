@@ -176,6 +176,9 @@ def climbs(w, seen):
             if any(not furn.search(k) for k in floors(x, q, z)): out.add(((x, y, z), y-q))
             q -= 1
     return sorted(out)
+class Chains(W):
+    """the same building with chains one can climb. The server pack has a mod that allows it, and after the vine research colonists do it (rule 17)"""
+    def q(s, x, y, z): n, p, b = super().q(x, y, z); return ('ladder', {}, b) if n == 'chain' else (n, p, b)
 class NoLadder(W):
     """the same building without one ladder"""
     def q(s, x, y, z): return ('air', {}, None) if (x, z) == s.col and super().q(x, y, z)[0] == 'ladder' else super().q(x, y, z)

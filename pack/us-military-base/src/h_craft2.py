@@ -315,7 +315,7 @@ def alchemist(b, l, m):
     if l >= 3: picture(b, 8, 11, 4, ('.gggg.', '..gg..', '..gg..', '.gppg.', 'gppppg', 'gggggg'), {'g': 'light_gray_concrete', 'p': 'purple_concrete'})             # flask on the roof edge
     # yard: tanks in a bund with a pipe to the lab, gas bottles, a herb bed that moves back when the tanks come
     if l >= 2: b.pad(11, 15, 5, 9 if l < 4 else 13, 'smooth_stone' if l < 3 else 'gray_concrete')
-    if l >= 4: b.shell(11, 15, 1, 1, 5, 13, m.edge); b.box(11, 11, 1, 1, 6, 12, m.top)       # whole blocks beside the pipes: rule 14
+    if l >= 4: b.shell(11, 15, 1, 1, 5, 13, m.top)                     # whole blocks: from a slab nobody gets back up on a half-built tank (rule 14)
     for z, h in ((7, pick(l, 0, 3, 4, 5, 6)), (11, pick(l, 0, 0, 0, 4, 6))):
         if h: vessel(b, 13, z, h, 'purple_concrete'); b.put(11, 2, z, 'light_gray_concrete')
     if l >= 3:

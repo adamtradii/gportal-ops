@@ -343,7 +343,7 @@ def e3(b):
         for z in (1, 5): b.put(x, 3, z, 'spruce_fence')
     for x in range(8):
         for z in range(7): b.put(x, 4, z, 'green_wool' if (x*3+z*5) % 7 < 3 or (x, z) == (4, 4) else 'spruce_leaves[persistent=true]')
-    b.put(3, 1, 2, 'mud_bricks'); b.put(3, 2, 2, 'grindstone[face=floor,facing=north]'); b.put(3, 2, 1, 'chain[axis=z]')          # gun on a rest, barrel through the gap
+    b.put(3, 1, 2, 'mud_bricks'); b.put(3, 2, 2, 'grindstone[face=floor,facing=north]'); b.put(3, 1, 1, 'mud_brick_wall'); b.put(3, 2, 1, 'chain[axis=z]')          # gun on a rest, barrel through the gap, on a wall nobody stands on
     b.put(5, 1, 2, 'barrel[facing=up]'); b.put(5, 1, 3, 'spruce_planks'); b.put(2, 1, 4, 'barrel[facing=up]'); b.put(4, 3, 4, 'lantern[hanging=true]'); b.deco(0, 1, 7, 'down')
 @deco(A+'vehicle_checkpoint', 16, 8, 8, None, 1)
 def e4(b):
