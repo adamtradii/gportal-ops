@@ -4,7 +4,7 @@
 #   dims   = start from the Nether must refuse          owner = a named cow and a villager in the tunnel, a chest cart: must stop and list them, nothing changed
 #   crash  = the server is stopped in the middle of the work, started again: the run must finish by itself; then a second break, reset typed in the Nether, start again
 #   veh    = an assembled test vehicle stands in tunnel 1: must stop and say so
-#   hard   = the server is killed (power cut) in the middle, started again; whatever it does by itself, reset + start must give the finished hill
+#   hard   = the server is killed two seconds after the Done line (the chunks are written to the disk only minutes later), started again; reset + start must give the finished hill
 #   second = start again after the run (must refuse), reset + start (checks and repairs)
 S=/tmp/claude-0/s/964308353904/scratchpad; D=$S/lab-hill; N=$1; MODE=${2:-second}; P=${3:-$S/base/build/out}
 [ -n "$N" ] || { echo "usage: cycle_hill.sh <n> [modes] [folder]"; exit 2; }
@@ -98,8 +98,8 @@ run "items before" 20 'Test passed|Test failed' 'execute if entity @e[type=minec
 q 'data modify storage hilltest m set value 1b'; run "forceload remove zoo" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 3
 M0=$(stat -c %s $D/out.txt); T0=$(date +%s.%N)
 if has hard; then
-  expect "start (the server will be killed)" 120 'Area loaded. Building' 'function hill:start'; sleep 3; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'
-  say "--- the server is killed in the middle, as in a power cut"; for p in $(mypids); do kill -9 $p; done; kill $(cat $D/hold.pid) 2>/dev/null; cat $D/out.txt >> $R/console.txt; sleep 5
+  expect "start (the server will be killed right after the Done line)" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; sleep 2
+  say "--- the server is killed two seconds after Done, as in a crash: most of the new land is not on the disk yet, but the notes of the pack may be"; for p in $(mypids); do kill -9 $p; done; kill $(cat $D/hold.pid) 2>/dev/null; cat $D/out.txt >> $R/console.txt; sleep 5
   boot 1; m0=$(stat -c %s $D/out.txt); for i in $(seq 1 90); do sleep 1; tail -c +$((m0+1)) $D/out.txt | grep -a '\[Hill\]' | grep -aqE 'Done\. Self-check passed|PROBLEM|STOPPED' && break; done
   say "what the pack says by itself after the restart (within $i s):"; grep -a '\[Hill\]' $D/out.txt | sed 's/.*\[Not Secure\] //' | cut -c1-300 | sed 's/^/    SAY: /' | head -20
   expect "reset after the power cut" 15 '\] Reset\.' 'function hill:reset'; expect "start again after the power cut" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
@@ -141,8 +141,8 @@ if has second; then
   expect "second start must refuse" 15 'Already built' 'function hill:start'; expect "reset, typed in the Nether" 15 '\] Reset\.' 'execute in minecraft:the_nether run function hill:reset'
   expect "start again after reset only checks and repairs" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   sleep 2; noforce "after the second run"
-  # as if the houses stood: one yellow mark is gone. A repair must be refused and the hill must still count as finished
-  run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:stone' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; q 'function hill:reset' 2
+  # as if the houses stood: something built stands where a yellow mark was. A repair must be refused and the hill must still count as finished
+  run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:bookshelf' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; q 'function hill:reset' 2
   expect "a repair is refused when houses stand on the lots" 120 'STOPPED, nothing was changed: houses stand' 'function hill:start'
   run "finished flag after the refusal" 20 'Test passed|Test failed' 'execute if data storage hill:state {done:1b}'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: the hill still counts as finished" || { say "TEST FAILED: the finished flag is gone"; RES=FAILED; }
   run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:yellow_concrete' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; sleep 2; noforce "after the refused repair"
