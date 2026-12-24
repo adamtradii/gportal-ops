@@ -34,4 +34,5 @@ SIGNS = [  # (x, y, z, side the sign looks to, lines): wall signs on the pillars
 VERGES = [(-1194, 4873, -1162, 4875, 69), (-1162, 4866, -1162, 4872, 69)]                       # the thin ridge of earth between the yard's plates and the headquarters street becomes a level green verge (x0, z0, x1, z1, y of the grass)
 YARD_PATH = dict(x0=-1192, x1=-1190, z_step=4873, z=(4874, 4875), y=69)      # a short paved way across it, with a half step up from the yard
 HANGING = [(-1171, 71, 4872)]                                    # one block of natural grass that hangs in the air where the ridge was dug away: goes with the ridge
+GATE_PARK = (-1203, 4857, -1195, 4861)                         # middle of the Humvee that stood in the main gate opening: this place is free of new blocks for it
 STRIP = dict(x0=-1195, x1=-1189, z0=4853, z1=4866)               # between the main gate and the plates of the yard: natural ground becomes paving as wide as the gate; placed blocks stay

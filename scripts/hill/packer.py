@@ -131,7 +131,7 @@ MONSTERS = ['minecraft:' + k_ for k_ in 'zombie zombie_villager husk drowned ske
     'irons_spellbooks:' + k_ for k_ in 'necromancer catacombs_zombie cultist ice_spider'.split()]          # a necromancer stood in tunnel 3 in the release tester's world
 
 
-def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print, marks=()):
+def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print, marks=(), parked=()):
     """boxes = [(x0, y0, z0, x1, y1, z1)] where people and animals may be; spots = safe places for animals; probes = [((x, y, z), block, words)] for the self-check;
     pre = [((x, y, z), block, words)] that must be there before anything is changed (the finished airbase road)"""
     fn = {}; seq = []; sayl = lambda t: 'say %s %s' % (SAY, t)
@@ -191,7 +191,13 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         'execute unless block %d %d %d %s run return run function %s' % (*p_, n, F('noair')) for p_, n, _ in pre] + [
         'execute unless block %d %d %d #%s unless block %d %d %d %s run return run function %s' % (*nat_probe[0], F('nat'), *nat_probe[0], v.get(*nat_probe[0]), F('nolist')),
         'scoreboard players set own %s 0' % OBJ] + ['execute as @e[type=#%s,%s] run function %s' % (F('animals'), b, F('own')) for b in sel] + ['execute as @e[type=#%s,%s] run function %s' % (F('keep'), b, F('keepat')) for b in sel] + [
-        'execute if score own %s matches 1.. run return run function %s' % (OBJ, F('ownstop')), 'function ' + F('people')]
+        'execute if score own %s matches 1.. run return run function %s' % (OBJ, F('ownstop')),
+        'scoreboard players set veh %s -1' % OBJ, 'function ' + F('veh'), 'execute if score veh %s matches -1 run %s' % (OBJ, sayl('Note: the look for parked vehicles did not run. The work goes on.')),
+        'execute if score veh %s matches 1.. run return run function %s' % (OBJ, F('vehstop')), 'function ' + F('people')]
+    # an assembled vehicle is no entity but a "sub-level" of the mod Sable; its own part of /execute finds it by the place of its middle (read in the Sable jar by the airbase engineer and me: x, y, z are ranges).
+    # a function of its own: if the line cannot be read, only this function is missing and the work goes on with a note
+    fn['veh'] = ['scoreboard players set veh %s 0' % OBJ] + ['execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add veh %s 1' % (q_[0], q_[2] + 1, q_[1], q_[3] + 1, OBJ) for q_ in parked]
+    fn['vehstop'] = [sayl('STOPPED, nothing was changed: an assembled vehicle (Humvee, aircraft) is parked where pillars, walls or barrels will be built. Drive it onto the yard or to the airbase, then run /function hill:start again.'), 'function ' + F('stop')]
     PL_ = ['@a[gamemode=!creative,gamemode=!spectator,%s]' % b for b in sel]
     fn['people'] = ['execute %s run return run function %s' % (' '.join('unless entity ' + p_ for p_ in PL_), F('go'))] + [
         'execute if score ptries %s matches 0 as %s run say %s @s is standing in the work area. Please go to the airbase; the work starts by itself when the area is empty.' % (OBJ, p_, SAY) for p_ in PL_] + [

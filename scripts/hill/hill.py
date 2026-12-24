@@ -42,6 +42,20 @@ def standing_things(region, boxes):
     return out
 
 
+def vehicle_zones(d):
+    """where the middle of a parked vehicle (Sable, a body of 12 x 7 in any direction) must not be when the work runs, because new solid blocks would come into its space: rectangles x0, z0, x1, z1.
+    Left out: the opening of the main gate, where the owner's Humvee stood in the copy of 04:22; the release tester ran the work round it and it was not touched."""
+    v = d.v; k = v.cls(); soft = [C_AIR, C_WATER, C_LAVA, C_PLANT, C_OTHERFLUID]; a, b = 69 - v.y0, 76 - v.y0; sT, sB = ~np.isin(k[v.T[a:b]], soft), ~np.isin(k[v.B[a:b]], soft); new = (sT & ~sB).any(0); free = (~sB[:5]).all(0)
+    bad, fit = np.zeros_like(new), free.copy()
+    for dz in range(-8, 9):
+        for dx in range(-8, 9):
+            if math.hypot(max(0, abs(dx) - .5), max(0, abs(dz) - .5)) <= 7.0: bad |= sh(new[None], 0, dz, dx)[0]
+            if abs(dz) <= 3 and abs(dx) <= 3: fit &= sh(free[None], 0, dz, dx)[0]
+    g = LAY.GATE_PARK; bad &= ~((d.xx >= g[0]) & (d.xx <= g[2]) & (d.zz >= g[1]) & (d.zz <= g[3])); need = bad & fit; may = bad | ~fit; may &= ~((d.xx >= g[0]) & (d.xx <= g[2]) & (d.zz >= g[1]) & (d.zz <= g[3])); out = []
+    for q in packer.boxes_for(need[None], may[None]): out.append([q[2] + v.x0, q[1] + v.z0, q[5] + v.x0, q[4] + v.z0])
+    return [[int(c) for c in q] for q in out]
+
+
 def safe_spots(d, boxes, n=12):
     """level grass in the open, outside every work box, for animals that stand in the way"""
     v = d.v; out = []; k = v.cls(); B = v.B; g = v.id('minecraft:grass_block[snowy=false]')
@@ -85,7 +99,7 @@ def main():
     things = standing_things(a.before, boxes); stop = [q for q in things if q[2] == 'stops the run']; print('entities in the work boxes (%d boxes): %s' % (len(boxes), things[:12]))
     if stop: print('WARNING: with the world as it is the pack would stop because of', stop)
     pre = [((-1150, 68, 4787), 'minecraft:polished_deepslate', 'the forecourt behind the hangars')]
-    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'), marks=d.MARK[::2])
+    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'), marks=d.MARK[::2], parked=vehicle_zones(d))
     st = json.dumps(v.states).encode(); np.savez_compressed(os.path.join(a.out, 'target.npz'), T=v.T.astype(np.uint16), changed=C.changed, origin=np.array([v.x0, v.y0, v.z0]), states=np.frombuffer(st, np.uint8))
     n = {q: int(c) for q, c in zip(*np.unique(C.phase[C.changed], return_counts=True))}
     rep.update(plan=os.path.abspath(a.plan), phase=a.phase, before=a.before, volume=[v.x0, v.y0, v.z0, v.x1, v.y1, v.z1], changed_cells=int(C.changed.sum()), entities_in_the_area=things, by_phase={str(k): c for k, c in n.items()}, tags=dict(nat=C.nat, rub=C.rub), notes=d.notes, kept=d.kept, seals=d.seal_n, probes=[[list(k), n_, w] for k, n_, w in probes],

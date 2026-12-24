@@ -3,6 +3,7 @@
 #   bash cycle_hill.sh <n> [modes] [folder with hill_pack.zip, report.json, target.npz]      modes, comma separated:
 #   dims   = start from the Nether must refuse          owner = a named cow and a villager in the tunnel, a chest cart: must stop and list them, nothing changed
 #   crash  = the server is stopped in the middle of the work, started again: the run must finish by itself; then a second break, reset typed in the Nether, start again
+#   veh    = an assembled test vehicle stands in tunnel 1: must stop and say so
 #   hard   = the server is killed (power cut) in the middle, started again; whatever it does by itself, reset + start must give the finished hill
 #   second = start again after the run (must refuse), reset + start (checks and repairs)
 S=/tmp/claude-0/s/964308353904/scratchpad; D=$S/lab-hill; N=$1; MODE=${2:-second}; P=${3:-$S/base/build/out}
@@ -82,6 +83,14 @@ if has owner; then
   M=$(stat -c %s $D/out.txt); expect "start with somebody's things there must stop" 120 'STOPPED, nothing was changed: the named or tame' 'function hill:start'
   NL=$(tail -c +$((M+1)) $D/out.txt | grep -ac 'In the work area:'); [ "$NL" = 3 ] && say "PASS: all 3 things are listed" || { say "TEST FAILED: listed $NL of 3"; RES=FAILED; }
   q 'execute as @e[tag=hitest] at @s run tp @s ~ -400 ~' 6; run "forceload remove" 30 'Unmarked|orce load' 'forceload remove -1232 4776 -1201 4807'; sleep 2; noforce "after the refused start 2"
+fi
+if has veh; then
+  run "forceload for a test vehicle" 30 'Marked|orce load' 'forceload add -1240 4800 -1217 4831'; sleep 8
+  q 'fill -1231 70 4812 -1228 71 4817 minecraft:iron_block' 1; run "a test vehicle in tunnel 1" 20 'Assembled|ouldn|rror|ncorrect|nknown' 'sable assemble area -1231 70 4812 -1228 71 4817'; sleep 3
+  run "it is there" 30 'sub-levels' 'sable info @e[x=-1240..-1217,z=4800..4831]' 12; echo "$OUT" | grep -aq 'Found 1 ' || { say "TEST FAILED: no test vehicle"; RES=FAILED; }
+  run "forceload remove" 30 'Unmarked|orce load' 'forceload remove -1240 4800 -1217 4831'; sleep 8
+  expect "start with a vehicle where something will be built must stop" 200 'STOPPED, nothing was changed: an assembled vehicle' 'function hill:start'; sleep 2; noforce "after the start refused for the vehicle"
+  run "forceload to take it out" 30 'Marked|orce load' 'forceload add -1240 4800 -1217 4831'; sleep 8; run "test vehicle removed" 20 'Removed|sub-levels|rror' 'sable remove @e[x=-1240..-1217,z=4800..4831]'; run "forceload remove 2" 30 'Unmarked|orce load' 'forceload remove -1240 4800 -1217 4831'; sleep 2
 fi
 run "forceload zoo" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 15
 q 'summon minecraft:cow -1210.5 70 4800.5 {Tags:["hizoo"],PersistenceRequired:1b}'; q 'summon minecraft:pig -1225.5 70 4700.5 {Tags:["hizoo"],PersistenceRequired:1b}'; q 'summon minecraft:zombie -1250.5 70 4860.5 {Tags:["himon"],PersistenceRequired:1b,ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}'; q 'summon minecraft:skeleton -1211.5 70 4830.5 {Tags:["himon"],PersistenceRequired:1b}'
