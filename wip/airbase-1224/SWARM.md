@@ -40,3 +40,9 @@ LEAD DECISION: road destination = the owner's YARD (gate -> east edge of the pad
 flag placement.json "yard_strip_ok" (cells x -1168..-1163 = owner's levelled yard) false until the owner says OK.
 Asked the owner (00:55 PT) to confirm "road ends at your yard". Old mock-up label A was at (-1312,4764), route A passed the pad.
 Wheels: owner has the two kill commands; not yet reported back. Final proof needs a fresh copy showing them gone.
+~00:58 PT: owner answered "Road to my yard" (yard road final, strip x -1168..-1163 approved as described to them). Relayed to road + pack.
+~01:00 PT: owner interrupted and wrote "nvm"; ALL background work was stopped by them/the app (pack, road, template helpers and the
+pre-flight workflow killed). DO NOT RESTART unless the owner asks. No lab server running, no lab lock held (checked).
+Unfinished work saved: gportal-ops branch wip/airbase-snapshot-1224 (head ba2cc37, folder wip/airbase-1224: terra, road, template, wf findings,
+SWARM.md, LAB.md, leadchk). pack and road helpers had pushed nothing before. Lead asked the owner what "nvm" covers (stop the job, or carry on).
+Real server unchanged since the Loconautics patch + grassland run: flat slab still there, no airbase placed, old airport_to_grassland.zip still in world4/datapacks.
