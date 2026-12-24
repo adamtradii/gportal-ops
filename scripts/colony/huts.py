@@ -91,7 +91,7 @@ def building(root, e, level, floor, r, x, z, name, parent=None):
 def lots(plan, phase, root, levels):
     out = []; seen = {}
     for e in plan['plots']:
-        if e.get('phase', 1) != phase: continue
+        if e.get('phase', 1) > phase: continue          # a later phase contains the earlier ones: what stands is skipped, and the border is worked out for all of them
         hut = re.sub(r'(\.blueprint)?$', '', e['hut']); m = re.match(r'^(.*?)\d$', hut); hut = m.group(1) if m else hut
         lv = levels.get(e['id'], e.get('level') or e.get('level_max') or 1)
         while lv > 1 and not os.path.exists('%s/%s%d.blueprint' % (root, hut, lv)): lv -= 1

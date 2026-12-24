@@ -8,6 +8,7 @@
 //   /colony round <x y z> [id:count,...]    called by the data pack a few times in the first minutes: supply, and the engineer's first job
 //   /colony raids on|off                    attacks on the colony allowed or not (kept in the world)
 //   /colony people <n>                      brings colonists until n live there
+//   /colony friends                         everybody who is online now may build, break and open things inside the border (rank Officer of the colony)
 //   /colony report                          what stands, who works where, what is asked for
 // Every part is wrapped: an error is told to the player and written to the log, nothing else stops.
 ServerEvents.commandRegistry(event => {
@@ -163,6 +164,7 @@ ServerEvents.commandRegistry(event => {
     people(player, level, parseInt(v[0]) || 14)
     if (done.length) say(player, 'Ready: ' + done.join('; ') + '.')
     say(player, 'Jobs and homes are given out by themselves within a minute. The couriers bring the gear from the depot.')
+    if (first) say(player, 'Friends cannot build or open chests inside your border until you type /colony friends (they must be online then).')
     let hour = Number(level.getDayTime()) % 24000
     if (hour > 12000 && hour < 23500) say(player, 'It is night in the game: your people go to bed first and start work in the morning. The guards are on duty.')
     return 1
@@ -213,11 +215,23 @@ ServerEvents.commandRegistry(event => {
     return 1
   }
 
+  // inside the border only members of the colony may break, place or open anything ("You do not have permission to do this in this colony!"); operators always may
+  let friends = (player, level) => {
+    let c = mine(level, player); if (!c) { warn(player, 'No colony found.'); return 0 }
+    let server = level.getServer(), names = [], owner = String(c.getPermissions().getOwner())
+    server.getPlayerList().getPlayers().forEach(p => {
+      if (String(p.uuid) == owner) return
+      server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), 'minecolonies colony addOfficer ' + c.getID() + ' ' + p.getScoreboardName()); names.push(p.getScoreboardName())
+    })
+    say(player, names.length ? names.join(', ') + ' may now build and open things inside your border.' : 'Nobody else is online. Type it again when your friends are here.')
+    return 1
+  }
+
   let named = (name, job) => Commands.literal(name).executes(ctx => run(ctx, name, (p, l) => job(p, l, '')))
   let withText = (name, job, bare) => (bare ? named(name, job) : Commands.literal(name)).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
+  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })
