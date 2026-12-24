@@ -115,6 +115,13 @@ def write_building(pack_dir, pack_name, rel_dir, base_name, levels, building_typ
         if extra_tags:
             for rel, names in extra_tags.items():
                 tags.setdefault(rel, []).extend(names)
+        # Build-tool height: without a 'groundlevel' tag the layer directly under the hut block is taken as the ground
+        # surface (R1-mechanics.md C2). A hut block that does not stand on the ground floor needs the tag on our
+        # ground layer, or the whole building would be offered sunk into / floating over the terrain.
+        g = getattr(c, 'ground_y', 0) or 0
+        hut_y = anchor[1] + lo[1]
+        if hut_y - 1 != g and not any('groundlevel' in names for names in tags.values()):
+            tags.setdefault((0, g - hut_y, 0), []).append('groundlevel')
         tes = []
         for p, nbt in c.tes.items():
             q = (p[0] - lo[0], p[1] - lo[1], p[2] - lo[2])
