@@ -34,6 +34,7 @@ SABLE = ('[23Dec2026 22:48:51.000] [Netty Epoll Server IO #0/INFO] [dev.ryanhcod
 UDP = '[23Dec2026 22:51:17.483] [Netty Epoll Server IO #%d/ERROR] [dev.ryanhcode.sable.Sable/]: Server UDP channel caught exception'
 TYPED = ('[23Dec2026 23:11:56.164] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Steve01: Running function '
          'terra:start]')
+SHOWN = TYPED.replace('Steve01', '<player>')            # the log of a run is public: no player names in it
 LAG = ("[23Dec2026 23:12:53.996] [Server thread/WARN] [net.minecraft.server.MinecraftServer/]: Can't keep up! Is the server "
        'overloaded? Running 38769ms or 775 ticks behind')
 SAID = '[23Dec2026 23:13:53.996] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [Airbase] Done.'
@@ -63,10 +64,10 @@ class Report(unittest.TestCase):
         text = '\n'.join(out)
         self.assertIn('log lines from 23Dec2026 22:38:06.815 to 23Dec2026 23:13:53.996 (server time)', out[0])
         self.assertEqual(out[1], 'it begins with a server start')
-        want = [FOUND, TAG, READ_TAG, NO_TAG, DONE, TYPED, LAG, NEW_ERROR % 3, NEW_ERROR % 4, SAID]
+        want = [FOUND, TAG, READ_TAG, NO_TAG, DONE, SHOWN, LAG, NEW_ERROR % 3, NEW_ERROR % 4, SAID]
         at = out.index('--- %d line(s) of interest' % len(want))
         self.assertEqual(out[at + 1:at + 1 + len(want)], want)
-        for a in (IP4, 'logged in', 'at java.base'):
+        for a in (IP4, 'logged in', 'at java.base', 'Steve01'):
             self.assertNotIn(a, text)
 
     def test_errors_that_came_only_after_the_command(self):
@@ -93,7 +94,7 @@ class Report(unittest.TestCase):
     def test_a_very_long_log_is_cut_in_the_middle(self):
         out = L.report('\n'.join([START, TYPED] + [LAG] * 1000 + [SAID]))
         self.assertLess(len(out), L.MOST + 20)
-        self.assertIn(TYPED, out)
+        self.assertIn(SHOWN, out)
         self.assertIn(SAID, out)
         self.assertIn('... 602 line(s) left out ...', out)
 

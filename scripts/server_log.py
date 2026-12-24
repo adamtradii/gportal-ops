@@ -53,6 +53,10 @@ LINE = re.compile(r'\[(?P<time>[^\]]*?[0-9]{2}:[0-9]{2}:[0-9]{2}[^\]]*)\] \[[^\]
 MOST = 400                  # wanted lines printed at most (the first and the last half)
 
 
+NAMES = (re.compile(r'\]: ([A-Za-z0-9_]{2,16}) (?:joined|left) the game'), re.compile(r'\]: ([A-Za-z0-9_]{2,16})\[[^\]\n]{0,80}\] logged in with entity id'),
+         re.compile(r'\]: ([A-Za-z0-9_]{2,16}) lost connection'), re.compile(r'\[([A-Za-z0-9_]{2,16}): '), re.compile(r'\]: <([A-Za-z0-9_]{2,16})> '))
+
+
 def mask(text):
     return V6.sub(HIDDEN, V4.sub(HIDDEN, text))
 
@@ -66,6 +70,8 @@ def report(text):
     """The text of a server log -> the lines to print, every address hidden."""
     zeros = text.count('\0')
     text = mask(COLOUR.sub('', text.replace('\0', '')))     # first of all, so nothing below can print an address
+    for name in sorted({n for q in NAMES for n in q.findall(text)}, key=len, reverse=True):      # this log is public: no player names
+        text = re.sub(r'(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])' % re.escape(name), '<player>', text)
     lines = [l.rstrip('\r') for l in text.split('\n')]
     found = [(i, l, LINE.match(l)) for i, l in enumerate(lines)]
     stamped = [(l, m) for _, l, m in found if m]
