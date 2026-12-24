@@ -1,5 +1,5 @@
 {
- "name": "camp-d2",
+ "name": "colony-real-4",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,19 +8,31 @@
   "name": "phase1"
  },
  "commands": [
-  "console setblock -1180 72 4921 minecraft:chest",
-  "console setblock -1170 70 4945 minecraft:oak_planks",
-  "console setblock -1161 70 4940 minecraft:crafting_table",
-  "function camp:start",
-  "stop 12 function camp:reset => Reset",
+  "colony start => Make your base safe tonight",
+  "wait 60",
+  "colony",
+  "colony report",
+  "console tick query",
+  "day 24000",
+  "colony",
+  "colony report",
+  "console tick query",
+  "restart",
+  "colony start => All 57 buildings|Not complete|not begun yet|not finished",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 50,
  "save_world": true,
  "files": [
-  "camp_pack.zip"
+  "colony_pack.zip",
+  "colony_base.js",
+  "camp_pack.zip",
+  "greathall_pack.zip",
+  "works_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 22:52:43"
+ "sent": "2026-12-24 22:52:50"
 }
