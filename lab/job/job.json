@@ -1,19 +1,19 @@
 {
- "name": "garrison-7",
+ "name": "garrison-8",
  "base": {
-  "world": 17804974936,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:42:03Z",
-  "about": "the REAL land as copied 2026-12-24T21:39:23Z UTC (region copy ['17802808486', '17801918785']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
   "function camp:start",
-  "run gtest.py first",
-  "function garrison:start",
-  "colony",
-  "day 6000",
-  "restart",
+  "console save-all flush => Saved the game",
+  "wait 10",
+  "run gtest.py cut",
+  "function garrison:reset",
+  "crash 6 function garrison:start",
   "function garrison:start",
   "colony"
  ],
@@ -26,5 +26,5 @@
   "garrison_pack.zip",
   "gtest.py"
  ],
- "sent": "2026-12-24 23:20:41"
+ "sent": "2026-12-24 23:20:45"
 }
