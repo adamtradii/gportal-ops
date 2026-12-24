@@ -2,7 +2,8 @@
 # single file on the G-Portal server without a redeploy. Claude dispatches
 # this with inputs - config tweaks never need another PR after this lands.
 #
-#   action=get     print the file in the job log (diagnostics)
+#   action=get     print the file in the job log (diagnostics). REFUSED for server.properties: that file holds
+#                  the RCON password. Read settings with server-settings.yml ("Server settings (safe read)").
 #   action=append  set `content` line(s): a key=value line replaces an existing
 #                  line with that key, anything else is appended once (idempotent)
 #   action=put     replace/create the file with exactly `content`
@@ -45,6 +46,14 @@ jobs:
           case "$FPATH" in
             /*|*..*) echo "refusing path: $FPATH"; exit 1;;
           esac
+          # server.properties (and copies of it) hold the RCON password: the panel writes rcon.password into it.
+          # A job log is not private, so this file is never printed, in no action.
+          SECRET=no
+          case "$(printf '%s' "${FPATH##*/}" | tr 'A-Z' 'a-z')" in server.properties*) SECRET=yes;; esac
+          if [ "$SECRET" = yes ] && [ "$ACTION" = get ]; then
+            echo "::error::get is refused for $FPATH: it holds the RCON password. Run the workflow 'Server settings (safe read)' instead: it prints a fixed list of harmless keys."
+            exit 1
+          fi
           ftp() {
             lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
           set ftp:ssl-allow yes
@@ -64,7 +73,18 @@ jobs:
               cat local.file
               ;;
             append)
-              ftp "get \"$FPATH\" -o local.file" || true
+              # A read that failed for any other reason than "no such file" must never be taken for an empty
+              # file: the put below would replace the whole file by the new lines alone.
+              if ! ftp "get \"$FPATH\" -o local.file" > get.out 2>&1; then
+                if grep -qiE 'does not exist|no such file|not found' get.out; then
+                  echo "$FPATH is not on the server yet: it will be created"
+                  rm -f local.file
+                else
+                  echo "::error::could not read $FPATH (network?). Nothing was changed."
+                  tail -n 2 get.out
+                  exit 1
+                fi
+              fi
               touch local.file
               # ensure trailing newline before appending
               [ -s local.file ] && [ -n "$(tail -c1 local.file)" ] && echo >> local.file
@@ -90,8 +110,17 @@ jobs:
               ftp "put local.file -o \"$FPATH\""
               echo "saved $FPATH"
               ftp "get \"$FPATH\" -o verify.file"
-              echo "================= $FPATH (after) ================="
-              tail -n 20 verify.file
+              if [ "$SECRET" = yes ]; then
+                if cmp -s local.file verify.file; then
+                  echo "read back: the server copy is what was sent ($FPATH itself is never printed)"
+                else
+                  echo "::error::the read-back of $FPATH is not what was sent"
+                  exit 1
+                fi
+              else
+                echo "================= $FPATH (after) ================="
+                tail -n 20 verify.file
+              fi
               ;;
             put)
               printf '%b\n' "$CONTENT" > local.file

@@ -64,7 +64,8 @@ for line in script.splitlines():
         rem = w[1]
         if rem in geterr:
             msgs.append('get: Fatal error: Max-retries exceeded'); injected = True
-    last_injected = injected
+    if cmd not in ('bye', 'exit'):          # real lftp: 'bye' ends with the status of the command before it
+        last_injected = injected
     if not injected:
         keep.append(line)
 p = subprocess.run(['lftp', root], input='\n'.join(keep) + '\n', capture_output=True, text=True)
