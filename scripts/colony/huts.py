@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""huts.py - turns the building lots of a base plan into a data pack that places them FINISHED, one every five seconds.
+
+    python3 huts.py --plan plan_phase1.json --phase 1 --pack "pack/US Military Base" --out out/ [--joint <folder with check.py, planlib.py>]
+                    [--level Q1=3] [--name "Colony name"] [--player <name>] [--seconds 5] [--people 14] [--first-job T1] [--force]
+
+Writes <out>/colony_pack.zip (pack_format 48, namespace `colony`), <out>/huts.json (every building: hut block, box, turn, level) and <out>/huts.md.
+In the game an operator types /function colony:start. He becomes the owner: he is marked with the tag colony_owner, no name is stored in the pack.
+Nothing is written when a lot overlaps another one, has no blueprint, cannot be reached by the colony border, or fails the plan checker.
+
+Facts used (each proven in the lab on 24 Dec 2026, see RUN-SHEET.md / NOTES.md):
+  command    structurize paste <hut block x y z> "<pack>" "<path with level>" <NONE|R90|R180|R270> true <player selector>      1 = accepted, 0 = refused
+  turning    the pack's front is the north side of the file: front n = NONE, e = R90, s = R180, w = R270 (clockwise, seen from above)
+  height     hut block y = floor block y + 1 for every hut (file layer 0 is a hidden foundation, layer 1 replaces the floor block)
+  border     the hut block's chunk must belong to the colony; a building of level L claims a square round its chunk (radius table CLAIM) and its own box
+"""
+import argparse, gzip, json, os, re, struct, sys, zipfile
+
+PACK_NAME = 'US Military Base'
+ROT = {'n': ('NONE', 0), 'e': ('R90', 1), 's': ('R180', 2), 'w': ('R270', 3)}
+CLAIM = {'townhall': (0, 1, 1, 2, 3, 5), 'guardtower': (0, 2, 3, 3, 4, 5), 'barracks': (0, 2, 2, 2, 2, 2), 'gatehouse': (0, 1, 1, 2), 'barrackstower': (0,) * 6}
+CLAIM_ANY = (0, 1, 1, 1, 2, 2)
+FIRST_CLAIM, FAR = 4, 20                                 # initialColonySize, maxColonySize (minecolonies-server.toml, pack defaults)
+TOWERS = ((0, 0, 0), (24, 0, 1), (24, 24, 2), (0, 24, 3))  # barracks towers: north-west corner in the unturned 32 x 32 lot, quarter turns
+OWNER = '@a[tag=colony_owner,limit=1]'
+ROUNDS = (45, 90, 180, 300, 600)                         # seconds after the last building
+
+
+class Stop(Exception):
+    pass
+
+
+# ---- blueprint files -----------------------------------------------------------------------------------------------------------
+def nbt(buf):
+    if buf[:2] == b'\x1f\x8b': buf = gzip.decompress(buf)
+    p = 0
+    def rd(f, n):
+        nonlocal p
+        v = struct.unpack_from(f, buf, p)[0]; p += n; return v
+    def text():
+        nonlocal p
+        n = rd('>H', 2); s = buf[p:p + n].decode('utf-8', 'replace'); p += n; return s
+    def val(t):
+        nonlocal p
+        if t in (1, 2, 3, 4, 5, 6): return rd(('>b', '>h', '>i', '>q', '>f', '>d')[t - 1], (1, 2, 4, 8, 4, 8)[t - 1])
+        if t == 8: return text()
+        if t == 9:
+            k = rd('>b', 1); return [val(k) for _ in range(rd('>i', 4))]
+        if t == 10:
+            d = {}
+            while True:
+                k = rd('>b', 1)
+                if k == 0: return d
+                n = text(); d[n] = val(k)
+        if t in (7, 11, 12):
+            w, c = {7: (1, 'b'), 11: (4, 'i'), 12: (8, 'q')}[t]; n = rd('>i', 4); a = struct.unpack_from('>%d%s' % (n, c), buf, p); p += n * w; return a
+        raise ValueError('tag %d' % t)
+    rd('>b', 1); text(); return val(10)
+
+
+class File:
+    """one .blueprint: size, hut block (anchor), its block id, the level stored inside, where the floor layer is"""
+    def __init__(s, root, path):
+        f = os.path.join(root, *path.split('/')) + '.blueprint'
+        if not os.path.exists(f): raise Stop('the style pack has no file %s.blueprint' % path)
+        n = nbt(open(f, 'rb').read()); s.path = path; s.w, s.h, s.d = int(n['size_x']), int(n['size_y']), int(n['size_z'])
+        o = n['optional_data']['structurize']['primary_offset']; s.anchor = (int(o['x']), int(o['y']), int(o['z'])); ax, ay, az = s.anchor
+        i = (ay * s.d + az) * s.w + ax; v = n['blocks'][i // 2] & 0xffffffff; s.block = n['palette'][(v >> 16) if i % 2 == 0 else (v & 0xffff)]['Name']
+        s.schematic, s.floor_layer = None, ay - 1
+        for t in n['tile_entities']:
+            if (int(t['x']), int(t['y']), int(t['z'])) == s.anchor and 'blueprintDataProvider' in t:
+                b = t['blueprintDataProvider']; s.schematic = b.get('schematicName')
+                for q in b.get('posTagMap', []):
+                    if any(m.get('tagName') == 'groundlevel' for m in q['tagNameList']): s.floor_layer = ay + int(q['tagPos']['y'])
+
+
+def turn(x, z, W, D, r): return ((x, z), (D - 1 - z, x), (W - 1 - x, D - 1 - z), (z, W - 1 - x))[r]
+
+
+# ---- lots -------------------------------------------------------------------------------------------------------------------------
+def building(root, e, level, floor, r, x, z, name, parent=None):
+    base = e.rsplit('/', 1)[-1]; f = File(root, '%s%d' % (e, level)); w, d = (f.w, f.d) if r % 2 == 0 else (f.d, f.w); hx, hz = turn(f.anchor[0], f.anchor[2], f.w, f.d, r)
+    if not f.schematic or f.schematic[-1] != str(level): raise Stop('%s: the file says level "%s", the name says %d' % (f.path, f.schematic, level))
+    if not f.block.startswith('minecolonies:blockhut'): raise Stop('%s: its anchor is %s, not a hut block' % (f.path, f.block))
+    y0 = floor - f.floor_layer; hut = (x + hx, y0 + f.anchor[1], z + hz)
+    t = CLAIM.get(base, CLAIM_ANY)
+    return dict(name=name, kind=base, path=f.path, level=level, turn=('NONE', 'R90', 'R180', 'R270')[r], r=r, hut=hut, block=f.block, box=(x, y0, z, x + w - 1, y0 + f.h - 1, z + d - 1),
+                chunk=(hut[0] >> 4, hut[2] >> 4), radius=t[min(level, len(t) - 1)], parent=parent, floor=floor)
+
+
+def lots(plan, phase, root, levels):
+    out = []; seen = {}
+    for e in plan['plots']:
+        if e.get('phase', 1) != phase: continue
+        hut = re.sub(r'(\.blueprint)?$', '', e['hut']); m = re.match(r'^(.*?)\d$', hut); hut = m.group(1) if m else hut
+        lv = levels.get(e['id'], e.get('level') or e.get('level_max') or 1)
+        while lv > 1 and not os.path.exists('%s/%s%d.blueprint' % (root, hut, lv)): lv -= 1
+        if e.get('front') not in ROT: raise Stop('%s: front must be n, e, s or w' % e['id'])
+        n = e.get('name_on_base') or hut.split('/')[-1]; seen[n] = seen.get(n, 0) + 1
+        b = building(root, hut, int(lv), int(e['y']), ROT[e['front']][1], int(e['x']), int(e['z']), n); b['id'] = e['id']; b['nr'] = seen[n]; out.append(b)
+        if b['kind'] == 'barracks':
+            r = b['r']; x0, _, z0 = b['box'][:3]
+            for i, (ox, oz, q) in enumerate(TOWERS[:min(b['level'], 4)]):
+                tx, tz = turn(ox, oz, 25, 25, r)          # corner of an 8 x 8 tower in the 32 x 32 lot
+                t = building(root, hut.rsplit('/', 1)[0] + '/barrackstower', b['level'], int(e['y']), (r + q) % 4, x0 + tx, z0 + tz, '%s, tower %d' % (n, i + 1), parent=e['id']); t['id'] = '%s.%d' % (e['id'], i + 1); t['nr'] = 1; out.append(t)
+    for b in out:
+        if seen.get(b['name'], 0) > 1: b['name'] = '%s %d' % (b['name'], b['nr'])
+    return out
+
+
+def order(B):
+    """headquarters first, then always the nearest building whose hut block already lies inside the border; returns (order, chunks claimed, remarks)"""
+    hq = [b for b in B if b['kind'] == 'townhall']
+    if len(hq) != 1: raise Stop('the plan needs exactly one headquarters (townhall), it has %d' % len(hq))
+    if sum(b['kind'] == 'tavern' for b in B) > 1: raise Stop('only one tavern per colony is allowed')
+    hq = hq[0]; c0 = hq['chunk']; claimed = set(); note = []
+    def claim(cx, cz, r):
+        for x in range(cx - r, cx + r + 1):
+            for z in range(cz - r, cz + r + 1):
+                if (x - c0[0]) ** 2 + (z - c0[1]) ** 2 <= FAR ** 2: claimed.add((x, z))
+    def chunks(b): x0, _, z0, x1, _, z1 = b['box']; return {(x, z) for x in range(x0 >> 4, (x1 >> 4) + 1) for z in range(z0 >> 4, (z1 >> 4) + 1)}
+    dist = lambda b: (b['hut'][0] - hq['hut'][0]) ** 2 + (b['hut'][2] - hq['hut'][2]) ** 2
+    claim(*c0, FIRST_CLAIM); claim(*c0, hq['radius']); claimed |= chunks(hq); out = [hq]; left = [b for b in B if b is not hq]
+    hq['border_before'] = 0
+    while left:
+        ok = [b for b in left if b['chunk'] in claimed and (not b['parent'] or any(q['id'] == b['parent'] for q in out))]
+        if not ok:
+            raise Stop('these lots lie outside the border when their turn comes, and no other building pushes it far enough: ' + '; '.join('%s %s (hut chunk %d %d)' % (b['id'], b['name'], *b['chunk']) for b in left))
+        ok.sort(key=lambda b: (b['parent'] is None, dist(b))); b = ok[0]; left.remove(b); more = chunks(b) - claimed
+        b['border_before'] = len(claimed); b['chunks_beyond'] = len(more)
+        if more: note.append('%s %s: its hut block lies inside the border, %d of its %d chunks do not yet (the building claims them itself)' % (b['id'], b['name'], len(more), len(chunks(b))))
+        if b['kind'] != 'barrackstower': claim(*b['chunk'], b['radius'])
+        claimed |= {c for c in more}; out.append(b)
+    return out, claimed, note
+
+
+def overlaps(B):
+    bad = []
+    for i, a in enumerate(B):
+        for b in B[:i]:
+            if a['parent'] == b['id'] or b['parent'] == a['id']: continue
+            A, C = a['box'], b['box']
+            if all(A[k] <= C[k + 3] and C[k] <= A[k + 3] for k in range(3)): bad.append('%s %s and %s %s overlap' % (a['id'], a['name'], b['id'], b['name']))
+    return bad
+
+
+def with_checker(joint, plan, B, phase):
+    """the joint plan checker: every rule about the lots must pass; and the boxes from the blueprint files must be the boxes the checker looked at"""
+    sys.path.insert(0, joint); import check, planlib                                       # noqa: E401
+    rep, w = check.run(plan); d = check.as_json(rep, w); bad = []
+    for r in d['rules']:
+        for f in r['findings']:
+            if f['status'] == 'FAIL': bad.append('plan checker, rule %s: %s' % (r['rule'], f['text']))
+    by = {l['id']: l for l in d['lots']}
+    for b in B:
+        if b['parent']: continue
+        l = by.get(b['id'])
+        if not l: bad.append('%s: the plan checker did not see this lot' % b['id']); continue
+        if tuple(l['hut_block']) != b['hut']: bad.append('%s: hut block %s here, %s in the plan checker' % (b['id'], b['hut'], l['hut_block']))
+        if l['rect'] != [b['box'][0], b['box'][2], b['box'][3], b['box'][5]]: bad.append('%s: lot %s here, %s in the plan checker' % (b['id'], b['box'], l['rect']))
+        if l['top'] != b['box'][4]: bad.append('%s: top layer %d here, %s in the plan checker' % (b['id'], b['box'][4], l['top']))
+    return bad, d['result'], d.get('ground', '')
+
+
+# ---- the data pack ------------------------------------------------------------------------------------------------------------------
+def tell(text, color='green', who='@a[tag=colony_owner]', bold=False, more=None):
+    j = [{'text': '[Base] ', 'color': 'dark_green'}, dict({'text': text, 'color': color}, **({'bold': True} if bold else {}))]
+    if more: j += more
+    return 'tellraw %s %s' % (who, json.dumps(j, ensure_ascii=True))
+
+
+def click(text, command, color='aqua'):
+    return {'text': text, 'color': color, 'underlined': True, 'clickEvent': {'action': 'run_command', 'value': command}, 'hoverEvent': {'action': 'show_text', 'contents': command}}
+
+
+def functions(B, name, seconds, people, player, job=None):
+    n = len(B); T = seconds * 20; F = {}; hq = B[0]; owner = player or OWNER; hx, hy, hz = hq['hut']; P = lambda b: '%d %d %d' % b['hut']; last = n + 1
+    who = player or '@a[tag=colony_owner]'
+    say = lambda t, c='green', **k: tell(t, c, who, **k)
+    F['start'] = [
+        '# typed by the operator who shall own the base. Safe to type again: buildings that stand are skipped.',
+        'execute unless entity @s[type=minecraft:player] run return run say [Base] A player has to type this in the chat: /function colony:start',
+        'scoreboard objectives add colony dummy',
+        'schedule clear colony:loop',
+        'tag @a remove colony_owner', 'tag @s add colony_owner',
+        'scoreboard players set #stop colony 0', 'scoreboard players set #step colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0',
+        'scoreboard players set #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #told colony 0',
+        tell('%d buildings are coming, one every %d seconds. Stay online, in the overworld, and off the building sites.' % (n, seconds), who='@s', more=[{'text': ' '}, click('[Stop]', '/function colony:stop', 'red')]),
+        'schedule function colony:loop 1s replace']
+    F['stop'] = ['schedule clear colony:loop'] + ['schedule clear colony:zz/round%d' % k for k in range(1, len(ROUNDS) + 1)] + [ 'scoreboard objectives add colony dummy', 'scoreboard players set #stop colony 1', 'function colony:zz/release',
+                 say('Stopped. What stands, stands. ', 'gold', more=[click('[Go on]', '/function colony:go')])]
+    F['go'] = ['execute unless entity @s[tag=colony_owner] run return run function colony:start', 'scoreboard players set #stop colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'schedule function colony:loop 1s replace', say('Going on.')]
+    # the heart: every few seconds one look at the building whose turn it is
+    L = ['# runs every %d seconds until all buildings stand' % seconds, 'execute if score #stop colony matches 1 run return 0', 'schedule function colony:loop %dt replace' % T,
+         '# the owner must be there, and in the overworld (the game pastes into the world HE is in)', 'execute unless entity %s run return 0' % owner,
+         'scoreboard players set #here colony 0', 'execute as %s at @s if dimension minecraft:overworld run scoreboard players set #here colony 1' % owner,
+         'execute if score #here colony matches 0 run return run function colony:zz/world']
+    for i, b in enumerate(B, 1): L.append('execute if score #step colony matches %d run return run function colony:b/%02d' % (i, i))
+    F['loop'] = L + ['execute if score #step colony matches %d.. run return run function colony:zz/end' % last]
+    F['zz/world'] = ['scoreboard players add #wait colony 1', 'execute if score #wait colony matches 1 run ' + say('Please come back to the overworld, the building goes on there.', 'gold'), 'execute if score #wait colony matches 12.. run scoreboard players set #wait colony 0']
+    R = lambda b: 'x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (b['box'][0], b['box'][1], b['box'][2], b['box'][3] - b['box'][0], b['box'][4] - b['box'][1], b['box'][5] - b['box'][2])
+    F['zz/release'] = ['forceload remove %d %d %d %d' % (b['box'][0], b['box'][2], b['box'][3], b['box'][5]) for b in B]
+    for i, b in enumerate(B, 1):
+        k = '%02d' % i; label = b['name'][0].lower() + b['name'][1:] if not b['name'].startswith('HQ') else b['name']; stands = 'execute if block %s %s' % (P(b), b['block'])
+        body = ['# %d of %d: %s, level %d (%s, turn %s, lot x %d..%d, y %d..%d, z %d..%d)' % (i, n, b['name'], b['level'], b['path'], b['turn'], b['box'][0], b['box'][3], b['box'][1], b['box'][4], b['box'][2], b['box'][5]),
+                'forceload add %d %d %d %d' % (b['box'][0], b['box'][2], b['box'][3], b['box'][5])]
+        if i == 1: body.append(stands + ' run return run function colony:b/%s_done' % k)
+        else: body.append(stands + ' unless data block %s {colony:0} run return run function colony:b/%s_done' % (P(b), k))
+        body += ['execute if entity @a[%s] run return run function colony:b/%s_people' % (R(b), k),
+                 '# the helper script (if it is installed) looks for chests, machines and vehicles in the box: 2 = something is there',
+                 'scoreboard players set #look colony 0', 'execute store result score #look colony run function colony:b/%s_look' % k, 'execute if score #look colony matches 2 run return 0',
+                 'scoreboard players add #try colony 1', 'scoreboard players set #ok colony 0',
+                 'execute store result score #ok colony run structurize paste %s "%s" "%s" %s true %s' % (P(b), PACK_NAME, b['path'], b['turn'], owner),
+                 'execute if score #ok colony matches 0 run return run function colony:b/%s_no' % k,
+                 say('Building %d of %d: %s' % (i, n, label)), 'execute as %s at @s run playsound minecraft:block.anvil.place master @s ~ ~ ~ 0.4 0.8' % owner]
+        F['b/' + k] = body
+        F['b/%s_look' % k] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s run colony look %d %d %d %d %d %d' % (owner, *b['box'])]
+        F['b/%s_people' % k] = ['scoreboard players add #wait colony 1', 'execute if score #wait colony matches 1 run ' + say('Someone stands where the %s goes. Please step off the site, it comes a few seconds later.' % label, 'gold'), 'execute if score #wait colony matches 6.. run scoreboard players set #wait colony 0']
+        nxt = ['scoreboard players set #s%s colony 1' % k, 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0']
+        if i == 1:
+            F['b/01_done'] = ['# the headquarters stands. Is the colony founded?', 'execute unless data block %s {colony:0} run return run function colony:b/01_founded' % P(b),
+                              '# the helper script founds it (asked once every two minutes); without the script the owner does it by hand and the chain waits for him',
+                              'scoreboard players set #ok colony 0', 'execute if score #wait colony matches 0 store result score #ok colony run function colony:b/01_found', 'execute if score #ok colony matches 1 run return run function colony:b/01_founded',
+                              'scoreboard players add #wait colony 1', 'execute if score #wait colony matches 1 run function colony:zz/byhand', 'execute if score #wait colony matches 24.. run scoreboard players set #wait colony 0']
+            F['b/01_found'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s run colony found %s %s' % (owner, P(b), name)]
+            F['b/01_founded'] = nxt + ['scoreboard players set #step colony 2', 'function colony:b/02' if n > 1 else 'function colony:zz/end']
+            F['zz/byhand'] = [say('The headquarters stands. Now found the colony, in this order:', 'gold'),
+                              say('1. Hold the Build Tool, right-click any block, top left "Switch Pack", then "%s", button "Select", red X.' % PACK_NAME, 'yellow'),
+                              say('2. Right-click the hut block of the headquarters at %s (inside, ground floor).' % P(b), 'yellow'),
+                              say('3. Type a name and press "Sign Covenant and Found Colony". The next building comes by itself.', 'yellow')]
+            F['b/01_no'] = ['execute if score #try colony matches 1 run ' + say('The game did not accept the headquarters. Is the style pack "%s" on the server, and was the server restarted after the upload? I try again every %d seconds.' % (PACK_NAME, seconds), 'red')]
+        else:
+            F['b/%s_done' % k] = nxt + ['scoreboard players set #step colony %d' % (i + 1), 'function colony:%s' % ('b/%02d' % (i + 1) if i < n else 'zz/end')]
+            F['b/%s_no' % k] = ['execute if score #try colony matches ..2 run return 0', '# refused three times: go on, come back to it at the end', 'scoreboard players set #s%s colony 0' % k, 'scoreboard players add #left colony 1',
+                                say('The game does not accept the %s yet. I go on and try it again at the end.' % label, 'gold'), 'scoreboard players set #try colony 0', 'scoreboard players set #step colony %d' % (i + 1)]
+    F['zz/end'] = ['# all had their turn. Anything left? then two more rounds', 'execute if score #left colony matches 1.. if score #pass colony matches ..2 run return run function colony:zz/again', 'schedule clear colony:loop',
+                   'function colony:status', 'function colony:zz/release', 'scoreboard players set #ok colony 0', 'execute store result score #ok colony run function colony:zz/firstday',
+                   'execute if score #ok colony matches 0 run function colony:zz/firstday_byhand'] + ['schedule function colony:zz/round%d %ds replace' % (k, t) for k, t in enumerate(ROUNDS, 1)]
+    for k in range(1, len(ROUNDS) + 1):
+        F['zz/round%d' % k] = ['# the first minutes: what the people ask for goes into the depot, the engineer gets his first job. Loads only when the helper script is installed', 'execute as %s at @s run colony round%s' % (owner, ' %d %d %d' % job['hut'] if job else ' -')]
+    F['zz/again'] = ['scoreboard players add #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #step colony 1', say('Trying the missing ones again.', 'gold')]
+    F['zz/firstday'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony firstday %d' % (owner, people)]
+    F['zz/firstday_byhand'] = [say('Now by hand: 1. mess hall: put food into its racks and tick it on the page "Menu". 2. Colonists come by themselves (four), more with /minecolonies citizens spawnNew 1.', 'yellow')]
+    S = ['# the list of all buildings, true to what stands in the world', 'scoreboard objectives add colony dummy', 'scoreboard players set #sum colony 0']
+    for i, b in enumerate(B, 1):
+        ok = 'if loaded %s if block %s %s unless data block %s {colony:0}' % (P(b), P(b), b['block'], P(b)); at = ' (%d %d %d)' % b['hut']
+        S += ['scoreboard players set #is colony 0', 'execute %s run scoreboard players set #is colony 1' % ok, 'execute unless loaded %s run scoreboard players set #is colony 2' % P(b),
+              'execute if score #is colony matches 1 run ' + say('+ %s, level %d' % (b['name'], b['level'])), 'execute if score #is colony matches 1 run scoreboard players add #sum colony 1',
+              'execute if score #is colony matches 0 run ' + say('- missing: %s%s' % (b['name'], at), 'red'), 'execute if score #is colony matches 2 run ' + say('? too far away to look: %s%s' % (b['name'], at), 'gray')]
+    S += ['execute if score #sum colony matches %d run ' % n + say('All %d buildings stand.' % n, bold=True), 'execute unless score #sum colony matches %d run ' % n + say('Not complete yet. ', 'gold', more=[click('[Try the missing ones again]', '/function colony:start')])]
+    F['status'] = S
+    return F
+
+
+def write(B, claimed, note, a, info):
+    os.makedirs(a.out, exist_ok=True); F = functions(B, a.name, a.seconds, a.people, a.player, next((b for b in B if b['id'] == a.first_job), None)); z = os.path.join(a.out, 'colony_pack.zip')
+    def put(zf, name, text):
+        i = zipfile.ZipInfo(name, (2026, 12, 24, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16; zf.writestr(i, text)
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
+        put(f, 'pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Colony buildings of the base, placed finished: /function colony:start'}}, indent=1) + '\n')
+        for k in sorted(F): put(f, 'data/colony/function/%s.mcfunction' % k, '\n'.join(F[k]) + '\n')
+    json.dump(dict(info=info, buildings=B, chunks=len(claimed)), open(os.path.join(a.out, 'huts.json'), 'w'), indent=1)
+    md = ['# Buildings of the chain, in order', '', '| # | Building | Level | File | Hut block | Turn | Box (x, y, z) | Border when its turn comes |', '|---|---|---|---|---|---|---|---|']
+    for i, b in enumerate(B, 1): md.append('| %d | %s (%s) | %d | %s | %d %d %d | %s | %d..%d, %d..%d, %d..%d | %s |' % (i, b['name'], b['id'], b['level'], b['path'], *b['hut'], b['turn'], b['box'][0], b['box'][3], b['box'][1], b['box'][4], b['box'][2], b['box'][5], 'founds the colony' if i == 1 else '%d chunks' % b['border_before']))
+    md += ['', 'Border at the end: %d chunks.' % len(claimed)] + ['- ' + q for q in note] + ['', info]
+    open(os.path.join(a.out, 'huts.md'), 'w').write('\n'.join(md) + '\n'); return z, F
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--plan', required=True); p.add_argument('--phase', type=int, default=1); p.add_argument('--pack', required=True, help='folder of the style pack (the one with pack.json)'); p.add_argument('--out', required=True)
+    p.add_argument('--joint', help='folder of the joint plan tools; without it only the built-in checks run'); p.add_argument('--level', action='append', default=[], help='ID=n, another level than the plan'); p.add_argument('--name', default='US Military Base')
+    p.add_argument('--player', help='a player name instead of "the one who types" (not for published packs)'); p.add_argument('--seconds', type=int, default=5); p.add_argument('--people', type=int, default=14); p.add_argument('--first-job', help='id of a lot that is placed one level lower and raised by the engineer as his first job (needs the helper script)'); p.add_argument('--force', action='store_true')
+    a = p.parse_args(); plan = json.load(open(a.plan)); lv = dict((q.split('=')[0], int(q.split('=')[1])) for q in a.level)
+    if a.first_job:
+        e = [q for q in plan['plots'] if q['id'] == a.first_job]
+        if not e: print('--first-job %s: no such lot' % a.first_job); return 1
+        lv[a.first_job] = max(1, lv.get(a.first_job, e[0].get('level') or e[0].get('level_max') or 2) - 1)
+    try:
+        if json.load(open(os.path.join(a.pack, 'pack.json')))['name'] != PACK_NAME: raise Stop('the style pack is not called "%s"' % PACK_NAME)
+        B = lots(plan, a.phase, a.pack, lv); bad = overlaps(B); info = 'Checked: no two lots overlap.'
+        if a.joint:
+            b2, res, ground = with_checker(a.joint, plan, B, a.phase); bad += b2; info += ' Plan checker: %s, no failure; ground %s.' % (res, ground)
+        if bad and not a.force: raise Stop('NOTHING WRITTEN:\n  ' + '\n  '.join(bad))
+        B, claimed, note = order(B)
+    except Stop as x:
+        print(x); return 1
+    z, F = write(B, claimed, note, a, info)
+    for i, b in enumerate(B, 1): print('%2d %-26s L%d %-42s hut %s %s box %s border %d' % (i, b['name'], b['level'], b['path'], b['hut'], b['turn'], b['box'], b['border_before']))
+    for q in note: print('note:', q)
+    print('%s: %d functions, %d bytes; %s' % (z, len(F), os.path.getsize(z), info)); return 0
+
+
+if __name__ == '__main__': sys.exit(main())
