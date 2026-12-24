@@ -176,7 +176,7 @@ def rabbithutch(b, l, m):
     if l >= 2: racks(b, 9, 16, 'east'); each(b, 1, 'barrel[facing=up]', (6, 16))
     if l >= 3: rack(b, 11, 20, 'north'); each(b, 1, 'composter[level=8]', (4, 20)); each(b, 1, 'hay_block', (4, 16), (4, 17)); each(b, 2, 'hay_block', (4, 16)); each(b, 1, 'water_cauldron[level=3]', (11, 16)); each(b, 2, m.glass, (4, 15), (11, 15))
     if l >= 4: racks(b, 9, 16, 'east', 2); vent(b, 5, 7, 18); vent(b, 10, 7, 18)
-    if l >= 5: rack(b, 12, 20, 'north'); [rack(b, x, 20, 'north', 2) for x in (10, 11, 12)]; flood(b, 14, 17, 8, 'north'); cupola(b, 7, 18, 7, m, True)
+    if l >= 5: rack(b, 12, 20, 'north'); [rack(b, x, 20, 'north', 2) for x in (10, 11, 12)]; flood(b, 15, 17, 8, 'west'); cupola(b, 7, 18, 7, m, True)
 
 def flag(b, x, z, h):
     """small US flag flying west of its pole, so the blue field is top left when seen from the road"""
@@ -255,6 +255,7 @@ def fisherman(b, l, m):
     if l >= 4: launch(b, 13, 15)
     elif l >= 2: skiff(b, 13, 16)
     each(b, 1, 'spruce_fence', (11+L, 12), (11, 16), (11, 20)); each(b, 2, 'lantern', (11+L, 12), (11, 4), (11, 20))
+    each(b, 1, 'spruce_fence', (23, 20)); each(b, 2, 'lantern', (23, 20), (17, 4), (23, 4))
     # inside
     for x in (2, 9): each(b, 2, m.glass, (x, 5), *[(x, 9)]*(l >= 2), *[(x, 11)]*(l >= 5))
     b.hut(3, 4, 'fisherman', 'east'); rack(b, 8, 4, 'west'); each(b, 1, 'barrel[facing=up]', (3, 5), (8, 5)); each(b, 2, 'barrel[facing=west]', (8, 5))
@@ -268,7 +269,7 @@ def fisherman(b, l, m):
         b.box(x, x+4, 3, 3, z, z, 'spruce_slab'); b.box(x+1, x+3, 2, 2, z, z, 'chain[axis=y]')
     crates(b, 9, 19 if l < 3 else 20, pick(l, 1, 2, 3, 4, 6))
     if l >= 3:
-        b.box(4, 6, 1, 2, 21, 22, 'stone_bricks'); b.put(5, 1, 21, 'smoker[facing=north]'); b.box(4, 6, 3, 3, 21, 22, 'stone_brick_slab'); b.box(5, 5, 3, 4, 22, 22, 'stone_bricks'); b.put(5, 5, 22, 'campfire'); each(b, 2, 'lantern', (17, 4), (23, 4)); lamp_post(b, 9, 17)
+        b.box(4, 6, 1, 2, 21, 22, 'stone_bricks'); b.put(5, 1, 21, 'smoker[facing=north]'); b.box(4, 6, 3, 3, 21, 22, 'stone_brick_slab'); b.box(5, 5, 3, 4, 22, 22, 'stone_bricks'); b.put(5, 5, 22, 'campfire'); lamp_post(b, 9, 17)
     if l >= 4: b.pad(2, 9, z1+1, 23, m.pad); lamp_post(b, 1, 14); cupola(b, 5, 7, 7, m, l >= 5)
     if l >= 5: flood(b, 13, 2, 8, 'south')
 
@@ -292,7 +293,7 @@ def beekeeper(b, l, m):
     if l >= 2: racks(b, 2, 6, 'south'); each(b, 1, 'crafting_table', (6, 8))
     if l >= 3: racks(b, 2, 9, 'south'); each(b, 1, 'water_cauldron[level=3]', (6, 9)); each(b, 1, 'barrel[facing=up]', (2, 11))
     if l >= 4: racks(b, 6, 10, 'south'); each(b, 1, m.desk, (4, 11)); each(b, 2, 'potted_oxeye_daisy', (4, 11)); lamp_post(b, 0, 2)
-    if l >= 5: racks(b, 2, 6, 'south', 2); racks(b, 2, 9, 'south', 2); tank(b, 5, 14, 4, 1, 'yellow_concrete'); b.pad(1, 3, 13, 15, m.pad); crates(b, 1, 13, 5)
+    if l >= 5: racks(b, 2, 6, 'south', 2); racks(b, 2, 9, 'south', 2); tank(b, 5, 14, 4, 1, 'yellow_concrete'); b.pad(1, 3, 13, 15, m.pad); crates(b, 1, 14, 5)        # a step clear of the wall, or they lead onto the roof
 
 def tractor(b, x, z):
     """field tractor, 3 wide and 4 long, nose to the north, big wheels at the back"""
@@ -329,7 +330,7 @@ def farmer(b, l, m):
     if l >= 3:                                                                        # open hay barn
         for x in (10, 15): [b.box(x, x, 1, 3, z, z, m.post) for z in (11, 15)]
         b.box(10, 15, 4, 4, 11, 15, m.edge); b.box(11, 14, 4, 4, 12, 14, m.roof); b.put(12, 3, 14, 'lantern[hanging=true]')
-    lamp_post(b, 10, 2); lamp_post(b, 10 if l < 3 else 15, 16 if l < 3 else 22)
+    lamp_post(b, 10, 2); lamp_post(b, 15, 9); lamp_post(b, 10 if l < 3 else 15, 16 if l < 3 else 22)
     if l >= 4: tractor(b, 12, 0)
     if l >= 5: trailer(b, 10, 17); tank(b, 14, 19, 6, 1, 'green_concrete'); flood(b, 14, 23, 8, 'north')
 
@@ -352,7 +353,8 @@ def composter(b, l, m):
     for x in (7, 11)[:l//2]: b.box(x, x, 1, 1, 12, 13, 'coarse_dirt'); b.put(x, 2, 13, 'coarse_dirt')
     if l >= 2: racks(b, 2, 10, 'south')
     if l >= 3: racks(b, 4, 10, 'south')
-    if l >= 4: racks(b, 12, 10, 'south'); lamp_post(b, 15, 6); lamp_post(b, 0, 6)
+    if l >= 4: racks(b, 12, 10, 'south')
+    for x, z in ((15, 6), (0, 6), (5, 1)): lamp_post(b, x, z)
     if l >= 5: racks(b, 2, 10, 'south', 2); racks(b, 12, 10, 'south', 2)
     h = 1 if l < 3 else 2; z = 2 if l < 5 else 1; pile(b, 10, 13, z, z+2, 'coarse_dirt', h)
     if l >= 2: pile(b, 1, 4, 2, 4, 'spruce_leaves[persistent=true]', h)
@@ -403,18 +405,19 @@ def plantation(b, l, m):
     b.pad(12, 23, 1, 7, 'grass_block'); b.box(12, 13+n, 0, 0, 3, 5, curb); b.pad(13, 12+n, 4, 4, 'water')
     for x in range(13, 13+n):
         for z in (3, 5): b.put(x, 0, z, 'sand'); b.tag(x, 0, z, 'sugar')
-    # cactus: plots two apart along the row and three between rows, open air on all four sides
-    c = pick(l, 2, 3, 4, 5, 5); b.pad(12, 23, 8, 15, 'coarse_dirt' if l < 3 else 'smooth_stone'); b.pad(13, 12+2*c, 9, 15 if l > 2 else 12, 'sand')
+    # cactus: plots two apart both ways, open air on all four sides; 4, 8, 12, 16, 20 plots
+    c = pick(l, 2, 4, 4, 4, 5); rows = (9, 11, 13, 15)[:pick(l, 2, 2, 3, 4, 4)]
+    b.pad(12, 23, 8, 15, 'coarse_dirt' if l < 3 else 'smooth_stone'); b.pad(13, 12+2*c, 9, rows[-1]+1 if rows[-1] < 15 else 15, 'sand')
     for x in range(13, 13+2*c, 2):
-        for z in (9, 12, 15)[:2 if l < 3 else 3]: b.put(x, 0, z, 'sand'); b.tag(x, 0, z, 'cactus')
+        for z in rows: b.put(x, 0, z, 'sand'); b.tag(x, 0, z, 'cactus')
     # bamboo: two hedges with walks either side
-    k = pick(l, 2, 3, 5, 7, 10); b.pad(12, 23, 17, 22, 'grass_block')
+    k = pick(l, 2, 4, 6, 8, 10); b.pad(12, 23, 17, 22, 'grass_block')
     for z in (18, 21):
         b.pad(12, 13+k, z, z, curb)
         for x in range(13, 13+k): b.put(x, 0, z, 'dirt'); b.tag(x, 0, z, 'bamboo')
     for x, z in ((12, 7), (12, 16), (23, 7), (23, 16)): lamp_post(b, x, z)
     if 2 <= l < 5:                                                                    # packing shed, replaced by the longer barn at level 5
-        b.pad(2, 8, z1+1, 19, m.pad); leanto(b, 2, 8, z1+2, 19, m); crates(b, 3, 17, 3+l); each(b, 1, 'barrel[facing=up]', (7, 18)); each(b, 1, 'composter[level=8]', (6, 18))
+        b.pad(2, 8, z1+1, 19, m.pad); leanto(b, 2, 8, z1+2, 19, m); crates(b, 3, 17, 3+l); each(b, 1, 'barrel[facing=up]', (7, 18)); each(b, 1, 'composter[level=8]', (6, 18)); each(b, 2, 'lantern', (7, 18))
     if l >= 4:                                                                        # irrigation tower
         for x in (4, 6): [b.box(x, x, 1, 3, z, z, m.post) for z in (20, 22)]
         b.oy = 3; tank(b, 5, 21, 4, 1, 'light_blue_concrete'); b.oy = 0
