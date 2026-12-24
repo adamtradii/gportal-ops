@@ -99,7 +99,7 @@ def corner_tower(b, l, m):
     if l in (2, 3, 5): crenels(b, 0, 7, 0, 7, top+1, wall, m.rib if l > 2 else wall)
     if l == 2:                                                           # timber shelter over the outer corner
         posts(b, (0, 4), (0, 4), 5, 7, m.rib); flatroof(b, 0, 4, 0, 4, 8, m); lamp(b, 2, 7, 2)
-    if l == 3: b.box(0, 0, 9, 11, 0, 0, m.rib); b.put(0, 12, 0, 'lantern')
+    if l == 3: b.box(0, 0, 9, 11, 0, 0, m.rib); b.put(0, 12, 0, 'lantern'); b.put(7, 10, 7, 'lantern')
     if l == 4:                                                           # roofed gun deck
         b.shell(0, 7, 9, 9, 0, 7, wall); posts(b, (0, 7), (0, 7), 9, 11, m.rib); flatroof(b, 0, 7, 0, 7, 12, m); lamp(b, 3, 11, 4)
         for a in (3, 4): b.put(a, 12, 0, 'glowstone'); b.put(0, 12, a, 'glowstone')
@@ -133,7 +133,7 @@ def barracks(b, l, m):
     b.put(15, 1, z1-1, 'cartography_table'); b.put(16, 1, z1-1, 'lectern[facing=north]'); b.box(14, 17, 3, 3, z1, z1, m.glass)
     if l >= 2: posts(b, (13, 18), (9,), 1, 3, m.rib); b.box(13, 18, 4, 4, 9, 10, m.top)
     # ---- yard
-    for x, z in ((10, 2), (21, 2), (8, 30), (22, 30)): lamp_post(b, x, z)
+    for x, z in ((10, 2), (21, 2), (8, 30), (22, 30), (6, 9), (6, 22), (25, 12), (25, 23), (17, 24)): lamp_post(b, x, z)
     if l < 3:
         b.put(4, 1, 15, 'campfire'); b.box(3, 5, 1, 1, 13, 13, 'spruce_log[axis=x]'); b.box(3, 5, 1, 1, 17, 17, 'spruce_log[axis=x]'); b.box(6, 6, 1, 1, 14, 16, 'spruce_log[axis=z]')
         crates(b, 28, 12, pick(l, 3, 6))
@@ -207,6 +207,7 @@ def gatehouse(b, l, _):
     # ---- guard spots: knights beside the lanes in front of the gates, archers on the walkway behind the parapet
     for x in (8, 15): b.tag(x, 0, 5, 'knight')
     for x in (9, 14): b.tag(x, 5, 6, 'archer'); b.tag(x, 0, 2, 'gate'); b.tag(x, 0, 13, 'patrol_point')
+    if l >= 2: b.tag(11, 0, 2, 'gate')                                  # visitors and colony teleports: three spots from level 2
     for x, z in ((7, 1), (16, 1), (7, 14), (16, 14)): lamp_post(b, x, z)
 
 @hut('military/archery', 24, 32, 12)
@@ -240,7 +241,9 @@ def archery(b, l, m):
     # ---- field beside the range
     crates(b, 2, 16, pick(l, 3, 4, 5)); b.box(12, 12, 6, 8, 29, 29, 'spruce_fence'); b.box(13, 14, 8, 8, 29, 29, 'red_wool'); b.put(13, 7, 29, 'red_wool')         # red flag: range in use
     if l >= 2: b.box(5, 6, 1, 2, 17, 17, 'hay_block[axis=x]')
-    if l >= 3: lamp_post(b, 8, 18); lamp_post(b, 9, 1)
+    lamp_post(b, 8, 18); lamp_post(b, 9, 1)
+    for x, z in ((10, 14), (10, 22), (X1, 14), (X1, 22)): b.put(x, 2, z, 'lantern')      # on the range fence posts, clear of the lanes
+    for x in (9, X1+1): b.put(x, 4, 29, 'lantern')                        # on the ends of the earth bank
     if l >= 4:                                                           # range officer's tower
         posts(b, (3, 7), (20, 24), 0, 3, m.rib); b.box(3, 7, 4, 4, 20, 24, m.top); b.shell(3, 7, 5, 5, 20, 24, m.wall); posts(b, (3, 7), (20, 24), 5, 7, m.rib); flatroof(b, 3, 7, 20, 24, 8, m)
         b.box(5, 5, 0, 3, 23, 23, m.rib); climb(b, 5, 22, 4, 'north'); lamp(b, 4, 7, 21); lamp(b, 4, 3, 21); b.put(6, 5, 21, 'lectern[facing=west]')
@@ -261,11 +264,11 @@ def combatacademy(b, l, m):
     for i, (x, z) in enumerate(DUMMIES[:l]):
         b.pad(x-1, x+1, z-1, z+1, pick(l, 'spruce_planks', 'spruce_planks', 'green_concrete')); b.put(x, 1, z, 'hay_block[axis=y]'); b.put(x, 2, z, f'carved_pumpkin[facing={"north" if i % 2 else "south"}]')
     b.box(21, 21, 1, 1, 19, 20, 'hay_block[axis=y]'); b.put(21, 2, 20, 'hay_block[axis=x]')
+    for x, z in ((10, 2), (22, 2), (22, 21), (10, 21), (10, 14), (22, 12), (16, 21)): b.put(x, 2, z, 'lantern')   # yard lamps on the fence posts
     if l >= 2: b.box(13, 19, 1, 1, 14, 14, 'spruce_log[axis=x]')         # balance beam
     if l >= 3:                                                           # climbing wall, ladders on both sides
         b.box(13, 19, 1, 3, 17, 17, 'spruce_planks'); [b.put(x, y, z, f'ladder[facing={f}]') for x in (15, 16, 17) for y in (1, 2, 3) for z, f in ((16, 'north'), (18, 'south'))]
     if l >= 4:                                                           # rope frame
         posts(b, (12, 20), (20,), 1, 4, m.post); b.box(12, 20, 4, 4, 20, 20, 'spruce_log[axis=x]'); [b.put(x, 3, 20, 'chain[axis=y]') for x in (14, 16, 18)]
-        for x, z in ((10, 2), (22, 2), (22, 21)): b.put(x, 2, z, 'lantern')
         flood(b, 23, 12, 8, 'west')
     if l >= 5: flood(b, 23, 5, 8, 'west'); flagpole(b, 21, 1, 10); crates(b, 2, 21, 5); crates(b, 6, 21, 4, 1)
