@@ -549,7 +549,9 @@ class Job:
             self.keep_console()
         self.checks_after()
         e = self.errors()
-        self.check('new kinds of ERROR lines after the first command', None, '%d%s' % (len(e), ''.join('\n      ' + q for q in e[:12])))
+        known = [q for q in e if 'Error loading blueprint: US Military Base:' in q]          # the colony mod asks for a level above the highest one: the same in every rehearsal
+        e = [q for q in e if q not in known]
+        self.check('new kinds of ERROR lines after the first command', None, '%d%s%s' % (len(e), ' (and %d times the known "Error loading blueprint" for a level that does not exist)' % len(known) if known else '', ''.join('\n      ' + q for q in e[:25])))
         names = self.changed_land(os.path.join(self.r, 'world'), True) if s.n else []
         os.makedirs(os.path.join(self.r, 'world'), exist_ok=True)
         if os.path.exists(os.path.join(self.w, 'level.dat')):

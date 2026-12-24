@@ -390,6 +390,28 @@ def merge_main():
         return p.returncode
 
 
+def remove_everything(word):
+    """the end of the farm: its runs (with their logs and artifacts) and the branch go from GitHub. Only for the lead: farm.sh --remove-everything YES. Local results stay."""
+    runs = []
+    for n in range(1, 11):
+        l = gh('%s/actions/runs?branch=%s&per_page=100&page=%d' % (R, BRANCH, n))['workflow_runs']
+        runs += [r for r in l if r['path'].endswith('lab-farm.yml') and r['head_branch'] == BRANCH]
+        if len(l) < 100:
+            break
+    open_ = [r for r in runs if r['status'] != 'completed']
+    print('%d runs of the farm, %d still working; the branch %s' % (len(runs), len(open_), BRANCH))
+    if word != 'YES' or open_:
+        print('nothing was removed' + ('' if open_ else ': say --remove-everything YES'))
+        return 1
+    for r in runs:
+        p = subprocess.run(['gh', 'api', '-X', 'DELETE', '%s/actions/runs/%d' % (R, r['id'])], capture_output=True, text=True)
+        if p.returncode:
+            print('run %d stays: %s' % (r['id'], p.stderr.strip()[-160:]))
+    p = subprocess.run(['gh', 'api', '-X', 'DELETE', '%s/git/refs/heads/%s' % (R, BRANCH)], capture_output=True, text=True)
+    print('branch: ' + (p.stderr.strip()[-200:] or 'gone') + '\nThe stored server folder (Actions, Caches, farm-server-...) cannot be deleted from here; GitHub deletes it 7 days after its last use, or the owner does it by hand.')
+    return p.returncode
+
+
 def new_real(numbers):
     """a newer copy of the real land becomes the start world `real`: the region copy(ies) with the colony data and the records of phase1; the job looks whether the copy is whole and whether the colony lives on it"""
     b = bases()
@@ -473,6 +495,8 @@ def main(argv):
         info, dst = bring(n, l[0]['id'], '--world' in argv)
         tell(dst)
         return 0 if info['verdict'] == 'PASS' else 1
+    if argv[0] == '--remove-everything':
+        return remove_everything(argv[1] if len(argv) > 1 else '')
     if argv[0] == '--merge-main':
         return merge_main()
     if argv[0] == '--new-real':
