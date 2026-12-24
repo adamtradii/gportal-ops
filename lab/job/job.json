@@ -1,5 +1,5 @@
 {
- "name": "camp-c3",
+ "name": "works-3",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -9,11 +9,11 @@
  },
  "commands": [
   "function camp:start",
-  "console fill -1180 69 4921 -1170 69 4923 minecraft:air",
-  "console fill -1161 70 4914 -1140 74 4914 minecraft:air",
-  "console setblock -1190 70 4940 minecraft:chest",
-  "function camp:reset => Reset",
-  "function camp:start",
+  "function greathall:start",
+  "crash 8 function works:start",
+  "function works:start",
+  "restart",
+  "function works:start",
   "colony"
  ],
  "checks": [],
@@ -21,7 +21,9 @@
  "minutes": 40,
  "save_world": true,
  "files": [
-  "camp_pack.zip"
+  "camp_pack.zip",
+  "greathall_pack.zip",
+  "works_pack.zip"
  ],
- "sent": "2026-12-24 22:43:22"
+ "sent": "2026-12-24 22:44:37"
 }
