@@ -1,20 +1,26 @@
 {
- "name": "camp-h1",
+ "name": "hilltop-12",
  "base": {
-  "world": 17804974936,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:42:03Z",
-  "about": "the REAL land as copied 2026-12-24T21:39:23Z UTC (region copy ['17802808486', '17801918785']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "wait 60",
   "function camp:start",
-  "function camp:start",
+  "function greathall:start",
+  "function works:start",
+  "function garrison:start",
+  "function hilltop:start => Building",
+  "wait 9",
+  "console save-all flush => Saved the game",
+  "wait 2",
+  "crash",
+  "wait 75",
+  "function hilltop:start",
   "colony",
-  "day 6000",
-  "restart",
-  "function camp:start",
+  "day 3000",
   "colony"
  ],
  "checks": [],
@@ -22,7 +28,11 @@
  "minutes": 40,
  "save_world": true,
  "files": [
-  "camp_pack.zip"
+  "camp_pack.zip",
+  "greathall_pack.zip",
+  "works_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 23:58:07"
+ "sent": "2026-12-24 23:58:22"
 }
