@@ -56,6 +56,18 @@ def vehicle_zones(d):
     return [[int(c) for c in q] for q in out]
 
 
+def record_probes(d, C):
+    """a few blocks that say whether a finished hill is really there: one high up in every hall and in both gates, never where a house, a vehicle or a hand comes"""
+    v = d.v; T = v.T; out = [((-1237, 68, 4691), 'minecraft:polished_deepslate')]; names = [base(q) for q in v.states]; roof = np.isin(T, [i for i, n in enumerate(names) if n in ('minecraft:deepslate_tiles', 'minecraft:polished_deepslate', 'minecraft:gray_concrete', 'minecraft:yellow_concrete')]) & C.changed & ~d.PROT; roof &= d.YW >= 77
+    for q in d.lots: r = q['rect']; roof[:q['y1'] + 1 - v.y0, r[1] - v.z0:r[3] - v.z0 + 1, r[0] - v.x0:r[2] - v.x0 + 1] = False
+    for s in d.sp:
+        b = s.box; m = np.zeros_like(roof); sl = v.sl(b[0] - 1, b[3] + 1, 77, b[4] + 4, b[2] - 1, b[5] + 1); m[sl] = roof[sl]
+        if not m.any(): continue
+        p = np.argwhere(m); c = p[np.argmin(np.abs(p - [b[4] + 1 - v.y0, (b[2] + b[5]) // 2 - v.z0, (b[0] + b[3]) // 2 - v.x0]).sum(1))]; q = ((int(c[2]) + v.x0, int(c[0]) + v.y0, int(c[1]) + v.z0), names[T[tuple(c)]])
+        if q not in out: out.append(q)
+    return out
+
+
 def safe_spots(d, boxes, n=12):
     """level grass in the open, outside every work box, for animals that stand in the way"""
     v = d.v; out = []; k = v.cls(); B = v.B; g = v.id('minecraft:grass_block[snowy=false]')
@@ -84,6 +96,11 @@ def probes_for(d, C, n=150):
             if all((y - q[0]) ** 2 + (z - q[1]) ** 2 + (x - q[2]) ** 2 > 100 for q in got) or len(got) < 1: got.append((y, z, x))
             if len(got) >= m: break
         out += [((x + v.x0, y + v.y0, z + v.z0), names[st], words.get(names[st], names[st].split(':')[1].replace('_', ' '))) for y, z, x in got]
+    have = {((k[0]) >> 4, (k[2]) >> 4) for k, _, _ in out}; kl = v.cls()             # and at least one in every chunk that is changed: a whole block if there is one
+    yy, zz, xx = np.nonzero(ch); cx, cz = (xx + v.x0) >> 4, (zz + v.z0) >> 4
+    for c in sorted(set(zip(cx.tolist(), cz.tolist())) - have):
+        i = np.nonzero((cx == c[0]) & (cz == c[1]))[0]; k = kl[T[yy[i], zz[i], xx[i]]]; i = i[np.isin(k, [C_BUILT, C_GROUND])] if np.isin(k, [C_BUILT, C_GROUND]).any() else i[k != C_PLANT] if (k != C_PLANT).any() else i; j = i[len(i) // 2]
+        nm = names[T[yy[j], zz[j], xx[j]]]; out.append(((int(xx[j]) + v.x0, int(yy[j]) + v.y0, int(zz[j]) + v.z0), nm, words.get(nm, nm.split(':')[1].replace('_', ' '))))
     return out
 
 
@@ -99,7 +116,7 @@ def main():
     things = standing_things(a.before, boxes); stop = [q for q in things if q[2] == 'stops the run']; print('entities in the work boxes (%d boxes): %s' % (len(boxes), things[:12]))
     if stop: print('WARNING: with the world as it is the pack would stop because of', stop)
     pre = [((-1150, 68, 4787), 'minecraft:polished_deepslate', 'the forecourt behind the hangars')]
-    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'), marks=d.MARK[::2], parked=vehicle_zones(d))
+    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'), marks=d.MARK[::2], parked=vehicle_zones(d), may_park=LAY.GATE_PARK, record=record_probes(d, C))
     st = json.dumps(v.states).encode(); np.savez_compressed(os.path.join(a.out, 'target.npz'), T=v.T.astype(np.uint16), changed=C.changed, origin=np.array([v.x0, v.y0, v.z0]), states=np.frombuffer(st, np.uint8))
     n = {q: int(c) for q, c in zip(*np.unique(C.phase[C.changed], return_counts=True))}
     rep.update(plan=os.path.abspath(a.plan), phase=a.phase, before=a.before, volume=[v.x0, v.y0, v.z0, v.x1, v.y1, v.z1], changed_cells=int(C.changed.sum()), entities_in_the_area=things, by_phase={str(k): c for k, c in n.items()}, tags=dict(nat=C.nat, rub=C.rub), notes=d.notes, kept=d.kept, seals=d.seal_n, probes=[[list(k), n_, w] for k, n_, w in probes],

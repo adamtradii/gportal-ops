@@ -75,6 +75,10 @@ has(){ echo ",$MODE," | grep -q ",$1,"; }
 noforce(){ run "forceload query ($1)" 20 'orce loaded' 'forceload query'; echo "$OUT" | grep -aq 'No force loaded' && say "PASS: no chunk stays forced ($1)" || { say "TEST FAILED: FORCELOADS LEFT: $1"; RES=FAILED; }; }
 run "datapack list" 20 'data pack' 'datapack list'; echo "$OUT" | grep -aq 'hill_pack' || { say "PACK NOT LISTED"; RES=FAILED; }
 noforce before
+# inner functions typed by hand must do nothing: a gravel cell of the first step stays gravel
+run "forceload a gravel cell" 30 'Marked|orce load' 'forceload add -1269 4873'; sleep 4; q 'function hill:s_g0' 1; q 'function hill:tick' 1
+run "gravel still there?" 20 'Test passed|Test failed' 'execute if block -1269 72 4873 minecraft:gravel'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: an inner function typed by hand does nothing" || { say "TEST FAILED: an inner function typed by hand changed the world"; RES=FAILED; }
+run "forceload remove the gravel cell" 30 'Unmarked|orce load' 'forceload remove -1269 4873'; sleep 2
 if has dims; then expect "start from the Nether must refuse" 20 'Not started: this only works in the normal world' 'execute in minecraft:the_nether run function hill:start'; noforce "after the refused start"; fi
 if has owner; then
   run "forceload for the test animals" 30 'Marked|orce load' 'forceload add -1232 4776 -1201 4807'; sleep 8
@@ -102,6 +106,8 @@ if has hard; then
   say "--- the server is killed two seconds after Done, as in a crash: most of the new land is not on the disk yet, but the notes of the pack may be"; for p in $(mypids); do kill -9 $p; done; kill $(cat $D/hold.pid) 2>/dev/null; cat $D/out.txt >> $R/console.txt; sleep 5
   boot 1; m0=$(stat -c %s $D/out.txt); for i in $(seq 1 90); do sleep 1; tail -c +$((m0+1)) $D/out.txt | grep -a '\[Hill\]' | grep -aqE 'Done\. Self-check passed|PROBLEM|STOPPED' && break; done
   say "what the pack says by itself after the restart (within $i s):"; grep -a '\[Hill\]' $D/out.txt | sed 's/.*\[Not Secure\] //' | cut -c1-300 | sed 's/^/    SAY: /' | head -20
+  run "forceload to look at the record" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 12
+  expect "start after the crash: says that parts are missing, or that it is built" 30 'PROBLEM: my record says|Already built|Already running|Done\. Self-check passed' 'function hill:start'; run "forceload remove that" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
   expect "reset after the power cut" 15 '\] Reset\.' 'function hill:reset'; expect "start again after the power cut" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   sleep 2; noforce "after the power cut"
 elif has crash; then
@@ -138,7 +144,11 @@ door "east, outside" -1164 4795 -1163 4795 north polished_deepslate; door "east,
 run "forceload remove look" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
 run "storage" 20 'storage|Storage' 'data get storage hill:base'
 if has second; then
-  expect "second start must refuse" 15 'Already built' 'function hill:start'; expect "reset, typed in the Nether" 15 '\] Reset\.' 'execute in minecraft:the_nether run function hill:reset'
+  expect "second start must refuse" 15 'Already built' 'function hill:start'
+  run "forceload the halls" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 12; expect "second start with the halls loaded must refuse too" 15 'Already built' 'function hill:start'
+  q 'setblock -1227 82 4730 minecraft:stone' 1; expect "a hill that is not there must not be called built" 15 'PROBLEM: my record says' 'function hill:start'; q 'setblock -1227 82 4730 minecraft:deepslate_tiles' 1
+  expect "with the block back it is built again" 15 'Already built' 'function hill:start'; run "forceload remove the halls" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
+  expect "reset, typed in the Nether" 15 '\] Reset\.' 'execute in minecraft:the_nether run function hill:reset'
   expect "start again after reset only checks and repairs" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   sleep 2; noforce "after the second run"
   # as if the houses stood: something built stands where a yellow mark was. A repair must be refused and the hill must still count as finished
@@ -149,6 +159,6 @@ if has second; then
 fi
 stopserver; RESULT=$RES
 rm -rf $S/lab.lock.d; MINE=0; say "lock released"
-rm -rf $R/world; mkdir -p $R/world/region $R/world/entities; cp $D/world/region/r.-3.9.mca $R/world/region/; cp $D/world/entities/r.-3.9.mca $R/world/entities/ 2>/dev/null; cp $D/world/level.dat $R/world/; cp -r $D/world/data $R/world/
+rm -rf $R/world; mkdir -p $R/world/region $R/world/entities; cp $D/world/region/r.-3.9.mca $R/world/region/; cp $D/world/entities/r.-3.9.mca $R/world/entities/ 2>/dev/null; cp $D/world/level.dat $R/world/; cp -r $D/world/data $R/world/; cp -r $D/world/sublevels $R/world/ 2>/dev/null
 say "snapshot in $R ($(du -sh $R | cut -f1))"; say "driver end (result: $RESULT)"
 trap - EXIT

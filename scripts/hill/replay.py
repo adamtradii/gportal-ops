@@ -24,7 +24,7 @@ def run(zp, region, target, log=print):
     for nm in seq:
         if not nm.startswith('s_'): continue
         for q in fn(nm):
-            if not q.startswith('fill'): assert q.startswith(('execute unless loaded', 'scoreboard players set m_')), q; continue
+            if not q.startswith('fill'): assert q.startswith(('execute unless loaded', 'execute unless data storage hill:base {run:1b} run return fail', 'scoreboard players set m_')), q; continue
             b, st, tag = parse(q); n += 1
             if tag not in tags: tags[tag] = {e['id'] for e in json.loads(z.read('data/%s/tags/block/%s.json' % tuple(tag.split(':'))))['values']}
             assert x0 <= b[0] <= b[3] < x0 + nx and y0 <= b[1] <= b[4] < y0 + ny and z0 <= b[2] <= b[5] < z0 + nz, q

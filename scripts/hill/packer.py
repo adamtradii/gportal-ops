@@ -131,7 +131,7 @@ MONSTERS = ['minecraft:' + k_ for k_ in 'zombie zombie_villager husk drowned ske
     'irons_spellbooks:' + k_ for k_ in 'necromancer catacombs_zombie cultist ice_spider'.split()]          # a necromancer stood in tunnel 3 in the release tester's world
 
 
-def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print, marks=(), parked=()):
+def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print, marks=(), parked=(), may_park=None, record=()):
     """boxes = [(x0, y0, z0, x1, y1, z1)] where people and animals may be; spots = safe places for animals; probes = [((x, y, z), block, words)] for the self-check;
     pre = [((x, y, z), block, words)] that must be there before anything is changed (the finished airbase road)"""
     fn = {}; seq = []; sayl = lambda t: 'say %s %s' % (SAY, t)
@@ -141,7 +141,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     chunks |= {(x >> 4, z >> 4) for (x, y, z), _, _ in list(probes) + list(pre)} | {(x >> 4, z >> 4) for x, y, z in spots}
     chunks = sorted(chunks); holder = lambda c: 'c_%d_%d' % c
     sel = ['x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (b[0], b[1], b[2], b[3] - b[0], b[4] - b[1], b[5] - b[2]) for b in boxes]
-    VER = '@VER@'
+    VER = '@VER@'; LEAD = ' Send this line to Claude. Do not type anything else yet.'; LEADS = LEAD.replace('this line', 'these lines')
     # ---- animals out of the way, monsters away without drops
     fn['move'] = ['execute %s run return 0' % ' '.join('unless entity @e[type=#%s,%s]' % (F('animals'), b) for b in sel)]
     for b in sel:
@@ -159,17 +159,21 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         'execute if score px %s matches %d..%d if score py %s matches %d..%d if score pz %s matches %d..%d run return run function %s' % (OBJ, b[0], b[3], OBJ, b[1], b[4], OBJ, b[2], b[5], F('ownsay')) for b in boxes]
     fn['ownline'] = ['$say %s In the work area: @s at $(x) $(y) $(z)' % SAY]
     # ---- entry points
-    OVER = ['schedule clear ' + F('tick'), 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
+    OVER = ['data remove storage %s run' % STO, 'schedule clear ' + F('tick'), 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
     fn['release'] = ['execute if score %s %s matches 1 run forceload remove %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove ' + OBJ_FL]
     fn['stop'] = ['function ' + F('release')] + OVER
     fn['start'] = [
         'execute unless dimension minecraft:overworld run return run ' + sayl('Not started: this only works in the normal world. Go to the overworld and run it again.'),
-        'execute if data storage %s {done:1b} run return run %s' % (STO, sayl('Already built. Nothing to do.')),
+        'execute if data storage %s {done:1b} run return run function %s' % (STO, F('already')),
         'execute if score busy %s matches 1 run return run %s' % (OBJ_RUN, sayl('Already running. Wait for the Done message. (No message for 5 minutes? Run /function hill:reset, then start again.)')),
         'scoreboard objectives add %s dummy' % OBJ_RUN, 'scoreboard players set busy %s 1' % OBJ_RUN, 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives add %s dummy' % OBJ, 'scoreboard objectives add %s dummy' % OBJ_FL] + [
         'scoreboard players set %s %s 0' % (q, OBJ) for q in ('step', 'tries', 'late', 'ptries', 'fix', 'full')] + [
         sayl('Started (pack %s). Loading the area; this takes a few seconds. Please stay out of the tunnels and away from the building sites until the Done message.' % VER),
-        'schedule function %s 1t replace' % F('tick')]
+        'data modify storage %s run set value 1b' % STO, 'schedule function %s 1t replace' % F('tick')]
+    # a record that says "finished" is only believed when the hill is really there (the server writes chunks to the disk minutes later than the records: after a crash the hill may be gone and the record not)
+    fn['already'] = ['scoreboard objectives add hil_chk dummy', 'scoreboard players set miss hil_chk 0'] + ['execute unless block %d %d %d %s run scoreboard players add miss hil_chk 1' % (*k_, n_) for k_, n_ in record] + [
+        'execute store result storage %s miss int 1 run scoreboard players get miss hil_chk' % STO, 'scoreboard objectives remove hil_chk', 'execute unless data storage %s {miss:0} run return run function %s' % (STO, F('lost')), sayl('Already built. Nothing to do.')]
+    fn['lost'] = ['data remove storage %s done' % FLAG, sayl('PROBLEM: my record says the hill is finished, but parts of it are not there. The server may have lost them in a crash.' + LEAD)]
     fn['reset'] = ['execute in minecraft:overworld run function ' + F('stop'), 'data remove storage %s done' % STO, 'data remove storage %s done' % FLAG, sayl('Reset. /function hill:start checks and repairs everything again.')]
     # ---- loading
     cx0 = sorted(c[0] for c in chunks)[len(chunks) // 2]; cz0 = sorted(c[1] for c in chunks)[len(chunks) // 2]
@@ -179,7 +183,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     AGAIN = 'scoreboard players remove step %s 1' % OBJ
     fn['wait'] = ['scoreboard players set miss %s 0' % OBJ] + ['execute unless loaded %d 70 %d run scoreboard players add miss %s 1' % (a * 16, b * 16, OBJ) for a, b in chunks] + [
         'execute if score miss %s matches 0 run return 0' % OBJ, 'scoreboard players add tries %s 1' % OBJ, 'execute if score tries %s matches 180.. run return run function %s' % (OBJ, F('giveup')), AGAIN]
-    fn['giveup'] = [sayl('STOPPED, nothing was changed: the area did not finish loading after 3 minutes. Run /function hill:start again; if it happens twice, send this line to the lead.'), 'function ' + F('stop')]
+    fn['giveup'] = [sayl('STOPPED, nothing was changed: the area did not finish loading after 3 minutes. Run /function hill:start again; if it happens twice, send this line to Claude.'), 'function ' + F('stop')]
     seq.append(('wait', 20))
     # ---- guard: nothing has been changed up to here
     nat_probe = next(((x, y, z), n) for (x, y, z), n in [(v.pos(C.changed & (v.B == v.id('minecraft:stone')))[0], 'minecraft:stone')])
@@ -193,11 +197,13 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         'execute unless block %d %d %d #%s unless block %d %d %d %s run return run function %s' % (*nat_probe[0], F('nat'), *nat_probe[0], v.get(*nat_probe[0]), F('nolist')),
         'scoreboard players set own %s 0' % OBJ] + ['execute as @e[type=#%s,%s] run function %s' % (F('animals'), b, F('own')) for b in sel] + ['execute as @e[type=#%s,%s] run function %s' % (F('keep'), b, F('keepat')) for b in sel] + [
         'execute if score own %s matches 1.. run return run function %s' % (OBJ, F('ownstop')),
-        'scoreboard players set veh %s -1' % OBJ, 'function ' + F('veh'), 'execute if score veh %s matches -1 run %s' % (OBJ, sayl('Note: the look for parked vehicles did not run. The work goes on.')),
-        'execute if score veh %s matches 1.. run return run function %s' % (OBJ, F('vehstop')), 'function ' + F('people')]
+        'scoreboard players set veh %s -1' % OBJ, 'function ' + F('veh'), 'execute if score veh %s matches -1 run return run function %s' % (OBJ, F('noveh')),
+        'execute if score veh %s matches 1.. run return run function %s' % (OBJ, F('vehstop')),
+        'execute if score vok %s matches 1.. run %s' % (OBJ, sayl('A vehicle stands in the opening of the main gate. Nothing is built into it there; leave it where it is until the Done line.')), 'function ' + F('people')]
+    fn['noveh'] = [sayl('STOPPED, nothing was changed: the check for assembled vehicles did not run.' + LEAD), 'function ' + F('stop')]
     # an assembled vehicle is no entity but a "sub-level" of the mod Sable; its own part of /execute finds it by the place of its middle (read in the Sable jar by the airbase engineer and me: x, y, z are ranges).
-    # a function of its own: if the line cannot be read, only this function is missing and the work goes on with a note
-    fn['veh'] = ['scoreboard players set veh %s 0' % OBJ] + ['execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add veh %s 1' % (q_[0], q_[2] + 1, q_[1], q_[3] + 1, OBJ) for q_ in parked]
+    # a function of its own: if the line cannot be read, only this function is missing, and the guard stops the run
+    fn['veh'] = ['scoreboard players set veh %s 0' % OBJ, 'scoreboard players set vok %s 0' % OBJ, 'execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add vok %s 1' % (may_park[0], may_park[2] + 1, may_park[1], may_park[3] + 1, OBJ)] + ['execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add veh %s 1' % (q_[0], q_[2] + 1, q_[1], q_[3] + 1, OBJ) for q_ in parked]
     fn['vehstop'] = [sayl('STOPPED, nothing was changed: an assembled vehicle (Humvee, aircraft) is parked where pillars, walls or barrels will be built. Drive it onto the yard or to the airbase, then run /function hill:start again.'), 'function ' + F('stop')]
     PL_ = ['@a[gamemode=!creative,gamemode=!spectator,%s]' % b for b in sel]
     fn['people'] = ['execute %s run return run function %s' % (' '.join('unless entity ' + p_ for p_ in PL_), F('go'))] + [
@@ -205,7 +211,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         'scoreboard players add ptries %s 1' % OBJ, 'execute if score ptries %s matches 120.. run return run function %s' % (OBJ, F('peoplestop')), AGAIN, 'schedule function %s 20t replace' % F('tick')]
     fn['peoplestop'] = [sayl('STOPPED, nothing was changed: somebody stood in the work area for 2 minutes. Leave it, then run /function hill:start again.'), 'function ' + F('stop')]
     fn['go'] = ['scoreboard players set full %s 1' % OBJ, sayl('Area loaded. Building; this takes a minute or two.')] + ['function ' + F('mobs')] + ['function ' + F('move')] * 4
-    fn['nolist'] = [sayl('STOPPED, nothing was changed: the pack did not load completely (its block lists are missing, or the hill is not as expected). Send this line to the lead. Do not type anything else yet.'), 'function ' + F('stop')]
+    fn['nolist'] = [sayl('STOPPED, nothing was changed: the pack did not load completely (its block lists are missing, or the hill is not as expected).' + LEAD), 'function ' + F('stop')]
     fn['noair'] = [sayl('STOPPED, nothing was changed: the road behind the hangars is not there. Run /function terra:start (the airbase) first, then this one.'), 'function ' + F('stop')]
     fn['ownstop'] = [sayl('STOPPED, nothing was changed: the named or tame animals, people, vehicles or placed things listed above are in the work area. Take them out, then run /function hill:start again.'), 'function ' + F('stop')]
     seq.append(('guard', GAP))
@@ -215,7 +221,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         for q in cmds_: a = [int(p_) for p_ in q.split()[1:7]]; cs |= {(p_, r_) for p_ in range(a[0] >> 4, (a[3] >> 4) + 1) for r_ in range(a[2] >> 4, (a[5] >> 4) + 1)}
         return ['execute unless loaded %d 70 %d run return run function %s' % (p_ * 16, r_ * 16, F('notloaded')) for p_, r_ in sorted(cs)]
     fn['notloaded'] = [AGAIN, 'scoreboard players add late %s 1' % OBJ, 'execute if score late %s matches 400.. run function %s' % (OBJ, F('latestop'))]
-    fn['latestop'] = [sayl('PROBLEM: part of the area is no longer loaded; the work stopped halfway. Run /function hill:start again. If it stops again, send this line to the lead. Do not type anything else yet.'), 'function ' + F('stop')]
+    fn['latestop'] = [sayl('PROBLEM: part of the area is no longer loaded; the work stopped halfway. Run /function hill:start again. If it stops again, send this line to Claude. Do not type anything else then.'), 'function ' + F('stop')]
     first = len(seq) + 1
     broom = [q for q in steps if q[0].startswith('w')]; steps = [q for q in steps if not q[0].startswith('w')]
     for nm, cmds, n, vol in steps: fn['s_' + nm] = need_loaded(cmds) + cmds + ['scoreboard players set m_%s %s 1' % (nm, OBJ)]; seq.append(('s_' + nm, GAP))
@@ -223,7 +229,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     fn['tdone'] = ['execute unless score m_%s %s matches 1 run function %s' % (nm, OBJ, F('s_' + nm)) for nm, _, _, _ in steps] + ['scoreboard players set miss %s 0' % OBJ] + [
         'execute unless score m_%s %s matches 1 run scoreboard players add miss %s 1' % (nm, OBJ, OBJ) for nm, _, _, _ in steps] + [
         'execute if score miss %s matches 0 run return 0' % OBJ, 'scoreboard players add fix %s 1' % OBJ, 'execute if score fix %s matches 3.. run return run function %s' % (OBJ, F('steplist')), AGAIN]
-    fn['steplist'] = ['execute unless score m_%s %s matches 1 run %s' % (nm, OBJ, sayl('step %s did not finish' % nm)) for nm, _, _, _ in steps] + [sayl('PROBLEM: the work is not complete (steps above). Send these lines to the lead. Do not type anything else yet.'), 'function ' + F('stop')]
+    fn['steplist'] = ['execute unless score m_%s %s matches 1 run %s' % (nm, OBJ, sayl('step %s did not finish' % nm)) for nm, _, _, _ in steps] + [sayl('PROBLEM: the work is not complete (steps above).' + LEADS), 'function ' + F('stop')]
     seq.append(('tdone', 10)); fn['settle'] = ['return 0']; seq.append(('settle', 100))
     # the digging once more: whatever fell or flowed into the finished halls while the work ran (also when the server was stopped in the middle) goes; everything else is right already
     for nm, cmds, _, _ in broom: fn['s_' + nm] = need_loaded(cmds) + cmds; seq.append(('s_' + nm, GAP))
@@ -235,18 +241,24 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     fn['fin'] = ['scoreboard players set bad %s 0' % OBJ] + [q for k, n, what in probes for q in chk(k, n, what)] + [
         'execute if score bad %s matches 0 run data modify storage %s done set value 1b' % (OBJ, STO), 'execute if score bad %s matches 0 run data modify storage %s done set value 1b' % (OBJ, FLAG), 'execute if score bad %s matches 0 run data modify storage %s built set value 1b' % (OBJ, STO),
         'execute if score bad %s matches 0 run data modify storage %s version set value "%s"' % (OBJ, STO, VER), 'execute if score bad %s matches 0 run %s' % (OBJ, sayl(texts['done'])),
-        'execute if score bad %s matches 0 run tellraw @a {"text":"%s Done.","color":"green"}' % (OBJ, SAY), 'execute unless score bad %s matches 0 run %s' % (OBJ, sayl('PROBLEM: the self-check failed (see the lines above). Send these lines to the lead. Do not type anything else yet.')),
+        'execute if score bad %s matches 0 run tellraw @a {"text":"%s Done.","color":"green"}' % (OBJ, SAY),
+        'execute if score bad %s matches 0 run %s' % (OBJ, sayl('Now type /save-all flush and wait for "Saved the game".')), 'execute unless score bad %s matches 0 run %s' % (OBJ, sayl('PROBLEM: the self-check failed (see the lines above).' + LEADS)),
         'function ' + F('stop')]
     seq.append(('fin', GAP))
     # ---- the driver: books its own next call first, then does one step
     fn['shield'] = ['effect give @a[%s] minecraft:resistance 5 4 true' % b for b in sel]
+    fn['noyes'] = [sayl('STOPPED before the first block: the check of the work area did not say yes.' + LEAD), 'function ' + F('stop')]
     fn['tick'] = ['schedule function %s %dt replace' % (F('tick'), GAP), 'scoreboard players add step %s 1' % OBJ,
+                  'execute if score step %s matches %d.. unless score full %s matches 1 unless data storage %s {built:1b} run return run function %s' % (OBJ, first, OBJ, STO, F('noyes')),
                   'execute if score full %s matches 1 if score step %s matches %d..%d run function %s' % (OBJ, OBJ, first, last, F('move')), 'execute if score full %s matches 1 if score step %s matches %d..%d run function %s' % (OBJ, OBJ, first, last, F('shield'))]
     for i, (nm, gap) in enumerate(seq, 1):
         if gap != GAP: fn['tick'].append('execute if score step %s matches %d run schedule function %s %dt replace' % (OBJ, i, F('tick'), gap))
         fn['tick'].append('execute if score step %s matches %d run return run function %s' % (OBJ, i, F(nm)))
     fn['tick'].append('execute if score step %s matches %d.. run function %s' % (OBJ, len(seq) + 1, F('stop')))
-    tags_b = {'nat': C.nat, 'rub': C.rub, 'pla': C.pla, 'loo': sorted(GRAV), 'gra': sorted(GRAV), 'wet': ['minecraft:water', 'minecraft:lava'], 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
+    HEAD = 'execute unless data storage %s {run:1b} run return fail' % STO      # typed by hand, or left over from a run that has stopped: does nothing
+    for k in fn:
+        if k not in ('start', 'reset', 'stop', 'release', 'already', 'lost'): fn[k] = [HEAD] + fn[k]
+    tags_b = {'nat': C.nat, 'rub': sorted(set(C.rub) | set(C.nat)), 'pla': C.pla, 'loo': sorted(GRAV), 'gra': sorted(GRAV), 'wet': ['minecraft:water', 'minecraft:lava'], 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
     tags_e = {'animals': ANIMALS, 'keep': KEEP, 'monsters': MONSTERS, 'selfnamed': ['ars_nouveau:starbuncle']}
     ver = hashlib.sha1(json.dumps([sorted(fn.items()), tags_b, tags_e]).encode()).hexdigest()[:10]
     fn = {k: [q.replace(VER, ver) for q in q_] for k, q_ in fn.items()}
