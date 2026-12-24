@@ -1,0 +1,20 @@
+{
+ "name": "proof-1",
+ "base": {
+  "land": 17800574430,
+  "about": "the real world on 24 Dec 1:14 PM Pacific, server stopped, finished phase 1; WITHOUT the colony's data and the packs' records",
+  "until": "2026-12-25T21:14:49Z",
+  "name": "land"
+ },
+ "commands": [
+  "console time query daytime => The time is",
+  "wait 30",
+  "console sable info @e"
+ ],
+ "checks": [],
+ "heap": "7g",
+ "minutes": 20,
+ "save_world": true,
+ "files": [],
+ "sent": "2026-12-24 21:53:40"
+}
