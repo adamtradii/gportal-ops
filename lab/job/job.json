@@ -1,26 +1,31 @@
 {
- "name": "base-real",
+ "name": "garrison-1",
  "base": {
   "world": 17804282442,
-  "land": [
-   17802808486,
-   17801918785
-  ],
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/live/real2",
-  "until": "2026-12-25T21:37:24Z",
-  "about": "the REAL land of 24 Dec 1:37 PM Pacific with everything the owner has changed, with the colony data and the records of phase1",
-  "name": "real"
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "function terra:start",
-  "function hill:start",
-  "wait 30",
+  "function camp:start",
+  "console data modify storage hill:state p2 set value 1b",
+  "run gtest.py first",
+  "function garrison:start",
+  "colony",
+  "day 6000",
+  "restart",
+  "function garrison:start",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 40,
  "save_world": true,
- "files": [],
- "sent": "2026-12-24 22:23:30"
+ "files": [
+  "camp_pack.zip",
+  "garrison_pack.zip",
+  "gtest.py"
+ ],
+ "sent": "2026-12-24 22:25:01"
 }
