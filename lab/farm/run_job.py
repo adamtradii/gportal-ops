@@ -10,7 +10,7 @@ A line of "commands" is what the test player types (operator, survival, stands a
   colony                       the people and buildings of the colony are written down and compared with the start    snap <name>          the land as it is now is kept as result/snap-<name>/
   dress <word> <file> <file>   a question of the lab mod "dresslab" (sweep, cells, spawn, shapes, ents)               run <file.py> [...]  a driver of your own: it gets this program as `farm`
   sh <command>                 a shell line on the machine (OUT, WORLD, BEFORE, JOB are set)
-A typed `function x:start` or `colony ...` is waited for until "[Name] Done" (or STOPPED, PROBLEM ... = FAIL), at most 15 minutes.  "<command> => <regex>" waits for your own words instead.
+A typed `function x:start` or `colony start` is waited for until "[Name] Done" (or STOPPED, PROBLEM ... = FAIL), at most 15 minutes.  "<command> => <regex>" waits for your own words instead.
 THE LOG AND THE RESULT ARE PUBLIC: network addresses are hidden here, and no file of a player is ever kept."""
 import glob
 import hashlib
@@ -416,7 +416,7 @@ class Job:
             self.shell(rest)
         else:
             cmd, want = self.own_words(line)
-            if want or re.match(r'/?(function \S+:start|colony\b)', cmd):
+            if want or re.match(r'/?(function \S+:start|colony (start|people \d+))\b', cmd):
                 self.type(cmd, want)
             else:
                 self.mark = s.size()
