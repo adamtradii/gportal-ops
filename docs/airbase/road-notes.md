@@ -110,3 +110,92 @@ ok   a kerb runs along both sides of the whole drive surface: []
      drive surface 70.0 at x -1133..-1145, 69.5 (slabs) at x -1142..-1155, 69.0 at x -1151..-1168
 RESULT: ALL CHECKS PASS
 ```
+
+
+# Door road: an apron for a future base door and a road from it to the yard road (added 2026-12-24)
+
+The owner answered "Yes" to: "Should the new hillside leave room for a base door facing the airbase, with a road to the gate?"
+Design only, same rules as above. The owner digs the bore later: x -1196..-1164, z 4778..4797, floor block y 68, opening y 69..78.
+Nothing at x <= -1163 is in any list.
+
+Files
+- `docs/airbase/routes.json`: `options.door` (the new cells, P, keep_clear, slope_room, junction, drive_lines, notes) and
+  `options.combined` (the complete list the generator uses when the door is wanted). `options.yard` is byte-for-byte what was pushed
+  before (the self-check compares its sha256).
+- `docs/airbase/routes-door.png`: the picture for the owner.
+- `scripts/terrain/door_road.py` (design), `check_door.py` (self-check), `door_picture.py` (picture).
+
+## Layout
+- APRON x -1162..-1141, rows z 4778..4797 (the door's 20 rows), top block y 68 = 69.0, level with the tunnel floor; a flush smooth-stone
+  border; 22 deep. A Humvee leaving the middle of the door on a radius-13 bend is heading south at x -1149; its front corner swings to
+  x -1143, so the east side of the road is up to 3 wider for the first 12 rows.
+- ROAD south from the apron along centre column x -1149: 9 to drive on + a kerb column each side, the yard road's blocks, yellow
+  centre marks 3 on / 3 off, 3 lamp posts on the open east side at rows 4803, 4811, 4819.
+- At z 4828 it splits. GATE BRANCH: a left bend of radius 14 to (-1135, 4842), where it has merged into the yard road two blocks
+  outside the gate, one row north of the yard road's centre row. YARD BRANCH: straight on south into the yard road.
+- Why column x -1149: new cells must stay 5 clear of the fence line (x <= -1138), a bend of 13 to 14 has to end before the gate, and the
+  west kerb (x -1154) has to stay out of the wheel-wall box (x -1164..-1156). That leaves 8 columns (x -1162..-1155) for the hillside.
+
+## Heights and where it joins the yard road
+- 69.0 (full blocks at y 68) on the apron and down to row 4819; 69.5 (bottom slabs at y 69) from row 4820 through the junction;
+  70.0 (full blocks at y 69) on the gate branch past a step line square across the bend, 43 degrees before its end.
+- The yard branch meets the yard road's own slab section (69.5) on its north side, x -1154..-1147: level. The gate branch meets its top
+  section (70.0), x -1146..-1138: level. 24 of the 26 touching places are level, 2 differ by half a block (where the two step lines meet).
+- Door to gate = two half steps up, 20 blocks apart. Door to yard = half a step up, then the yard road's own half step down: the yard
+  road is on its slabs where the door road reaches it, and its low section (69.0) lies in the wheel-wall columns and the yard strip.
+
+## What changes of the yard road in the combined list
+- 17 kerb blocks inside the junction become driving surface at the same height (`changed_from_yard`).
+- Three of its four lamp posts move 1 to 4 blocks (`moved_from_yard`): with a junction they stood 0.2 to 0.8 of a block from the body
+  of a 12 x 7 vehicle on the drive lines. After the move the nearest post, pole or fence is 1.0 away on every way through.
+
+## For the generator
+- `keep_clear`: boxes [x0, y0, z0, x1, y1, z1] that must be air: the space in front of the door (the whole apron, y 69..78) and the 5
+  blocks above every other cell. Today they hold only ground, ore and plants, and ONE jack o'lantern at (-1149, 72, 4828), a
+  pumpkin-patch leftover floating over the road line (`blocks_to_remove_first`).
+- `slope_room`: no cell in x -1162..-1155, rows 4798..4846, none north of row 4778: free for the hillside. At x -1163 the hill stands at
+  y 74..77 for rows 4798..4803, y 71..73 for rows 4804..4810 and y 69..70 (slab height) for rows 4811..4815, so the rock face is
+  needed down to about row 4810.
+- At x -1163 the hill over the door rows stands at y 78..84: at rows 4795..4797 it is only y 78, so the bore's roof (y 79) has
+  nothing above it there. The terrain work cannot change x -1163; the owner or the lead decides (move the door 3 rows north, or accept).
+
+## Self-check (`python3 scripts/terrain/check_door.py`, 2026-12-24)
+```
+ok   options.yard is exactly the pushed one (sha256 0faf8ec08d26...)
+ok   format: door 979 surface cells + 15 lamp blocks in 3 posts; combined 1413 surface cells + 7 posts; 5 fields, known kinds, one surface block per column
+ok   kinds match blocks (slab_bottom <-> bottom slab)
+ok   no door cell is also a yard cell (door and yard lists do not overlap)
+ok   combined surface = every yard cell (with the 17 changed_from_yard kerb blocks replaced by road at the same height) + every door cell
+     changed_from_yard: 9 smooth stone -> polished deepslate, 8 smooth stone slab -> polished deepslate slab; x -1153..-1139, z 4838..4846
+ok   combined lamp posts = the door road's 3 + the yard road's 4, of which 3 moved ([-1137, 4837] -> [-1137, 4836], [-1137, 4849] -> [-1141, 4850], [-1152, 4859] -> [-1152, 4860]); the moved posts' old blocks are listed as removed; no post on a road cell
+ok   every door cell inside x -1162..-1138 (found x -1162..-1138, z 4778..4846); none at x <= -1163
+ok   fence: nearest door cell is 5 columns from the fence line x -1133..-1130
+ok   apron: all 440 columns x -1162..-1141, rows 4778..4797 are full blocks at y 68 (surface 69.0)
+ok   apron flush with the tunnel floor at the door: x -1162, rows 4778..4797 all y 68
+     the hill at x -1163 over the door rows stands at y 78..84 today (the opening needs y 69..78; rows where it is below y 79: [4795, 4796, 4797])
+ok   combined: max step between side-by-side cells = 0.5, between diagonal cells = 0.5
+ok   junction: 26 places where a door cell touches a yard cell; 24 level, 2 with half a block, none more
+     yard cells met: 69.5 at x -1154..-1147; 70.0 at x -1146..-1138
+ok   door heights used: [69.0, 69.5, 70.0]; apron and road start 69.0, merge at the gate 70.0
+ok   wheel wall: no door cell in the columns of the 48 loose borer heads, nor in the audit box x -1164..-1156, z 4841..4871; under_entities unchanged (22 yard cells)
+ok   site audit: no door cell within 2 columns of any of its protected boxes that reach the surface (the wheel wall is checked above): []
+ok   nothing built within 2 columns of a door cell (not ground, ore or plant): 0 found besides the 1 listed in blocks_to_remove_first [[-1149, 72, 4828, 'jack_o_lantern']]: []
+ok   no block entity within 2 columns of a door cell: []
+ok   every block state exists in the airbase schematic or the world copy (7 states): []
+ok   supports: every new block has solid ground under it today (0 listed in support_needed); combined list = yard + door: []
+ok   lamp posts: 3 on the door road, each 5 blocks beside a kerb block at its level; [(-1143, 4811), (-1143, 4819), (-1141, 4803)]
+ok   keep_clear: 19 boxes (combined 31); the first is the space in front of the door [-1162, 69, 4778, -1141, 78, 4797]
+ok   keep_clear covers the 5 blocks above every door cell, and in the combined list above every cell: ([], [])
+ok   no keep_clear box contains a road, kerb or lamp block: []
+ok   keep_clear holds today only ground, ore and plants to dig away, and the listed jack o'lantern: grass_block 969, dirt 468, stone 230, coal_ore 24, copper_ore 5, tin_ore 2, iron_ore 2, jack_o_lantern 1
+ok   room for the hillside: no cell in x -1162..-1155, rows 4798..4846 (west of the road, 8 columns wide) and none north of row 4778
+ok   straight part (rows 4810..4828): [9] to drive on + kerbs = [11] wide, centre column -1149
+ok   a kerb or border runs round the whole driving surface (open only at the door, the gate and the pad): []
+     door -> gate  109 blocks, all tyres on paving: yes; nearest thing to the body: fence at (-1130, 4837), 1.0 away; largest step under the front axle 0.5
+     door -> yard  124 blocks, all tyres on paving: yes; nearest thing to the body: lamp post at (-1152, 4860), 1.0 away; largest step under the front axle 0.5
+     gate -> door  109 blocks, all tyres on paving: yes; nearest thing to the body: gate pole at (-1128, 4837), 1.0 away; largest step under the front axle 0.5
+     yard -> door  124 blocks, all tyres on paving: yes; nearest thing to the body: lamp post at (-1152, 4860), 1.2 away; largest step under the front axle 0.5
+ok   a 12 x 7 body on the drive lines door <-> gate and door <-> yard (tightest bend 12.8, the Humvee can do 12.1): tyres always on paving, body 0.5 or more from every post, pole and fence, no step above 0.5
+     gate branch 69.9 long from the door line to the merge at [-1135.0, 4842.0] (surface 70.0); the yard branch leaves it at [-1149, 4828.0] and meets the yard road at 69.5
+RESULT: ALL CHECKS PASS
+```

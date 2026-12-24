@@ -3,7 +3,7 @@ Read-only. Output: yard/win.npz (int16 index array [y-Y0, z-Z0, x-X0]) + yard/wi
 import sys, zlib, gzip, pickle, numpy as np
 S = '/tmp/claude-0/s/964308353904/scratchpad/'; sys.path.insert(0, S)
 from nbtlib_ import nbt
-X0, X1, Z0, Z1, Y0, Y1 = -1216, -1105, 4816, 4895, 48, 111        # chunk aligned in x/z
+X0, X1, Z0, Z1, Y0, Y1 = -1216, -1105, 4752, 4895, 48, 127        # chunk aligned in x/z (z from 4752: the door road; was 4816 for the yard road alone)
 
 
 def state_str(p):

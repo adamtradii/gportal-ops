@@ -69,7 +69,8 @@ for x, z, y, b, k in cells:
 check('format: %d surface cells, %d lamp blocks in %d posts, 5 fields each, known kinds, one surface block per column' % (len(sc), sum(len(v) for v in lamp.values()), len(lamp)),
       not bad and not dup and not (set(lamp) & set(sc)), 'bad %s dup %s' % (bad[:3], dup[:3]) if bad or dup else '')
 check('kinds match blocks (slab_bottom <-> bottom slab; full <-> full block)', all((k == 'slab_bottom') == half(b) for (y, b, k) in sc.values() if k != 'shoulder'))
-check('options present: yard + hilltop_dropped (record only, %d control points)' % len(o['hilltop_dropped']['P']), set(o) == {'yard', 'hilltop_dropped'})
+check('options present: yard + hilltop_dropped (record only, %d control points)%s' % (len(o['hilltop_dropped']['P']), '; also ' + ', '.join(sorted(set(o) - {'yard', 'hilltop_dropped'})) if len(o) > 2 else ''),
+      {'yard', 'hilltop_dropped'} <= set(o) <= {'yard', 'hilltop_dropped', 'door', 'combined'})
 
 # ---- 2. where the cells are
 allxz = list(sc) + list(lamp); xs = [c[0] for c in allxz]
