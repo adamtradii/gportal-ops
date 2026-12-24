@@ -98,17 +98,49 @@ def fence_gate():
     return c
 
 
-def road_straight(n=9, width=5):
+def road_straight(n=6, width=5):
+    """Narrow base road (gray concrete). Centre marks 3 on / 3 off like the airbase's perimeter road, so pieces of 6
+    join without a break in the rhythm."""
     def build():
         c = Canvas()
         kit.foundation(c, 0, 0, width - 1, n - 1, 0, depth=1)
         c.fill((0, 0, 0), (width - 1, 0, n - 1), P['road'])
         mid = width // 2
         for z in range(n):
-            if z % 4 in (0, 1):
+            if z % 6 < 3:
                 c.set(mid, 0, z, P['line'])
         c.fill((0, 1, 0), (width - 1, 3, n - 1), AIR)
         c.hut = (mid, 1, 0)
+        return c
+    return build
+
+
+def main_road(n=6, step=False):
+    """The wide base road (as the road from the airbase gate to the yard): 9 wide polished deepslate between smooth
+    stone kerbs = 11, yellow centre marks 3 on / 3 off. step=True: the road drops one block towards +z in two half-slab
+    steps (the middle third of the piece lies half a block lower)."""
+    def build():
+        c = Canvas()
+        kit.foundation(c, 0, 0, 10, n - 1, -1 if step else 0, depth=1)
+        third = n // 3
+        for z in range(n):
+            phase = 0 if not step else (0 if z < third else 1 if z < 2 * third else 2)
+            for x in range(11):
+                kerb = x in (0, 10)
+                block = P['apron'] if kerb else (P['line'] if x == 5 and z % 6 < 3 and not step else P['trim'])
+                slab_id = P['apron_slab'] if kerb else P['trim_slab']
+                if phase == 0:
+                    c.set(x, 0, z, block)
+                    if step:
+                        c.set(x, -1, z, P['heavy'])
+                elif phase == 1:
+                    c.set(x, 0, z, B(slab_id, type='bottom'))
+                    c.set(x, -1, z, P['heavy'])
+                else:
+                    c.set(x, 0, z, AIR)
+                    c.set(x, -1, z, block)
+        c.fill((0, 1, 0), (10, 4, n - 1), AIR)
+        c.hut = (5, 1, 0)
         return c
     return build
 
@@ -159,6 +191,9 @@ DECORATIONS = [
     {'name': 'fence_straight', 'title': 'Perimeter fence, 9 long', 'dir': 'walls/fence', 'build': fence_straight(9)},
     {'name': 'fence_corner', 'title': 'Perimeter fence corner', 'dir': 'walls/fence', 'build': fence_corner},
     {'name': 'fence_gate', 'title': 'Perimeter fence gate', 'dir': 'walls/fence', 'build': fence_gate},
-    {'name': 'road_straight', 'title': 'Base road, 9 long', 'dir': 'infrastructure/roads', 'build': road_straight(9)},
+    {'name': 'road_straight', 'title': 'Base road, 5 wide, 6 long', 'dir': 'infrastructure/roads', 'build': road_straight(6)},
+    {'name': 'main_road', 'title': 'Main road, 11 wide with kerbs, 6 long', 'dir': 'infrastructure/roads', 'build': main_road(6)},
+    {'name': 'main_road_step', 'title': 'Main road, one block down over 6', 'dir': 'infrastructure/roads',
+     'build': main_road(6, step=True)},
     {'name': 'road_cross', 'title': 'Base road crossing', 'dir': 'infrastructure/roads', 'build': road_cross},
 ]

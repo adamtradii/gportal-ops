@@ -517,6 +517,29 @@ def count_blocks(v, pred):
     return sum(1 for pos, (n, p) in v.cells() if pred(n, p))
 
 
+def rule_count(v, rule, tags):
+    """How many of what a requirement rule asks for this blueprint has (None = unknown kind of rule)."""
+    kind = rule['kind']
+    want = {k: set(vals) for k, vals in (rule.get('props') or {}).items()}
+
+    def is_block(n, p):
+        return n in ids and all(p.get(k) in vals for k, vals in want.items())
+
+    ids = set(rule.get('ids', []))
+    if kind == 'beds':
+        return count_blocks(v, lambda n, p: n.endswith('_bed') and p.get('part') == 'head')
+    if kind == 'block':
+        return count_blocks(v, is_block)
+    if kind == 'tag':
+        return len(tags.get(rule['tag'], []))
+    if kind == 'any':                                   # blocks + tag positions, a position counts once
+        cells = {pos for pos, (n, p) in v.cells() if is_block(n, p)}
+        for t in rule.get('tags', []):
+            cells |= {tuple(q) for q in tags.get(t, [])}
+        return len(cells)
+    return None
+
+
 def check_requirements(v):
     m = re.match(r'^(?:alt)?([a-z_]+?)(\d)\.blueprint$', os.path.basename(v.rel))
     if not m or v.bp.anchor is None:
@@ -528,22 +551,16 @@ def check_requirements(v):
     level = int(m.group(2))
     tags = hut_tags(v)
     for rule in req.get('rules', []):
-        kind = rule['kind']
         need = rule['per_level'][min(level, len(rule['per_level'])) - 1] if 'per_level' in rule else rule.get('min', 1)
-        if kind == 'beds':
-            have = count_blocks(v, lambda n, p: n.endswith('_bed') and p.get('part') == 'head')
-        elif kind == 'block':
-            ids = set(rule['ids'])
-            have = count_blocks(v, lambda n, p: n in ids)
-        elif kind == 'tag':
-            have = len(tags.get(rule['tag'], []))
-        else:
+        have = rule_count(v, rule, tags)
+        if have is None:
+            v.warn('requirement', 'data/requirements.json holds a rule of unknown kind %r for %s' % (rule.get('kind'), hut))
             continue
         if have < need:
             (v.err if rule.get('severity', 'error') == 'error' else v.warn)(
-                'requirement', '%s level %d needs %d x %s, has %d (%s)' % (hut, level, need, rule.get('tag') or rule.get('name') or kind, have, rule.get('why', '')))
+                'requirement', '%s level %d needs %d x %s, has %d (%s)' % (hut, level, need, rule.get('name') or rule.get('tag') or rule['kind'], have, rule.get('why', '')))
         if 'max_per_level' in rule and have > rule['max_per_level'][min(level, 5) - 1]:
-            v.warn('requirement', '%s level %d has %d x %s, more than the level can use' % (hut, level, have, rule.get('name') or kind))
+            v.warn('requirement', '%s level %d has %d x %s, more than the level can use' % (hut, level, have, rule.get('name') or rule['kind']))
 
 
 def validate_file(path, rel, expect_hut=None):

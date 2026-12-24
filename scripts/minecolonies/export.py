@@ -12,6 +12,7 @@ import nbtio
 from nbtio import Byte, Int, String, Compound, List
 from canvas import Canvas, AIR, KEEP, SOLID, FLUID, parse
 
+PACK_NAME = 'US Military Base'            # the pack's key in the game; never rename it once players use the pack
 PLACEHOLDERS = (KEEP, SOLID, FLUID, 'structurize:blocktagsubstitution')
 # Block-entity type per hut block (minecolonies TileEntityInitializer): every hut is "colonybuilding" except these two.
 HUT_TE_ID = {'minecolonies:blockhutwarehouse': 'minecolonies:warehouse',
@@ -24,13 +25,16 @@ def _pos(x, y, z):
     return c
 
 
-def hut_block_entity(schematic_name, corner1, corner2, tags, te_id='minecolonies:colonybuilding'):
+def hut_block_entity(schematic_name, corner1, corner2, tags, te_id='minecolonies:colonybuilding', pack=PACK_NAME):
     """Block-entity NBT of the hut block at the anchor: the minimal form the mods need
-    (docs/minecolonies/R1-mechanics.md B2/B5): id + blueprintDataProvider {schematicName, corner1, corner2, posTagMap}.
+    (docs/minecolonies/R1-mechanics.md B2/B5): id + blueprintDataProvider {schematicName, corner1, corner2, posTagMap}
+    + the pack name (without it a tag on the hut block itself would be read as an old-style pack name until the
+    builder overwrites it, R2-buildings.md G11).
     The building level is read from the LAST character of schematicName, which must equal the file base name.
     corner1/corner2: box corners relative to the anchor. tags: {(dx, dy, dz) relative to the anchor: [names]}."""
     te = Compound()
     te['id'] = String(te_id)
+    te['pack'] = String(pack)
     dp = Compound()
     dp['schematicName'] = String(schematic_name)
     dp['corner1'], dp['corner2'] = _pos(*corner1), _pos(*corner2)
@@ -45,12 +49,12 @@ def hut_block_entity(schematic_name, corner1, corner2, tags, te_id='minecolonies
     return te
 
 
-def child_hut_te(schematic_name, te_id='minecolonies:colonybuilding'):
+def child_hut_te(schematic_name, te_id='minecolonies:colonybuilding', pack=PACK_NAME):
     """Block entity for a hut block INSIDE another building's blueprint (e.g. the barracks towers of a barracks).
     schematic_name '<base>0' = an unbuilt child: the builder later builds <parent folder>/<base>1.blueprint there,
     turned by the difference between this hut's facing and the facing of the hut in <base>1.blueprint
     (R1-mechanics.md B6). Use with canvas.te(x, y, z, child_hut_te('barrackstower0'))."""
-    return hut_block_entity(schematic_name, (0, 0, 0), (0, 0, 0), {}, te_id)
+    return hut_block_entity(schematic_name, (0, 0, 0), (0, 0, 0), {}, te_id, pack)
 
 
 def common_box(canvases, margin=0):
@@ -135,14 +139,19 @@ def write_building(pack_dir, pack_name, rel_dir, base_name, levels, building_typ
         if not (hut_name.startswith('minecolonies:blockhut') or hut_name.endswith('quarry')):
             raise ValueError('%s: the hut position holds %s, not a hut block' % (fname, hut_name))
         tes.append((anchor, hut_block_entity('%s%d' % (base_name, n), corner1, corner2, tags,
-                                             HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'))))
+                                             HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'), pack_name)))
         # the name tag is the base name without extension, as in every official blueprint (SchemFixerUtil keeps
         # it equal to the hut's schematicName)
         root = bpio.build(size, cells, tes, anchor, fname[:-len('.blueprint')], required_mods, architects, fill=KEEP)
         path = os.path.join(pack_dir, rel_dir, fname)
         bpio.write(path, root)
-        infos[n] = {'path': rel_path, 'size': size, 'anchor': anchor, 'tags': tags,
-                    'blocks': sum(1 for st in cells.values() if real_block(st))}
+        solid = [p for p, st in cells.items() if real_block(st)]
+        infos[n] = {'path': rel_path, 'size': size, 'anchor': anchor, 'tags': tags, 'blocks': len(solid),
+                    # layers of the box at and below the walking surface's ground blocks (what goes into the ground)
+                    'ground_layers': g - lo[1] + 1,
+                    # the part of the box this level really builds in, box coordinates (min corner, max corner)
+                    'used': (tuple(min(p[i] for p in solid) for i in range(3)),
+                             tuple(max(p[i] for p in solid) for i in range(3)))}
     return infos
 
 

@@ -1,0 +1,2415 @@
+{
+ "minecolonies:blockhutalchemist": {
+  "type": "alchemist",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "brewing stands",
+    "ids": [
+     "minecraft:brewing_stand"
+    ],
+    "min": 1,
+    "why": "no brewing stand blocks the worker (R2 4.3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "brewing stands (official growth)",
+    "ids": [
+     "minecraft:brewing_stand"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "soul sand",
+    "ids": [
+     "minecraft:soul_sand"
+    ],
+    "per_level": [
+     0,
+     4,
+     7,
+     9,
+     11
+    ],
+    "why": "nether wart plots, official medians (R2 4.3, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "leaves",
+    "ids": [
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:flowering_azalea_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:spruce_leaves"
+    ],
+    "min": 10,
+    "why": "mistletoe source (R2 4.3)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     3,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The cell above every soul sand must be air.",
+   "Use persistent=true leaves within 7 blocks of a standable cell.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutarchery": {
+  "type": "archery",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "each trainee lives here and sleeps in bed number i (R2 4.1, G8)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "targets",
+    "ids": [
+     "minecraft:target"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "one shooting target per trainee (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "any",
+    "name": "shooting stands",
+    "ids": [
+     "minecraft:glowstone"
+    ],
+    "tags": [
+     "work"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "a stand is a glowstone block or a work tag; none means the trainee never shoots (R2 4.1)",
+    "severity": "error"
+   }
+  ],
+  "notes": [
+   "A straight clear ray must run from eye height (about 1.6 above the floor) in the cell beside each stand to the centre of a target block.",
+   "The trainee stands on a free cell next to the glowstone or work tag, not on it, so every stand needs a standable neighbour.",
+   "If any work tag exists, all glowstone stands are ignored, so tag every stand or none.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutbaker": {
+  "type": "baker",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     2,
+     2,
+     3,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutbarracks": {
+  "type": "barracks",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "barracks tower huts",
+    "ids": [
+     "minecolonies:blockhutbarrackstower"
+    ],
+    "min": 1,
+    "why": "guards only exist in child tower huts (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "tower huts (official growth)",
+    "ids": [
+     "minecolonies:blockhutbarrackstower"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     4
+    ],
+    "why": "official packs ship 1/2/3/4/4 towers (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Each tower hut inside the blueprint needs a minecolonies:colonybuilding block entity with a blueprintDataProvider, and must not carry an invisible tag.",
+   "barrackstower1..5.blueprint must be in the same folder as barracks1..5.blueprint, and the space left around each child hut must fit that tower footprint.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutbarrackstower": {
+  "type": "barrackstower",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "decoration only: guards never sleep (R2 4.1, G2)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The guard stands at the hut block by default, so it must be reachable on foot.",
+   "The level is capped by the level of the parent barracks.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutbeekeeper": {
+  "type": "beekeeper",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "beehives",
+    "ids": [
+     "minecraft:beehive"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "max_per_level": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ],
+    "why": "the player links these with the scepter; cap 1/2/4/8/16 (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     2,
+     2,
+     2,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Hives are not taken from the blueprint; the player must link each one.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutblacksmith": {
+  "type": "blacksmith",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     3,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Optional work tag: the crafter walks beside it, so give it a standable neighbour; workshop blocks such as anvils are decoration.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutbuilder": {
+  "type": "builder",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     4,
+     6,
+     8,
+     8
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "builder1..5 must all exist, or buildings above the builder level cannot be built.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutchickenherder": {
+  "type": "chickenherder",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pen gate",
+    "ids": [
+     "minecraft:acacia_fence_gate",
+     "minecraft:bamboo_fence_gate",
+     "minecraft:birch_fence_gate",
+     "minecraft:cherry_fence_gate",
+     "minecraft:crimson_fence_gate",
+     "minecraft:dark_oak_fence_gate",
+     "minecraft:jungle_fence_gate",
+     "minecraft:mangrove_fence_gate",
+     "minecraft:oak_fence_gate",
+     "minecraft:spruce_fence_gate",
+     "minecraft:warped_fence_gate"
+    ],
+    "min": 1,
+    "why": "a closed pen with a gate keeps the herd inside (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     1,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pen must be fully closed and entirely inside the blueprint box, walkable inside, with room for level x 2 animals that the player brings.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcombatacademy": {
+  "type": "combatacademy",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "each trainee lives here and sleeps in bed number i (R2 4.1, G8)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "dummy heads",
+    "ids": [
+     "minecraft:carved_pumpkin",
+     "minecraft:jack_o_lantern"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "a dummy is a carved pumpkin on a hay block (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "dummy bases",
+    "ids": [
+     "minecraft:hay_block"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "the pumpkin must stand on hay (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pumpkin must sit directly on top of the hay block.",
+   "Each hay block needs a free standable cell beside it at its own height.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcomposter": {
+  "type": "composter",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "compost barrels",
+    "ids": [
+     "minecolonies:barrel_block"
+    ],
+    "min": 1,
+    "why": "the composter idles without a barrel (R2 4.4)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "compost barrels (official growth)",
+    "ids": [
+     "minecolonies:barrel_block"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every compost barrel needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutconcretemixer": {
+  "type": "concretemixer",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "water slots",
+    "ids": [
+     "minecraft:water"
+    ],
+    "props": {
+     "level": [
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+     ]
+    },
+    "min": 1,
+    "why": "concrete is only made in blueprint cells of flowing water level 3..7 (R2 4.3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "water slots (official)",
+    "ids": [
+     "minecraft:water"
+    ],
+    "props": {
+     "level": [
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+     ]
+    },
+    "min": 5,
+    "why": "official median five slots (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     2,
+     2,
+     2,
+     4,
+     6
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Build a source feeding a 1-wide flat floor channel 7 long (levels 1..7 in order away from the source) with a walkway beside every slot cell.",
+   "The builder places only the sources, so the flowing levels written in the blueprint must be exactly what real water does.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcook": {
+  "type": "cook",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the cook does nothing without a furnace (R2 4.3)",
+    "severity": "error"
+   },
+   {
+    "kind": "any",
+    "name": "indoor seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in"
+    ],
+    "min": 1,
+    "why": "at least one sit or sit_in tag, a restaurant with only sit_out seats crashes in rain (R2 4.2)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "any",
+    "name": "seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in",
+     "sit_out"
+    ],
+    "per_level": [
+     5,
+     10,
+     16,
+     24,
+     26
+    ],
+    "why": "official median seat counts (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     3,
+     3,
+     5
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace needs a free standable cell beside it; blast furnaces and smokers do not count.",
+   "Every seat tag must lie inside the blueprint box because diners and served citizens outside it are ignored.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcowboy": {
+  "type": "cowboy",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pen gate",
+    "ids": [
+     "minecraft:acacia_fence_gate",
+     "minecraft:bamboo_fence_gate",
+     "minecraft:birch_fence_gate",
+     "minecraft:cherry_fence_gate",
+     "minecraft:crimson_fence_gate",
+     "minecraft:dark_oak_fence_gate",
+     "minecraft:jungle_fence_gate",
+     "minecraft:mangrove_fence_gate",
+     "minecraft:oak_fence_gate",
+     "minecraft:spruce_fence_gate",
+     "minecraft:warped_fence_gate"
+    ],
+    "min": 1,
+    "why": "a closed pen with a gate keeps the herd inside (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     1,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pen must be fully closed and entirely inside the blueprint box, walkable inside, with room for level x 2 animals that the player brings.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcrusher": {
+  "type": "crusher",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     3,
+     6
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The worker stands within 4 blocks of the hut block and never reads work tags.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutdeliveryman": {
+  "type": "deliveryman",
+  "max_level": 5,
+  "rules": [],
+  "notes": [
+   "Nothing in the structure is needed.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutdyer": {
+  "type": "dyer",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     2,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutenchanter": {
+  "type": "enchanter",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     2,
+     2,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The hut block entity id is minecolonies:enchanter, not minecolonies:colonybuilding.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutfarmer": {
+  "type": "farmer",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     2,
+     4,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Fields are separate scarecrows that need a seed chosen by the player, so the hut blueprint needs none.",
+   "Fences, gates and walls directly above a cell exclude it from a field.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutfisherman": {
+  "type": "fisherman",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pond water",
+    "ids": [
+     "minecraft:water"
+    ],
+    "props": {
+     "level": [
+      "0"
+     ]
+    },
+    "min": 50,
+    "why": "a pond is at least 5x5 source water 2 deep; it may also be outside the blueprint (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     1,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "A pond needs 5x5 source water cells 2 deep, reachable on foot, with no flowing cells inside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutfletcher": {
+  "type": "fletcher",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     4,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Optional work tag: the crafter walks beside it, so give it a standable neighbour; workshop blocks such as anvils are decoration.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutflorist": {
+  "type": "florist",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "composted dirt",
+    "ids": [
+     "minecolonies:composted_dirt"
+    ],
+    "min": 1,
+    "why": "the florist is blocked without composted dirt (R2 4.4)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "composted dirt (official growth)",
+    "ids": [
+     "minecolonies:composted_dirt"
+    ],
+    "per_level": [
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "why": "official 4/8/12/16/20 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     2,
+     4,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The cell above every composted dirt must be air (anything there is mined as a flower) and there must be a path beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutgatehouse": {
+  "type": "gatehouse",
+  "max_level": 3,
+  "rules": [
+   {
+    "kind": "tag",
+    "name": "knight posts",
+    "tag": "knight",
+    "min": 2,
+    "max_per_level": [
+     2,
+     2,
+     2
+    ],
+    "why": "two knight tags are required or every guard falls back to the hut (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "tag",
+    "name": "archer posts",
+    "tag": "archer",
+    "min": 2,
+    "max_per_level": [
+     2,
+     2,
+     2
+    ],
+    "why": "two archer tags are required or every guard falls back to the hut (R2 4.1)",
+    "severity": "error"
+   },
+   {
+    "kind": "tag",
+    "name": "gate",
+    "tag": "gate",
+    "per_level": [
+     1,
+     3,
+     3
+    ],
+    "why": "visitor spawn and colony teleport point (R2 4.1)",
+    "severity": "warn"
+   },
+   {
+    "kind": "beds",
+    "name": "beds",
+    "min": 2,
+    "why": "never read, official files ship two (R2 4.1, G2)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Put each knight and archer tag on the floor block the guard stands on, with air above and a way to walk within 5 blocks.",
+   "Put gate tags on the roadway floor block, with room for two air blocks within 5 of it.",
+   "patrol_point tags are optional and only used by cavalry patrols.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutglassblower": {
+  "type": "glassblower",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     2,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutgraveyard": {
+  "type": "graveyard",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "named graves",
+    "ids": [
+     "minecolonies:blockminecoloniesnamedgrave"
+    ],
+    "min": 1,
+    "why": "each is a burial slot; no free slot means no burial (R2 4.2)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "named graves (official growth)",
+    "ids": [
+     "minecolonies:blockminecoloniesnamedgrave"
+    ],
+    "per_level": [
+     9,
+     18,
+     31,
+     38,
+     50
+    ],
+    "why": "official medians (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     2,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Place each named grave with a facing on open ground so the cell stays replaceable after building (the builder does not place the block) and is reachable within 4 blocks.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutguardtower": {
+  "type": "guardtower",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "min": 1,
+    "why": "never read, but official towers ship one (R2 4.1, G2)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The default guard post is the hut block itself, so put the hut where a guard can walk to it (official towers keep it low).",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhuthospital": {
+  "type": "hospital",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "min": 1,
+    "why": "patients need a bed (R2 4.2)",
+    "severity": "error"
+   },
+   {
+    "kind": "beds",
+    "name": "beds",
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     2,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The block above every bed head must be air (no bunks, canopies or trapdoors).",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutkitchen": {
+  "type": "kitchen",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutlibrary": {
+  "type": "library",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "bookshelves",
+    "ids": [
+     "minecraft:bookshelf"
+    ],
+    "per_level": [
+     12,
+     17,
+     37,
+     87,
+     106
+    ],
+    "why": "official median study spots (R2 4.2, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "any",
+    "name": "seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in",
+     "sit_out"
+    ],
+    "per_level": [
+     2,
+     4,
+     4,
+     4,
+     4
+    ],
+    "why": "leisure comfort, official median (R2 5, G9)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Only minecraft:bookshelf counts (chiseled bookshelves do not), and each shelf used should be reachable to within 4 blocks.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutlumberjack": {
+  "type": "lumberjack",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Trees inside any building box are never cut, so trees in the blueprint are decoration and real trees must be outside.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutmechanic": {
+  "type": "mechanic",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Optional work tag: the crafter walks beside it, so give it a standable neighbour; workshop blocks such as anvils are decoration.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:mediumquarry": {
+  "type": "mediumquarry",
+  "max_level": 1,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     6
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "mediumquarry1.blueprint needs mediumquarryshaft1.blueprint beside it; the shaft anchor is on its top layer at the same X and Z and is placed 2 below the hut.",
+   "A shaft=<name> tag on the hut block can name another shaft file.",
+   "A quarrier from a miner hut does the work.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutminer": {
+  "type": "miner",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "tag",
+    "name": "cobble tag",
+    "tag": "cobble",
+    "min": 1,
+    "max_per_level": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "why": "the miner never digs without it (R2 4.5)",
+    "severity": "error"
+   },
+   {
+    "kind": "tag",
+    "name": "ladder tag",
+    "tag": "ladder",
+    "min": 1,
+    "max_per_level": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "why": "the miner never digs without it (R2 4.5)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "ladder",
+    "ids": [
+     "minecraft:ladder"
+    ],
+    "min": 1,
+    "why": "the ladder tag must sit on a real ladder (R2 4.5)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     1,
+     3,
+     4,
+     6
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The ladder tag is on a ladder and the cobble tag on the block it hangs on, horizontally adjacent at the same height, with the correct ladder facing.",
+   "Both tags must be at the same offsets from the hut at every level.",
+   "The 7x7 column from 0 to 6 blocks along ladder minus cobble, 3 to each side, is dug out and must hold nothing the building needs.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutmysticalsite": {
+  "type": "mysticalsite",
+  "max_level": 5,
+  "rules": [],
+  "notes": [
+   "Pure decoration and happiness building; sit and stand tags only make leisure visits look lived in.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutnetherworker": {
+  "type": "netherworker",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "tag",
+    "name": "portal tag",
+    "tag": "portal",
+    "min": 1,
+    "max_per_level": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "why": "without it the worker never travels (R2 4.5)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "obsidian frame",
+    "ids": [
+     "minecraft:obsidian"
+    ],
+    "min": 10,
+    "why": "the smallest 2x3 portal frame without corners is 10 obsidian (R2 4.5)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     2,
+     4,
+     4,
+     5
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The portal frame must be complete and empty, with no nether_portal blocks in the blueprint.",
+   "The portal tag goes on a bottom frame block under an interior cell, with a standable cell in front of the frame.",
+   "vault tags are read by nothing.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutplantation": {
+  "type": "plantation",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "any",
+    "name": "plant soil tags",
+    "ids": [],
+    "tags": [
+     "sugar",
+     "cactus",
+     "bamboo"
+    ],
+    "min": 1,
+    "why": "no tagged soil means no fields and a blocked planter (R2 4.4)",
+    "severity": "error"
+   },
+   {
+    "kind": "tag",
+    "name": "sugar soil",
+    "tag": "sugar",
+    "per_level": [
+     6,
+     10,
+     12,
+     16,
+     20
+    ],
+    "max_per_level": [
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "why": "official medians; at most 20 positions per plant are used (R2 4.4, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "tag",
+    "name": "cactus soil",
+    "tag": "cactus",
+    "per_level": [
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "max_per_level": [
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "why": "official medians; at most 20 positions per plant are used (R2 4.4, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "tag",
+    "name": "bamboo soil",
+    "tag": "bamboo",
+    "per_level": [
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "max_per_level": [
+     20,
+     20,
+     20,
+     20,
+     20
+    ],
+    "why": "official medians; at most 20 positions per plant are used (R2 4.4, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     2,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Plantation tags go on the SOIL block, with air above it and at least one air cell beside the plant cell over walkable ground.",
+   "Sugar soil needs water beside it and cactus needs sand with free sides.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockpostbox": {
+  "type": "postbox",
+  "max_level": 1,
+  "rules": [],
+  "notes": [
+   "A single functional block; no blueprint is needed."
+  ]
+ },
+ "minecolonies:blockhutrabbithutch": {
+  "type": "rabbithutch",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pen gate",
+    "ids": [
+     "minecraft:acacia_fence_gate",
+     "minecraft:bamboo_fence_gate",
+     "minecraft:birch_fence_gate",
+     "minecraft:cherry_fence_gate",
+     "minecraft:crimson_fence_gate",
+     "minecraft:dark_oak_fence_gate",
+     "minecraft:jungle_fence_gate",
+     "minecraft:mangrove_fence_gate",
+     "minecraft:oak_fence_gate",
+     "minecraft:spruce_fence_gate",
+     "minecraft:warped_fence_gate"
+    ],
+    "min": 1,
+    "why": "a closed pen with a gate keeps the herd inside (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     1,
+     2,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pen must be fully closed and entirely inside the blueprint box, walkable inside, with room for level x 2 animals that the player brings.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutcitizen": {
+  "type": "residence",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "capacity is the level and each resident needs a bed (R2 3b)",
+    "severity": "error"
+   }
+  ],
+  "notes": [
+   "Each bed is a vanilla pair with the head at foot plus facing, and the block above the head must be non-solid, a trapdoor, a Domum panel or another bed.",
+   "Extra beds are harmless but which bed a resident gets is unpredictable, so every bed should be usable.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutsawmill": {
+  "type": "sawmill",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     1,
+     2,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Optional work tag: the crafter walks beside it, so give it a standable neighbour; workshop blocks such as anvils are decoration.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutschool": {
+  "type": "school",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "any",
+    "name": "pupil seats",
+    "ids": [
+     "minecraft:white_carpet",
+     "minecraft:orange_carpet",
+     "minecraft:magenta_carpet",
+     "minecraft:light_blue_carpet",
+     "minecraft:yellow_carpet",
+     "minecraft:lime_carpet",
+     "minecraft:pink_carpet",
+     "minecraft:gray_carpet",
+     "minecraft:light_gray_carpet",
+     "minecraft:cyan_carpet",
+     "minecraft:purple_carpet",
+     "minecraft:blue_carpet",
+     "minecraft:brown_carpet",
+     "minecraft:green_carpet",
+     "minecraft:red_carpet",
+     "minecraft:black_carpet"
+    ],
+    "tags": [
+     "sit"
+    ],
+    "per_level": [
+     2,
+     4,
+     6,
+     8,
+     10
+    ],
+    "why": "two pupils per level, one per seat (R2 4.2)",
+    "severity": "error"
+   },
+   {
+    "kind": "any",
+    "name": "pupil seats (official growth)",
+    "ids": [
+     "minecraft:white_carpet",
+     "minecraft:orange_carpet",
+     "minecraft:magenta_carpet",
+     "minecraft:light_blue_carpet",
+     "minecraft:yellow_carpet",
+     "minecraft:lime_carpet",
+     "minecraft:pink_carpet",
+     "minecraft:gray_carpet",
+     "minecraft:light_gray_carpet",
+     "minecraft:cyan_carpet",
+     "minecraft:purple_carpet",
+     "minecraft:blue_carpet",
+     "minecraft:brown_carpet",
+     "minecraft:green_carpet",
+     "minecraft:red_carpet",
+     "minecraft:black_carpet"
+    ],
+    "tags": [
+     "sit"
+    ],
+    "per_level": [
+     4,
+     6,
+     9,
+     11,
+     14
+    ],
+    "why": "official median carpet counts (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Each carpet or sit tag is one seat that a child walks to and sits on, so it needs a free neighbouring cell.",
+   "If any sit tag exists, all carpets are ignored.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutshepherd": {
+  "type": "shepherd",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pen gate",
+    "ids": [
+     "minecraft:acacia_fence_gate",
+     "minecraft:bamboo_fence_gate",
+     "minecraft:birch_fence_gate",
+     "minecraft:cherry_fence_gate",
+     "minecraft:crimson_fence_gate",
+     "minecraft:dark_oak_fence_gate",
+     "minecraft:jungle_fence_gate",
+     "minecraft:mangrove_fence_gate",
+     "minecraft:oak_fence_gate",
+     "minecraft:spruce_fence_gate",
+     "minecraft:warped_fence_gate"
+    ],
+    "min": 1,
+    "why": "a closed pen with a gate keeps the herd inside (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     1,
+     2,
+     2
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pen must be fully closed and entirely inside the blueprint box, walkable inside, with room for level x 2 animals that the player brings.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutsifter": {
+  "type": "sifter",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     2,
+     2,
+     4,
+     4,
+     5
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The worker stands within 4 blocks of the hut block and never reads work tags.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:simplequarry": {
+  "type": "simplequarry",
+  "max_level": 1,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "simplequarry1.blueprint needs simplequarryshaft1.blueprint beside it; the shaft anchor is on its top layer at the same X and Z and is placed 2 below the hut.",
+   "A shaft=<name> tag on the hut block can name another shaft file.",
+   "A quarrier from a miner hut does the work.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutsmeltery": {
+  "type": "smeltery",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     1,
+     4,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutstable": {
+  "type": "stable",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "tag",
+    "name": "stalls",
+    "tag": "stall",
+    "min": 1,
+    "why": "without a stall tag the stablemaster throws an exception (R2 4.1)",
+    "severity": "error"
+   }
+  ],
+  "notes": [
+   "A stall tag marks a free horse-sized cell inside the blueprint box that a horse can walk to.",
+   "The hut block must be reachable to within 2 blocks because cavalry fetch their mount there.",
+   "Horses only count when inside the blueprint box, so close the paddock with a gate inside the box.",
+   "No official stable exists; all of this comes from the code only.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockstash": {
+  "type": "stash",
+  "max_level": 0,
+  "rules": [],
+  "notes": [
+   "A single functional block with a minecolonies:stash block entity; no blueprint is needed."
+  ]
+ },
+ "minecolonies:blockhutstonemason": {
+  "type": "stonemason",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     1,
+     2,
+     2,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Optional work tag: the crafter walks beside it, so give it a standable neighbour; workshop blocks such as anvils are decoration.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutstonesmeltery": {
+  "type": "stonesmeltery",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "furnaces",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "min": 1,
+    "why": "the worker cannot smelt without a furnace (R2 4.3, G3)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "furnaces (official growth)",
+    "ids": [
+     "minecraft:furnace"
+    ],
+    "per_level": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "why": "official 1/2/3/4/5 (R2 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     1,
+     2,
+     4,
+     4
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every furnace (only minecraft:furnace counts) needs a free standable cell beside it.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutswineherder": {
+  "type": "swineherder",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "pen gate",
+    "ids": [
+     "minecraft:acacia_fence_gate",
+     "minecraft:bamboo_fence_gate",
+     "minecraft:birch_fence_gate",
+     "minecraft:cherry_fence_gate",
+     "minecraft:crimson_fence_gate",
+     "minecraft:dark_oak_fence_gate",
+     "minecraft:jungle_fence_gate",
+     "minecraft:mangrove_fence_gate",
+     "minecraft:oak_fence_gate",
+     "minecraft:spruce_fence_gate",
+     "minecraft:warped_fence_gate"
+    ],
+    "min": 1,
+    "why": "a closed pen with a gate keeps the herd inside (R2 4.4)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     2,
+     2,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "The pen must be fully closed and entirely inside the blueprint box, walkable inside, with room for level x 2 animals that the player brings.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhuttavern": {
+  "type": "tavern",
+  "max_level": 3,
+  "rules": [
+   {
+    "kind": "beds",
+    "name": "beds",
+    "min": 4,
+    "why": "four residents at every level (R2 4.2, 3b)",
+    "severity": "error"
+   },
+   {
+    "kind": "any",
+    "name": "visitor seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in",
+     "sit_out"
+    ],
+    "per_level": [
+     8,
+     16,
+     16
+    ],
+    "why": "official seat counts; code uses at most 3 per level (R2 4.2)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Put each sit tag on the seat block itself (bottom stair or slab) with air above, reachable on foot.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhuttownhall": {
+  "type": "townhall",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "any",
+    "name": "seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in",
+     "sit_out"
+    ],
+    "per_level": [
+     0,
+     0,
+     4,
+     11,
+     20
+    ],
+    "why": "leisure site from level 3, official median (R2 5, G9)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     0,
+     0,
+     3
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Do not put a style tag on the hut block unless the top-level pack string is also written.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutuniversity": {
+  "type": "university",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "bookshelves",
+    "ids": [
+     "minecraft:bookshelf"
+    ],
+    "per_level": [
+     4,
+     10,
+     31,
+     55,
+     63
+    ],
+    "why": "official median study spots (R2 4.2, 5)",
+    "severity": "warn"
+   },
+   {
+    "kind": "any",
+    "name": "seats",
+    "ids": [],
+    "tags": [
+     "sit",
+     "sit_in",
+     "sit_out"
+    ],
+    "per_level": [
+     2,
+     3,
+     2,
+     4,
+     4
+    ],
+    "why": "leisure comfort, official median (R2 5, G9)",
+    "severity": "warn"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     0,
+     0,
+     1,
+     1,
+     1
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Only minecraft:bookshelf counts (chiseled bookshelves do not), and each shelf used should be reachable to within 4 blocks.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutwarehouse": {
+  "type": "warehouse",
+  "max_level": 5,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "min": 1,
+    "why": "only racks are warehouse storage (R2 4.6)",
+    "severity": "error"
+   },
+   {
+    "kind": "block",
+    "name": "racks",
+    "ids": [
+     "minecolonies:blockminecoloniesrack"
+    ],
+    "per_level": [
+     24,
+     32,
+     79,
+     88,
+     92
+    ],
+    "why": "official median rack count (R2 5)",
+    "severity": "warn"
+   }
+  ],
+  "notes": [
+   "Every rack must be within 4 blocks of a standable cell or deliveries from it stall.",
+   "The hut block entity id is minecolonies:warehouse.",
+   "Vanilla chests and barrels are not storage.",
+   "The hut block must be reachable on foot, and only minecolonies:blockminecoloniesrack blocks count as building storage."
+  ]
+ },
+ "minecolonies:blockhutfield": {
+  "type": "field",
+  "max_level": 1,
+  "rules": [
+   {
+    "kind": "block",
+    "name": "scarecrow lower half",
+    "ids": [
+     "minecolonies:blockhutfield"
+    ],
+    "props": {
+     "half": [
+      "lower"
+     ]
+    },
+    "min": 1,
+    "why": "the field registers itself from this block (R2 4.4)",
+    "severity": "error"
+   }
+  ],
+  "notes": [
+   "Blueprint contents: the scarecrow (both halves, block entity minecolonies:scarecrow) standing on the field layer with dirt-like blocks around it.",
+   "The default field is 11x11 (radius 5); give all four radii the same value or no radius key, because they do not rotate.",
+   "Cells that are air or have a fence, gate or wall above are excluded, and the player still chooses the seed."
+  ]
+ },
+ "minecolonies:blockhutplantationfield": {
+  "type": "plantationfield",
+  "max_level": 1,
+  "rules": [
+   {
+    "kind": "any",
+    "name": "field type tag",
+    "ids": [],
+    "tags": [
+     "sugar_field",
+     "cactus_field",
+     "bamboo_field",
+     "cocoa_field",
+     "vine_field",
+     "kelp_field",
+     "seagrass_field",
+     "seapickle_field",
+     "glowb_field",
+     "weepv_field",
+     "twistv_field",
+     "crimsonp_field",
+     "warpedp_field"
+    ],
+    "min": 1,
+    "why": "a <plant>_field tag names the field type (R2 4.4)",
+    "severity": "error"
+   },
+   {
+    "kind": "any",
+    "name": "work tags",
+    "ids": [],
+    "tags": [
+     "sugar",
+     "cactus",
+     "bamboo",
+     "cocoa",
+     "vine",
+     "kelp",
+     "seagrass",
+     "seapickle",
+     "glowb_vine",
+     "weepv_vine",
+     "twistv_vine",
+     "crimsonp_ground",
+     "warpedp_ground"
+    ],
+    "min": 1,
+    "why": "without tagged positions the field is never registered (R2 4.4)",
+    "severity": "error"
+   }
+  ],
+  "notes": [
+   "The anchor is minecolonies:blockhutplantationfield with a minecolonies:plantationfield block entity carrying the blueprintDataProvider.",
+   "Put the <plant>_field tag at offset 0,0,0 and the matching work tags (name without _field, except glowb_vine, weepv_vine, twistv_vine, crimsonp_ground, warpedp_ground) on the positions.",
+   "Work tag targets: sugar/cactus/bamboo on soil, cocoa on the jungle log, vine on the vine cell, glowb and weepv on the ceiling block, crimsonp and warpedp on the ground block.",
+   "Each plant type needs its own matching pair; the counter only checks that some field tag and some work tag exist."
+  ]
+ },
+ "_pack": [
+  {
+   "path": "<folder>/<type>1.blueprint .. <type>N.blueprint",
+   "why": "every level in one folder, same hut position; schematicName ends in the level digit (R2 G4, 6)"
+  },
+  {
+   "path": "fundamentals/builder1.blueprint .. builder5.blueprint",
+   "why": "a builder only builds up to its own level until it reaches 5 (R2 4.6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minermainshaft.blueprint",
+   "why": "the miner builds these under the hut; 9x4x9, anchor (4,0,4) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx2top.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx4.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx2right.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx2left.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx3leftright.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx3topleft.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/minerx3topright.blueprint",
+   "why": "the miner builds these under the hut; 7x5x7, anchor (3,0,3) (R2 4.5, 6)"
+  },
+  {
+   "path": "infrastructure/mineshafts/simplequarryshaft1.blueprint",
+   "why": "pit blueprint of the quarry, in the folder of simplequarry1.blueprint (R2 4.5)"
+  },
+  {
+   "path": "infrastructure/mineshafts/mediumquarryshaft1.blueprint",
+   "why": "pit blueprint of the quarry, in the folder of mediumquarry1.blueprint (R2 4.5)"
+  },
+  {
+   "path": "military/barrackstower1.blueprint .. barrackstower5.blueprint",
+   "why": "must be in the same folder as the barracks files (R2 4.1)"
+  },
+  {
+   "path": "<folders of G10, e.g. fundamentals/, military/, agriculture/husbandry/>",
+   "why": "hand-placed huts look for these default paths; kitchen, gatehouse, stable, postbox and stash have none (R2 G10)"
+  },
+  {
+   "path": "agriculture/fields/<field>.blueprint",
+   "why": "optional: farm and plantation field blueprints (R2 4.4)"
+  },
+  {
+   "path": "every *.blueprint",
+   "why": "write optional_data.structurize.primary_offset, and on the hut block entity blueprintDataProvider (schematicName, corner1, corner2, posTagMap) plus a top-level pack string (R2 G11)"
+  }
+ ]
+}

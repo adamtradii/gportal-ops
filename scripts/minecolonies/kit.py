@@ -404,6 +404,22 @@ def stool(c, x, y, z, facing):
     c.set(x, y, z, B(P['plank_stairs'], facing=OPP[facing], half='bottom'))
 
 
+def seat(c, x, y, z, facing, tag='sit', block=None):
+    """A seat citizens really use: a bottom stair (the sitter looks towards `facing`) with a tag on it.
+    tag: 'sit' (any time), 'sit_in' (indoors, used when it rains), 'sit_out' (outdoors, not used in rain).
+    Needs air above and a free cell beside it. One person per seat."""
+    c.set(x, y, z, B(block or P['plank_stairs'], facing=OPP[facing], half='bottom'))
+    c.tag(x, y, z, tag)
+
+
+def name_sign(c, x, y, z, facing, wood='spruce'):
+    """Wall sign that shows the building's name and level by itself (MineColonies fills in any sign that carries the
+    tag 'building_sign'). (x, y, z) = the sign's own cell in front of the wall, `facing` = the side it is read from.
+    Put one beside the front door of every building, at y + 1 above the door sill (eye height)."""
+    c.set(x, y, z, B(wood + '_wall_sign', facing=facing))
+    c.tag(x, y, z, 'building_sign')
+
+
 def floodlight(c, x, g, z, h=8, light=None):
     """Mast of deepslate walls from g+1 with a light on top (like the apron floodlights)."""
     c.set(x, g, z, P['trim'])
@@ -747,3 +763,21 @@ def rack_row(c, x, y, z, along, n, height=1):
                 cells.append((px, y + h, pz))
                 i += 1
     return cells
+
+
+# ---- `python3 kit.py`: the whole kit on one page ---------------------------------------------------------------------
+def _reference():
+    import inspect
+    here = globals()
+    rows = [(f.__code__.co_firstlineno, n, f) for n, f in here.items()
+            if inspect.isfunction(f) and f.__module__ == __name__ and not n.startswith('_')]
+    for _, n, f in sorted(rows, key=lambda r: r[0]):
+        doc = ' '.join((inspect.getdoc(f) or '').split())
+        print('%s%s\n      %s' % (n, inspect.signature(f), doc[:420] + ('...' if len(doc) > 420 else '')))
+    print('\nP (palette):')
+    for k, v in P.items():
+        print('  %-12s %s' % (k, v))
+
+
+if __name__ == '__main__':
+    _reference()

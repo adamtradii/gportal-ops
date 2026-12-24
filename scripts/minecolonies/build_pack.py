@@ -22,7 +22,7 @@ import export  # noqa: E402
 import icons  # noqa: E402
 
 PACK_FOLDER = 'usmilitarybase'
-PACK_NAME = 'US Military Base'
+PACK_NAME = export.PACK_NAME      # 'US Military Base'
 PACK_VERSION = 1
 PACK_JSON = {
     'name': PACK_NAME,
@@ -85,9 +85,12 @@ def build(out_dir, only=None, clean=True, quiet=False):
                 raise ValueError('file name %s used twice (%s and %s)' % (base, seen[base], b['module']))
             seen[base] = b['module']
         manifest['buildings'].append({'name': b['name'], 'hut': b['hut'], 'dir': b['dir'], 'module': b['module'],
-                                      'title': b.get('title', ''), 'levels': {str(n): {'path': i['path'], 'size': list(i['size']),
-                                                                                       'anchor': list(i['anchor']), 'blocks': i['blocks']}
-                                                                              for n, i in infos.items()}})
+                                      'title': b.get('title', ''), 'box': list(infos[1]['size']), 'hut_at': list(infos[1]['anchor']), 'front': 'south',
+                                      'layers_below_walk': infos[1]['ground_layers'],
+                                      'levels': {str(n): {'path': i['path'], 'size': list(i['size']),
+                                                          'anchor': list(i['anchor']), 'blocks': i['blocks'],
+                                                          'used': [list(i['used'][0]), list(i['used'][1])]}
+                                                 for n, i in infos.items()}})
         if not quiet:
             i1 = infos[1]
             print('%-16s %-28s box %s  blocks %s' % (b['name'], b['dir'], 'x'.join(map(str, i1['size'])),
