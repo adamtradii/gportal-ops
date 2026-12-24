@@ -342,9 +342,23 @@ class Job:
         if early:                                                         # nothing was interrupted: the player asks again what the pack says now
             self.check('%s %d s after /%s' % (how, after, cmd.lstrip('/')), None, 'it had finished already before the %s: choose a shorter time. It said: %s' % (how, early.strip()[-160:]))
             return self.type(cmd, done)
-        t = time.time()
-        l = s.wait(r, self.left(900), 0)
+        t, l, ns = time.time(), None, re.match(r'/?function ([a-z0-9_.-]+):', cmd)
+        while time.time() - t < self.left(900) and s.alive():
+            l = s.wait(r, 5, 0)
+            if l or ns and not self.record(ns[1], 'run'):                 # finished, or the pack knows of no work any more
+                break
+        l = l or s.wait(r, 3, 0)
+        if not l and ns:
+            text = 'after the %s the pack knew of no unfinished work (storage %s:base has no run)' % (how, ns[1])
+            self.check('%s %d s after /%s' % (how, after, cmd.lstrip('/')), None if how == 'crash' else False,
+                       text + (': the game had not saved it yet, so the player types the command again' if how == 'crash' else ', although everything was saved'))
+            return self.type(cmd, done)
         return self._typed(cmd.lstrip('/') + ' (after the %s)' % how, l, done, FAIL, time.time() - t, 0)
+
+    def record(self, name, key):
+        """what a pack has written down for itself: storage <name>:base {run:1b} from the first tick to the end of its work, {done:1b} when it stands"""
+        l = self.srv.ask('data get storage %s:base %s' % (name, key), r'following contents|Found no elements|Can.t get value|No such', 10)
+        return bool(l and re.search(r'contents: 1b', l))
 
     def again(self, how):
         """crash or stop, then the next start"""
