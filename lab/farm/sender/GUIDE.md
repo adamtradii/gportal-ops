@@ -1,0 +1,29 @@
+# LAB FARM: your test on a GitHub machine. WORKS since 24 Dec 22:15 UTC. Real mods, real start, up to 12 at the same time (the others wait in line), no lab lock, no memory of this machine
+
+`F=/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/farm.sh`
+`$F <name> [options] <file ...> -- "<command>" ["<command>" ...]`   (name: small letters, digits, -). The program sends, waits, brings the result, prints the report; exit code 0 = PASS.
+A test takes 3 minutes (server start 70 to 100 s) plus what your commands need, so start it in the background:
+```
+nohup $F camp-7 S/base/phases/camp/current/camp_pack.zip -- "function camp:start" "function camp:start" "colony" "day 6000" > camp-7.log 2>&1 &
+nohup $F camp-8-crash S/.../camp_pack.zip -- "crash 6 function camp:start" "restart" "colony" > camp-8.log 2>&1 &
+nohup $F hall-3 S/.../camp_pack.zip S/.../greathall_pack.zip -- "function camp:start" "function greathall:start" > hall-3.log 2>&1 &
+```
+Result in `S/base/phases/labfarm/results/<name>/`: `report.md`, `result.json`, `console.txt` (whole log), `colony-*.json`, `changes.txt` + `changes.npz` (every block that differs from the start world: xyz, old, new, table), `world/region` + `world/entities` (the finished land: this folder is a "run folder" for labcheck.py; files without a changed block are the start world's), `check-*.txt`.
+Land it started from ("before" for your checker): `S/base/phases/labfarm/base/phase1/region`. Compared with rehearsal 13: only 84 cells of grass, dirt and guano differ. Land files of old results are cleared away (the 10 newest stay, at least half an hour): copy what you need; `$F --fetch <name>` brings a result again for 3 days.
+
+**Files**: `*.zip` = data pack (same name as one that is there = replaces it), `*.js` = KubeJS server script, others lie beside the job (`--file`). The kit of main is always in: airbase, hill, colony pack, script, building pack version 4 (phase 1 itself was built with version 3).
+**Commands**, typed by the test player (operator, survival, stands on the iron pad, cannot be hurt):
+| command | what happens |
+|---|---|
+| `function x:start`, `colony start` | typed, then waits (at most 15 min) for `[Name] Done` / `Already built` (colony: people moved in, all buildings stand); STOPPED, PROBLEM, Not started = FAIL. Time, longest tick and every chat line are written down |
+| `<command> => <regex>` | the same with your own end words: `colony start => Now stop the server` |
+| any other command | typed, 4 seconds for the answer; `expect <regex>` after it checks the answer |
+| `console <command>` | typed into the server console (also with ` => <regex>`) |
+| `wait 60`, `day 24000` | play on for 60 seconds; 24000 ticks as fast as possible while the colony lives (food, sleep, deaths are written down) |
+| `restart`, `crash` | clean stop / power cut, then start again |
+| `crash 6 function x:start`, `stop 6 function x:start` | cut off 6 seconds after typing, start again, wait until the work has finished by itself |
+| `tp x y z`, `friend Friend x y z`, `colony` | the player goes there; a second player joins; are all people and buildings of the start still there |
+| `snap one`, `dress sweep q.txt a.txt`, `run my.py`, `sh <line>` | keep the land as it is now; questions of the lab mod (sweep, cells, spawn, shapes, ents); your own driver (it gets `farm`); a shell line |
+**Options**: `--base phase1` (default: finished phase 1, living colony of 20) or `real` (land of the REAL server 1:37 PM with the owner's changes, colony alive on it; tests sent before 22:23 UTC had two chunks of the pump yard, x -1200..-1169 z 4864..4879, in a wrong place: repeat those), `before`, `land`, or the name of an earlier test (start phase 3 from your finished phase 2); `--stand x,y,z`; `--check "<shell line>"` after the stop (`$WORLD` `$BEFORE` `$OUT`, exit 0 = PASS, numpy is there); `--file <file or folder>`; `--style <folder>`; `--minutes 40`; `--no-wait`.
+**Always checked**: our files load without a line of trouble (with the game's reason), no chunk stays forced, the colony is complete, clean stop. `$F --list` = what runs, which worlds there are; all finished tests in one list: `S/base/phases/labfarm/all-tests.tsv`.
+**THE REPOSITORY IS PUBLIC.** farm.sh reads every file before it goes out and refuses player names, addresses, jars and world files. Never go round it, never put anything of the mods into a job. Trouble with the farm: one line into `S/base/phases/labfarm/trouble.md`. When the line is long, a rehearsal of the release tester (name `rel-...`) goes first: please keep that name for him, and put several questions into one test instead of many small ones.

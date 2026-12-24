@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""farm.py (called by farm.sh): sends one test to a GitHub machine, waits, brings the result to results/<name>/.
+
+  farm.sh <name> [options] <file ...> -- <command> ["<command>" ...]          one test
+  farm.sh --new-real <artifact number> [<artifact number> ...]     for the lead: a newer copy of the real land ("Copy world regions") becomes the start world `real` (4 minutes)
+  farm.sh --merge-main     what is new on main (building pack, kit) also counts in the farm
+  farm.sh --fetch <name> [--world]        bring a result again (3 days long)        farm.sh --list        what runs, what is finished, which worlds one can start from
+
+files     *.zip = data pack, *.js = KubeJS server script, everything else lies beside the job for your own checks and drivers
+options   --base phase1 | real | before | <name of an earlier test>     the world it starts from (default phase1)
+          --stand x,y,z     where the test player stands (default: the iron pad, -1180.5,69,4862.5)
+          --check "<shell line>"   runs after the clean stop; $WORLD finished world, $BEFORE start world, $OUT result folder; exit code 0 = PASS (several allowed)
+          --style <folder>  another version of the building pack (default: the one on main)      --file <file or folder>  one more file for the job (several allowed)
+          --minutes 40      time for the test itself (at most 65)      --heap 7g      --no-world  do not keep the finished world on GitHub      --world  bring the whole finished world here too
+          --no-wait         only send it; fetch it later with --fetch"""
+import argparse
+import fcntl
+import glob
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+
+S = '/tmp/claude-0/s/964308353904/scratchpad'
+H = S + '/base/phases/labfarm'
+WT = '/home/user/wt-labfarm'
+R = 'repos/adamtradii/gportal-ops'
+BRANCH = 'lab-farm'
+SLOTS = 12
+LAB_NAMES = {'Tester', 'Friend', 'Guest', 'Sleeper'}
+TRAILER = '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01CJBofUz3xke5oEGCS6rsLk\n'
+BASES = H + '/bases.json'               # name -> {"world": artifact id, "land": artifact id, "until": utc, ...}
+
+
+def say(*a): print(time.strftime('%H:%M:%S', time.gmtime()), *a, flush=True)
+
+
+def gh(path, out=None, tries=5):
+    """one read of the GitHub API; json, or a file"""
+    for i in range(tries):
+        if out:
+            with open(out, 'wb') as f:
+                p = subprocess.run(['gh', 'api', path], stdout=f, stderr=subprocess.PIPE)
+            if p.returncode == 0:
+                return out
+            err = p.stderr
+        else:
+            p = subprocess.run(['gh', 'api', path], capture_output=True)
+            err = p.stderr + p.stdout[-200:]
+            if p.returncode == 0:
+                try:
+                    return json.loads(p.stdout)
+                except ValueError:
+                    err = b'no json'
+        if b'HTTP 404' in err or b'HTTP 410' in err:
+            raise SystemExit('GitHub: %s: %s' % (path, err.decode('utf-8', 'replace')[-200:].strip()))
+        time.sleep(4 * (i + 1))
+    raise SystemExit('GitHub does not answer: %s: %s' % (path, err.decode('utf-8', 'replace')[-300:].strip()))
+
+
+def git(*a, check=True, limit=120):
+    p = subprocess.run(['git', *a], cwd=WT, capture_output=True, text=True, timeout=limit)
+    if check and p.returncode:
+        raise RuntimeError('git %s: %s' % (' '.join(a)[:80], (p.stderr or p.stdout)[-400:]))
+    return p
+
+
+# ---------------------------------------------------------------- what may be public
+def private_words():
+    """player names and their numbers in the usercache/ops files of all copies here (never written anywhere)"""
+    names = set()
+    for d in ('*/', '*/*/', '*/*/*/'):
+        for n in ('usercache.json', 'ops.json', 'whitelist.json', 'usernamecache.json', 'banned-players.json'):
+            for f in glob.glob(S + '/' + d + n):
+                try:
+                    j = json.load(open(f))
+                except (OSError, ValueError):
+                    continue
+                for k, v in (j.items() if isinstance(j, dict) else [(q.get('uuid'), q.get('name')) for q in j if isinstance(q, dict)]):
+                    if v and v not in LAB_NAMES:
+                        names |= {v, k}
+    return {n for n in names if n}
+
+
+ADDRESS = re.compile(rb'(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])')
+LAB_HOME = {b'127.0.0.1', b'0.0.0.0'}
+
+
+def look(name, data, words, bad, depth=0):
+    """everything that goes out is read before: no names, no addresses, no program files or game files of others, no world files"""
+    low = name.lower()
+    if low.endswith(('.jar', '.class', '.mca', '.dat', '.dat_old')) and not re.search(r'lab/mods/(colonylab|dresslab)\.jar', name):
+        bad.append('%s: this kind of file may not go into the public repository' % name)
+    for w in words:
+        if w.lower().encode() in data.lower():
+            bad.append('%s: holds a player name or number' % name)
+    if not low.endswith(('.npz', '.npy', '.png', '.blueprint', '.nbt')):
+        a = {q for q in ADDRESS.findall(data)} - LAB_HOME
+        if a and not low.endswith('.jar') and 'lab/mods/' not in low:        # the manifest of our two test mods names the Java version
+            bad.append('%s: holds something like a network address: %s' % (name, sorted(a)[:3]))
+    if re.search(rb'(?i)(rcon\.password=.|gh[pousr]_[A-Za-z0-9]{20}|discord(app)?\.com/api/webhooks|BEGIN [A-Z ]*PRIVATE KEY)', data):
+        bad.append('%s: holds something like a password or a token' % name)
+    if data[:2] == b'\x1f\x8b':
+        import gzip
+        try:
+            look(name + '!', gzip.decompress(data), words, bad, depth + 1)
+        except (OSError, EOFError):
+            pass
+    if low.endswith(('.zip', '.npz', '.jar')) and depth < 3:
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+            for i in z.infolist():
+                look(name + '!' + i.filename, z.read(i), words, bad, depth + 1)
+        except zipfile.BadZipFile:
+            bad.append('%s: not a readable zip' % name)
+
+
+def look_all(paths):
+    words, bad = private_words(), []
+    if not words:
+        raise SystemExit('the list of names to look for is empty: nothing is sent')
+    for p in paths:
+        if os.path.isfile(p):
+            look(os.path.relpath(p, WT), open(p, 'rb').read(), words, bad)
+    return bad
+
+
+# ---------------------------------------------------------------- the world to start from
+def bases(): return json.load(open(BASES)) if os.path.exists(BASES) else {}
+
+
+def base(name):
+    b = bases()
+    if name in b:
+        return dict(b[name], name=name)
+    if name == 'empty':
+        return {'name': 'empty'}
+    j = os.path.join(H, 'results', name, 'farm.json')
+    if os.path.exists(j):
+        w = json.load(open(j)).get('world_artifact')
+        if w:
+            return {'name': name, 'world': w}
+    raise SystemExit('no such world: %s. There are: %s' % (name, ', '.join(sorted(b)) or 'none yet'))
+
+
+# ---------------------------------------------------------------- send
+class Held:
+    """a lock file that several programs of this machine share"""
+    def __init__(self, path): self.path = path
+
+    def __enter__(self):
+        self.f = open(self.path, 'a')
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *a): self.f.close()
+
+
+def places():
+    """how many tests may run at the same time: 12 (lead, 24 Dec 22:31 UTC); 8 as soon as a job had to wait for a machine, so that the lead's own workflows never wait behind ours"""
+    try:
+        return max(1, min(SLOTS, int(open(H + '/slots/limit').read())))
+    except (OSError, ValueError):
+        return SLOTS
+
+
+def slot(name):
+    """one of the places; waits for a free one, first come first served, but a rehearsal of the release tester (rel-...) goes before single tests. The open file is the place."""
+    os.makedirs(H + '/queue', exist_ok=True)
+    me = '%s/queue/%d_%015d_%d' % (H, 0 if name.startswith('rel-') else 1, time.time() * 1000, os.getpid())
+    open(me, 'w').write(name)
+    told = 0
+    try:
+        while True:
+            line = []
+            for q in sorted(glob.glob(H + '/queue/*_*_*')):
+                if os.path.exists('/proc/' + q.rsplit('_', 1)[1]):
+                    line.append(q)
+                else:
+                    try:
+                        os.remove(q)
+                    except OSError:
+                        pass
+            if not line or line[0] == me:
+                for i in range(1, places() + 1):
+                    f = open('%s/slots/%d' % (H, i), 'a')
+                    try:
+                        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        return f
+                    except OSError:
+                        f.close()
+            if time.time() - told > 120:
+                told = time.time()
+                say('all %d places are taken, %s is number %d in the line' % (places(), name, line.index(me) + 1 if me in line else 1))
+            time.sleep(4)
+    finally:
+        try:
+            os.remove(me)
+        except OSError:
+            pass
+
+
+def waited(name, seconds):
+    """a job had to wait for a machine: when that was not because of our own number, we make room for the lead's workflows"""
+    with open(H + '/slots/waiting.tsv', 'a') as f:
+        n = len(gh('%s/actions/runs?branch=%s&status=in_progress&per_page=30' % (R, BRANCH))['workflow_runs'])
+        f.write('%s\t%s\t%d s\t%d running\n' % (time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime()), name, seconds, n))
+    if n < SLOTS and places() > 8:
+        open(H + '/slots/limit', 'w').write('8')
+        with open(H + '/trouble.md', 'a') as f:
+            f.write('- %s UTC farm.py: %s waited %d s for a machine while only %d of our jobs ran: back to 8 places (slots/limit). LAB FARM has to tell the lead.\n' % (time.strftime('%d %b %H:%M', time.gmtime()), name, seconds, n))
+
+
+def send(spec, files, style):
+    """one commit = one test: lab/job/ holds exactly this job. Returns the commit."""
+    with Held(H + '/git.lock'):
+        for f in ('index.lock',):
+            p = git('rev-parse', '--git-path', f).stdout.strip()
+            if os.path.exists(os.path.join(WT, p)):
+                time.sleep(15)
+        if git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip() != BRANCH:
+            raise SystemExit('%s is not on the branch %s: nothing was sent' % (WT, BRANCH))
+        job = WT + '/lab/job'
+        shutil.rmtree(job, ignore_errors=True)
+        os.makedirs(job + '/files')
+        names = []
+        for f in files:
+            n = os.path.basename(f.rstrip('/'))
+            if n in names:
+                raise SystemExit('two files with the name ' + n)
+            (shutil.copytree if os.path.isdir(f) else shutil.copy)(f, job + '/files/' + n)
+            names.append(n)
+        if style:
+            shutil.copytree(style, job + '/files/style')
+        spec['files'] = [n for n in names if os.path.isfile(job + '/files/' + n)]
+        spec['sent'] = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
+        json.dump(spec, open(job + '/job.json', 'w'), indent=1)
+        size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(job) for f in fs)
+        if size > 60e6:
+            raise SystemExit('%.0f MB for one job is too much (at most 60)' % (size / 1e6))
+        git('add', '-A', 'lab/job')
+        changed = [WT + '/' + p for p in git('diff', '--cached', '--name-only', '--diff-filter=d').stdout.split('\n') if p]
+        bad = look_all(changed)
+        if bad:
+            git('reset', '-q', check=False)
+            raise SystemExit('NOT SENT, the repository is public:\n  ' + '\n  '.join(bad[:20]))
+        git('commit', '-q', '-m', 'farm: %s' % spec['name'] + TRAILER)
+        c = git('rev-parse', 'HEAD').stdout.strip()
+        for i in range(5):
+            p = git('push', 'origin', '%s:refs/heads/%s' % (BRANCH, BRANCH), check=False, limit=300)
+            if p.returncode == 0:
+                break
+            say('push, try %d: %s' % (i + 1, p.stderr[-300:].strip()))
+            time.sleep(5 * (i + 1))
+        else:
+            raise SystemExit('the push did not work')
+    return c
+
+
+def follow(commit, name, minutes):
+    """waits for the run of this commit; returns it"""
+    t, run, told, late = time.time(), None, '', False
+    while time.time() - t < 60 * (minutes + 45):
+        if not run:
+            l = [q for q in gh('%s/actions/runs?head_sha=%s&per_page=10' % (R, commit))['workflow_runs'] if q['name'] == 'Lab farm' or q['path'].endswith('lab-farm.yml')]
+            run = l[0] if l else None
+            if run:
+                say('runs: %s' % run['html_url'])
+        else:
+            run = gh('%s/actions/runs/%d' % (R, run['id']))
+        st = run and '%s %s' % (run['status'], run['conclusion'] or '')
+        if run and run['status'] in ('queued', 'waiting', 'pending', 'requested') and time.time() - t > 130 and not late:
+            late = True
+            waited(name, time.time() - t)
+        if st and st != told:
+            told = st
+            say('%s: %s' % (name, st))
+        if run and run['status'] == 'completed':
+            return run
+        if not run and time.time() - t > 300:
+            raise SystemExit('GitHub did not start a run for commit %s' % commit)
+        time.sleep(8 if not run else 20)
+    raise SystemExit('the run did not end in time: %s' % (run or {}).get('html_url'))
+
+
+def bring(name, run_id, world=False):
+    """result of a run -> results/<name>/ (a result of the same name that was there is replaced)"""
+    arts = {a['name']: a for a in gh('%s/actions/runs/%d/artifacts?per_page=50' % (R, run_id))['artifacts'] if not a['expired']}
+    new, dst = '%s/results/.%s.new' % (H, name), '%s/results/%s' % (H, name)
+    shutil.rmtree(new, ignore_errors=True)
+    os.makedirs(new)
+    j = gh('%s/actions/runs/%d/jobs' % (R, run_id))['jobs'][0]
+    info = {'name': name, 'run': run_id, 'url': 'https://github.com/adamtradii/gportal-ops/actions/runs/%d' % run_id, 'conclusion': j['conclusion'],
+            'result_artifact': arts.get('result-' + name, {}).get('id'), 'world_artifact': arts.get('world-' + name, {}).get('id'), 'until': arts.get('world-' + name, {}).get('expires_at'),
+            'steps': {s['name']: s['conclusion'] for s in j['steps']}, 'started': j['started_at'], 'completed': j['completed_at']}
+    if info['result_artifact']:
+        z = gh('%s/actions/artifacts/%d/zip' % (R, info['result_artifact']), new + '/result.zip')
+        zipfile.ZipFile(z).extractall(new)
+        os.remove(z)
+    else:
+        say('there is no result; the log of the run follows')
+        gh('%s/actions/jobs/%d/logs' % (R, j['id']), new + '/log.txt')
+        print('\n'.join(re.sub(r'^\S+Z ', '', l) for l in open(new + '/log.txt', errors='replace').read().split('\n')[-60:]))
+    if world and info['world_artifact']:
+        if shutil.disk_usage(H).free < 700e6:
+            say('less than 700 MB of disk are free: the whole world stays on GitHub')
+        else:
+            z = gh('%s/actions/artifacts/%d/zip' % (R, info['world_artifact']), new + '/world.zip')
+            zipfile.ZipFile(z).extractall(new + '/fullworld')
+            os.remove(z)
+    if os.path.exists(new + '/result.json') and os.path.isdir(new + '/world'):
+        info['base'] = json.load(open(new + '/result.json'))['base']
+        info['linked'] = complete(new, info['base'])
+    json.dump(info, open(new + '/farm.json', 'w'), indent=1)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(new, dst)
+    book(name, info, dst)
+    return info, dst
+
+
+def book(name, info, dst):
+    """one line for every test in all-tests.tsv: when, name, verdict, minutes, start world, files, what failed"""
+    try:
+        r = json.load(open(dst + '/result.json')) if os.path.exists(dst + '/result.json') else {}
+        line = [str(info.get('completed'))[5:16].replace('T', ' '), name, r.get('verdict', 'NO RESULT'), '%s min' % r.get('minutes', '?'), (r.get('base') or {}).get('name', '?'),
+                ' '.join('%s:%s' % (k.replace('_pack.zip', ''), v[:8]) for k, v in r.get('files', {}).items() if k.endswith(('.zip', '.js'))) or '-',
+                ' | '.join(c[0][:70] for c in r.get('checks', []) if c[1] == 'FAIL')[:400] or '-', info['url']]
+        with open(H + '/all-tests.tsv', 'a') as f:
+            f.write('\t'.join(line) + '\n')
+    except (OSError, ValueError, KeyError) as e:
+        say('all-tests.tsv: %s' % e)
+
+
+def complete(dst, spec_base):
+    """the job sends only the land files that changed; the others are the start world's: they are linked in, so that a checker finds a whole region folder"""
+    src = spec_base.get('local') or (bases().get(spec_base.get('name'), {}) or {}).get('local') or '%s/results/%s/world' % (H, spec_base.get('name'))
+    n = 0
+    for q in ('region', 'entities'):
+        for p in glob.glob('%s/%s/*.mca' % (src, q)):
+            t = '%s/world/%s/%s' % (dst, q, os.path.basename(p))
+            if os.path.isdir(os.path.dirname(t)) and not os.path.exists(t):
+                os.link(os.path.realpath(p), t)
+                n += 1
+    return n
+
+
+def tidy(keep=10, hours=8):
+    """the land files of older results go: more than 10 newer ones, or 8 hours old (they can be brought again for 3 days with --fetch)"""
+    age = lambda d: time.time() - os.path.getmtime(d + 'farm.json' if os.path.exists(d + 'farm.json') else d)
+    if shutil.disk_usage(H).free < 1.3e9:
+        keep = 5
+    for i, d in enumerate(sorted(glob.glob(H + '/results/*/'), key=age)):
+        if i >= keep and age(d) > 1800 or age(d) > hours * 3600:
+            for q in ['world', 'fullworld'] + [os.path.basename(p) for p in glob.glob(d + 'snap-*')]:
+                if os.path.isdir(d + q):
+                    shutil.rmtree(d + q)
+
+
+def tell(dst):
+    p = dst + '/report.md'
+    if os.path.exists(p):
+        t = open(p).read()
+        print('\n'.join(l[:420] for l in t.split('\n###')[0].split('\n')))
+    print('files: %s: %s' % (dst, ', '.join(sorted(os.listdir(dst)))))
+
+
+def merge_main():
+    """what the lead has put on main (building pack, kit) also counts in the farm"""
+    with Held(H + '/git.lock'):
+        if git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip() != BRANCH:
+            raise SystemExit('not on the branch ' + BRANCH)
+        git('fetch', '-q', 'origin', 'main', limit=200)
+        new = git('log', '--oneline', 'HEAD..origin/main').stdout.strip()
+        if not new:
+            print('nothing new on main')
+            return 0
+        p = git('merge', '-q', '--no-edit', '-m', 'Lab farm: what is new on main' + TRAILER, 'origin/main', check=False)
+        if p.returncode:
+            git('merge', '--abort', check=False)
+            raise SystemExit('the merge did not work, nothing was changed: ' + (p.stderr or p.stdout)[-300:])
+        p = git('push', 'origin', '%s:refs/heads/%s' % (BRANCH, BRANCH), check=False, limit=300)
+        print(new + '\n' + p.stderr.strip()[-200:])
+        return p.returncode
+
+
+def new_real(numbers):
+    """a newer copy of the real land becomes the start world `real`: the region copy(ies) with the colony data and the records of phase1; the job looks whether the copy is whole and whether the colony lives on it"""
+    b = bases()
+    spec = {'name': 'base-real', 'base': {'name': 'real-new', 'world': b['phase1']['world'], 'land': [int(n) for n in numbers]}, 'commands': ['function terra:start', 'function hill:start', 'wait 30', 'colony'], 'checks': [], 'heap': '7g', 'minutes': 30, 'save_world': True}
+    for n in spec['base']['land']:
+        i = gh('%s/actions/artifacts/%d' % (R, n))
+        say('artifact %d: %s, %.1f MB, made %s, run %s, expired: %s' % (n, i['name'], i['size_in_bytes'] / 1e6, i['created_at'], i['workflow_run']['id'], i['expired']))
+        if i['name'] != 'regions' or i['expired']:
+            raise SystemExit('artifact %d is no region copy that still exists' % n)
+        made = i['created_at']
+    place = slot('base-real')                                             # noqa: F841
+    c = send(spec, [], '')
+    info, dst = bring('base-real', follow(c, 'base-real', 30)['id'], True)
+    tell(dst)
+    if info['conclusion'] != 'success' or not os.path.isdir(dst + '/fullworld/region'):
+        raise SystemExit('the start world `real` stays as it was')
+    old, new = H + '/base/real', H + '/base/.real.old'
+    shutil.rmtree(new, ignore_errors=True)
+    if os.path.isdir(old):
+        os.replace(old, new)
+    os.replace(dst + '/fullworld', old)
+    shutil.rmtree(new, ignore_errors=True)
+    shutil.rmtree(dst + '/world', ignore_errors=True)
+    with Held(H + '/bases.lock'):
+        b = bases()
+        b['real'] = {'world': info['world_artifact'], 'local': old, 'until': info['until'], 'about': 'the REAL land as copied %s UTC (region copy %s) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)' % (made, numbers)}
+        json.dump(b, open(BASES + '.new', 'w'), indent=1)
+        os.replace(BASES + '.new', BASES)
+    say('the start world `real` is the new copy now')
+    return 0
+
+
+def lines(argv):
+    """everything after -- is one command each; a single command typed without quotes is put together"""
+    if len(argv) > 1 and not any(' ' in q for q in argv) and argv[0].lstrip('/') in ('function', 'colony', 'wait', 'day', 'console', 'tp', 'friend', 'crash', 'stop', 'expect', 'snap', 'dress', 'run', 'sh', 'say', 'execute'):
+        return [' '.join(argv)]
+    return argv
+
+
+def push_code(message):
+    """the farm's own programs (nothing in lab/job, so no test starts)"""
+    with Held(H + '/git.lock'):
+        if git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip() != BRANCH:
+            raise SystemExit('not on the branch ' + BRANCH)
+        git('add', '-A', 'lab', '.github/workflows/lab-farm.yml')
+        git('reset', '-q', '--', 'lab/job', check=False)
+        changed = [WT + '/' + p for p in git('diff', '--cached', '--name-only', '--diff-filter=d').stdout.split('\n') if p]
+        bad = look_all(changed)
+        if bad:
+            raise SystemExit('NOT SENT:\n  ' + '\n  '.join(bad[:20]))
+        git('commit', '-q', '-m', message + TRAILER)
+        p = git('push', 'origin', '%s:refs/heads/%s' % (BRANCH, BRANCH), check=False, limit=300)
+        print(p.stderr.strip()[-300:], git('log', '--oneline', '-1').stdout)
+        return p.returncode
+
+
+def main(argv):
+    if not argv or argv[0] in ('-h', '--help'):
+        print(__doc__)
+        return 2
+    os.makedirs(H + '/results', exist_ok=True)
+    if argv[0] == '--list':
+        for n, b in sorted(bases().items()):
+            print('world  %-14s %s' % (n, b.get('about', '')))
+        for r in gh('%s/actions/runs?branch=%s&per_page=30' % (R, BRANCH))['workflow_runs']:
+            print('test   %-14s %-12s %-10s %s  %s' % (r['display_title'].replace('farm: ', '')[:40], r['status'], r['conclusion'] or '', r['created_at'], r['html_url']))
+        return 0
+    if argv[0] == '--fetch':
+        n, i = argv[1], None
+        if re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', n) is None:
+            raise SystemExit('a name has small letters, digits and - only')
+        l = [r for r in gh('%s/actions/runs?branch=%s&per_page=100' % (R, BRANCH))['workflow_runs'] if r['display_title'] == 'farm: ' + n]
+        if not l:
+            raise SystemExit('no run with this name')
+        if l[0]['status'] != 'completed':
+            print('still %s: %s' % (l[0]['status'], l[0]['html_url']))
+            return 3
+        info, dst = bring(n, l[0]['id'], '--world' in argv)
+        tell(dst)
+        return 0 if info['conclusion'] == 'success' else 1
+    if argv[0] == '--merge-main':
+        return merge_main()
+    if argv[0] == '--new-real':
+        return new_real(argv[1:])
+    if argv[0] == '--push-code':
+        return push_code(argv[1])
+    head, cmds = (argv[:argv.index('--')], lines(argv[argv.index('--') + 1:])) if '--' in argv else (argv, [])
+    p = argparse.ArgumentParser(prog='farm.sh', usage=__doc__)
+    p.add_argument('name')
+    p.add_argument('files', nargs='*')
+    p.add_argument('--base', default='phase1')
+    p.add_argument('--stand', default='')
+    p.add_argument('--check', action='append', default=[])
+    p.add_argument('--file', action='append', default=[])
+    p.add_argument('--style', default='')
+    p.add_argument('--heap', default='7g')
+    p.add_argument('--minutes', type=int, default=40)
+    p.add_argument('--no-world', action='store_true')
+    p.add_argument('--world', action='store_true')
+    p.add_argument('--no-wait', action='store_true')
+    a = p.parse_intermixed_args(head)
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', a.name):
+        raise SystemExit('the name of a test has small letters, digits and - only (at most 40)')
+    for f in a.files + a.file + ([a.style] if a.style else []):
+        if not os.path.exists(f):
+            raise SystemExit('there is no file ' + f)
+    if not cmds:
+        raise SystemExit('no command after --')
+    spec = {'name': a.name, 'base': base(a.base), 'commands': cmds, 'checks': a.check, 'heap': a.heap, 'minutes': max(5, min(65, a.minutes)), 'save_world': not a.no_world}
+    if a.stand:
+        spec['stand'] = [float(q) for q in re.split(r'[ ,]+', a.stand.strip())]
+        assert len(spec['stand']) == 3, '--stand x,y,z'
+    place = slot(a.name)                                                  # noqa: F841  held until this program ends
+    tidy()
+    c = send(spec, a.files + a.file, a.style)
+    say('sent: %s, commit %s' % (a.name, c[:10]))
+    if a.no_wait:
+        return 0
+    run = follow(c, a.name, spec['minutes'])
+    info, dst = bring(a.name, run['id'], a.world)
+    tell(dst)
+    return 0 if info['conclusion'] == 'success' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
