@@ -620,3 +620,22 @@ server console).
 
 What that means in practice: whatever couriers bring to the Warehouse goes into the network first, and only into the racks if the network does not take it. So the
 network needs room (or a whitelist on its storages), and food for the colony then lies in the network too, where only couriers get at it.
+
+## 12. The pair in a real game client (round 4, 2026-12-24)
+
+NeoForge client on a virtual screen, software drawing. First the 5 colony mods + Refined Storage, then with Polymorph 1.1.0, Farmer's Delight 1.3.4 and JEI, at the end the complete player pack
+(366 jars + both files). What a player has to do and reads on the screen: `ADDONS.md`, `CONNECT-STORAGE.md`.
+
+| question | what happened |
+|---|---|
+| Does the complete pack start with both files? | yes, title screen after 216 s (194 s without them). 19 new log lines, all harmless: 4 "Reference map", 6 "Error loading class" for mods that are not installed, 7 of the "no support" banner, 2 "Cristel Lib" |
+| Windows in the complete pack | Warehouse with 7 tabs, "Network Storage" with the link in it, *Refresh*, the link block ("Linked with: ..."), "Teach Recipe" on the cutting tab: no crash, no error of the two mods |
+| Windows with the smaller sets | Town Hall (7 pages), Town Map, "Repair Buildings" and "Upgrade Buildings" (new, from Tweaks), Builder's Hut, Courier's Hut (new tabs "Bucket Filling Recipes" and "Lava Cauldron"), Chef's Kitchen, Mess Hall, Residence, build options, clipboard, build tool with this building pack |
+| Link by day / at night | by itself in 2 to 3 minutes, with *Refresh* in about 1 second / nothing is found |
+| A courier's trip | 64 white wool that lay only in the network reached the Builder's Hut about 2 minutes after the order |
+| World left and loaded again | the link stands |
+| Issue #208 | does not happen: cutting, cooking, plating, crafting and bucket recipes taught with Polymorph 1.1.0. It belongs to the other mod "Polymorph+" |
+| **Memory** | with 4 GB for the game the very first start loaded its textures twice and the second round ended in "OutOfMemoryError: Java heap space"; three later starts were fine; a single player world got no picture within 2 minutes. With **6 GB** everything worked, the whole process then takes 9.6 GB |
+| On the owner's PC (32 GB) | with an older pair (3.42 + 3.30) a crash at every start, with 3.60 + 3.33 started and on the real server at 12:37 PM Pacific |
+
+Not tested: a network with a Security Manager (read in the code only), the block "Common Network Storage", the scrolls in use, a real graphics card with shaders.
