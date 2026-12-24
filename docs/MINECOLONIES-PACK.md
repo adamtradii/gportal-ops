@@ -12,8 +12,8 @@ build, check and audit ... Next, copy "dist/US Military Base" into my game's blu
 using a creative copy of my world. Read logs/latest.log after each step. Fix problems in the scripts and rebuild. Never edit the .blueprint
 files by hand."
 
-**Status: version 2 is ready to test in the game (2026-12-24).** Every building was reviewed, every script check is green, and two real test servers have used all of it
-(details in `docs/minecolonies/LAB.md`). Nothing is on the game server. Nothing goes there (pack or mods) before the owner has seen it in a creative copy of the
+**Status: version 3 is ready to test in the game (2026-12-24).** Every building was reviewed, every script check is green, and three real test servers have used all of it,
+one of them with the complete server pack, 334 mods (details in `docs/minecolonies/LAB.md`). Nothing is on the game server. Nothing goes there (pack or mods) before the owner has seen it in a creative copy of the
 world, made a new G-Portal backup and said OK.
 
 Work happens in cloud session 01AJA3 on branch `claude/tfg-workers-handoff-xpnbzz`; the finished pack lands on `main` in one commit.
@@ -52,12 +52,19 @@ the pack, the addon check). **The split is right.**
 6. **Keep in mind:** builders clear everything inside a box except bedrock and colony blocks, so no plot may overlap your roads or the airbase. A Miner
    digs straight down under its hut, a quarry pit is 32 or 64 deep: none of them above your tunnels (floor y 68). The town hall claims 9 x 9
    chunks at once (mod default `initialColonySize` 4 = 4 chunks to each side; the next colony must be 8 chunks away). Raids are on by default.
+7. **Your base kit: take version 3, not version 2.** The kit on `main` held commit 44fb5a5 (version 2). On test servers that version had faults that need a
+   player's help: hired builders got stuck for good on the ladders of the Gatehouse, Guard Tower 3 to 5, the Barracks Towers, the Fuel Depot and in the cab of Town
+   Hall 5, and 59 upgrades dropped burning lamps on the complete server pack. All cured in version 3. The commit that brings version 3 to `main` also
+   rewrites `pack/basekit/manifest.json` with your own tool (`base_kit.py manifest`), nothing else in the kit is touched. **So the sha256 of the manifest is
+   a new one**: take it from the file on `main`. The plots, hut positions, fronts and road pieces are the same as in version 2, your site plan stays valid. The author
+   name is the neutral one you chose.
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
-  block is put down by hand inside the warehouse, so the warehouse gets one marked free cell for it at every level, with a cable route to an
-  outside wall. Boot test of the right file pair on the full pack: passed (`docs/minecolonies/R3-compat-addons.md` section 10). The newest
-  files do NOT load on this server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision: pending.
+  block is put down by hand inside the warehouse, so the warehouse has one marked free floor cell for it at every level, the hatch: cable up through the
+  cell, link block on top. Tested at work on the full server pack with 151 colonists and Refined Storage: couriers fetch from the network, the network
+  crafts what is missing, the colony stores into it (`docs/minecolonies/R3-compat-addons.md` section 11). The newest files do NOT load on this
+  server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision: pending. The base kit does not contain them.
 - **A living base.** Seats, signs, patrol points and work spots per building are what makes colonists use the rooms; the review checks them per level.
 
 ## Test tools (`scripts/minecolonies/`), used on top of the pack's own checks
@@ -80,7 +87,12 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [x] pack imported unchanged (commit 1493bbc); build, check, audit, pit test green; a fresh build is identical to the uploaded `dist`
 - [x] fences, bars, panes, walls and stairs now join exactly as the game computes them (86 states were wrong)
 - [x] review of every building at every level by seven helpers, fixes in the scripts only (`docs/minecolonies/review-*.md`)
-- [x] whole pack on two test servers: place, upgrade, read back, register, let builders build, let a town live in it (`docs/minecolonies/LAB.md`)
-- [x] version 2: new `dist`, zip (`src/pack.py` writes it) and a picture page for the owner
+- [x] whole pack on test servers: place, upgrade, read back, register, let builders build, let a town live in it (`docs/minecolonies/LAB.md`)
+- [x] the same on the complete server pack, 334 mods. That found two things the small servers cannot show: falling lamps that burn (mod Amendments) and
+      climbable chains (mod HopoBetterMineshaft); both cured in the scripts, rules 15 and 17 in the pack's `CLAUDE.md`
+- [x] version 3: new `dist`, zip (`src/pack.py` writes it) and a picture page for the owner. (Version 2 is the state of the morning of 2026-12-24, commit
+      44fb5a5. It was in the base kit on `main` for a few hours, never on a server. Do not use it: see "For the base lead", point 7)
+- [x] the two addons at work on the complete server pack: couriers fetch from a Refined Storage network through the hatch of the Warehouse, the network crafts what
+      is missing, the colony stores into it, the link block stays through an upgrade (`docs/minecolonies/R3-compat-addons.md` section 11)
 - [ ] in-game test with the owner in a creative copy of the world, `logs/latest.log` read after each step (`docs/minecolonies/INGAME-TEST.md`)
 - [ ] owner decisions: the two addons; go/no-go for the real server

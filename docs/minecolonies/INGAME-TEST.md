@@ -4,19 +4,21 @@ Work through this in a **creative copy**, never in the live world first. About a
 step, or just say "step 3 done"; Claude reads `logs/latest.log` in between.
 
 ## What has already been tried
-Two real servers and one real game (same Minecraft, NeoForge and MineColonies versions as yours, but none of your other mods) have loaded, placed and
-used the pack. You only need to look for what is left: do you like it, and does it get along with your pack of mods and your terrain.
+Three real servers and one real game (same Minecraft, NeoForge and MineColonies versions as yours) have loaded, placed and used the pack. One of the
+servers had all 334 mods of your server pack. The game had MineColonies only. You only need to look for what is left: do you like it, and does it get
+along with your own game and your terrain.
 
 | already proven there | still open: you |
 |---|---|
 | all 340 blueprints load, every building goes up level by level, 1 to 5, also turned and mirrored | do you like the looks and proportions |
 | every worker finds the way to work, bed, seat, rack and furnace, and fits through everywhere on that way | does it feel like a base |
-| a town of 82 huts with 151 colonists lives in it: they work, eat, sleep, train, patrol, get healed, go to school | the pack together with all your other mods |
+| a town of 82 huts with 151 colonists lives in it: they work, eat, sleep, train, patrol, get healed, go to school | your own game: shaders, map and other client mods |
+| the complete server pack, all 334 mods: every building, the town, hired builders, no error in the log because of the pack | |
 | barracks with their towers, quarry pits, mine tunnels, fields, supply camp and ship | your own terrain |
 | in the game itself: menus, icons, preview, step 2 below clicked through, every building at level 5 seen from outside and inside | |
 
 ## Before you start (10 minutes)
-1. **Pack:** unpack `US Military Base v2.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
+1. **Pack:** unpack `US Military Base v3.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
    `blueprints\US Military Base\`. The game folder is `%USERPROFILE%\curseforge\minecraft\Instances\<pack name>\`. Restart the game, the folder is
    read only once at the start.
 2. **World A, the look-at-everything world:** Create New World, Creative. Tab *World*: World Type *Superflat*, Generate Structures *OFF*, *Customize*,
@@ -109,10 +111,14 @@ colony stops working** (seen in the test town).
   25 days, the medium one in about 90.
 - **Couriers:** one Courier's Hut for every 8 to 10 huts, and the Warehouse in the middle. In the test town 2 couriers for 76 huts left everybody waiting; a
   Warehouse can use up to 10 at level 5.
-- **Warehouse:** the square with the yellow and black frame on the floor is the hatch for a network cable or link block. Until you use it, it simply
-  shows the ground below; over a hole or a cave put any block into it.
+- **Warehouse:** the square with the yellow and black frame on the floor is the hatch for a storage network. Until you use it, it simply shows the ground
+  below; over a hole or a cave put any block into it. To use it you need the two addon mods (ask Claude first, they go on the server and every PC). Then:
+  the cable comes up through that square, the *Grid for Colonist* stands on top of it, and in the Warehouse window, tab *Network Storage*, press
+  *Refresh* by day. Lead the cable straight down through two blocks and only then to the side: builders fill the layer right under the floor with earth.
 - **Homes** close to work and a guard tower near each quarter keep colonists happy; that was all they complained about in the test town.
 - **Guard tower next to the Nether Mine:** zombified piglins come through while the portal is open.
 - A colony lives only while you are inside its land or close by.
 - The server settings `spawn-npcs` and `spawn-animals` must be `true`.
 - Raids are on by default, on average every 14 nights.
+- **Taking a building down:** your pack has the mod Amendments. When a ceiling goes, the lamps on it fall and burn where they land, in every style pack.
+  Set `falling_lanterns = "NO_FIRE"` in `config/amendments-common.toml` on the server first, or take the lamps down by hand. Upgrades are safe.

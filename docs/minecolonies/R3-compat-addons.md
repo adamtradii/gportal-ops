@@ -1,7 +1,8 @@
 # "Compatibility addon for MineColonies" + "Tweaks addon for MineColonies" on the CUS2 13.9.0 server
 
 Round 1 (sections 1-9) was research only: no downloaded jar was executed (only unzipped, parsed and decompiled). Round 2 (section 10,
-same day) booted the pair on a throwaway lab server with the full pack. Nothing was installed on the real server, and nothing outside `/tmp/claude-0/s/443615287592/scratchpad/mc/compat/` was modified. All times are UTC unless said otherwise.
+same day) booted the pair on a throwaway lab server with the full pack, round 3 (section 11) let a whole town of 151 colonists use a storage
+network through it. Nothing was installed on the real server, and nothing outside `/tmp/claude-0/s/443615287592/scratchpad/mc/compat/` was modified. All times are UTC unless said otherwise.
 Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1.21.1.jar`, `structurize-1.0.832-1.21.1.jar`,
 `blockui-1.0.209-1.21.1.jar`, `domum-ornamentum-1.0.231-main.jar`, `multipiston-1.2.58-1.21.1.jar`, and (from
 `/tmp/claude-0/s/443615287592/scratchpad/mc/jars/_listing.txt`) `refinedstorage-neoforge-2.0.9.jar`, `appliedenergistics2-19.2.20.jar`,
@@ -33,7 +34,8 @@ Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1
 4. Client and server both, identical versions (registries + a network channel versioned by the mod version).
 5. Static checks of this pair against the server's real jars found no missing class, member or mixin target (section 4).
    Round 2 then **boot-tested** it: the full 13.9.0 pack plus this pair starts, runs at 20 TPS and stops cleanly (section 10).
-   Still untested: a real client, and couriers really fetching from a storage network in the game.
+   Round 3 **tested it at work** with Refined Storage: couriers fetch goods for a builder out of the network, the network crafts what is
+   missing, and what the colony makes ends up in the network (section 11). Still untested: a real client (the screens), AE2 and Create.
 6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki and in code**, with
    two corrections: it is *network crafting* (RS, AE2 and Create alike), and plain item access through the link block works for
    existing Warehouses too (section 6).
@@ -532,7 +534,8 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
 
 ## 8. Not verified
 
-* No in-game test with a client: screens, the link block in use, couriers fetching, network crafting. (The boot test came later: section 10.)
+* No in-game test with a client: the screens of the link block. (Boot test, couriers and network crafting came later: sections 10 and 11.)
+* AE2 and Create instead of Refined Storage: not tried, only read in the code.
 * CurseForge itself was unreadable (403). Project facts come from CFWidget, downloads from CurseMaven, both third parties. Official
   CurseForge hashes were not obtained; the local hashes are cross-checked only against the CDN ETag (MD5), size and upload time.
 * The Modrinth "not found" rests on searches and guessed slugs returning 404; a project under an unrelated name cannot be excluded.
@@ -548,8 +551,8 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
   Modrinth files with the same file name and byte size as the server listing were used instead.
 * That MineColonies `1.1.1368-1.21.1` (the pack's jar) and `1.1.1368-1.21.1-snapshot` (the addon's build dependency) are the same
   build is inferred from the build number; the link and mixin checks were run against the pack's jar itself.
-* Interaction with C2ME, Sable, Smarter Farmers and the rest of the pack: starts and idles fine together (section 10); real colony work with all
-  of them running is untested.
+* Interaction with C2ME, Sable, Smarter Farmers and the rest of the pack: starts and idles fine together (section 10), and a town of 151 worked
+  with all of them for half a day (section 11). Longer than that is untested.
 * Picking up and re-placing an existing Warehouse hut block should make it a new building with the new resolvers; that follows
   from the code path above and was not tested.
 * Updating MineColonies to >= 1.1.1446 in order to use 3.63 / 3.37 was not investigated (the addon's own build then uses Structurize
@@ -588,3 +591,26 @@ Same two jars as in the verdict (sha256 checked before each copy). The full pack
   "Minecolonies has detected an addon mod that alters Minecolonies core code recklessly ... the Official Minecolonies Team will not be able
   to provide you any support". That banner is the price of the addon: bugs go to the addon's author, not to the MineColonies team.
 - Every other error line of the pack (about 1,018) is there without the addons too.
+
+## 11. A town at work with the pair (round 3, 2026-12-24)
+
+Full pack 13.9.0 + both addons (336 jars), the "US Military Base" town at level 5: 82 huts, 151 colonists, 8 couriers. The Refined Storage network stood
+under the hatch of the Warehouse: link block `minecolonies_compatibility:citizen_grid` on the hatch, two cables below it, a creative controller, an external
+storage with a chest, for the second row an Autocrafter beside the controller. Test program: `scripts/minecolonies/lab/tests/town/network.py`.
+
+| question | what happened |
+|---|---|
+| Does the town still work with the addons? | yes: 6,642 of 6,642 ways found, half a day with happiness 9.9, nobody hurt, hungry, teleported or stuck |
+| Does the link block get connected by itself? | yes, after 300 to 1,600 ticks by day. The search starts where a courier stands, so at night it finds nothing: in 6,000 ticks of night it did not connect. The "Refresh" button of the block does the same search at once |
+| **Do couriers fetch from the network?** | **yes.** A builder was asked for a flagpole. Five of its eight materials lay only in the network; a courier took exactly the 13 iron bars, 12 blue wool, 19 red wool, 1 glowstone and 1 polished deepslate, and the flagpole stood after 7,000 ticks (6 minutes), complete |
+| **Does the network craft what is missing?** | **yes.** The same order, but bars, glowstone and deepslate only as patterns in the Autocrafter: the network made 16 bars from 6 ingots, 1 glowstone and 4 deepslate by itself, a courier took them, the flagpole was complete after 7,045 ticks. The Warehouse stood after the addon was installed, as the wiki asks |
+| **Does the colony store into the network?** | **yes.** Within half a day the couriers put in 171 planks, 219 cobblestone, iron, gold, copper and coal ore, wool, mutton, beef, milk, inferium essence and flowers, everything they brought back to the Warehouse |
+| Does the link block survive an upgrade of the Warehouse? | yes from level 1 to 2, built by the town's own builder: link block and both cables in place, still connected. Levels 3 to 5 are being built while this is written |
+
+How to connect it to the "US Military Base" Warehouse: the framed square in the floor, 2 blocks in front of the hut block, is free at every level. Cable
+straight down through that floor cell and the block below it, sideways only from the layer below that: the builder fills the layer right under the floor
+with earth at every upgrade and would replace a cable there. Link block on top of the square. The *Grid for Colonist* is made from a Refined Storage grid,
+an advanced processor and a Warehouse hut block. The owner of the colony needs the right to use the network.
+
+What that means in practice: whatever couriers bring to the Warehouse goes into the network first, and only into the racks if the network does not take it. So the
+network needs room (or a whitelist on its storages), and food for the colony then lies in the network too, where only couriers get at it.

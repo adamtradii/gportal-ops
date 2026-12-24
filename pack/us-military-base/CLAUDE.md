@@ -3,9 +3,9 @@
 340 blueprints: 52 building types at every level, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
 All designs are original, based on our own airbase schematic (`src/airport.py`). Do not copy layouts from the packs that ship with MineColonies.
 
-**Status: version 2 (2026-12-24).** Passes every script check. On two real test servers (same Minecraft, NeoForge and MineColonies versions) every
-file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a town of 82 huts with 151
-colonists lived for several days. In a real game client (those mods only) every building was looked at from outside and inside, and camp, town hall, builder and
+**Status: version 3 (2026-12-24).** Passes every script check. On three real test servers (same Minecraft, NeoForge and MineColonies versions, one of them with
+all 334 mods of the server pack) every file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a
+town of 82 huts with 151 colonists lived for several days. In a real game client (those mods only) every building was looked at from outside and inside, and camp, town hall, builder and
 the first upgrade were done by hand. Still open: the owner's own game with all its other mods, and their opinion. The steps are in the testing guide
 (`docs/minecolonies/INGAME-TEST.md` in the repository, `Testing guide.txt` in the zip).
 
@@ -55,8 +55,9 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 5. No walkable indoor spot at light 0. No floating blocks.
 6. Sand and gravel only on a solid full block: everywhere else the builder puts stone below, which crushed the lamp of the mine tunnel underneath.
    Mine levels are 4 blocks apart and the pieces 5 high, so the ceiling layer of a tunnel is the floor layer of the level above.
-7. The Warehouse keeps one free floor cell, 2 blocks in front of the hut block (yellow and black frame), at every level: for the cable or link
-   block of a storage network. It is a `structurize:blocksubstitution`, so upgrades leave what stands there.
+7. The Warehouse keeps one free floor cell, 2 blocks in front of the hut block (yellow and black frame), at every level: the hatch for a storage
+   network, cable up through the cell and the one below it, link block on top. All of it is `structurize:blocksubstitution`, so upgrades leave what stands
+   there. Next to it, right under the floor, builders put earth.
 8. A body is 0.6 wide and 1.8 high, and the mod's path search does not look closely: it takes closed trapdoors for open space. So no closed trapdoor
    over a spot somebody could stand on (use a slab), and no hanging lamp right in front of a seat. A forklift with a trapdoor roof kept a
    builder from ever finishing Warehouse 5. `check.py` refuses both.
@@ -98,7 +99,7 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
       stone bricks there, in a quonset the lamps hang beside the ribs under the skin, and no skylight comes where the level before has a lamp.
 16. A ladder that colonists climb every day has walls on both sides (Miner pit). Beside a free one they slide off now and then: a minute instead of ten seconds.
 17. The server pack has the mod HopoBetterMineshaft, which makes chains climbable, and colonists climb whatever can be climbed once the colony has researched
-    vines. They get caught on a loose chain. So chains only where nobody gets at them; ropes and nets within reach are iron bars. `check.py` walks every
+    vines. They can get caught at the end of a loose chain. So chains only where nobody gets at them; ropes and nets within reach are iron bars. `check.py` walks every
     building a second time with chains that can be climbed and refuses such places.
 
 ## What the mod needs (read from its source)
