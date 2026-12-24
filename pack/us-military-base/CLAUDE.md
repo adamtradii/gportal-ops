@@ -3,8 +3,9 @@
 340 blueprints: 52 building types at every level, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
 All designs are original, based on our own airbase schematic (`src/airport.py`). Do not copy layouts from the packs that ship with MineColonies.
 
-**Status: version 3 (2026-12-24).** Passes every script check. On three real test servers (same Minecraft, NeoForge and MineColonies versions, one of them with
-all 334 mods of the server pack) every file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a
+**Status: version 4 (2026-12-24).** Passes every script check. It is version 3 with 22 changed files, so that nobody gets stuck at a gate or a door (rule 18).
+All 340 files were placed, upgraded and turned again, and hired builders built those 22 again; everything else below was tested with version 3.
+On three real test servers (same Minecraft, NeoForge and MineColonies versions, one of them with all 334 mods of the server pack) every file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a
 town of 82 huts with 151 colonists lived for several days. In a real game client (those mods only) every building was looked at from outside and inside, and camp, town hall, builder and
 the first upgrade were done by hand. Still open: the owner's own game with all its other mods, and their opinion. The steps are in the testing guide
 (`docs/minecolonies/INGAME-TEST.md` in the repository, `Testing guide.txt` in the zip).
@@ -101,6 +102,14 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 17. The server pack has the mod HopoBetterMineshaft, which makes chains climbable, and colonists climb whatever can be climbed once the colony has researched
     vines. They can get caught at the end of a loose chain. So chains only where nobody gets at them; ropes and nets within reach are iron bars. `check.py` walks every
     building a second time with chains that can be climbed and refuses such places.
+18. No second door or fence gate within reach of somebody who waits in front of a shut one. The mod opens only one of those he can reach at a time, by chance (reach is
+    2.24 blocks to the nearest corner of the cell). A gate on its own opens within 6 seconds. With a second one in reach it took up to 33, and after 6 the mod
+    skips a step of his way: he slides off beside the gate and can stand there until he goes to bed. It stopped a hired builder at the Beekeeper in 9 of 70 upgrades. So:
+    - A fence gate with another gate or door in reach has a full block at both ends. The other leaf of a double gate counts as well. A fence on top of the block
+      keeps the animals in. `gateway()` and `backgate()` in `h_agri.py` build it that way.
+    - Two doors in one line have at least 3 free cells between them, and so have a door and a gate on the side where its leaf hangs. Blocks beside a door do not
+      help: he waits in front of the wall, not in it. The two leaves of a double door are fine.
+    `check.py` refuses both, however the building is turned. Its one exception is measured: the two doors at a right angle in the Stable, 3,702 walks, nobody stuck.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.
