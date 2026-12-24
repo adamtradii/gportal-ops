@@ -174,6 +174,7 @@ def check(s):
     beds = s.find(lambda k, p: k.endswith('_bed') and p.get('part') == 'head'); racks = F('blockminecoloniesrack'); name = hk[8:]
     stats = dict(racks=len(racks), beds=len(beds), furnace=len(F('furnace')), shelf=len(F('bookshelf')), sit=len(s.tags.get('sit', []))+len(s.tags.get('sit_in', []))+len(s.tags.get('sit_out', [])), walk=len(seen))
     if not near(seen, s.a): bad('hut block cannot be reached')
+    elif not any((s.a[0]+dx, s.a[1], s.a[2]+dz) in seen for dx, dz in N4.values()): bad('no free spot right beside the hut block, the worker searches for one without end')
     for what, L, r in (('rack', racks, 1), ('bed', beds, 1), ('furnace', F('furnace'), 1), ('crafting table', F('crafting_table'), 1), ('brewing stand', F('brewing_stand'), 1), ('compost barrel', F('barrel_block'), 1), ('soul sand', F('soul_sand'), 2), ('compost soil', F('composted_dirt'), 2), ('beehive', F('beehive'), 2), ('grave', F('blockminecoloniesnamedgrave'), 1), ('dummy', F('carved_pumpkin'), 1)):
         miss = [c for c in L if not near(seen, c, r, (-3, 2) if what in ('soul sand', 'compost soil') else (-2, 1))]
         if miss: bad(f'{len(miss)} of {len(L)} {what}(s) out of reach e.g. {miss[:3]}')

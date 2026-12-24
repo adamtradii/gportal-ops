@@ -119,6 +119,10 @@ def barracks(b, l, m):
             b.put(x, 0, z, 'stone_bricks'); b.box(x, x, 1, hi, z, z, m.rib if post else wall); b.put(x, hi+1, z, m.edge if post else wire)
             if l < 3 and not post: b.put(x, 1, z, m.base)
     run('x', 0, 8, 11); run('x', 0, 20, 23); run('x', 31, 8, 23); run('z', 0, 8, 23); run('z', 31, 8, 23)
+    # back gate: from level 4 all four towers stand and close the ring. Whoever is behind it does not find the way round to the front gate.
+    if l >= 4:
+        fdoor(b, 15, 31, m, 'north', 2); b.put(16, hi, 31, wall); b.put(16, hi+1, 31, wire)
+        for x in (14, 17): b.box(x, x, 1, hi, 31, 31, m.rib); b.put(x, hi+1, 31, m.edge)
     # ---- gate and road
     b.pad(12, 19, 0, 10, m.road); posts(b, (12, 19), (0,), 1, 6, m.rib); b.box(12, 19, 6, 6, 0, 0, m.top); hazard(b, 13, 18, 0)
     if l < 3: lamp(b, 14, 5, 0); lamp(b, 17, 5, 0)

@@ -567,7 +567,9 @@ def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, lev
         ox, oz = back[(x, z)]
         return (ox, y, oz)
 
-    pressed = {tuple(int(v // 1) for v in e["pos"]) for e in world["entities"] if e["id"] == "minecraft:item"}
+    # an item reaches 0.125 beyond its middle, and a plate stays down for a second after the item rolled off
+    pressed = {(int(e["pos"][0] // 1) + dx, int(e["pos"][1] // 1), int(e["pos"][2] // 1) + dz)
+               for e in world["entities"] if e["id"] == "minecraft:item" for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
     bad = set()
     for (e, w, b), cells in groups.items():
         r = judge(rules, pe[e], pw[w], pb[b], rotmir)

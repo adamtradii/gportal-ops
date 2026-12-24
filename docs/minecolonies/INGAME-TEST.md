@@ -18,14 +18,17 @@ for what a machine cannot judge: does it look right, is anything odd to walk thr
 1. **Pack:** unpack `US Military Base v2.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
    `blueprints\US Military Base\`. The game folder is `%USERPROFILE%\curseforge\minecraft\Instances\<pack name>\`. Restart the game, the folder is
    read only once at the start.
-2. **World A, the look-at-everything world:** Create New World, Creative, World Type *Superflat*, Customize, Presets, **Tunnelers' Dream**
-   (flat, with 230 blocks of stone below, so mines and quarries work too).
+2. **World A, the look-at-everything world:** Create New World, Creative. Tab *World*: World Type *Superflat*, Generate Structures *OFF*, *Customize*,
+   *Presets*, put this line into the box at the top, *Use Preset*, *Done*:
+   `minecraft:bedrock,120*minecraft:stone,3*minecraft:dirt,minecraft:grass_block;minecraft:plains`
+   (flat and green, with 120 blocks of stone below, so mines and quarries work too).
 3. **World B, the copy of your own world:** copy its folder inside `saves\` in the File Explorer and give the copy another name. Open the copy, press Esc,
    *Open to LAN*, Game Mode *Creative*, Allow Commands *ON*. That switches this copy to creative with commands, the original stays as it is.
 4. **Two items:** the *Build Tool* and the *Supply Camp*, both in the creative tab *Minecolonies General*. The huts are in *Minecolonies Huts*.
 
 ## Step 1: the pack shows up (World A)
-Right-click with the Build Tool, **Switch Pack**, heading **Local**, *US Military Base*, **Select**.
+Right-click with the Build Tool, **Switch Pack**, heading **Local**, *US Military Base*, **Select**. Next to it stands a pack with your own player name, and the
+two swap places now and then: type `US` into the search box at the top.
 Look for: its icon, and nine category icons in the build tool.
 
 ## Step 2: camp, town hall, builder (World B)
@@ -41,8 +44,8 @@ Look for: its icon, and nine category icons in the build tool.
 The quick way is the test town, a data pack that lays out every building along streets (270 x 200 blocks).
 1. Put `usmb-test-town.zip` (from the folder `test town`) into the world's `datapacks\` folder without unpacking it, type `/reload`.
 2. Go to a free flat spot and stay there for all of these:
-   - `/function usmb:1_start` lays a lawn and the Town Hall. Switch the build tool to *US Military Base*, right-click the Town Hall's hut block and found the colony.
-     Come back to the same spot.
+   - `/function usmb:1_start` lays a lawn and the Town Hall and turns you towards it, 90 blocks away. Note where you stand (F3). Switch the build tool to *US Military
+     Base*, right-click the Town Hall's hut block and found the colony. Come back to the same spot.
    - `/function usmb:2_claim {id:1}` claims the land.
    - `/function usmb:3_town5` lays every building at level 5. Takes about a minute.
    - `/function usmb:4_people {id:1}` brings 25 colonists. Run it again until the houses are full.

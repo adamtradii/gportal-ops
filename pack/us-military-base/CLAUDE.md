@@ -58,6 +58,9 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 8. A body is 0.6 wide and 1.8 high, and the mod's path search does not look closely: it takes closed trapdoors for open space. So no closed trapdoor
    over a spot somebody could stand on (use a slab), and no hanging lamp right in front of a seat. A forklift with a trapdoor roof kept a
    builder from ever finishing Warehouse 5. `check.py` refuses both.
+9. A wall that closes all the way round needs a gate on two opposite sides. The mod stops searching for a way after about 1,000 to 8,000 spots, then
+   sends people to the nearest point outside the wall and they stand there. Barracks 4 and 5 had only the front gate; now there is a back gate.
+10. One of the four spots right beside the hut block stays free, at every level (`check.py` refuses otherwise).
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.

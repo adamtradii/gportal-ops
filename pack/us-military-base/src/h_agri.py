@@ -64,7 +64,7 @@ def cowboy(b, l, m):
     if l >= 2:                                                                        # hay loft over the door, seen from the road
         racks(b, 9, 6, 'south'); b.box(2, 9, 4, 4, 4, 4, 'spruce_planks'); b.box(4, 7, 5, 5, 4, 4, 'hay_block[axis=x]'); each(b, 5, 'hay_block', (5, 3), (6, 3))
         leanto(b, 8, 12, ze-5, ze-2, m)
-    if l >= 3: racks(b, 9, 6, 'south', 2); each(b, 1, 'cauldron', (3, 4)); each(b, 1, 'barrel[facing=up]', (8, 4))
+    if l >= 3: racks(b, 9, 6, 'south', 2); each(b, 1, 'cauldron', (3, 7)); each(b, 1, 'barrel[facing=up]', (8, 4))
     if l >= 4: cupola(b, 5, 7, 7, m, l >= 5); b.box(2, 9, 4, 4, 5, 5, 'spruce_planks'); each(b, 5, 'hay_block', (4, 5), (7, 5)); rack(b, 9, 4, 'west', 2)
     if l >= 5: rack(b, 9, 5, 'west'); rack(b, 9, 5, 'west', 2); leanto(b, 2, 6, ze-5, ze-2, m); flood(b, 0, 16, 8, 'east')
     zt = 15 if big else 13; trough(b, 3, 5, zt, zt); each(b, 1, 'hay_block', (11, 11))

@@ -84,7 +84,7 @@ def files():
     for y, q in ((-1, 'grass_block'), (-2, 'dirt'), (-3, 'dirt'), (-4, 'stone')):
         for a in range(x0, x1+1, 120): plate.append(f'fill ~{a} ~{y} ~{z0} ~{min(a+119, x1)} ~{y} ~{z1} minecraft:{q}')
     say = lambda t: 'tellraw @s ' + json.dumps({'text': '[Test town] '+t, 'color': 'green'})
-    fs['1_start'] = plate+commands(5, only=('townhall',))[0]+[say('Town Hall is coming. Right-click its hut block (indoors, ground floor) and found the colony, then come back to this spot and run /function usmb:2_claim {id:1}')]
+    fs['1_start'] = plate+commands(5, only=('townhall',))[0]+['tp @s ~ ~ ~ 164 0', say('The Town Hall stands 90 blocks ahead of you. Remember this spot (F3 shows the coordinates). Pick US Military Base in the build tool, right-click the hut block (indoors, ground floor) and found the colony, then come back to this spot and run /function usmb:2_claim {id:1}')]
     fs['2_claim'] = ['$minecolonies colony claim $(id) 10 true', say('Now run /function usmb:3_town5')]
     for k in range(1, 6): fs[f'3_town{k}'] = commands(k, skip=('townhall',))[0]+[say(f'Laying out every building at level {k}. This takes a minute.')]
     fs['4_people'] = ['$minecolonies citizens spawnNew $(id)']*25
