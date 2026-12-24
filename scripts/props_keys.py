@@ -20,8 +20,9 @@ The file is read the way the game reads it (server jar 1.21.1 / NeoForge 21.1.26
 net.minecraft.server.dedicated.Settings.loadFromFile: java.util.Properties.load on UTF-8, else ISO-8859-1): '#' and
 '!' start a comment line; key and value are split at the first '=', ':' or white space; a back-slash escapes the next
 character and, at the end of a line, joins the next line; of several equal keys the LAST wins; white space behind a
-value is kept. The game then reads a number with a space behind it as "not a number" and silently uses its default
-(Settings.wrapNumberDeserializer catches the NumberFormatException), so that case is pointed out.
+value is kept (JDK 21: java.util.Properties.load0, loadConvert and LineReader.readLine, read with javap). The game then
+reads a number with a space behind it as "not a number" and silently uses its default (Settings.wrapNumberDeserializer
+catches the NumberFormatException), so that case is pointed out.
 """
 import os
 import re
