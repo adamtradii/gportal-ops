@@ -1,5 +1,5 @@
 {
- "name": "works-4",
+ "name": "colony-real-3",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,20 +8,31 @@
   "name": "phase1"
  },
  "commands": [
-  "function camp:start",
-  "function greathall:start",
-  "stop 14 function works:start",
-  "function works:start",
+  "colony start => Make your base safe tonight",
+  "wait 60",
+  "colony",
+  "colony report",
+  "console tick query",
+  "day 24000",
+  "colony",
+  "colony report",
+  "console tick query",
+  "restart",
+  "colony start => All 57 buildings|Not complete|not begun yet|not finished",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 50,
  "save_world": true,
  "files": [
+  "colony_pack.zip",
+  "colony_base.js",
   "camp_pack.zip",
   "greathall_pack.zip",
-  "works_pack.zip"
+  "works_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 22:44:49"
+ "sent": "2026-12-24 22:48:19"
 }
