@@ -1,9 +1,12 @@
 # US Military Base: a MineColonies style pack
 
-336 blueprints: 52 building types at every level, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
+340 blueprints: 52 building types at every level, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
 All designs are original, based on our own airbase schematic (`src/airport.py`). Do not copy layouts from the packs that ship with MineColonies.
 
-**Status: version 1. Passes every script check. Never run inside Minecraft.** In-game testing is the next job.
+**Status: version 2 (2026-12-24).** Passes every script check. On two real test servers (same Minecraft, NeoForge and MineColonies versions) every
+file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a town of 82 huts with 151
+colonists lived for several days. Nobody has looked at it in the game client yet: that is the next job, the steps are in the testing guide
+(`docs/minecolonies/INGAME-TEST.md` in the repository, `Testing guide.txt` in the zip).
 
 ## Target
 - Minecraft 1.21.1, NeoForge, MineColonies 1.1.1368, Structurize 1.0.832
@@ -11,6 +14,7 @@ All designs are original, based on our own airbase schematic (`src/airport.py`).
 - Client instance: `%USERPROFILE%\curseforge\minecraft\Instances\<pack name>\`
 
 ## Install
+- `python src/pack.py` writes `dist/US Military Base v<VERSION>.zip`: its folder `blueprints/` goes into the server or game folder as it is; the test town and the testing guide lie beside it.
 - `dist/US Military Base/` is the finished pack. Copy that folder to `<server or game folder>/blueprints/US Military Base/` so `pack.json` sits directly inside it, then restart. The folder is read once at startup.
 - On a server only the server needs it. It sends the pack to players when they join.
 - In game: build tool, Switch Pack, heading "Local", US Military Base.
@@ -20,20 +24,23 @@ All designs are original, based on our own airbase schematic (`src/airport.py`).
 ```
 python src/build.py                       build everything into build/blueprints
 python src/build.py h_fund townhall       one module, one filter
-python src/check.py [filter] [-v]         reachability, beds, racks, light, floating blocks, levels lining up
+python src/check.py [filter] [-v]         reachability, tight spots, beds, racks, light, floating blocks, levels lining up
 python src/audit/all.py                   file format, upgrades, barracks towers
 python src/pit_test.py                    quarry yard stacked on its pit, walked to the bottom
 python src/modwalk.py military/           second walking test with the mod's own path rules
 python src/render.py out.png fundamentals/townhall5 military/barracks3
 python src/pack.py                        icons, pack.json, dist folder and zip
+python src/testtown.py [out.zip]          data pack that lays out every building along streets, by command
 python src/preview.py                     preview.png
 python src/mats.py fundamentals/builder1  material list
 ```
 After any change: build, check (0 problems), audit (all PASS), look at a render, raise `VERSION` in `src/pack.py`, pack. Players only download again when the version differs.
+In the repository there are more tools in `scripts/minecolonies/`: a second checker (`validate.py`), level pictures (`strip.py`), the site list
+(`manifest.py`) and the test server (`labtest.py`).
 Never edit `.blueprint` files by hand. Change the module and rebuild.
 
 ## Source map (`src/`)
-- `engine.py` writes blueprints (class `BP`: put, box, shell, pad, tag, hut, deco, frame, save). `shapes.py` has material tiers `M(level)`, hangar, gable and flat shells, furniture rows and props.
+- `engine.py` writes blueprints (class `BP`: put, box, shell, pad, tag, hut, deco, frame, save). `connect.py` sets how fences, bars, panes, walls, stairs, leaves and note blocks join, exactly as the game does; never write such states by hand. `shapes.py` has material tiers `M(level)`, hangar, gable and flat shells, furniture rows and props.
 - `h_fund` core huts, `h_craft` storage, metal and stone, `h_craft2` workshops, `h_agri` farms, `h_mil` military, `h_misc` school, lab and mystic, `h_quarry` quarries, `h_deco` everything that is not a hut.
 - `data/` holds block state tables. `iso.py` is the preview renderer.
 - Coordinates: x west to east, z front (north, road side) to back, y=0 ground layer, y=1 where feet stand.
@@ -44,15 +51,23 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 3. Lots are multiples of 8. Roads are 8 wide.
 4. Doors are wooden and 1x2. Every bed, rack, furnace, seat and tagged spot must be reachable on foot.
 5. No walkable indoor spot at light 0. No floating blocks.
+6. Sand and gravel only on a solid full block: everywhere else the builder puts stone below, which crushed the lamp of the mine tunnel underneath.
+   Mine levels are 4 blocks apart and the pieces 5 high, so the ceiling layer of a tunnel is the floor layer of the level above.
+7. The Warehouse keeps one free floor cell, 2 blocks in front of the hut block (yellow and black frame), at every level: for the cable or link
+   block of a storage network. It is a `structurize:blocksubstitution`, so upgrades leave what stands there.
+8. A body is 0.6 wide and 1.8 high, and the mod's path search does not look closely: it takes closed trapdoors for open space. So no closed trapdoor
+   over a spot somebody could stand on (use a slab), and no hanging lamp right in front of a seat. A forklift with a trapdoor roof kept a
+   builder from ever finishing Warehouse 5. `check.py` refuses both.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.
 - Beds per level: residence, hospital, archery, combat academy, barracks tower, stable. Tavern always 4.
 - Real `furnace` blocks per level: baker, cook, kitchen, smeltery, stone smeltery, glassblower.
 - Archery: `target` blocks plus `work` tags. No glowstone in that lot, the mod reads it as a firing spot.
+- Alchemist: no `work` tags. This worker walks to the hut block and to the tag in turns, so no potion is ever finished (`check.py` refuses them).
 - Combat academy dummies: carved pumpkin on a hay block.
 - Barracks: tower huts at the corners load `military/barrackstower`. Rotating is fine, mirroring puts them one block off.
-- Gatehouse: at least 2 `knight`, 2 `archer` and the `gate` tags. Miner: `ladder` and `cobble` tags. Netherworker: `portal` tag on the frame.
+- Gatehouse: at least 2 `knight`, 2 `archer` and the `gate` tags (3 from level 2). Miner: `ladder` and `cobble` tags. Netherworker: `portal` tag on the frame.
 - Quarry: `<name>shaft1.blueprint` in the same folder hangs two blocks below the hut block and shares its footprint.
 - Supplies must be `decorations/supplies/supplycamp` and `supplyship`.
 
@@ -60,8 +75,9 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 - The Stable hut has no recipe in MineColonies 1.1.1368. Get it from creative.
 - Colonists can step off a few high ledges (crusher roofs, tower parapets). The mod avoids long drops, so this should be rare.
 - The sea pickle field needs live brain coral blocks.
+- The Dining Hall needs a menu ticked by the player. Without it nobody eats and after a day the colony stands still. Same in every style pack.
 
-## Test in this order (creative copy of the world, never the live one first)
+## Test in this order (creative copy of the world, never the live one first; details in the testing guide)
 1. Pack shows up under Local with its icon and nine category icons.
 2. Place the supply camp, then the Town Hall and a Builder. Let the builder finish level 1 and upgrade to 2.
 3. Paste level 5 of each hut and look for missing blocks, wrong facings, floating pieces and dark rooms.

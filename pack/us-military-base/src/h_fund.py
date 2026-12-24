@@ -83,7 +83,7 @@ def residence(b, l, m):
     if two: barracks_floors(b, l, m, x0, x1)
     else:
         panes(b, m.glass, 2, 2, xs=pick(l, (7,), (6, 7, 8)), Z=(11,))
-        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); lamp(b, x, 3, 7 if l == 1 else 8)     # roof ties carry the lamps
+        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); lamp(b, x, 3, 7 if l < 3 else 8)     # roof ties carry the lamps, never right in front of a seat
         bunk(b, e, 9, 'south', l >= 2); b.put(e-1, 1, 10, 'barrel[facing=up]')
         if l == 1: b.put(5, 1, 9, m.desk); chair(b, 6, 9, 'east', m); b.put(5, 1, 10, 'barrel[facing=up]')
         else: b.put(e-1, 2, 10, 'barrel[facing=north]'); b.put(e, 1, 5, 'barrel[facing=up]')
@@ -109,7 +109,7 @@ def barracks_floors(b, l, m, x0, x1):
     for k in range(4): b.box(5+k, 5+k, 1, 1+k, 10, 10, 'spruce_planks'); b.put(5+k, 1+k, 10, 'spruce_stairs[facing=east]')
     b.box(5, 7, 4, 4, 10, 10, AIR); b.box(5, 7, 5, 5, 9, 9, 'spruce_fence'); b.put(4, 5, 10, 'spruce_fence')
     # day room
-    for x, z in ((w+1, 8), (7, 7), (e-2, 8)): lamp(b, x, 3, z)
+    for x, z in ((w+2, 8), (7, 7), (e-2, 8)): lamp(b, x, 3, z)         # not right in front of the seats at w: whoever climbs on a seat hits a lamp there
     for x in (9, 10): table(b, x, 8, m, ('north', 'south'), 'sit_in')
     b.put(10, 1, 5, 'barrel[facing=up]'); b.put(e, 1, 5, 'water_cauldron[level=3]'); b.put(e, 1, 6, 'barrel[facing=up]')
     for z in (7, 8): chair(b, w, z, 'west', m)

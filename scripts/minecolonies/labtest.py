@@ -24,7 +24,13 @@ What it does for every family (= all files with the same name up to the level di
               tags, racks, beds, furnaces and the other blocks a building registers = what the blueprint holds
   3. the highest level once turned 90 degrees and once mirrored on a fresh spot: the same checks;
   4. pieces without a hut block (decorations, roads, walls, fields, shafts, supplies): the same without REG.
-  Special runs (whole pack or when selected): barracks with their towers, quarries with their pits, mine pieces in stone.
+  Special runs (whole pack or when the family is selected), named after what they do:
+    "towers of <barracks>"    every barracks level, then each tower it brought up to that level in its plot, 4 directions;
+                              no barracks upgrade may touch a tower
+    "pit of <quarry>"         the shaft file 2 below the quarry's hut block, where the quarrier digs it
+    "mine below <miner>"      ladder, shaft pieces and one tunnel piece of every kind at the places the miner puts them
+    "placing <supply camp or ship>"  on land / on water, by the mod's own test of the spot and a player's placement
+  Fields (scarecrow, plantation field): the colony must know them afterwards, with their working positions.
 
 Known differences that are NOT findings (they are the mods' own doing, read from the placement handlers):
   structurize:blocksubstitution        keeps what stands there (checked: unchanged)
@@ -32,8 +38,12 @@ Known differences that are NOT findings (they are the mods' own doing, read from
   structurize:blockfluidsubstitution   water of the dimension, or a waterlogged / solid block
   structurize:blocktagsubstitution     its captured block, air without one
   grass_block / dirt                   any block of #minecraft:dirt that is there already stays
-  flowing water / lava cells           skipped: the paste places sources only, the flow comes later
+  flowing water / lava                 the paste places sources only; the test waits until it has flowed, then compares
+  named graves, way points             the handlers place nothing: the colony keeps the spot for later (REG checks graves)
+  pressure plates                      an item of the old level that lies on one presses it
+  MineColonies gates                   canSurvive is only asked when a player places one by hand
   racks                                two single racks that touch become one double rack (variant, facing); counted
+  corner stairs in a mirrored piece    vanilla mirrors some of them with left and right swapped; counted
   leaves distance, hopper enabled      computed by the game
   items on the ground after an upgrade the paste breaks doors and torches of the old level like a player would; counted
 
@@ -45,8 +55,10 @@ import collections
 import contextlib
 import errno
 import fcntl
+import glob
 import hashlib
 import importlib.util
+import itertools
 import json
 import multiprocessing
 import os
@@ -105,13 +117,14 @@ def flock(path, timeout=900):
 
 class Server:
     """Console client: every command carries a tag, answers are picked out of the console log by it."""
+    COUNT = itertools.count()
 
     def __init__(self, lab, labctl):
         self.lab, self.ctl = lab, labctl
         self.srv = os.path.join(lab, "srv")
         self.out = os.path.join(self.srv, "out.txt")
         self.fifo = os.path.join(self.srv, "in")
-        self.me = "t%x_%x" % (os.getpid(), int(time.time() * 1000) & 0xFFFFFF)
+        self.me = "t%x_%x_%x" % (os.getpid(), int(time.time() * 1000) & 0xFFFFFF, next(Server.COUNT))
         self.tmp = os.path.join(lab, "runs", "labtest", self.me)
         os.makedirs(self.tmp, exist_ok=True)
         self.n, self.off, self.got = 0, os.path.getsize(self.out), {}
@@ -162,14 +175,15 @@ class Server:
 
     def wait(self, tag, timeout=180):
         """-> (ok, text after the tag)"""
-        end = time.time() + timeout
+        start = time.time()
+        end = start + timeout
         while tag not in self.got:
             if not self._poll():
                 if time.time() > end:
                     raise Skip("no answer from the server within %d s (%s)" % (timeout, tag))
                 if not self.ctl.running():
                     raise Skip("the lab server stopped during the test")
-                time.sleep(0.004)
+                time.sleep(0.004 if time.time() - start < 2 else 0.05)
         return self.got.pop(tag)
 
     def call(self, text, timeout=180):
@@ -203,14 +217,33 @@ def q(s):
 
 # ---------------------------------------------------------------- pack on the server
 
+CATEGORIES = {"agriculture", "craftsmanship", "decorations", "education", "fundamentals", "infrastructure", "military", "mystic", "walls"}
+
+
 def find_pack(path):
     path = os.path.abspath(path)
-    if os.path.isfile(os.path.join(path, "pack.json")):
+    if not os.path.isdir(path):
+        raise Skip("%s: no such folder" % path)
+    subs = sorted(d for d in os.listdir(path) if os.path.isdir(os.path.join(path, d)))
+    if os.path.isfile(os.path.join(path, "pack.json")) or CATEGORIES & set(subs):
         return path
-    subs = [d for d in sorted(os.listdir(path)) if os.path.isfile(os.path.join(path, d, "pack.json"))] if os.path.isdir(path) else []
+    subs = [d for d in subs if os.path.isfile(os.path.join(path, d, "pack.json"))]
     if len(subs) != 1:
-        raise Skip("%s: no pack.json here and %d folders with one below" % (path, len(subs)))
+        raise Skip("%s: no pack.json, no category folders, and %d folders with a pack.json below" % (path, len(subs)))
     return os.path.join(path, subs[0])
+
+
+def pack_meta(root):
+    """pack.json, or for a folder that holds only the built blueprints the one of the finished pack beside it (../../dist/<pack>/),
+    or a stand-in. The name matters: a barracks names the pack its towers come from."""
+    found = [os.path.join(root, "pack.json")]
+    found += sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(os.path.dirname(root))), "dist", "*", "pack.json")))
+    for p in found:
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+    return {"name": "Lab build %s" % hashlib.sha256(root.encode()).hexdigest()[:6], "authors": ["lab"], "desc": "test copy", "icon": "",
+            "mods": ["structurize", "minecolonies"], "version": "1", "pack-format": "1"}
 
 
 def pack_files(root):
@@ -240,9 +273,10 @@ def stage_pack(sv, root, as_shipped):
     base = os.path.join(sv.srv, "labtest")
     bdir = os.path.join(sv.srv, "blueprints")
     os.makedirs(bdir, exist_ok=True)
+    os.makedirs(base, exist_ok=True)
     h = pack_hash(root)
-    with open(os.path.join(root, "pack.json"), encoding="utf-8") as f:
-        name = json.load(f)["name"]
+    meta = pack_meta(root)
+    name = meta["name"]
     with flock(os.path.join(base, "packs.lock")):
         reg_path = os.path.join(base, "packs.json")
         reg = {}
@@ -262,7 +296,7 @@ def stage_pack(sv, root, as_shipped):
 
         folder = next((k for k, v in reg.items() if v["hash"] == h and (v["name"] == name or not as_shipped)), None)
         if folder is None:
-            folder, new_name = os.path.basename(root), name
+            folder, new_name = re.sub(r"[^A-Za-z0-9 _.-]", "_", name), name
             holder = next((k for k, v in reg.items() if v["name"] == name or k == folder), None)
             if holder is not None:
                 fd = lease(holder, fcntl.LOCK_EX)
@@ -277,12 +311,9 @@ def stage_pack(sv, root, as_shipped):
             tmp = os.path.join(base, "stage_" + h)
             shutil.rmtree(tmp, ignore_errors=True)
             shutil.copytree(root, tmp)
-            if new_name != name:
-                with open(os.path.join(tmp, "pack.json"), encoding="utf-8") as f:
-                    meta = json.load(f)
-                meta["name"] = new_name
+            if new_name != name or not os.path.isfile(os.path.join(tmp, "pack.json")):
                 with open(os.path.join(tmp, "pack.json"), "w", encoding="utf-8") as f:
-                    json.dump(meta, f, indent=2)
+                    json.dump(dict(meta, name=new_name), f, indent=2)
             shutil.rmtree(os.path.join(bdir, folder), ignore_errors=True)
             os.rename(tmp, os.path.join(bdir, folder))
             reg[folder] = {"name": new_name, "hash": h}
@@ -449,7 +480,17 @@ class Findings:
         return out
 
 
-def judge(rules, e, w, b):
+SWAP = {"inner_left": "inner_right", "inner_right": "inner_left", "outer_left": "outer_right", "outer_right": "outer_left"}
+
+
+def mirror_stairs(rotmir, a, b):
+    """The same corner stair with left and right swapped, in a mirrored piece: vanilla's StairBlock.mirror forgets to swap them."""
+    (an, ap), (bn, bp) = parse(a), parse(b)
+    return rotmir.startswith("MIR_") and an == bn and an.endswith("_stairs") and SWAP.get(ap.get("shape")) == bp.get("shape") and all(
+        ap[k] == bp.get(k) for k in ap if k != "shape")
+
+
+def judge(rules, e, w, b, rotmir="NONE"):
     """One cell: blueprint state e, world state w, world state before the paste b -> None or (kind, note)."""
     if e == w:
         return None
@@ -467,10 +508,12 @@ def judge(rules, e, w, b):
         return None if wn == "minecraft:air" else ("BLOCK", "marker without a captured block should leave air")
     if en in ("minecraft:grass_block", "minecraft:dirt") and rules.tag("minecraft:dirt", w):
         return None
-    if en in ("minecraft:water", "minecraft:lava") and ep.get("level", "0") != "0":
-        return None
+    if en in PLACES_NOTHING:
+        return ("note", "reserved spots (graves, way points)") if w == b or wn == "minecraft:air" else ("BLOCK", "the handler places nothing here")
     if en != wn:
         return "BLOCK", ""
+    if mirror_stairs(rotmir, e, w):
+        return "note", "mirrored corner stairs (vanilla)"
     diff = {k for k in set(ep) | set(wp) if ep.get(k) != wp.get(k)}
     if en == RACK:
         return "note", "racks joined"
@@ -478,12 +521,28 @@ def judge(rules, e, w, b):
         diff.discard("distance")
     if en == "minecraft:hopper":
         diff.discard("enabled")
+    if en == "minecraft:target":
+        diff.discard("power")                    # an arrow has just hit it
     if not diff:
         return None
     return "STATE", ",".join("%s: %s -> %s" % (k, ep.get(k), wp.get(k)) for k in sorted(diff))
 
 
+PLACES_NOTHING = ("minecolonies:blockminecoloniesnamedgrave", "minecolonies:blockwaypoint")
 SIGN_TEXT = re.compile(r"messages:\[(.*?)\]")
+
+
+def sign_text(nbt):
+    """the plain words on both sides of a sign; the game writes '{"text": "HQ"}' back as '"HQ"'"""
+    out = []
+    for side in SIGN_TEXT.findall(nbt):
+        for line in re.findall(r"'((?:[^'\\]|\\.)*)'", side):
+            try:
+                v = json.loads(line)
+            except ValueError:
+                v = line
+            out.append(v.get("text", "") if isinstance(v, dict) else v)
+    return out
 
 
 def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, level, wmin):
@@ -508,9 +567,10 @@ def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, lev
         ox, oz = back[(x, z)]
         return (ox, y, oz)
 
+    pressed = {tuple(int(v // 1) for v in e["pos"]) for e in world["entities"] if e["id"] == "minecraft:item"}
     bad = set()
     for (e, w, b), cells in groups.items():
-        r = judge(rules, pe[e], pw[w], pb[b])
+        r = judge(rules, pe[e], pw[w], pb[b], rotmir)
         if r is None:
             continue
         if r[0] == "note":
@@ -519,6 +579,14 @@ def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, lev
             continue
         bad.update(cells)
         for i in cells:
+            if ctx.people and r[1] in ("open: false -> true", "open: true -> false") and pe[e].split("[")[0].endswith(("_door", "_gate", "_trapdoor")):
+                out.notes["doors a citizen walks through"] += 1
+                continue
+            if r[1] == "powered: false -> true" and "_pressure_plate" in pe[e]:
+                y, rest = divmod(i, sx * sz)
+                if (rest % sx + wmin[0], y + wmin[1], rest // sx + wmin[2]) in pressed:
+                    out.notes["pressure plates under a dropped item"] += 1
+                    continue
             out.add(r[0], file, rotmir, cell(i), pe[e], pw[w], r[1])
 
     def index(x, y, z):
@@ -536,8 +604,8 @@ def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, lev
             out.add("BE", file, rotmir, cell(i), "block entity %s on %s" % (o["id"], pe[bp["blocks"][i]]), "none")
         elif g["id"] != o["id"]:
             out.add("BE", file, rotmir, cell(i), "block entity %s" % o["id"], g["id"])
-        elif "sign" in o["id"] and SIGN_TEXT.findall(o["nbt"]) != SIGN_TEXT.findall(g.get("nbt", "")):
-            out.add("BE", file, rotmir, cell(i), "sign text %s" % SIGN_TEXT.findall(o["nbt"]), SIGN_TEXT.findall(g.get("nbt", "")))
+        elif "sign" in o["id"] and sign_text(o["nbt"]) != sign_text(g.get("nbt", "")):
+            out.add("BE", file, rotmir, cell(i), "sign text %s" % sign_text(o["nbt"]), str(sign_text(g.get("nbt", ""))))
     # entities of the blueprint, items on the ground
     items = [e for e in world["entities"] if e["id"] == "minecraft:item"]
     for e in items:
@@ -565,6 +633,9 @@ def check_box(ctx, out, file, rotmir, bp, before, world, shape, match, back, lev
                 n = parse(o["is"])[0]
                 if n == RACK:
                     out.notes["racks that change on the next update"] += 1
+                    continue
+                if mirror_stairs(rotmir, o["is"], o["expected"]):
+                    out.notes["mirrored corner stairs (vanilla)"] += 1
                     continue
                 out.add(kind, file, rotmir, cell(i), o["is"], o["expected"], "the state it would change to")
             else:
@@ -649,10 +720,10 @@ def check_building(ctx, out, file, rotmir, bp, wmin, pos, line, record, level, f
     def bad(what, expected, found, note=""):
         out.add("REG", file, rotmir, None, "%s = %s" % (what, expected), found, note)
 
-    r = kv(line)
+    r = kv(line or "")
     base = file.split("/")[-1]
-    has_digit = base[-1:].isdigit()
-    if r.get("paste_schematic") != base:
+    has_digit = base[-1:].isdigit() and line is not None
+    if line is not None and r.get("paste_schematic") != base:
         bad("schematic name read by the hut block", base, r.get("paste_schematic"), "schematicName in the hut's blueprintDataProvider")
     if has_digit and r.get("paste_level") != str(level):
         bad("level after the paste", level, r.get("paste_level"), "the mod takes the last digit of schematicName")
@@ -673,7 +744,8 @@ def check_building(ctx, out, file, rotmir, bp, wmin, pos, line, record, level, f
         bad("corners = box of the blueprint", box, record["corners"], "corner1/corner2 in the hut's blueprintDataProvider")
     if record["rotmir"] != rotmir:
         bad("rotation", rotmir, record["rotmir"])
-    if record.get("te_path", "").replace(".blueprint", "") != file:
+    have = record.get("te_path", "").replace(".blueprint", "")
+    if have != file and (line is not None or have.rstrip("0123456789") != file.rstrip("0123456789")):     # a builder leaves the path of the first level
         bad("blueprint path", file, record.get("te_path"))
     tags = {k: sorted([a + b for a, b in zip(p, pos)] for p in v) for k, v in bp["tags"].items()}
     have = {k: sorted(v) for k, v in record["tags"].items()}
@@ -712,7 +784,7 @@ def check_building(ctx, out, file, rotmir, bp, wmin, pos, line, record, level, f
 class Ctx:
     def __init__(self, sv, pack, info, rules, site, bare_site):
         self.sv, self.pack, self.info, self.rules, self.site, self._bare = sv, pack, info, rules, site, bare_site
-        self.back, self.records, self.upgrade_items_ok = {}, {}, False
+        self.back, self.records, self.upgrade_items_ok, self.people = {}, {}, False, False
 
     def bare(self):
         if self._bare is None:
@@ -731,8 +803,6 @@ def place_and_check(ctx, out, site, file, rotmir, pos, level, files, bp, extra="
     wmin = [pos[i] - a[i] for i in range(3)]
     wmax = [wmin[0] + sx - 1, wmin[1] + sy - 1, wmin[2] + sz - 1]
     box = "%d %d %d %d %d %d" % (*wmin, *wmax)
-    osx, osz = (sz, sx) if rotmir.endswith(("R90", "R270")) else (sx, sz)
-    ctx.back = back_table(osx, osz, rotmir)
     t0 = sv.send("blocks %s %s" % (box, sv.file("before.json")))
     hut = bp["is_hut"]
     t1 = sv.send("place %s %s %d %d %d %s %d %s" % (q(ctx.pack), q(file), *pos, rotmir, level if hut else 0, site.owner))
@@ -744,7 +814,21 @@ def place_and_check(ctx, out, site, file, rotmir, pos, level, files, bp, extra="
     if not ok:
         out.add("REG" if hut else "BLOCK", file, rotmir, None, "the mod places it", line)
         return None
-    sv.call("ticks 4")
+    return check_placed(ctx, out, site, file, rotmir, pos, level, files, bp, before, line)
+
+
+def check_placed(ctx, out, site, file, rotmir, pos, level, files, bp, before, line=None):
+    """Every check for a piece that stands at pos. before = 'lab blocks' of the box before it was built;
+    line = the answer of 'lab place', None when a builder built it."""
+    sv = ctx.sv
+    a, (sx, sy, sz) = bp["anchor"], bp["size"]
+    wmin = [pos[i] - a[i] for i in range(3)]
+    box = "%d %d %d %d %d %d" % (*wmin, wmin[0] + sx - 1, wmin[1] + sy - 1, wmin[2] + sz - 1)
+    ctx.back = back_table(*((sz, sx) if rotmir.endswith(("R90", "R270")) else (sx, sz)), rotmir)
+    hut = bp["is_hut"]
+    # water moves one block in 5 ticks, lava in 30
+    flows = {parse(s)[0] for s in bp["palette"] if parse(s)[1].get("level", "0") != "0" and parse(s)[0] in ("minecraft:water", "minecraft:lava")}
+    sv.call("ticks %d" % (150 if "minecraft:lava" in flows else 60 if flows else 4))
     tags = [sv.send("blocks %s %s" % (box, sv.file("world.json"))), sv.send("shapecheck %s %s" % (box, sv.file("shape.json"))),
             sv.send("match %s %s %d %d %d %s %s" % (q(ctx.pack), q(file), *pos, rotmir, sv.file("match.json")))]
     if hut:
@@ -796,6 +880,34 @@ def check_raw(ctx, out, root, file, bp):
             out.add("BLOCK", file, "NONE", (x, y, z), bpio.format_state(n, p), bp["palette"][m], "as read by the game from the file")
 
 
+def check_fields(ctx, out, file, rotmir, bp, wmin):
+    """Farm and plantation fields register themselves with the colony when they are placed (BlockScarecrow / BlockPlantationField.setPlacedBy)."""
+    sx, sy, sz = bp["size"]
+    farm, plant = set(), set()
+    for i, v in enumerate(bp["blocks"]):
+        n, p = parse(bp["palette"][v])
+        if n == "minecolonies:blockhutplantationfield" or (n == "minecolonies:blockhutfield" and p["half"] == "lower"):
+            y, r = divmod(i, sx * sz)
+            (plant if n.endswith("plantationfield") else farm).add((r % sx + wmin[0], y + wmin[1], r // sx + wmin[2]))
+    if not farm and not plant:
+        return
+    ctx.sv.call("colony %s %s" % (ctx.site.colony, ctx.sv.file("colony.json")))
+    known = collections.defaultdict(list)
+    for e in ctx.sv.load("colony.json")["extensions"]:
+        known[tuple(e["pos"])].append(e)
+    for pos in sorted(farm | plant):
+        cell = tuple(a - b for a, b in zip(pos, wmin))
+        cell = ctx.back[(cell[0], cell[2])]
+        cell = (cell[0], pos[1] - wmin[1], cell[1])
+        got = [e for e in known[pos] if e["valid"] and (pos in farm) == (e["type"] == "minecolonies:farmfield")]
+        if not got:
+            out.add("REG", file, rotmir, cell, "the colony knows this field", str([e["type"] for e in known[pos]]))
+        for e in got:
+            out.notes["registered field " + e["type"].split(":")[1]] = 1
+            if pos in plant and not e["working_positions"]:
+                out.add("REG", file, rotmir, cell, "working positions (tag '%s')" % e["work_tag"], "none")
+
+
 def run_family(ctx, root, name, files, orients):
     """files: [(level, path)] sorted."""
     out = Findings(name)
@@ -823,6 +935,8 @@ def run_family(ctx, root, name, files, orients):
             boxes.append([pos[i] - bp["anchor"][i] for i in range(3)])
             ctx.upgrade_items_ok = len(boxes) > 1
             place_and_check(ctx, out, site, file, "NONE", pos, level, n_levels, bp)
+            if not hut:
+                check_fields(ctx, out, file, "NONE", bp, boxes[-1])
             done += 1
         clean_box = footprint(pos, bp, 12)
         if not ctx.keep:
@@ -834,16 +948,264 @@ def run_family(ctx, root, name, files, orients):
             bp = blueprint(ctx.sv, ctx.pack, file, rotmir)
             pos = spot(site, bp)
             place_and_check(ctx, out, site, file, rotmir, pos, level, n_levels, bp)
+            if not hut:
+                check_fields(ctx, out, file, rotmir, bp, [pos[i] - bp["anchor"][i] for i in range(3)])
             site.clean(footprint(pos, bp, 12))
             turned += 1
     except Skip:
         raise
+    return result(ctx, out, site, name, t0, done, len(files), turned, len(orients), hut=hut, type=btype)
+
+
+def result(ctx, out, site, name, t0, done, files, turned, orients, **more):
     if not ctx.keep:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(site.dirty_file)
-    return {"name": name, "hut": hut, "type": btype, "levels": done, "files": len(files), "turned": turned, "orients": len(orients),
-            "items": out.items, "lines": out.lines(), "notes": dict(out.notes), "skipped": out.skipped, "seconds": time.time() - t0,
-            "records": ctx.records}
+    return dict({"name": name, "levels": done, "files": files, "turned": turned, "orients": orients, "items": out.items, "lines": out.lines(),
+                 "notes": dict(out.notes), "skipped": out.skipped, "seconds": time.time() - t0, "records": ctx.records}, **more)
+
+
+# ---------------------------------------------------------------- special runs
+
+MINE = "infrastructure/mineshafts/"                       # fixed in the mod (MineNode.NodeType)
+MINE_PIECES = ["minerx2top", "minerx2left", "minerx2right", "minerx3leftright", "minerx3topleft", "minerx3topright", "minerx4"]
+MINE_EXITS = {"minerx2top": ("NONE",), "minerx2right": ("R270",), "minerx2left": ("R90",), "minerx3leftright": ("R90", "R270"),
+              "minerx3topleft": ("NONE", "R270"), "minerx3topright": ("NONE", "R90"), "minerx4": ("NONE", "R90", "R270")}   # MinerLevel.closeNextNode
+TURNS = ("NONE", "R90", "R180", "R270")
+AHEAD = {"NONE": (1, 0), "R90": (0, 1), "R180": (-1, 0), "R270": (0, -1)}      # where a tunnel piece leads
+NODE, NODE_TOP = 7, 4                     # blocks from one tunnel piece to the next; its top layer = the floor of the mine level above
+SIDES = ("north", "east", "south", "west", "up")
+
+
+def still_there(ctx, out, what, file, rotmir, pos, note, shared=False):
+    """A piece that was placed earlier: the mods' own test cell by cell, without the cells other pieces may change.
+    shared: a mine piece; its floor and its ceiling layer also belong to the pieces beside, below and above it, so there one full
+    block may have replaced another."""
+    ctx.sv.call("match %s %s %d %d %d %s %s" % (q(ctx.pack), q(file), *pos, rotmir, ctx.sv.file("still.json")))
+    lost = 0
+    bp = blueprint(ctx.sv, ctx.pack, file, rotmir)
+    sx, _, sz = bp["size"]
+    back = back_table(*((sz, sx) if rotmir.endswith(("R90", "R270")) else (sx, sz)), rotmir)
+    for o in ctx.sv.load("still.json")["not_matching"]:
+        e, w = o["blueprint"], o["world"]
+        if parse(e)[0] in PLACES_NOTHING or judge(ctx.rules, e, w, w, rotmir) is None or parse(e)[0] == RACK:
+            continue
+        x, y, z = o["pos"]
+        if shared and y in (0, NODE_TOP) and ctx.rules.full(e) and ctx.rules.full(w):
+            out.notes["mine floor and ceiling blocks shared with a neighbour"] += 1
+            continue
+        ox, oz = back[(x, z)]
+        out.add("KEEP", file, rotmir, (ox, y, oz), e, w, note)
+        lost += 1
+    return lost
+
+
+def joined_fences(out, file):
+    """Fences and walls of the barracks that end at a tower join it once it stands (two blueprints meet there): notes, not findings."""
+    keep = []
+    for i in out.items:
+        (en, ep), (wn, wp) = parse(str(i["expected"])), parse(str(i["found"]))
+        if i["file"] == file and en == wn and i["kind"] in ("STATE", "KEEP", "SHAPE") and all(k in SIDES for k in ep if ep[k] != wp.get(k)):
+            out.notes["barracks fences that join a tower"] += 1
+        else:
+            keep.append(i)
+    out.items = keep
+
+
+def run_towers(ctx, root, name, files, orients):
+    out, t0, done = Findings(name), time.time(), 0
+    site, top = ctx.site, files[-1][0]
+    site.mark()
+    ctx.upgrade_items_ok = True
+    for rotmir in TURNS:
+        pos, towers = None, {}
+        for level, file in files:
+            bp = blueprint(ctx.sv, ctx.pack, file, rotmir)
+            pos = pos or spot(site, bp)
+            rec = place_and_check(ctx, out, site, file, rotmir, pos, level, top, bp)
+            if rec is None:
+                break
+            for p, (tfile, trot, tl) in towers.items():
+                still_there(ctx, out, "tower", tfile, trot, p, "the upgrade to %s changed a finished tower" % file)
+            kids = {tuple(c["pos"]): c for c in rec["child_buildings"]}
+            want = sum("blockhutbarrackstower" in bp["palette"][v] for v in bp["blocks"])
+            if len(kids) != want or want != min(level, 4):
+                out.add("REG", file, rotmir, None, "%d towers (one more per level, at most 4)" % min(level, 4), "%d hut blocks, %d registered" % (want, len(kids)))
+            for p, c in sorted(kids.items()):
+                before = towers.get(p, (None, None, 0))[2]
+                if c["type"] != "minecolonies:barrackstower" or c["level"] != before:
+                    out.add("REG", file, rotmir, None, "tower at level %d" % before, "%s level %s" % (c["type"], c["level"]))
+                base = re.sub(r"\d*(\.blueprint)?$", "", c["path"])
+                for tl in range(before + 1, level + 1):
+                    tfile = base + str(tl)
+                    if tfile not in ctx.info:
+                        out.add("REG", file, rotmir, None, "tower file %s" % tfile, "no such file")
+                        break
+                    tbp = blueprint(ctx.sv, ctx.pack, tfile, c["rotmir"])
+                    place_and_check(ctx, out, site, tfile, c["rotmir"], list(p), tl, c["max_level"], tbp)
+                    towers[p] = (tfile, c["rotmir"], tl)
+                    done += 1
+            # the towers must not have damaged the barracks either
+            still_there(ctx, out, "barracks", file, rotmir, pos, "a tower changed the barracks")
+            joined_fences(out, file)
+        out.notes["towers"] = max(out.notes["towers"], len(towers))
+        site.clean()
+    return result(ctx, out, site, name, t0, len(files), len(files), 4, 4, towers_placed=done)
+
+
+def run_pit(ctx, root, name, files, orients):
+    out, t0, done = Findings(name), time.time(), 0
+    site, file = ctx.site, files[0][1]
+    shaft = re.sub(r"1$", "shaft1", file)            # EntityAIQuarrier.getShaftPath
+    site.mark()
+    if shaft not in ctx.info:
+        out.add("REG", file, "NONE", None, "pit file %s" % shaft, "no such file")
+    else:
+        for rotmir in TURNS:
+            bp = blueprint(ctx.sv, ctx.pack, file, rotmir)
+            pos = spot(site, bp)
+            ctx.upgrade_items_ok = False
+            place_and_check(ctx, out, site, file, rotmir, pos, 1, 1, bp)
+            sbp = blueprint(ctx.sv, ctx.pack, shaft, rotmir)
+            down = [pos[0], pos[1] - 2, pos[2]]
+            low = down[1] - sbp["anchor"][1]
+            if low < -64:
+                out.skipped.append("%s: %d layers of the pit lie below the lab's world" % (shaft, -64 - low))
+            ctx.upgrade_items_ok = True
+            place_and_check(ctx, out, site, shaft, rotmir, down, 0, 1, sbp)
+            still_there(ctx, out, "yard", file, rotmir, pos, "the pit changed the yard above it")
+            done += 1
+            site.clean()
+    return result(ctx, out, site, name, t0, 1, 1, done, 4)
+
+
+def run_mine(ctx, root, name, files, orients):
+    """EntityAIStructureMiner / BuildingMiner.initStructure / MinerLevel, on hut level 1 (mining limit y 48)."""
+    out, t0, turned = Findings(name), time.time(), 0
+    sv, site, file = ctx.sv, ctx.site, files[0][1]
+    site.mark()
+    for rotmir in TURNS:
+        bp = blueprint(sv, ctx.pack, file, rotmir)
+        a = bp["anchor"]
+        pos = [site.x0 + PLOT // 2 - 8 + a[0], site.surface + bp["anchor_above_surface"], site.z0 + PLOT // 2 - 8 + a[2]]
+        ctx.upgrade_items_ok = False
+        rec = place_and_check(ctx, out, site, file, rotmir, pos, 1, len(files), bp)
+        tags = rec["tags"] if rec else {}
+        if len(tags.get("ladder", [])) != 1 or len(tags.get("cobble", [])) != 1:
+            out.add("REG", file, rotmir, None, "one 'ladder' and one 'cobble' tag", "%s / %s" % (tags.get("ladder"), tags.get("cobble")))
+            break
+        lad, cob = tags["ladder"][0], tags["cobble"][0]
+        v = (lad[0] - cob[0], lad[2] - cob[2])
+        rot = {(1, 0): "R90", (0, 1): "R180", (-1, 0): "R270", (0, -1): "NONE"}.get(v)
+        if rot is None or lad[1] != cob[1]:
+            out.add("REG", file, rotmir, None, "ladder and cobble side by side", "%s / %s" % (lad, cob))
+            break
+
+        def column():
+            sv.call("blocks %d -64 %d %d %d %d %s" % (lad[0], lad[2], lad[0], lad[1], lad[2], sv.file("col.json")))
+            c = sv.load("col.json")
+            y, state = lad[1], None
+            while y > -64 and c["palette"][c["blocks"][y + 64]].startswith("minecraft:ladder"):
+                state = c["palette"][c["blocks"][y + 64]]
+                y -= 1
+            return y + 1, state
+
+        low, state = column()
+        if state is None:
+            out.add("BLOCK", file, rotmir, None, "a ladder at the 'ladder' tag", "none")
+            break
+        cx, cz = lad[0] + 3 * v[0], lad[2] + 3 * v[1]
+        levels, start = [], None
+        while low >= 48 and len(levels) < 8:
+            start = (levels[-1] - 6) if levels else (start or low - 5)
+            while low - 1 >= start:                      # by hand: 7 x 7 dug out, cobblestone behind the ladder, ladder
+                low -= 1
+                sv.call("fill %d %d %d %d %d %d minecraft:air" % (cx - 3, low, cz - 3, cx + 3, low, cz + 3))
+                sv.call("fill %d %d %d %d %d %d minecraft:cobblestone" % (cob[0], low, cob[2], cob[0], low, cob[2]))
+                sv.call("fill %d %d %d %d %d %d %s" % (lad[0], low, lad[2], lad[0], low, lad[2], state))
+            at = [cx, low + 2, cz]
+            sbp = blueprint(sv, ctx.pack, MINE + "minermainshaft", rot)
+            ctx.upgrade_items_ok = True
+            place_and_check(ctx, out, site, MINE + "minermainshaft", rot, at, 0, 1, sbp)
+            levels.append(at[1])
+            now, state2 = column()
+            if now != low or state2 != state:
+                out.add("BLOCK", MINE + "minermainshaft", rot, None, "one ladder from the hut down to y %d" % low, "it ends at y %d (%s)" % (now, state2))
+                break
+        out.notes["mine levels"] = len(levels)
+        # tunnels: the deepest level first, as the miner does; every kind of piece behind a straight one
+        placed = []
+        kinds = list(MINE_PIECES)
+        for depth in reversed(levels):
+            for d in TURNS:
+                if AHEAD[d] == (-v[0], -v[1]) or not kinds:
+                    continue
+                kind = kinds.pop(0)
+                dx, dz = AHEAD[d]
+                todo = [("minerx2top", d, 1, 0, 0), (kind, d, 2, 0, 0)]
+                for ex in MINE_EXITS[kind]:
+                    e = TURNS[(TURNS.index(d) + TURNS.index(ex)) % 4]
+                    todo.append(("minerx2top", e, 2, AHEAD[e][0], AHEAD[e][1]))
+                for piece, r, n, ox, oz in todo:
+                    at = [cx + NODE * (dx * n + ox), depth, cz + NODE * (dz * n + oz)]
+                    pbp = blueprint(sv, ctx.pack, MINE + piece, r)
+                    place_and_check(ctx, out, site, MINE + piece, r, at, 0, 1, pbp)
+                    placed.append((piece, r, at))
+        for piece, r, at in placed:
+            still_there(ctx, out, "tunnel", MINE + piece, r, at, "changed by the tunnel one mine level (4 blocks) above, or beside it", True)
+        for y in levels:
+            still_there(ctx, out, "shaft", MINE + "minermainshaft", rot, [cx, y, cz], "changed by a tunnel piece", True)
+        turned += 1
+        site.clean()
+    return result(ctx, out, site, name, t0, 1, 1, turned, 4)
+
+
+def run_supplies(ctx, root, name, files, orients):
+    out, t0, done = Findings(name), time.time(), 0
+    sv, site, file = ctx.sv, ctx.site, files[0][1]
+    ship = "supplyship" in file
+    site.mark()
+    for rotmir in TURNS:
+        bp = blueprint(sv, ctx.pack, file, rotmir)
+        pos = spot(site, bp)
+        a, (sx, sy, sz) = bp["anchor"], bp["size"]
+        wmin = [pos[i] - a[i] for i in range(3)]
+        if ship:                                     # a lake, 9 deep
+            sv.call("fill %d %d %d %d %d %d minecraft:water" % (wmin[0] - 3, site.surface - 8, wmin[2] - 3, wmin[0] + sx + 2, site.surface, wmin[2] + sz + 2))
+        box = "%d %d %d %d %d %d" % (*wmin, wmin[0] + sx - 1, wmin[1] + sy - 1, wmin[2] + sz - 1)
+        sv.call("blocks %s %s" % (box, sv.file("before.json")))
+        before = sv.load("before.json")
+        line = kv(sv.call("supplies %s %s %d %d %d %s %s" % (q(ctx.pack), q(file), *pos, rotmir, site.owner)))
+        if line.get("allowed") != "true":
+            out.add("REG", file, rotmir, None, "the mod allows this spot", str({k: line[k] for k in line if k in ("not_solid", "needs_air_above", "errors", "limit")}))
+        if line.get("item_used") != "true":
+            out.add("REG", file, rotmir, None, "the player's supply item is used up", "still there")
+        sv.call("ticks 60")
+        for sub in ("blocks", "shapecheck"):
+            sv.call("%s %s %s" % (sub, box, sv.file(sub + ".json")))
+        sv.call("match %s %s %d %d %d %s %s" % (q(ctx.pack), q(file), *pos, rotmir, sv.file("match.json")))
+        ctx.back = back_table(*((sz, sx) if rotmir in ("R90", "R270") else (sx, sz)), rotmir)
+        ctx.upgrade_items_ok = False
+        check_box(ctx, out, file, rotmir, bp, before, sv.load("blocks.json"), sv.load("shapecheck.json"), sv.load("match.json"), ctx.back, 1, wmin)
+        done += 1
+        site.clean()
+    return result(ctx, out, site, name, t0, 1, 1, done, 4)
+
+
+def specials(fam, info):
+    """extra runs for the selected families: name -> (function, files)"""
+    out = collections.OrderedDict()
+    for name, files in fam.items():
+        kind = (info.get(files[0][1]) or {}).get("building_type")
+        if kind == "minecolonies:barracks":
+            out["towers of " + name] = (run_towers, files)
+        elif kind in ("minecolonies:simplequarry", "minecolonies:mediumquarry", "minecolonies:largequarry"):
+            out["pit of " + name] = (run_pit, files)
+        elif kind == "minecolonies:miner":
+            out["mine below " + name] = (run_mine, files)
+        elif name.split("/")[-1] in ("supplycamp", "supplyship", "nethership"):
+            out["placing " + name] = (run_supplies, files)
+    return out
 
 
 # ---------------------------------------------------------------- main
@@ -883,7 +1245,7 @@ def select(fam, only):
     return out, missing
 
 
-def worker(n, args, lab, pack, root, info, tasks, results):
+def worker(n, args, lab, pack, root, info, extra, tasks, results):
     sv = None
     site = None
     ctx = None
@@ -893,7 +1255,7 @@ def worker(n, args, lab, pack, root, info, tasks, results):
         rules = Rules(lab)
         site = Site.lease(sv)
         ctx = Ctx(sv, pack, info, rules, site, None)
-        ctx.keep = args.keep
+        ctx.keep, ctx.specials = args.keep, extra
         while True:
             try:
                 name, files = tasks.get(timeout=0.5)
@@ -903,7 +1265,7 @@ def worker(n, args, lab, pack, root, info, tasks, results):
                 break
             ctx.records = {}
             try:
-                results.put(run_family(ctx, root, name, files, args.orients))
+                results.put(ctx.specials[name][0](ctx, root, name, files, args.orients) if name in ctx.specials else run_family(ctx, root, name, files, args.orients))
             except Skip as e:
                 results.put({"name": name, "error": str(e)})
                 raise
@@ -986,10 +1348,15 @@ def main(argv=None):
             continue
         tasks.put((name, files))
         total += 1
+    extra = collections.OrderedDict() if args.no_special else specials(collections.OrderedDict(o for o in order if o[0] not in {s.split(":")[0] for s in skipped}), info)
+    for name, (_, files) in extra.items():
+        tasks.put((name, files))
+        order.append((name, files))
+        total += 1
     jobs = max(1, min(args.jobs, total))
     for _ in range(jobs):
         tasks.put((None, None))
-    procs = [multiprocessing.Process(target=worker, args=(n, args, lab, pack, root, info, tasks, results), daemon=True) for n in range(jobs)]
+    procs = [multiprocessing.Process(target=worker, args=(n, args, lab, pack, root, info, extra, tasks, results), daemon=True) for n in range(jobs)]
     for p in procs:
         p.start()
     ended = 0
@@ -1028,8 +1395,8 @@ def main(argv=None):
         if name not in done and not any(s.startswith(name + ":") for s in skipped):
             skipped.append("%s: not reached" % name)
     bad = [n for n, r in done.items() if any(not i["same_as_unrotated"] for i in r.get("items", []))]
-    print("LABTEST TOTAL: %d of %d families tested, %d passed, %d with findings, %d files failed to load, %d not tested, %.0f s" % (
-        len([1 for r in done.values() if "error" not in r]), len(fam) + len(missing), len([1 for n, r in done.items() if "error" not in r and n not in bad]), len(bad), failed, len(skipped), time.time() - t0))
+    print("LABTEST TOTAL: %d of %d families and special runs tested, %d passed, %d with findings, %d files failed to load, %d not tested, %.0f s" % (
+        len([1 for r in done.values() if "error" not in r]), len(fam) + len(extra) + len(missing), len([1 for n, r in done.items() if "error" not in r and n not in bad]), len(bad), failed, len(skipped), time.time() - t0))
     for s in skipped:
         print("  NOT TESTED " + s)
     if args.json:

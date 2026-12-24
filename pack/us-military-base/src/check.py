@@ -100,6 +100,22 @@ def light(s):
             if kind(s.at(*q)) == 'F' and 'glass' not in k and k not in ('blockminecoloniesrack',) and not k.startswith('blockhut'): continue
             if L.get(q, 0) < v: L[q] = v; Q.append(q)
     return L
+def cramped(s):
+    """places the mod walks people to although a body (1.8 high) does not fit: its path search takes closed trapdoors for open space"""
+    out = []; shut = lambda q: q[0].endswith('trapdoor') and q[1].get('open') != 'true'; open_ = lambda q: kind(q) in 'OH' or q[0].endswith('trapdoor')
+    def top(q):
+        """height of the floor a block gives, None if nobody stands on it"""
+        if shut(q): return .1875 if q[1].get('half') == 'bottom' else 1
+        k = kind(q); return None if k in 'OH' or k == 'X' and q[0].endswith(('fence', 'wall', 'bars', 'pane', 'chain', 'trapdoor')) else .5 if k == 'L' and q[0].endswith('slab') else 1
+    def stand(x, y, z): return top(s.at(x, y-1, z)) is not None and open_(s.at(x, y, z)) and open_(s.at(x, y+1, z))
+    def fits(x, y, z):
+        lo, feet, head = top(s.at(x, y-1, z))-1, s.at(x, y, z), s.at(x, y+1, z)
+        if shut(feet): lo = max(lo, top(feet))
+        return (2 if not shut(head) else 1 if head[1].get('half') == 'bottom' else 1.8125)-lo >= 1.8
+    for x, y, z in s.find(lambda k, p: k.endswith('trapdoor') and p.get('open') != 'true'):
+        for c in ((x, y, z), (x, y-1, z)):
+            if stand(*c) and not fits(*c) and any(stand(c[0]+dx, c[1]+dy, c[2]+dz) and fits(c[0]+dx, c[1]+dy, c[2]+dz) for dx, dz in N4.values() for dy in (0, 1, -1)): out.append(c)
+    return out
 def check(s):
     out = []; bad = lambda m: out.append(m); hut = s.at(*s.a)[0]; hk = hut.split(':')[1]; m = re.match(r'(.*?)(\d)?$', s.path); l = int(m.group(2) or 0)
     for n, p in s.pal:
@@ -138,6 +154,10 @@ def check(s):
             if dn[0].split(':')[1] not in ('grass_block', 'dirt', 'coarse_dirt', 'podzol', 'moss_block', 'farmland', 'blocksolidsubstitution', 'mud', 'sand', 'soul_sand'): bad(f'{k} on {dn[0]} {c}')
         elif k in ('sand', 'gravel', 'campfire', 'anvil', 'brewing_stand'):
             if not (solid(dn) or kind(dn) == 'T'): bad(f'{k} unsupported {c} on {dn[0]}')
+    c = cramped(s)
+    if c: bad(f'{len(c)} spots under a closed trapdoor where people get stuck e.g. {c[:3]}')
+    c = [q for t in ('sit_in', 'sit_out') for q in s.tags.get(t, ()) for dx, dz in N4.values() if s.at(q[0]+dx, q[1]+2, q[2]+dz)[0].endswith('lantern') and kind(s.at(q[0]+dx, q[1], q[2]+dz)) in 'OH']
+    if c: bad(f'{len(c)} seats with a lamp in front of them at head height, whoever climbs on hits it e.g. {c[:3]}')
     # floating pieces: every block must connect to the ground through neighbours
     solidset = {c for c in s.find(lambda k, p: k not in ('air', 'blocksubstitution', 'blockfluidsubstitution', 'water', 'blocktagsubstitution'))}
     Q = collections.deque(c for c in solidset if c[1] <= s.g); seen = set(Q)

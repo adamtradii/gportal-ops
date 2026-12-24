@@ -95,10 +95,10 @@ def cart(b, x, z):
     b.put(x-1, 1, z+2, 'dark_oak_trapdoor[facing=west,open=true]'); b.put(x+2, 1, z+2, 'dark_oak_trapdoor[facing=east,open=true]')
     b.put(x, 2, z+2, 'barrel[facing=up]'); b.put(x+1, 2, z+2, 'spruce_planks'); b.put(x, 2, z+3, 'hay_block'); b.put(x+1, 2, z+3, 'barrel[facing=up]')
 def forklift(b, x, z):
-    """2 wide, 4 long, loaded forks to the north"""
+    """2 wide, 4 long, loaded forks to the north. The cab roof is a slab: the mod walks people under a closed trapdoor, where they get stuck"""
     for a in (x, x+1):
         b.put(a, 1, z, 'spruce_slab[type=top]'); b.put(a, 2, z, 'barrel[facing=up]'); b.box(a, a, 1, 3, z+1, z+1, 'iron_bars'); b.put(a, 1, z+2, 'dark_oak_stairs[facing=south]')
-        b.put(a, 1, z+3, 'black_concrete'); b.put(a, 2, z+3, 'yellow_concrete'); b.box(a, a, 3, 3, z+2, z+3, 'dark_oak_trapdoor')
+        b.put(a, 1, z+3, 'black_concrete'); b.put(a, 2, z+3, 'yellow_concrete'); b.box(a, a, 3, 3, z+2, z+3, 'dark_oak_slab')
 def lift(b, x, z):
     """two-post vehicle lift: posts at x and x+4, a jeep held up between them from z to z+4"""
     b.frame(x+1, z, 0, 3, 5, 2); jeep(b, 0, 0); b.pop()

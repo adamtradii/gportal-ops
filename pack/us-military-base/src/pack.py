@@ -1,7 +1,8 @@
-"""Assemble the finished style pack: blueprints + pack.json + icons -> dist/military_base and a zip."""
+"""Assemble the finished style pack: blueprints + pack.json + icons -> dist/US Military Base, and one zip to hand out:
+its folder blueprints/ goes into the game or server folder as it is; the test town and the testing guide lie beside it."""
 import json, os, shutil, sys, zipfile
 from paths import HOME, OUT, ASSETS, DIST
-SRC = OUT; DST = DIST+'/US Military Base'; VERSION = '1'      # raise VERSION for every release, players only download again when it changes
+SRC = OUT; DST = DIST+'/US Military Base'; VERSION = '2'      # raise VERSION for every release, players only download again when it changes
 META = {'icon': 'military_base.png', 'name': 'US Military Base', 'authors': ['Selion'],
         'desc': 'A working airbase: green arched hangars, barracks huts, dark deepslate trim, concrete pads and floodlights. Every lot is a multiple of 8 blocks, so huts, roads and fences line up.',
         'mods': ['structurize', 'minecolonies'], 'version': VERSION, 'pack-format': '1'}
@@ -20,10 +21,14 @@ def main():
             for i in ('icon.png', 'icon_disabled.png'): shutil.copyfile(f'{ASSETS}/{c}/{i}', f'{DST}/{c}/{i}')
     shutil.copyfile(ASSETS+'/military_base.png', DST+'/military_base.png')
     json.dump(META, open(DST+'/pack.json', 'w'), indent=2)
-    z = DIST+'/US Military Base.zip'
+    import testtown
+    town = DIST+'/usmb-test-town.zip'; testtown.write(town); guide = os.path.join(HOME, '..', '..', 'docs', 'minecolonies', 'INGAME-TEST.md')
+    z = f'{DIST}/US Military Base v{VERSION}.zip'
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as o:
         for r, ds, fs in sorted(os.walk(DST)):
             ds.sort()
-            for f in sorted(fs): p = os.path.join(r, f); o.write(p, os.path.relpath(p, DST))
+            for f in sorted(fs): p = os.path.join(r, f); o.write(p, 'blueprints/US Military Base/'+os.path.relpath(p, DST))
+        o.write(town, 'test town/usmb-test-town.zip')
+        if os.path.exists(guide): o.write(guide, 'Testing guide.txt')
     print(n, 'blueprints', os.path.getsize(z)//1024, 'KB zip', sorted(os.listdir(DST)))
 if __name__ == '__main__': main()

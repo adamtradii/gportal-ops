@@ -55,7 +55,7 @@ class W:
         if b is None or b[3] <= .1: return not head or not n.endswith('_carpet')
         if n in DANG: return False
         if n == 'ladder': return True
-        if n.endswith('trapdoor') and p.get('open') == 'true': return True
+        if n.endswith('trapdoor'): return True                             # open or closed, for feet and head: see cramped() in check.py
         return s.door(n)
     def surf(s, x, y, z):
         n, p, b = s.q(x, y, z)
