@@ -6,21 +6,26 @@ first FTP command, so a refused request cannot reach the server.
 
 Rules (tests: python3 scripts/test_datapack_guard.py):
   * mode: check | upload | remove. check is read-only. upload and remove write, and both need the typed confirm word
-    STOPPED (the same word as loconautics-fix.yml: the server is stopped first).
+    STOPPED (the same word as loconautics-fix.yml: the server is stopped first). GitHub's "Re-run jobs" repeats the old
+    inputs, the typed word among them, so a second attempt of a run may only check.
   * zip: one of ALLOWED_ZIPS, the exact file names of pack/datapacks/. No other name can be uploaded or deleted.
   * upload: the repo file must exist and be a readable zip (every member passes its checksum) with pack.mcmeta at its
     root holding pack.pack_format and pack.description. Minecraft 1.21.1 offers no pack without them (server jar,
     PackMetadataSection: fields "description" and "pack_format" are required; Pack.readPackMetadata logs
     "Missing metadata in pack {}" and returns no pack).
     airbase_terrain.zip must also hold data/terra/function/start.mcfunction, and its sha256 must equal the
-    expected_sha256 input, so a wrong or stale build cannot go up. For the two older zips a sha256 is checked only
-    when one is given.
-    A pack that would start by itself is refused: data/minecraft/tags/function/load.json or tick.json make the game
-    run functions at server start or every tick (server jar: ServerFunctionManager tags "load" and "tick", read from
-    Registries.tagsDirPath = tags/function). These packs must wait for one typed /function command.
+    expected_sha256 input, so a wrong or stale build cannot go up. For natural_terrain.zip a sha256 is checked only
+    when one is given. airport_to_grassland.zip is not uploaded any more (RETIRED).
+    A pack must do nothing until its /function command is typed, so it may hold only functions, structures and tags,
+    all in its own namespace. Everything else is refused, because the game uses it without a command: the tags
+    minecraft:load and minecraft:tick (server jar: ServerFunctionManager runs them at every start and every tick),
+    advancements (AdvancementRewards can name a function), recipes, worldgen, and files that replace those of the game
+    or of a mod. Overlay folders named in pack.mcmeta are refused too: the game reads them as part of the pack
+    (Pack.readPackMetadata, sections "overlays" and "neoforge:overlays"), and the checks here do not look into them.
   * also_remove: none, or one of the two OLD zips; only together with mode=upload; never the zip being uploaded.
 
-Environment (CLI): MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, REPO (default: current folder).
+Environment (CLI): MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, GITHUB_RUN_ATTEMPT (set by GitHub), REPO (default:
+current folder).
 """
 import hashlib
 import json
@@ -39,7 +44,11 @@ REMOTE_DIR = 'world4/datapacks'             # on the server (level-name world4)
 REQUIRED = {'airbase_terrain.zip': ('data/terra/function/start.mcfunction',)}
 SHA_REQUIRED = ('airbase_terrain.zip',)
 FUNCTION_RE = re.compile(r'^data/([^/]+)/function/(.+)\.mcfunction$')   # 1.21.1: folder "function" (ServerFunctionLibrary)
-AUTO_RUN = ('data/minecraft/tags/function/load.json', 'data/minecraft/tags/function/tick.json')
+OWN = {'airbase_terrain.zip': 'terra', 'airport_to_grassland.zip': 'grassland', 'natural_terrain.zip': 'terra'}
+QUIET = ('function', 'structure', 'tags')   # what does nothing until a command names it
+OVERLAYS = ('overlays', 'neoforge:overlays')
+RETIRED = {'airport_to_grassland.zip': 'it did its work on Dec 23, and its command /function grassland:start would clear '
+                                       'the airbase area again'}
 
 
 class Refused(Exception):
@@ -76,6 +85,16 @@ def kinds(names):
     return out
 
 
+def acts_by_itself(names, own):
+    """The files of a pack that the game would use without a typed command (or that this check does not know)."""
+    out = []
+    for n in names:
+        parts = n.split('/')
+        if parts[0] == 'data' and not n.endswith('/') and not (len(parts) > 3 and parts[1] == own and parts[2] in QUIET):
+            out.append(n)
+    return out
+
+
 def inspect_zip(path, label=None):
     """Facts about a datapack zip: size, sha256, entry names, function ids. Refused when it is not a loadable pack."""
     label = label or os.path.basename(path)
@@ -100,13 +119,18 @@ def inspect_zip(path, label=None):
                 % nested[0]) if nested else ''
         raise Refused('%s has no pack.mcmeta at its top level.%s' % (label, hint))
     try:
-        pack = json.loads(meta_raw.decode('utf-8')).get('pack')
+        meta = json.loads(meta_raw.decode('utf-8'))
+        pack = meta.get('pack')
     except (ValueError, AttributeError) as e:
         raise Refused('%s: pack.mcmeta is not valid JSON (%s).' % (label, e))
     if (not isinstance(pack, dict) or 'description' not in pack or isinstance(pack.get('pack_format'), bool)
             or not isinstance(pack.get('pack_format'), int)):
         raise Refused('%s: pack.mcmeta needs "pack": {"pack_format": <number>, "description": ...}; the game skips '
                       'a pack without them.' % label)
+    extra = [k for k in OVERLAYS if k in meta]
+    if extra:
+        raise Refused('%s: pack.mcmeta names overlay folders (%s). The game would load them, and this check does not '
+                      'look into them.' % (label, ', '.join(extra)))
     return {'size': size, 'sha256': sha256(path), 'names': names, 'functions': function_ids(names),
             'pack_format': pack['pack_format'], 'kinds': kinds(names)}
 
@@ -119,8 +143,9 @@ def clean_sha(text):
     return s
 
 
-def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none', repo='.'):
-    """Check one request. Returns the plan (a dict) or raises Refused. Reads only files of this repo."""
+def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none', repo='.', attempt=''):
+    """Check one request. Returns the plan (a dict) or raises Refused. Reads only files of this repo. `attempt` =
+    GITHUB_RUN_ATTEMPT: 1 for a new run, higher after "Re-run jobs"."""
     mode = (mode or '').strip()
     zip_name = (zip_name or '').strip()
     also = (also_remove or '').strip() or 'none'
@@ -136,6 +161,10 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
     if mode in WRITE_MODES and (confirm or '').strip() != CONFIRM_WORD:
         raise Refused('mode=%s changes files on the server. Stop the server in the G-Portal panel, then type %s '
                       '(capital letters) in the confirm box.' % (mode, CONFIRM_WORD))
+    if mode in WRITE_MODES and (attempt or '1').strip() != '1':
+        raise Refused('this is a re-run (attempt %s) of an old run. It repeats the old inputs, so nobody has said now '
+                      'that the server is stopped. Start a NEW run of this workflow and type %s again.'
+                      % (attempt.strip(), CONFIRM_WORD))
     if also != 'none':
         if mode == 'check':
             notes.append('also_remove=%s is ignored: mode=check changes nothing.' % also)
@@ -150,17 +179,21 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
         if (expected_sha256 or '').strip():
             notes.append('expected_sha256 is not used by mode=%s.' % mode)
         return plan
+    if zip_name in RETIRED:
+        raise Refused('%s is not uploaded any more: %s. It can only be checked or removed.'
+                      % (zip_name, RETIRED[zip_name]))
     want = clean_sha(expected_sha256)
     local = os.path.join(repo, PACK_DIR, zip_name)
     info = inspect_zip(local, '%s/%s' % (PACK_DIR, zip_name))
     missing = [n for n in REQUIRED.get(zip_name, ()) if n not in info['names']]
     if missing:
         raise Refused('%s does not hold %s: it is not the expected pack.' % (zip_name, ', '.join(missing)))
-    auto = [n for n in AUTO_RUN if n in info['names']]
-    if auto:
-        raise Refused('%s would start by itself (%s): the game runs such functions at server start or every tick. '
-                      'Only a pack that waits for a typed /function command is uploaded here.'
-                      % (zip_name, ', '.join(auto)))
+    loud = acts_by_itself(info['names'], OWN[zip_name])
+    if loud:
+        raise Refused('%s could act by itself (%s%s): only files of the kinds %s in data/%s/ do nothing until a '
+                      '/function command is typed, and only such a pack is uploaded here.'
+                      % (zip_name, ', '.join(loud[:3]), ' and %d more' % (len(loud) - 3) if len(loud) > 3 else '',
+                         ', '.join(QUIET), OWN[zip_name]))
     if zip_name in SHA_REQUIRED and not want:
         raise Refused('expected_sha256 is empty. For %s it must be the sha256 of the build that passed the lab; '
                       'this file has %s.' % (zip_name, info['sha256']))
@@ -214,7 +247,8 @@ def main():
         print('  ' + l)
     try:
         plan = validate(env.get('MODE', ''), env.get('ZIP', ''), env.get('CONFIRM', ''),
-                        env.get('EXPECTED_SHA256', ''), env.get('ALSO_REMOVE', 'none'), repo)
+                        env.get('EXPECTED_SHA256', ''), env.get('ALSO_REMOVE', 'none'), repo,
+                        env.get('GITHUB_RUN_ATTEMPT', ''))
     except Refused as e:
         return refuse(e)
     for n in plan['notes']:

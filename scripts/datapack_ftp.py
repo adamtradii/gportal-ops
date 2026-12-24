@@ -9,12 +9,16 @@ world4/datapacks on the G-Portal server.
 How it stays safe (tests: python3 scripts/test_datapack_ftp.py, the real lftp against a throw-away folder):
   * scripts/datapack_guard.py checks the request first. A refused request sends no FTP command at all.
   * No decision rests on a listing. This FTP has no NLST (CLAUDE.md) and a listing can fail. "There" means a `get` of
-    the exact name came back. "Not there" means the server itself answered that the path does not exist. A network
-    error is neither of the two, and then nothing is changed. The folder listing (`cd` + `ls`, i.e. LIST, as this
-    workflow has always done it) is printed for information only.
+    the exact name came back. "Not there" means the server itself answered, in its own known words, that this path does
+    not exist, and could still open the folder right after that (scripts/ftp_exact.py). Anything else is unknown, and
+    then nothing is changed. The folder listing (`cd` + `ls`, i.e. LIST, as this workflow has always done it) is
+    printed for information only.
   * Upload = `rm -f` of the exact name plus a PLAIN `put` (never `put -c`: that resumes onto an old file), then the
     file is read back and compared byte by byte. lftp's exit status only tells about its LAST command, so it is never
     taken as proof. No folder is created: a missing world4/datapacks stops the run.
+  * It always reaches its own last words: every FTP session has a hard limit, after BUDGET_S seconds no new try is
+    started, and the job limit in the workflow is far above both (test: test_workflows.py). A line in the step summary
+    says before the first write what to do if the run is cut off all the same.
   * The old zip is deleted only after the new one is on the server and verified. Every `rm` names one of the allowed
     zips inside world4/datapacks and nothing else. A failed upload deletes nothing else and puts the name back as it
     was before the run.
@@ -25,10 +29,9 @@ How it stays safe (tests: python3 scripts/test_datapack_ftp.py, the real lftp ag
     (that file holds the RCON password).
   * A server file that is deleted or replaced and is not identical to this repo's copy is kept in removed/
     (the workflow saves that folder as an artifact).
-Environment: HOST PORT FUSER FPASS (secrets), MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, SLEEP (seconds between
-retries), LFTP_CMD (tests only).
+Environment: HOST PORT FUSER FPASS (secrets), MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, GITHUB_RUN_ATTEMPT (set by
+GitHub), and those of ftp_exact.py.
 """
-import filecmp
 import os
 import re
 import shutil
@@ -39,14 +42,15 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import datapack_guard as G  # noqa: E402
+import ftp_exact as X       # noqa: E402  get / put / rm of one exact name, "absent" and "error" never mixed up
 import props_keys as P      # noqa: E402  reads server.properties the way the game does, shows one key only
-import tfg_ftp as F         # noqa: E402  one definition of lftp call, quoting, redaction, "absent" and "error"
+import tfg_ftp as F         # noqa: E402  printing and the step summary
 
 DIR = G.REMOTE_DIR
 WORLD = DIR.split('/')[0]   # the world folder this workflow is fixed to
 COPY = 'server-copy'        # what the server holds, as downloaded during this run
 KEPT = 'removed'            # deleted or replaced server files that this repo does not hold
-say, gha = F.say, F.gha
+say, gha, tail = F.say, F.gha, X.tail
 LIST_RE = re.compile(r'^([-dlbcps])[-rwxsStT]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+[A-Za-z]{3}\s+\d{1,2}\s+'
                      r'(?:\d{1,2}:\d{2}|\d{4})\s+(.+?)\s*$')
 
@@ -55,23 +59,20 @@ def remote(name):
     return '%s/%s' % (DIR, name)
 
 
-def tail(out, rc=None):
-    return ' | '.join(out[-2:]) or ('rc=%s' % rc if rc is not None else 'no answer')
-
-
 # ---------------------------------------------------------------- reading the server
 def folder_state():
     """('ok' | 'absent' | 'error', lftp lines): can the server change into world4/datapacks? Nothing is created."""
     out = []
     for i in range(3):
-        rc, out = F.run_lftp(F.PRELUDE + 'set cmd:fail-exit yes\ncd %s\nbye\n' % F.q(DIR), 300)
+        rc, out = X.session('cd %s\n' % F.q(DIR))
         if rc == 0:
             return 'ok', out
-        if any(F.ABSENT.search(l) for l in out):
+        if X.says_no_such(out, DIR):
             return 'absent', out
         say('cd %s: try %d failed (%s)' % (DIR, i + 1, tail(out, rc)))
-        if i < 2:
-            F.nap()
+        if i == 2 or X.over():
+            break
+        F.nap()
     return 'error', out
 
 
@@ -81,16 +82,13 @@ def level_name():
     tmp = tempfile.mkdtemp(prefix='server-props-', dir=os.environ.get('RUNNER_TEMP') or None)
     try:
         local = os.path.join(tmp, 'server.properties')
-        st, _ = F.fetch('server.properties', local)
+        st, _ = X.get('server.properties', local, folder=DIR)
         if st != 'ok':
             return st, None, 'level-name: %s' % ('server.properties is not on the server' if st == 'absent'
                                                  else 'server.properties could not be read (network)')
         with open(local, 'rb') as f:
-            pairs, _ = P.parse(P.decode(f.read()))
-        values = [v for k, v in pairs if k == 'level-name']
-        if not values:
-            return 'ok', 'world', 'level-name: not set (the game then loads "world")'
-        return 'ok', values[-1], P.describe('level-name', values)
+            name, line = P.level_name(f.read())
+        return 'ok', name, line
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -115,7 +113,7 @@ def parse_listing(lines):
 
 def listing():
     """Best effort, for information: (entries, other lines), or None when the server gave no usable answer."""
-    rc, out = F.run_lftp(F.PRELUDE + 'set cmd:fail-exit yes\nset cache:enable no\ncd %s\nls\nbye\n' % F.q(DIR), 300)
+    rc, out = X.session('set cmd:fail-exit yes\nset cache:enable no\ncd %s\nls\n' % F.q(DIR))
     if rc != 0:
         say('listing of %s failed (%s)' % (DIR, tail(out, rc)))
         return None
@@ -125,16 +123,19 @@ def listing():
 def probe(name, stage, tries=3):
     """What the server holds as world4/datapacks/<name>: present (with a local copy), absent, or unknown."""
     local = os.path.join(COPY, stage, name)
-    st, out = F.fetch(remote(name), local, tries)
+    st, out = X.get(remote(name), local, tries, folder=DIR)
     if st == 'ok':
-        return {'state': 'present', 'size': os.path.getsize(local), 'sha256': G.sha256(local), 'path': local}
+        return {'state': 'present', 'size': os.path.getsize(local), 'sha256': X.sha256(local), 'path': local}
     if st == 'absent':
         return {'state': 'absent'}
     return {'state': 'unknown', 'why': tail(out)}
 
 
 def look(stage, level=None):
-    return {'zips': {n: probe(n, stage) for n in G.ALLOWED_ZIPS}, 'listing': listing(), 'level': level}
+    zips = {}
+    for n in G.ALLOWED_ZIPS:                                   # once one is unreadable the others get one try each
+        zips[n] = probe(n, stage, 1 if any(z['state'] == 'unknown' for z in zips.values()) else 3)
+    return {'zips': zips, 'listing': listing(), 'level': level}
 
 
 def repo_file(name):
@@ -144,7 +145,7 @@ def repo_file(name):
 
 def same_as_repo(info, name):
     p = repo_file(name)
-    return bool(p) and info.get('state') == 'present' and filecmp.cmp(p, info['path'], shallow=False)
+    return bool(p) and info.get('state') == 'present' and X.same(p, info['path'])
 
 
 def functions_of(path):
@@ -248,54 +249,32 @@ def keep(info, name, label):
     return ' A copy of it is in the artifact of this run (`%s`), because this repo does not hold that exact file.' % dst
 
 
-def put_checked(local, name, tries=3):
+def put_checked(local, name):
     """rm -f the exact name, PLAIN put, read the file back, compare byte by byte. True only when it is identical."""
-    size, back = os.path.getsize(local), os.path.join(COPY, 'readback', name)
-    for i in range(tries):
-        rc, out = F.run_lftp(F.PRELUDE + 'rm -f %s\nput %s -o %s\nbye\n'
-                             % (F.q(remote(name)), F.q(local), F.q(remote(name))), 900)
-        st, _ = F.fetch(remote(name), back, tries=2)
-        if st == 'ok' and os.path.getsize(back) == size and filecmp.cmp(local, back, shallow=False):
-            say('%s: on the server and read back: %d bytes, sha256 %s, identical (try %d)'
-                % (name, size, G.sha256(back), i + 1))
-            return True
-        if st == 'absent':
-            got = 'the file is not on the server'
-        elif st != 'ok':
-            got = 'the read-back failed'
-        elif os.path.getsize(back) != size:
-            got = '%d bytes came back, %d were sent' % (os.path.getsize(back), size)
-        else:
-            got = 'the size is right but the content differs'
-        say('%s: try %d did not verify: %s (lftp: %s)' % (name, i + 1, got, tail(out, rc)))
-        if i < tries - 1:
-            F.nap()
-    return False
+    return X.put(local, remote(name), os.path.join(COPY, 'readback', name), folder=DIR)
 
 
-def remove_exact(name, tries=3):
-    """Delete exactly world4/datapacks/<name> and prove it. The only proof accepted is the server's own
-    "does not exist" answer to a get of that name. Returns 'removed' | 'still-there' | 'unknown'."""
-    last = 'unknown'
-    for i in range(tries):
-        rc, out = F.run_lftp(F.PRELUDE + 'rm %s\nbye\n' % F.q(remote(name)), 300)
-        st, _ = F.fetch(remote(name), os.path.join(COPY, 'gone-check', name), tries=2)
-        if st == 'absent':
-            say('%s: deleted; the server now answers that it does not exist (try %d)' % (name, i + 1))
-            return 'removed'
-        last = 'still-there' if st == 'ok' else 'unknown'
-        say('%s: try %d: %s (lftp: %s)' % (name, i + 1, 'the file is still there' if st == 'ok'
-                                           else 'could not check whether it is gone', tail(out, rc)))
-        if i < tries - 1:
-            F.nap()
-    return last
+def remove_exact(name):
+    """Delete exactly world4/datapacks/<name> and prove it: 'removed' | 'still-there' | 'unknown'."""
+    return X.remove(remote(name), os.path.join(COPY, 'gone-check', name), folder=DIR)
 
 
 NEXT_NOTHING = 'Nothing. This run only looked.'
 NEXT_RERUN = ('Owner: nothing to do, and no command in the game yet. Lead: the server is as it was before this run; '
-              'run the workflow again (it is safe to repeat).')
+              'start a NEW run of this workflow (it is safe to repeat; "Re-run jobs" is refused).')
 NEXT_UNSURE = ('Owner: do NOT start the server yet. Lead: run this workflow with mode=check and read what the folder '
                'holds before anything else.')
+CUT_OFF = ('Writing to the server has started. The result follows below. If NO result follows (the run was cancelled or '
+           'timed out), nobody knows what the folder holds. ' + NEXT_UNSURE)
+
+
+def about_to_write(plan):
+    """Called before every write: once, in the log and in the step summary, so that a run that is cut off still tells
+    what to do."""
+    if not plan.get('writing'):
+        plan['writing'] = True
+        say('=== ' + CUT_OFF)
+        F.summary(CUT_OFF + '\n')
 
 
 def do_check(st, world_problem):
@@ -321,6 +300,7 @@ def do_remove(plan, before):
         return finish('Nothing to remove', ['`%s` is not on the server. Nothing was changed.' % name], before,
                       'Nothing.', 0)
     note = keep(cur, name, name)
+    about_to_write(plan)
     result = remove_exact(name)
     after = look('after', before['level'])
     if result == 'removed' and after['zips'][name]['state'] == 'absent':
@@ -363,13 +343,14 @@ def do_upload(plan, before):
                       'run the upload again.', 1)
     # 2. the new zip
     cur, happened = zips[name], []
-    if cur['state'] == 'present' and filecmp.cmp(plan['local'], cur['path'], shallow=False):
+    if cur['state'] == 'present' and X.same(plan['local'], cur['path']):
         say('%s is already on the server and identical: not uploaded again' % name)
         happened.append('`%s` was already on the server and is identical to the repo file (%d bytes, sha256 %s). '
                         'Not uploaded again.' % (name, plan['size'], plan['sha256']))
         uploaded = True
     else:
         note = keep(cur, name, 'previous-' + name) if cur['state'] == 'present' else ''
+        about_to_write(plan)
         uploaded = put_checked(plan['local'], name)
         if uploaded:
             happened.append('Uploaded `%s` and read it back: %d bytes, sha256 %s, identical to the repo file.%s%s'
@@ -380,11 +361,11 @@ def do_upload(plan, before):
             undo = ('The file that had that name before the run is back in place.' if put_checked(cur['path'], name)
                     else 'The file that had that name before the run could NOT be put back.')
         else:
-            F.run_lftp(F.PRELUDE + 'rm -f %s\nbye\n' % F.q(remote(name)), 300)
-            gone = F.fetch(remote(name), os.path.join(COPY, 'gone-check', name), tries=2)[0] == 'absent'
+            X.session('rm -f %s\n' % F.q(remote(name)))
+            gone = X.get(remote(name), os.path.join(COPY, 'gone-check', name), 2, folder=DIR)[0] == 'absent'
             undo = ('No part of the failed upload is left on the server.' if gone
                     else 'A part of the failed upload may still be on the server.')
-        happened = ['The upload of `%s` FAILED: 3 tries, none could be read back identical.' % name, undo,
+        happened = ['The upload of `%s` FAILED: no try could be read back identical.' % name, undo,
                     'Nothing else was deleted%s.' % (': `%s` was not touched' % also if also else '')]
         gha('error', 'upload of %s not verified. %s Nothing else was deleted.' % (name, undo))
         after = look('after', before['level'])
@@ -398,15 +379,17 @@ def do_upload(plan, before):
             happened.append('The old `%s` was not on the server: nothing to delete.' % also)
         else:
             note = keep(old, also, also)
+            about_to_write(plan)
             result = remove_exact(also)
             if result == 'removed':
                 happened.append('Deleted the old `%s` (%d bytes). The server now answers that it does not exist.%s'
                                 % (also, old['size'], note))
             else:
                 rc = 1
-                happened.append('The old `%s` could NOT be deleted (%s). The new zip is in place.' % (also, result))
-                gha('error', 'the old %s could not be deleted, or its absence could not be proven (%s). The new zip '
-                             'is in place.' % (also, result))
+                why = ('The old `%s` could NOT be deleted: it is still there.' if result == 'still-there' else
+                       'It is NOT KNOWN whether the old `%s` is gone.') % also
+                happened.append(why + ' The new zip was read back before that.')
+                gha('error', why.replace('`', ''))
     after = look('after', before['level'])
     fin = after['zips'][name]
     if not (fin['state'] == 'present' and fin['sha256'] == plan['sha256']):
@@ -419,22 +402,27 @@ def do_upload(plan, before):
         gha('error', 'last check: %s is not proven gone' % also)
     if rc:
         return finish('Upload done, but one step FAILED', happened, after, NEXT_UNSURE, 1)
-    cmd = G.start_command(plan['functions'])
-    nxt = ('1. Owner: start the server in the G-Portal panel and wait until you can join.\n'
-           '2. Owner: go to the place the lead named, type `%s` ONCE, and tell the lead what the chat shows.\n'
-           '3. Lead: read the server log. A zip name the server has not loaded before shows there as '
-           '`Found new data pack file/%s, loading it automatically`%s.'
-           % (cmd or 'the start command of this pack', name,
-              '; a deleted pack it had loaded shows once as `Missing data pack file/%s`, which is expected' % also
-              if also else ''))
-    return finish('Upload done and verified', happened, after, nxt, 0)
+    return finish('Upload done and verified', happened, after, next_after_upload(name, also, plan['functions']), 0)
+
+
+def next_after_upload(name, also, functions):
+    """The steps after a good upload, in the order of the run book: the log is read BEFORE anything is typed. A function
+    that did not load is left out by the game, and the command would then stop half way."""
+    return ('1. Owner: start the server in the G-Portal panel and wait until you can join. Do not type any command yet.\n'
+            '2. Lead: read the log (workflow "Server log (safe read)"). It must show `Found new data pack file/%s, loading '
+            'it automatically` and `Done (`, and no `Failed to load function` line%s. Then tell the owner "pack is '
+            'loaded".\n'
+            '3. Owner: only after that, go to the place the lead named and type `%s` ONCE. Tell the lead what the chat '
+            'shows.' % (name, '; one line `Missing data pack file/%s` is expected (the deleted old pack)' % also if also
+                        else '', G.start_command(functions) or 'the start command of this pack'))
 
 
 def main():
     env = os.environ
     try:
         plan = G.validate(env.get('MODE', ''), env.get('ZIP', ''), env.get('CONFIRM', ''),
-                          env.get('EXPECTED_SHA256', ''), env.get('ALSO_REMOVE', 'none'))
+                          env.get('EXPECTED_SHA256', ''), env.get('ALSO_REMOVE', 'none'),
+                          attempt=env.get('GITHUB_RUN_ATTEMPT', ''))
     except G.Refused as e:
         return G.refuse(e)                                     # before the first FTP command
     for n in plan['notes']:
@@ -459,6 +447,10 @@ def main():
     if plan['mode'] == 'check':
         return do_check(before, world_problem)
     show('Before: %s on the server' % DIR, before)
+    if X.over():
+        gha('error', 'reading the folder alone took too long. Nothing was changed.')
+        return finish('Stopped, nothing was changed', ['The FTP server was too slow: the time for this run was used up '
+                                                       'before anything was written.'], before, NEXT_RERUN, 1)
     if plan['mode'] == 'remove':
         return do_remove(plan, before)
     if world_problem:

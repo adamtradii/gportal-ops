@@ -55,6 +55,10 @@ def lines_of(text, keys=None):
     return P.render(text.encode('utf-8'), keys)
 
 
+def pairs(text):
+    return [(k, v) for k, v, _ in P.entries(text)[0]]
+
+
 class Filter(unittest.TestCase):
     def test_all_keys_in_a_fixed_order_and_nothing_else(self):
         self.assertEqual(lines_of(FAKE), EXPECTED)
@@ -109,9 +113,46 @@ class Filter(unittest.TestCase):
                           ('spawn-protection=1\\n2', 'spawn-protection')):
             got = lines_of(line + '\n', [key])
             self.assertEqual(len(got), 1)
-            self.assertRegex(got[0], r'^%s: \(set, but not shown: \d+ character\(s\) that do not look like ' % key)
+            self.assertRegex(got[0], r'^%s: \(set, but not shown: it (is not|runs over) ' % key)
+            self.assertNotRegex(got[0], r'\d')                     # not even its length
             for s in SECRETS + ('rcon', 'xxxx'):
                 self.assertNotIn(s, got[0])
+
+    def test_only_legal_values_are_shown(self):
+        for key, good, bad in (('difficulty', ('peaceful', 'easy', 'normal', 'hard', '0', '3'), ('Easy1', '4', 'hunter2')),
+                               ('enable-command-block', ('true', 'false', 'True'), ('yes', '1', 'hunter2')),
+                               ('sync-chunk-writes', ('true', 'false'), ('hunter2', 'truetrue')),
+                               ('level-name', ('world4', 'my.world-2'), ('my world', 'a/b', 'world4 hunter2')),
+                               ('max-tick-time', ('-1', '60000'), ('6e4', '--1', '1234567890123'))):
+            for v in good:
+                self.assertEqual(lines_of('%s=%s\n' % (key, v), [key]), ['%s: %s' % (key, v)])
+            for v in bad:
+                self.assertIn('(set, but not shown: it is not ', lines_of('%s=%s\n' % (key, v), [key])[0], v)
+
+    def test_a_damaged_file_does_not_leak_the_password(self):
+        pw = 'Xq7Zk9Lm2Pw'
+        for text in ('level-name=world4\\\nrcon.password %s\n' % pw,       # a back-slash joins the next line
+                     'level-name=world4\\\nrcon.password=%s\n' % pw, 'level-name=world4\\\n   %s\n' % pw,
+                     'difficulty=\\\n%s\n' % pw, 'difficulty=\\\r\n  %s\n' % pw, 'max-tick-time=\\\n12345\n',
+                     'level-name\\\n=%s\nrcon.password=%s\n' % (pw, pw),
+                     'level-name=%s\nrcon.password=%s\n' % (pw, pw),       # the same text twice: the last check
+                     '#rcon.password=%s\nlevel-name=old-%s\n' % (pw, pw),
+                     'rcon.password=Xq7Zk9\\\nLm2Pw\nlevel-name=%s\n' % pw):
+            for out in (P.render(text.encode()), [P.level_name(text.encode())[1]]):
+                for s in (pw, 'Xq7', '12345'):
+                    self.assertNotIn(s, '\n'.join(out), text)
+                self.assertNotRegex('\n'.join(out), r'character')
+
+    def test_level_name(self):
+        for text, want in (('level-name=world4\n', ('world4', 'level-name: world4')),
+                           ('level-name=a\nlevel-name=b\n',
+                            ('b', 'level-name: b (note: set 2 times in the file, the game uses the last one)')),
+                           ('motd=x\n', ('world', 'level-name: not set (the game then loads "world")')),
+                           ('level-name=my world\n',
+                            ('my world', 'level-name: (set, but not shown: it is not a folder name without white space)')),
+                           ('level-name=wor\\\nld4\n',
+                            ('world4', 'level-name: (set, but not shown: it runs over more than one line of the file)'))):
+            self.assertEqual(P.level_name(text.encode()), want)
 
     def test_last_of_several_equal_keys_wins(self):
         got = lines_of('view-distance=4\nview-distance=12\nrcon.password=S3cretRconPw!\nview-distance=7\n',
@@ -154,15 +195,15 @@ class Filter(unittest.TestCase):
             '\\#a=b': ('#a', 'b'),
         }
         for line, want in cases.items():
-            self.assertEqual(P.parse(line + '\n')[0], [want], line)
+            self.assertEqual(pairs(line + '\n'), [want], line)
         text = ('fruits                           apple, banana, pear, \\\n'
                 '                                  cantaloupe, watermelon, \\\n'
                 '                                  kiwi, mango\n')
-        self.assertEqual(P.parse(text)[0], [('fruits', 'apple, banana, pear, cantaloupe, watermelon, kiwi, mango')])
-        self.assertEqual(P.parse('a=1\\\n\nb=2\n')[0], [('a', '1'), ('b', '2')])       # a blank line ends the value
-        self.assertEqual(P.parse('a=1\\\n   #not a comment\n')[0], [('a', '1#not a comment')])
-        self.assertEqual(P.parse('\\\n#comment\nb=2\n')[0], [('b', '2')])
-        self.assertEqual(P.parse('a=1\\')[0], [('a', '1')])                            # a "\" at the very end
+        self.assertEqual(pairs(text), [('fruits', 'apple, banana, pear, cantaloupe, watermelon, kiwi, mango')])
+        self.assertEqual(pairs('a=1\\\n\nb=2\n'), [('a', '1'), ('b', '2')])       # a blank line ends the value
+        self.assertEqual(pairs('a=1\\\n   #not a comment\n'), [('a', '1#not a comment')])
+        self.assertEqual(pairs('\\\n#comment\nb=2\n'), [('b', '2')])
+        self.assertEqual(pairs('a=1\\'), [('a', '1')])                            # a "\" at the very end
 
 
 class Cli(unittest.TestCase):

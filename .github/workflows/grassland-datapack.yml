@@ -2,9 +2,12 @@
 #   check   read-only: what is in the folder (names, sizes) and whether each known zip equals this repo's file
 #   upload  add the zip and read it back; only then delete the one OLD zip named in also_remove
 #   remove  delete that one zip
-# upload and remove need the server STOPPED: type STOPPED in confirm. A pack does nothing by itself: an op types
-# /function <pack>:start in the game. Make a new world backup in the G-Portal panel before that.
+# upload and remove need the server STOPPED: type STOPPED in confirm. "Re-run jobs" is refused for them: start a new run.
+# A pack does nothing by itself: an op types /function <pack>:start in the game. Make a new world backup in the G-Portal
+# panel before that.
 # All decisions are in scripts/datapack_guard.py (the inputs, no server contact) and scripts/datapack_ftp.py (FTP).
+# The script ends by itself within about 25 minutes even when the FTP server stops answering, and says what it knows;
+# the job limit below is only the last resort.
 name: World datapack
 run-name: "Datapack ${{ inputs.mode }}: ${{ inputs.zip }}"
 on:
@@ -41,7 +44,7 @@ permissions:
 jobs:
   datapack:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     env:
       MODE: ${{ inputs.mode }}
       ZIP: ${{ inputs.zip }}

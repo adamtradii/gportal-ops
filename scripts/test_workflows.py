@@ -18,6 +18,7 @@ ROOT = os.path.dirname(HERE)
 WF = os.path.join(ROOT, '.github', 'workflows')
 sys.path.insert(0, HERE)
 import datapack_guard as G  # noqa: E402
+import ftp_exact as X       # noqa: E402
 import props_keys as P      # noqa: E402
 
 try:
@@ -98,6 +99,14 @@ class Static(unittest.TestCase):
         self.assertRegex(t, r'(?m)^concurrency:\n  group: tfg-update\n  cancel-in-progress: false$')
         self.assertRegex(t, r'(?m)^permissions:\n  contents: read$')
         self.assertIn('if-no-files-found: ignore', t)
+
+    def test_the_scripts_end_before_the_job_does(self):
+        """GitHub kills a job at its limit without a word. The script's own time is: the budget for new tries, then at
+        most 10 more sessions (upload, undo or delete, last look), each with a hard limit; plus 10 minutes for the runner."""
+        limit = {n: 60 * int(re.search(r'(?m)^    timeout-minutes: (\d+)$', text_of(n)).group(1))
+                 for n in ('grassland-datapack.yml', 'server-settings.yml')}
+        self.assertGreaterEqual(limit['grassland-datapack.yml'], X.BUDGET_S + 10 * X.SESSION_S + 600)
+        self.assertGreaterEqual(limit['server-settings.yml'], 3 * (X.SESSION_S + 10) + 120)      # one file, three tries
 
     def test_inputs_and_secrets_reach_scripts_only_through_env(self):
         for name in ('grassland-datapack.yml', 'server-settings.yml'):

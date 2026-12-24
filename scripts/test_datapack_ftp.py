@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for scripts/datapack_ftp.py: the real lftp against a throw-away folder (file:// backend), FTP failures
-injected by scripts/fake_lftp.py. Needs lftp installed.   Run: python3 scripts/test_datapack_ftp.py"""
+injected by scripts/fake_lftp.py; the last class goes over real FTP to the tiny server of scripts/mini_ftp.py.
+Needs lftp installed.   Run: python3 scripts/test_datapack_ftp.py"""
 import hashlib
 import json
 import os
@@ -9,13 +10,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(HERE, 'datapack_ftp.py')
 sys.path.insert(0, HERE)
-import datapack_ftp as D  # noqa: E402
+import datapack_ftp as D           # noqa: E402
+from mini_ftp import MiniFTP       # noqa: E402
 
 META = json.dumps({'pack': {'pack_format': 48, 'description': 'test pack'}})
 NEW, OLD, NAT = 'airbase_terrain.zip', 'airport_to_grassland.zip', 'natural_terrain.zip'
@@ -31,7 +34,7 @@ def zip_bytes(functions, extra=b''):
             ns, name = f.split(':')
             z.writestr('data/%s/function/%s.mcfunction' % (ns, name), 'say %s\n' % f)
         if extra:
-            z.writestr('data/extra.bin', extra)
+            z.writestr('data/%s/structure/extra.nbt' % ns, extra)
     with open(path, 'rb') as f:
         data = f.read()
     shutil.rmtree(os.path.dirname(path))
@@ -98,7 +101,8 @@ class Env:
                    CONFIRM=confirm, ALSO_REMOVE=also, EXPECTED_SHA256=sha(AIRBASE) if expected is None else expected,
                    LFTP_CMD=json.dumps([sys.executable, os.path.join(HERE, 'fake_lftp.py'), 'file://' + self.srv]),
                    FAKE_STATE=os.path.join(self.w, 'state.json'), FAKE_LOG=self.log, RUNNER_TEMP=self.tmp,
-                   GITHUB_STEP_SUMMARY=self.summary, **extra)
+                   GITHUB_STEP_SUMMARY=self.summary)
+        env.update(extra)
         p = subprocess.run([sys.executable, TOOL], cwd=self.cwd, env=env, capture_output=True, text=True)
         out = p.stdout + p.stderr
         for secret in ('hunter2', '31337', 'secretpw'):            # in every run of every test
@@ -192,11 +196,51 @@ class T(unittest.TestCase):
 
     def test_absent_is_the_servers_own_wording(self):
         # the answer G-Portal gave to a get of a missing world4 file (workflow run 51539833280, 2026-12-24)
-        real = 'get: Access failed: 550 path does not exists (world4/region/r.40002.40002.mca)'
-        self.assertTrue(D.F.ABSENT.search(real))
-        for other in ('get: Fatal error: max-retries exceeded', 'get: Login failed: 530 Login incorrect',
-                      'get: Access failed: 550 Permission denied (world4/datapacks/x.zip)', 'Not connected'):
-            self.assertFalse(D.F.ABSENT.search(other), other)
+        path = 'world4/region/r.40002.40002.mca'
+        self.assertTrue(D.X.says_no_such(['get: Access failed: 550 path does not exists (%s)' % path], path))
+        for other in ('get: Fatal error: max-retries exceeded', 'get: Login failed: 530 User not found',
+                      'get: %s: Login failed: 530 path does not exists' % path, 'Not connected',
+                      'get: Access failed: 550 Permission denied (%s)' % path,
+                      'get: Access failed: 550 backend not found (%s)' % path,
+                      'get: Access failed: 550 path does not exists (world4/region/r.1.1.mca)'):
+            self.assertFalse(D.X.says_no_such([other], path), other)
+
+    def test_only_the_servers_own_words_count_as_not_there(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        for text in ('Login failed: 530 User not found', 'Access failed: 550 backend not found (%s/%s)' % (DIR, OLD),
+                     'Access failed: 550 path does not exists (somewhere/else.zip)',
+                     'Access failed: 451 path does not exists (%s/%s)' % (DIR, OLD)):
+            say = json.dumps({DIR + '/' + OLD: text})
+            rc, out = self.e.run(mode='check', confirm='', FAKE_SAY=say)
+            self.assertEqual(rc, 1, out)
+            self.assertIn('%s: could not be read' % OLD, out)
+            rc, out = self.e.run(mode='remove', zip_name=OLD, FAKE_SAY=say)
+            self.assertEqual(rc, 1, out)
+            self.assertNotIn('Nothing to remove', out)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+
+    def test_a_server_that_stops_answering_never_gives_a_green_run(self):
+        # from session n on every command is refused with words that sound like "not found". Reading takes 6 sessions
+        # (folder, server.properties, three zips, listing), the rest is writing and proving. `proof` = the last session
+        # that the result rests on; after it come only the third zip and the listing, which are printed for information
+        for mode, proof in (('check', 5), ('remove', 10), ('upload', 12)):
+            for n in range(1, proof + 1):
+                e = Env()
+                self.addCleanup(shutil.rmtree, e.w, True)
+                e.server(DIR + '/' + OLD, GRASS)
+                rc, out = e.run(mode=mode, zip_name=NEW if mode == 'upload' else OLD,
+                                also=OLD if mode == 'upload' else 'none', FAKE_LOGIN_FROM=str(n))
+                self.assertEqual(rc, 1, (mode, n, out))
+                if e.read(DIR + '/' + OLD) is not None:
+                    for claim in ('it does not exist (try', 'Nothing to remove', '%s: not on the server' % OLD):
+                        self.assertNotIn(claim, out, (mode, n))
+                self.assertIn('What happens next' if n > 1 else 'could not be opened', out)
+            e = Env()
+            self.addCleanup(shutil.rmtree, e.w, True)
+            e.server(DIR + '/' + OLD, GRASS)
+            rc, out = e.run(mode=mode, zip_name=NEW if mode == 'upload' else OLD,
+                            also=OLD if mode == 'upload' else 'none', FAKE_LOGIN_FROM=str(proof + 1))
+            self.assertEqual(rc, 0, (mode, out))                   # so the loop above really went up to the last proof
 
     def test_parse_listing_reads_the_servers_own_format(self):
         # lines as G-Portal printed them for world4 (workflow run 51536430271, 2026-12-24)
@@ -235,6 +279,53 @@ class T(unittest.TestCase):
         put_at = max(i for i, l in enumerate(sent) if l.startswith('put '))
         rm_old = [i for i, l in enumerate(sent) if l.startswith('rm ') and OLD in l]
         self.assertTrue(rm_old and min(rm_old) > put_at, sent)
+
+    def test_the_log_is_read_before_the_command_is_typed(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(also=OLD)
+        self.assertEqual(rc, 0, out)
+        steps = self.e.summary_text().split('### What happens next\n')[1].strip().split('\n')
+        self.assertEqual([l.split(':')[0] for l in steps], ['1. Owner', '2. Lead', '3. Owner'])
+        self.assertIn('Do not type any command yet', steps[0])
+        for word in ('Found new data pack file/%s' % NEW, 'Failed to load function', 'pack is loaded'):
+            self.assertIn(word, steps[1])
+        self.assertNotIn('/function', steps[0] + steps[1])
+        self.assertIn('/function terra:start', steps[2])
+
+    def test_before_the_first_write_the_summary_says_what_a_cut_off_run_means(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.assertEqual(self.e.run(also=OLD)[0], 0)
+        s = self.e.summary_text()
+        self.assertEqual(s.count('If NO result follows'), 1)
+        self.assertLess(s.index('If NO result follows'), s.index('## Upload done and verified'))
+        self.assertIn('do NOT start the server yet', s.split('## Upload done')[0])
+        os.remove(self.e.summary)
+        self.assertEqual(self.e.run(mode='check', confirm='')[0], 0)              # a run that writes nothing
+        self.assertEqual(self.e.run(also=OLD)[0], 0)                              # nothing left to do: writes nothing
+        self.assertNotIn('If NO result follows', self.e.summary_text())
+
+    def test_when_the_time_is_up_it_stops_trying_and_still_tells(self):
+        # the server answers all reads and is gone from the first write on
+        self.e.server(DIR + '/' + NEW, AIRBASE_OLD_BUILD)
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(also=OLD, FAKE_LOGIN_FROM='7', BUDGET_S='3')         # 6 sessions read, then nothing works
+        self.assertEqual(rc, 1, out)
+        s = self.e.summary_text()
+        self.assertIn('## Upload FAILED', s)
+        self.assertIn('do NOT start the server yet', s.split('### What happens next')[1])
+        self.assertIn('could not be read', s)
+        self.assertEqual(self.e.words('rm')[-1][-1], '%s/%s' % (DIR, NEW))        # the old zip was never touched
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+
+    def test_a_slow_server_is_not_written_to_when_the_time_is_up(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        for kw in (dict(also=OLD), dict(mode='remove', zip_name=OLD)):
+            rc, out = self.e.run(BUDGET_S='0.001', **kw)
+            self.assertEqual(rc, 1, out)
+            self.assertIn('the time for this run was used up before anything was written', out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
 
     def test_upload_without_also_remove_deletes_nothing(self):
         self.e.server(DIR + '/' + OLD, GRASS)
@@ -327,7 +418,7 @@ class T(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
         self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
-        self.assertIn('could NOT be deleted (still-there)', out)
+        self.assertIn('could NOT be deleted: it is still there', out)
         self.assertIn('do NOT start the server yet', self.e.summary_text())
 
     def test_refused_when_another_pack_with_the_same_functions_stays(self):
@@ -411,7 +502,9 @@ class T(unittest.TestCase):
         before = self.e.tree()
         for kw in (dict(expected='0' * 64), dict(expected=''), dict(confirm=''), dict(confirm='stopped'),
                    dict(also=NEW), dict(zip_name='level.dat'), dict(mode='remove', also=OLD),
-                   dict(mode='remove', confirm='yes'), dict(mode='wipe'), dict(also='everything')):
+                   dict(mode='remove', confirm='yes'), dict(mode='wipe'), dict(also='everything'),
+                   dict(also=OLD, GITHUB_RUN_ATTEMPT='2'), dict(mode='remove', zip_name=OLD, GITHUB_RUN_ATTEMPT='3'),
+                   dict(zip_name=OLD, expected='')):
             rc, out = self.e.run(**kw)
             self.assertEqual(rc, 1, (kw, out))
             self.assertIn('REFUSED', out)
@@ -467,6 +560,47 @@ class T(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
         self.assertEqual(self.e.words('rm'), [])
+
+
+class OverFtp(unittest.TestCase):
+    """The same script and the real lftp, over a real FTP connection."""
+    def setUp(self):
+        self.e = Env()
+        self.addCleanup(shutil.rmtree, self.e.w, True)
+        self.e.server(DIR + '/' + OLD, GRASS)
+
+    def run_ftp(self, rules=(), **kw):
+        s = MiniFTP(self.e.srv, rules)
+        self.addCleanup(s.close)
+        rc, out = self.e.run(LFTP_CMD='', HOST='127.0.0.1', PORT=str(s.port), **kw)
+        return rc, out, s.log
+
+    def test_check_upload_and_remove(self):
+        rc, out, log = self.run_ftp(mode='check', confirm='')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('%s: not on the server' % NEW, out)
+        self.assertIn('the same file as in this repo', out)
+        self.assertIn('nothing else is in the folder', out)
+        self.assertFalse({c for c, _ in log} & {'STOR', 'DELE', 'NLST', 'MKD'})
+        rc, out, log = self.run_ftp(also=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertIsNone(self.e.read(DIR + '/' + OLD))
+        self.assertEqual([a for c, a in log if c == 'STOR'], ['%s/%s' % (DIR, NEW)])
+        self.assertEqual([a for c, a in log if c == 'DELE'], ['%s/%s' % (DIR, NEW), '%s/%s' % (DIR, OLD)])
+        rc, out, log = self.run_ftp(mode='remove')
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(self.e.read(DIR + '/' + NEW))
+        self.assertEqual(self.e.read('world4/level.dat'), b'LEVEL')
+
+    def test_a_server_that_hangs_during_the_upload_does_not_hang_the_run(self):
+        t = time.monotonic()
+        rc, out, log = self.run_ftp([('STOR', '.', 'HANG'), ('DELE', '.', 'HANG')], also=OLD, SESSION_S='2', BUDGET_S='2')
+        self.assertEqual(rc, 1, out)
+        self.assertLess(time.monotonic() - t, 30)
+        self.assertIn('## Upload FAILED', self.e.summary_text())
+        self.assertIn('session timed out', out)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
 
 
 if __name__ == '__main__':

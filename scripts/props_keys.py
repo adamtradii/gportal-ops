@@ -2,8 +2,8 @@
 """Print a short fixed list of server.properties keys, and nothing else of that file, ever.
 
 Why: the G-Portal panel writes rcon.password (and rcon.port, server-ip, query.port) into server.properties on every
-start (CLAUDE.md, "G-Portal facts"), and a job log can be read by everybody who can open this repo. server-file.yml's
-`get` prints a whole file, so it must never be used for this one.
+start (CLAUDE.md, "G-Portal facts"), and this repository is public: any signed-in GitHub account can read its job logs.
+server-file.yml's `get` prints a whole file, so it refuses this one.
 
   props_keys.py FILE [KEY ...]      the keys of a local file (default: all of ALLOWED)
   props_keys.py --fetch [KEY ...]   download server.properties over FTP into the runner's temp folder, print the
@@ -12,8 +12,10 @@ start (CLAUDE.md, "G-Portal facts"), and a job log can be read by everybody who 
 What it guarantees (tests: python3 scripts/test_props_keys.py):
   * A key outside ALLOWED is refused before any file is opened and before any FTP command is sent (exit 2).
   * One line for every asked key: "<key>: <value>" or "<key>: not set".
-  * A value is shown only when it has the plain shape that key can have (a number, a short word such as true or
-    easy, a folder name). Any other value is reported by its length only.
+  * A value is shown only when it is one that key can have: a number, true or false, one of the four difficulties, a
+    folder name without white space. For any other value the line only says that it is set. The same goes for a value
+    that runs over more than one line of the file (a back-slash at a line's end joins the next line to it).
+  * No line that holds the text behind rcon.password, wherever that stands in the file, is ever printed (render()).
   * Nothing else of the file is written anywhere: not to stdout, not to stderr, not into an error text. Errors name
     the problem, never the content.
 The file is read the way the game reads it (server jar 1.21.1 / NeoForge 21.1.268,
@@ -34,11 +36,12 @@ ALLOWED = ('max-tick-time', 'function-permission-level', 'op-permission-level', 
            'simulation-distance', 'spawn-protection', 'level-name', 'difficulty', 'enable-command-block',
            'sync-chunk-writes', 'max-world-size')
 NUMBER = (re.compile(r'-?[0-9]{1,12}'), 'a number')
-WORD = (re.compile(r'[A-Za-z0-9_]{1,16}'), 'a short word')
-NAME = (re.compile(r'[A-Za-z0-9 _.()+-]{1,64}'), 'a folder name')
+SWITCH = (re.compile(r'(?i)true|false'), 'true or false')
+LEVEL = (re.compile(r'peaceful|easy|normal|hard|[0-3]'), 'one of the four difficulties')
+NAME = (re.compile(r'[A-Za-z0-9_.()+-]{1,64}'), 'a folder name without white space')
 SHAPE = {'max-tick-time': NUMBER, 'function-permission-level': NUMBER, 'op-permission-level': NUMBER,
          'view-distance': NUMBER, 'simulation-distance': NUMBER, 'spawn-protection': NUMBER, 'max-world-size': NUMBER,
-         'level-name': NAME, 'difficulty': WORD, 'enable-command-block': WORD, 'sync-chunk-writes': WORD}
+         'level-name': NAME, 'difficulty': LEVEL, 'enable-command-block': SWITCH, 'sync-chunk-writes': SWITCH}
 WS = ' \t\f'                # java.util.Properties' white space
 REMOTE = 'server.properties'
 
@@ -60,17 +63,22 @@ def _continues(line):
     return (len(line) - len(line.rstrip('\\'))) % 2 == 1
 
 
+def natural_lines(text):
+    return re.split(r'\r\n|\r|\n', text)
+
+
 def logical_lines(text):
-    """Natural lines -> logical lines: blank and comment lines dropped, continued lines joined."""
-    out, natural = [], re.split(r'\r\n|\r|\n', text)
+    """Natural lines -> [(logical line, did it run over more than one natural line?)]: blank and comment lines dropped,
+    continued lines joined."""
+    out, natural = [], natural_lines(text)
     i, n = 0, len(natural)
     while i < n:
-        line = natural[i].lstrip(WS)
+        line, joined = natural[i].lstrip(WS), False
         i += 1
         if not line or line[0] in '#!':
             continue
         while _continues(line):
-            line = line[:-1]
+            line, joined = line[:-1], True
             if i >= n:
                 break
             nxt = natural[i].lstrip(WS)
@@ -82,7 +90,7 @@ def logical_lines(text):
             else:
                 break
         if line:
-            out.append(line)
+            out.append((line, joined))
     return out
 
 
@@ -135,16 +143,16 @@ def unescape(s):
     return ''.join(out)
 
 
-def parse(text):
-    """([(key, value)] in file order, number of lines that could not be read)."""
-    pairs, bad = [], 0
-    for line in logical_lines(text):
+def entries(text):
+    """([(key, value, joined from several lines?)] in file order, number of lines that could not be read)."""
+    out, bad = [], 0
+    for line, joined in logical_lines(text):
         k, v = split_line(line)
         try:
-            pairs.append((unescape(k), unescape(v)))
+            out.append((unescape(k), unescape(v), joined))
         except ValueError:
             bad += 1
-    return pairs, bad
+    return out, bad
 
 
 # ---------------------------------------------------------------- the filter
@@ -163,16 +171,18 @@ def pick_keys(asked):
 
 
 def describe(key, values):
-    """The one line for one key. `values` = every value the file gives it, in file order."""
+    """The one line for one key. `values` = every (value, joined?) the file gives it, in file order."""
     if not values:
         return '%s: not set' % key
-    raw = values[-1]
+    raw, joined = values[-1]
     value = raw.rstrip(WS)
     shape, what = SHAPE[key]
+    if joined:
+        return '%s: (set, but not shown: it runs over more than one line of the file)' % key
     if not value:
         text = '(set, but empty)'
     elif not shape.fullmatch(value):
-        return '%s: (set, but not shown: %d character(s) that do not look like %s)' % (key, len(raw), what)
+        return '%s: (set, but not shown: it is not %s)' % (key, what)
     else:
         text = value
     notes = []
@@ -184,25 +194,47 @@ def describe(key, values):
     return '%s: %s%s' % (key, text, ' (note: %s)' % '; '.join(notes) if notes else '')
 
 
+def passwords(text):
+    """Whatever stands behind "rcon.password" on any line of the file, as written, also in a comment or a damaged line."""
+    out = set()
+    for line in natural_lines(text):
+        for m in re.finditer(r'(?i)rcon\.password', line):
+            out.add(line[m.end():].strip(WS + '=:'))
+    return out - {''}
+
+
 def render(data, keys=None):
     """bytes of a server.properties -> the lines to print. Nothing but the asked keys leaves this function."""
     keys = pick_keys(keys or [])
-    pairs, bad = parse(decode(data))
-    lines = [describe(k, [v for kk, v in pairs if kk == k]) for k in keys]
+    text = decode(data)
+    found, bad = entries(text)
+    secret = passwords(text) | {v.strip() for k, v, _ in found if k.lower() == 'rcon.password' and v.strip()}
+    lines = []
+    for k in keys:
+        line = describe(k, [(v, joined) for kk, v, joined in found if kk == k])
+        lines.append('%s: (set, but not shown)' % k if any(s in line for s in secret) else line)     # the last check
     if bad:
         lines.append('note: %d line(s) of the file hold a broken \\u escape and were skipped' % bad)
     return lines
+
+
+def level_name(data):
+    """(the world folder the game loads, the line to print): level-name, or the game's default "world"."""
+    values = [v for k, v, _ in entries(decode(data))[0] if k == 'level-name']
+    if not values:
+        return 'world', 'level-name: not set (the game then loads "world")'
+    return values[-1], render(data, ['level-name'])[0]
 
 
 # ---------------------------------------------------------------- command line
 def fetch_and_print(keys):
     """Download server.properties into a private temp folder, print the asked keys, delete the copy."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import tfg_ftp as F                                    # lftp call, redaction, and 'absent' never mixed up with 'error'
+    import ftp_exact as X                                  # 'absent' is never mixed up with 'error', and it always ends
     tmp = tempfile.mkdtemp(prefix='server-props-', dir=os.environ.get('RUNNER_TEMP') or None)
     local = os.path.join(tmp, 'server.properties')
     try:
-        st, _ = F.fetch(REMOTE, local)
+        st, _ = X.get(REMOTE, local)
         if st != 'ok':
             print('::error::%s' % ('server.properties is not on the server' if st == 'absent'
                                    else 'server.properties could not be read (network). Nothing is known; run it again'),

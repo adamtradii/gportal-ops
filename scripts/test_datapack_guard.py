@@ -202,17 +202,43 @@ class T(unittest.TestCase):
         sha = make_zip(self.zip, files)
         self.refused('data/terra/function/start.mcfunction', expected_sha256=sha)
 
-    def test_a_pack_that_starts_by_itself_is_refused(self):
-        for tag in ('load', 'tick'):
-            files = dict(airbase_files(), **{'data/minecraft/tags/function/%s.json' % tag:
-                                             '{"values": ["terra:start"]}'})
-            sha = make_zip(self.zip, files)
-            msg = self.refused('would start by itself', expected_sha256=sha)
-            self.assertIn('data/minecraft/tags/function/%s.json' % tag, msg)
-        # a tag of another name, or the pre-1.21 folder the game no longer reads, starts nothing
+    def test_a_pack_that_could_act_by_itself_is_refused(self):
+        for name in ('data/minecraft/tags/function/load.json', 'data/minecraft/tags/function/tick.json',
+                     'data/terra/advancement/join.json',            # its reward can be a function
+                     'data/terra/recipe/x.json', 'data/terra/worldgen/structure_set/x.json', 'data/terra/x.json',
+                     'data/minecraft/tags/block/dirt.json', 'data/minecraft/loot_table/blocks/stone.json',
+                     'data/neoforge/loot_modifiers/global_loot_modifiers.json', 'data/create/function/x.mcfunction'):
+            sha = make_zip(self.zip, dict(airbase_files(), **{name: '{"values": ["terra:start"]}'}))
+            msg = self.refused('could act by itself', expected_sha256=sha)
+            self.assertIn(name, msg)
+        # its own functions, structures and tags wait until a command names them; files outside data/ are not data
         sha = make_zip(self.zip, dict(airbase_files(), **{'data/terra/tags/function/mine.json': '{"values": []}',
-                                                          'data/minecraft/tags/functions/load.json': '{}'}))
+                                                          'data/terra/structure/base.nbt': 'x', 'data/': '',
+                                                          'data/terra/function/': '', 'pack.png': 'x'}))
         self.assertEqual(self.ok(expected_sha256=sha)['sha256'], sha)
+
+    def test_overlay_folders_are_refused(self):
+        for key in ('overlays', 'neoforge:overlays'):
+            meta = json.dumps({'pack': {'pack_format': 48, 'description': 'x'},
+                               key: {'entries': [{'formats': [48, 48], 'directory': 'ov'}]}})
+            sha = make_zip(self.zip, dict(airbase_files(), **{
+                'pack.mcmeta': meta, 'ov/data/minecraft/tags/function/load.json': '{"values": ["terra:start"]}'}))
+            self.assertIn(key, self.refused('overlay folders', expected_sha256=sha))
+
+    def test_a_re_run_is_not_a_new_confirmation(self):
+        for m in G.WRITE_MODES:
+            for attempt in ('2', '17', ' 3\n'):
+                self.refused('Start a NEW run', mode=m, attempt=attempt)
+            for attempt in ('', '1', None):
+                self.assertEqual(self.ok(mode=m, attempt=attempt)['mode'], m)
+        self.assertEqual(self.ok(mode='check', attempt='2')['mode'], 'check')        # looking again is fine
+
+    def test_the_old_pack_can_be_removed_but_not_uploaded_again(self):
+        make_zip(os.path.join(self.repo, G.PACK_DIR, 'airport_to_grassland.zip'), {'pack.mcmeta': META})
+        self.refused('is not uploaded any more', zip_name='airport_to_grassland.zip', expected_sha256='')
+        for m in ('check', 'remove'):
+            self.assertEqual(self.ok(mode=m, zip_name='airport_to_grassland.zip')['zip'], 'airport_to_grassland.zip')
+        self.assertEqual(self.ok(also_remove='airport_to_grassland.zip')['also_remove'], 'airport_to_grassland.zip')
 
     def test_kinds(self):
         self.assertEqual(self.ok()['kinds'], {'function': 2, 'tags/block': 1})
@@ -235,7 +261,9 @@ class T(unittest.TestCase):
             p = os.path.join(root, G.PACK_DIR, n)
             if not os.path.exists(p):
                 self.skipTest(n + ' not in this checkout')
-            self.assertIn(fn, G.inspect_zip(p)['functions'])
+            info = G.inspect_zip(p)
+            self.assertIn(fn, info['functions'])
+            self.assertEqual(G.acts_by_itself(info['names'], G.OWN[n]), [])
 
     # ---- command line: what the workflow step runs
     def cli(self, **env):
@@ -263,6 +291,12 @@ class T(unittest.TestCase):
         self.assertIn('Nothing on the server was touched', out)
         self.assertIn('nothing on the server was touched', read(s).decode())
         self.assertNotIn('inputs OK', out)
+
+    def test_cli_refuses_a_re_run(self):
+        rc, out = self.cli(GITHUB_RUN_ATTEMPT='2')
+        self.assertEqual(rc, 1, out)
+        self.assertIn('this is a re-run (attempt 2)', out)
+        self.assertEqual(self.cli(GITHUB_RUN_ATTEMPT='1')[0], 0)
 
     def test_cli_without_inputs_is_refused(self):
         rc, out = self.cli(MODE='', ZIP='')
