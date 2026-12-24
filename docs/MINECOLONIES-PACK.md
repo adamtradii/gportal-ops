@@ -74,7 +74,8 @@ the pack, the addon check). **The split is right.**
 9. **Version 4 of the pack is ready for the next planned stop, there is no hurry.** It cures one rare fault: where two gates or doors lie within reach of each other, somebody could be left
    standing beside them until the evening. 22 files changed (Tavern 1 to 3, Beekeeper, Rabbit Hutch and Stable 1 to 5, Cowhand's Hut 3 to 5, control tower); sizes, hut positions and fronts are the same.
    **Of your 13 pasted buildings only the Tavern (`tavern3`) changes, by 19 blocks.** What stands stays as it is after the upload: a click on *Repair* in the window of its hut block brings it to version 4.
-   Tried with hired builders on 22 standing pieces of version 3: nothing broken, nobody stuck.
+   Tried with hired builders on 22 standing pieces of version 3: nothing broken, nobody stuck. No player has to copy anything: the server compares the version in `pack.json` with the one in
+   the player's game at every join and sends the whole pack (0.6 MB) when they differ (read in the mod's code; seen in the owner's log on 2026-12-24 with version 3).
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
