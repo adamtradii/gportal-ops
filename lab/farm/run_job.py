@@ -476,15 +476,33 @@ class Job:
         self.changed_land(o)
         say('      the land was kept as %s (saved: %s)' % (os.path.basename(o), bool(l)))
 
-    def changed_land(self, out):
-        """only the region and entity files that differ from the start"""
-        names = []
+    def changed_land(self, out, tell=False):
+        """only the files whose blocks differ from the start (the game writes every chunk again that was loaded), and the entity files"""
+        names, d = [], None
+        try:
+            import landdiff
+            d = landdiff.diff(os.path.join(self.before, 'region'), os.path.join(self.w, 'region'))
+        except Exception as e:                                            # then all files that were written
+            traceback.print_exc()
+            say('the land could not be compared: %s' % e)
         for q in ('region', 'entities'):
             os.makedirs(os.path.join(out, q), exist_ok=True)
             for p in sorted(glob.glob(os.path.join(self.w, q, '*.mca'))):
-                if os.path.getsize(p) and self.hash0.get(p) != sha(p):
+                f = os.path.basename(p)
+                same = q == 'region' and d is not None and f in d and not (d[f]['cells'] or d[f]['soft'] or d[f]['fresh'] or d[f]['lost'])
+                if os.path.getsize(p) and self.hash0.get(p) != sha(p) and not same:
                     shutil.copy(p, os.path.join(out, q))
-                    names.append('%s/%s' % (q, os.path.basename(p)))
+                    names.append('%s/%s' % (q, f))
+        if tell and d is not None:
+            landdiff.save(d, os.path.join(self.r, 'changes.npz'))
+            some = {f: v for f, v in d.items() if v['cells'] or v['soft'] or v['lost']}
+            text = ['%s: %d cells are another block than at the start%s, %d more among air, grass, dirt, water, plants and leaves%s%s' % (
+                f, v['cells'], ', x %d..%d y %d..%d z %d..%d' % tuple(v['box']) if v['box'] else '', v['soft'], ', %d chunks LOST' % v['lost'] if v['lost'] else '',
+                ''.join('\n      %6d  %s -> %s' % (n, a, b) for a, b, n in v['kinds'][:40])) for f, v in some.items()]
+            open(os.path.join(self.r, 'changes.txt'), 'w').write('\n'.join(text) + '\n')
+            lost = sum(v['lost'] for v in d.values())
+            self.check('the land', False if lost else None, '; '.join(l.split('\n')[0] for l in text) + '; no block differs in the other %d region files (list: changes.txt, every cell: changes.npz with xyz, old, new, table)' % (len(d) - len(some)))
+            self.facts['land'] = {f: dict(cells=v['cells'], soft=v['soft'], box=v['box'], kinds=v['kinds'][:12]) for f, v in some.items()}
         return names
 
     # ---------------------------------------------------------------- 4 the end
@@ -518,7 +536,8 @@ class Job:
         self.checks_after()
         e = self.errors()
         self.check('new kinds of ERROR lines after the first command', None, '%d%s' % (len(e), ''.join('\n      ' + q for q in e[:12])))
-        names = self.changed_land(os.path.join(self.r, 'world'))
+        names = self.changed_land(os.path.join(self.r, 'world'), True) if s.n else []
+        os.makedirs(os.path.join(self.r, 'world'), exist_ok=True)
         if os.path.exists(os.path.join(self.w, 'level.dat')):
             shutil.copy(os.path.join(self.w, 'level.dat'), os.path.join(self.r, 'world'))
         self.facts['changed_files'] = names
