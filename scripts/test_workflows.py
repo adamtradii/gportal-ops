@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Tests for the workflow files around the datapack upload and the safe settings read:
-  * grassland-datapack.yml and server-settings.yml stay thin and cannot drift from the Python they call;
-  * server-file.yml never prints server.properties. Its shell script is run here for real, with `sudo` stubbed out and
-    `lftp` replaced by scripts/fake_lftp.py (the real lftp against a throw-away folder; needs lftp and bash).
+"""Tests for the workflow files of the small server tools: they stay thin and cannot drift from the Python they call, no
+two runs that write to the server overlap, the scripts end before their jobs do, and nothing is printed that a public job
+log must not hold. What the scripts do is tested in their own test files.
 Run: python3 scripts/test_workflows.py"""
-import json
 import os
 import re
 import shutil
@@ -70,7 +68,7 @@ class Static(unittest.TestCase):
     def test_run_script_reader_agrees_with_yaml(self):
         if yaml is None:
             self.skipTest('PyYAML not installed')
-        for name in ('grassland-datapack.yml', 'server-settings.yml', 'server-file.yml'):
+        for name in sorted(os.listdir(WF)):
             doc = yaml.safe_load(text_of(name))
             want = [s['run'] for j in doc['jobs'].values() for s in j['steps'] if 'run' in s]
             self.assertEqual([r.strip() for r in run_scripts(text_of(name))], [w.strip() for w in want], name)
@@ -104,12 +102,34 @@ class Static(unittest.TestCase):
         """GitHub kills a job at its limit without a word. The script's own time is: the budget for new tries, then at
         most 10 more sessions (upload, undo or delete, last look), each with a hard limit; plus 10 minutes for the runner."""
         limit = {n: 60 * int(re.search(r'(?m)^    timeout-minutes: (\d+)$', text_of(n)).group(1))
-                 for n in ('grassland-datapack.yml', 'server-settings.yml')}
+                 for n in ('grassland-datapack.yml', 'server-settings.yml', 'server-file.yml', 'server-log.yml')}
         self.assertGreaterEqual(limit['grassland-datapack.yml'], X.BUDGET_S + 10 * X.SESSION_S + 600)
+        self.assertGreaterEqual(limit['server-file.yml'], X.BUDGET_S + 240 + 4 * X.SESSION_S + 600)
         self.assertGreaterEqual(limit['server-settings.yml'], 3 * (X.SESSION_S + 10) + 120)      # one file, three tries
+        self.assertGreaterEqual(limit['server-log.yml'], 2 * (240 + 10) + X.SESSION_S + 120)     # one file, two tries
+
+    def test_no_two_runs_that_write_to_the_server_overlap(self):
+        """One concurrency group for every workflow with the FTP secrets, except the two that only read a log."""
+        for name in sorted(os.listdir(WF)):
+            t = text_of(name)
+            if 'secrets.GPORTAL_FTP' in t and name not in ('fetch-logs.yml', 'server-log.yml'):
+                self.assertRegex(t, r'(?m)^concurrency:\n  group: tfg-update\b.*\n  cancel-in-progress: false\b', name)
+
+    def test_the_file_and_log_tools_are_thin_and_ordered(self):
+        t = text_of('server-file.yml')
+        self.assertEqual([r.strip() for r in run_scripts(t)], ['python3 scripts/server_file.py --check',
+                                                              'sudo apt-get update -qq && sudo apt-get install -y -qq lftp',
+                                                              'python3 scripts/server_file.py'])
+        self.assertLess(t.index('server_file.py --check'), t.index('secrets.'))
+        self.assertEqual([r.strip() for r in run_scripts(text_of('server-log.yml'))],
+                         ['sudo apt-get update -qq && sudo apt-get install -y -qq lftp',
+                          'python3 scripts/server_log.py --fetch'])
+        for name in ('server-file.yml', 'server-log.yml', 'fetch-logs.yml'):
+            self.assertRegex(text_of(name), r'(?m)^permissions:\n  contents: read$', name)
+            self.assertNotIn('upload-artifact', text_of(name))
 
     def test_inputs_and_secrets_reach_scripts_only_through_env(self):
-        for name in ('grassland-datapack.yml', 'server-settings.yml'):
+        for name in ('grassland-datapack.yml', 'server-settings.yml', 'server-file.yml', 'server-log.yml'):
             t = text_of(name)
             for r in run_scripts(t):
                 self.assertNotIn('${{', r, name)
@@ -136,121 +156,38 @@ class Static(unittest.TestCase):
         self.assertEqual(len(P.ALLOWED), 11)
 
 
-def lftp_installed():
-    return shutil.which('lftp') is not None and shutil.which('bash') is not None
+class PublicLog(unittest.TestCase):
+    """This repository is public: every signed-in GitHub account can read its job logs."""
+    ADDRESS = '203.0.113.77'
 
+    def test_fetch_logs_hides_addresses(self):
+        w = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, w, True)
+        os.makedirs(os.path.join(w, 'crash'))
+        for name in ('latest.log', 'crash/crash-1-server.txt'):
+            with open(os.path.join(w, name), 'w') as f:
+                f.write('Selion[/%s:51443] logged in\nlast line of %s\n' % (self.ADDRESS, name))
+        runs = [r for r in run_scripts(text_of('fetch-logs.yml')) if '=====' in r]
+        self.assertEqual(len(runs), 2)
+        for r, name in zip(runs, ('latest.log', 'crash/crash-1-server.txt')):
+            for folder, there in ((w, True), (os.path.join(w, 'nothing here'), False)):
+                p = subprocess.run(['bash', '-e', '-c', r.replace('/tmp/srv', folder)], cwd=ROOT, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertNotIn(self.ADDRESS, p.stdout)
+                self.assertIn('last line of ' + name if there else 'found', p.stdout)
+        for name in sorted(os.listdir(WF)):                        # nobody prints a downloaded server file as it is
+            for r in run_scripts(text_of(name)):
+                self.assertNotRegex(r, r'(?m)^\s*(cat|tail|head)\b[^|]*(latest\.log|local\.file|crash|"\$new")[^|]*$', name)
 
-@unittest.skipUnless(lftp_installed(), 'needs lftp and bash')
-class ServerFile(unittest.TestCase):
-    """server-file.yml's own shell script, run against a throw-away folder."""
-    SECRET = 'S3cretRconPw!'
-    PROPS = 'motd=hi\nlevel-name=world4\nmax-tick-time=60000\nrcon.port=31337\nrcon.password=S3cretRconPw!\nview-distance=10\n'
+    def test_nothing_calls_this_repository_private(self):
+        files = [os.path.join(WF, n) for n in os.listdir(WF)] + [os.path.join(ROOT, n) for n in ('README.md', 'CLAUDE.md')]
+        for path in files:
+            with open(path) as f:
+                self.assertNotRegex(f.read(), r'(?i)repo(sitory)? is private|\(private\) repo|THIS private repo', path)
 
-    def setUp(self):
-        self.w = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.w, True)
-        self.srv = os.path.join(self.w, 'srv')
-        self.cwd = os.path.join(self.w, 'run')
-        self.bin = os.path.join(self.w, 'bin')
-        for d in (self.srv, self.cwd, self.bin):
-            os.makedirs(d)
-        scripts = run_scripts(text_of('server-file.yml'))
-        self.assertEqual(len(scripts), 1)
-        self.script = os.path.join(self.w, 'step.sh')
-        with open(self.script, 'w') as f:
-            f.write(scripts[0])
-        self.stub('sudo', '#!/bin/sh\nexit 0\n')
-        self.stub('lftp', '#!/bin/sh\nPATH="$REAL_PATH" exec "%s" "%s" "file://%s"\n'
-                  % (sys.executable, os.path.join(HERE, 'fake_lftp.py'), self.srv))
-        self.put('server.properties', self.PROPS)
-        self.put('logs/latest.log', 'line one\nDone (11.068s)! For help, type "help"\n')
-
-    def stub(self, name, body):
-        p = os.path.join(self.bin, name)
-        with open(p, 'w') as f:
-            f.write(body)
-        os.chmod(p, 0o755)
-
-    def put(self, rel, data):
-        p = os.path.join(self.srv, rel)
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, 'w') as f:
-            f.write(data)
-
-    def read(self, rel):
-        p = os.path.join(self.srv, rel)
-        if not os.path.exists(p):
-            return None
-        with open(p) as f:
-            return f.read()
-
-    def step(self, action, path, content='', **extra):
-        env = dict(os.environ, ACTION=action, FPATH=path, CONTENT=content, HOST='h', PORT='21', FUSER='u',
-                   FPASS='secretpw', REAL_PATH=os.environ['PATH'], PATH=self.bin + os.pathsep + os.environ['PATH'],
-                   FAKE_STATE=os.path.join(self.w, 'state.json'), **extra)
-        p = subprocess.run(['bash', '-e', self.script], cwd=self.cwd, env=env, capture_output=True, text=True)
-        for f in os.listdir(self.cwd):                             # each workflow run starts on a fresh runner
-            os.remove(os.path.join(self.cwd, f))
-        return p.returncode, p.stdout + p.stderr
-
-    def test_get_is_refused_for_server_properties(self):
-        for path in ('server.properties', 'SERVER.PROPERTIES', 'old/server.properties', 'server.properties.bak'):
-            self.put(path, self.PROPS)
-            rc, out = self.step('get', path)
-            self.assertEqual(rc, 1, out)
-            self.assertIn('get is refused', out)
-            self.assertIn('Server settings (safe read)', out)
-            self.assertNotIn(self.SECRET, out)
-            self.assertNotIn('31337', out)
-
-    def test_get_still_prints_other_files(self):
-        rc, out = self.step('get', 'logs/latest.log')
-        self.assertEqual(rc, 0, out)
-        self.assertIn('Done (11.068s)!', out)
-
-    def test_append_to_server_properties_sets_the_key_and_prints_nothing_of_the_file(self):
-        rc, out = self.step('append', 'server.properties', 'max-tick-time=-1\\nfunction-permission-level=2')
-        self.assertEqual(rc, 0, out)
-        self.assertEqual(self.read('server.properties'),
-                         'motd=hi\nlevel-name=world4\nrcon.port=31337\nrcon.password=S3cretRconPw!\n'
-                         'view-distance=10\nmax-tick-time=-1\nfunction-permission-level=2\n')
-        self.assertIn('replaced: max-tick-time -> max-tick-time=-1', out)
-        self.assertIn('read back: the server copy is what was sent', out)
-        self.assertNotIn(self.SECRET, out)
-        self.assertNotIn('31337', out)
-        self.assertNotIn('world4', out)
-
-    def test_append_never_takes_a_failed_read_for_an_empty_file(self):
-        for path in ('server.properties', 'config/some.toml'):
-            self.put(path, self.PROPS)
-            rc, out = self.step('append', path, 'max-tick-time=-1', FAKE_GETERR=json.dumps([path]))
-            self.assertEqual(rc, 1, out)
-            self.assertIn('Nothing was changed', out)
-            self.assertEqual(self.read(path), self.PROPS)          # not replaced by the one new line
-            self.assertNotIn(self.SECRET, out)
-
-    def test_append_creates_a_file_that_is_not_there(self):
-        rc, out = self.step('append', 'eula.txt', 'eula=true')
-        self.assertEqual(rc, 0, out)
-        self.assertEqual(self.read('eula.txt'), 'eula=true\n')
-        self.assertIn('is not on the server yet', out)
-
-    def test_append_to_another_file_still_shows_its_tail(self):
-        self.put('config/voice.properties', 'port=24454\nother=1\n')
-        rc, out = self.step('append', 'config/voice.properties', 'port=-1')
-        self.assertEqual(rc, 0, out)
-        self.assertEqual(self.read('config/voice.properties'), 'other=1\nport=-1\n')
-        self.assertIn('(after)', out)
-        self.assertIn('other=1', out)
-
-    def test_put_and_delete_are_unchanged(self):
-        rc, out = self.step('put', 'eula.txt', 'eula=true')
-        self.assertEqual((rc, self.read('eula.txt')), (0, 'eula=true\n'), out)
-        rc, out = self.step('delete', 'eula.txt')
-        self.assertEqual((rc, self.read('eula.txt')), (0, None), out)
-        rc, out = self.step('get', '../etc/passwd')
-        self.assertEqual(rc, 1, out)
-        self.assertIn('refusing path', out)
+    def test_the_toolbox_says_that_the_typed_text_is_public(self):
+        t = text_of('server-file.yml')
+        self.assertRegex(t, r'(?m)^        description: .*Everybody can read this in the job log: never type a password')
 
 
 if __name__ == '__main__':

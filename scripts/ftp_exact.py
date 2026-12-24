@@ -33,6 +33,8 @@ BUDGET_S = float(os.environ.get('BUDGET_S') or 600)
 STARTED = time.monotonic()
 GOT = 'GOT-IT'
 NO_SUCH = re.compile(r'(get|cd|rm): Access failed: 550 path does not exists? \((.*)\)')
+LIST_RE = re.compile(r'^([-dlbcps])[-rwxsStT]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+[A-Za-z]{3}\s+\d{1,2}\s+'
+                     r'(?:\d{1,2}:\d{2}|\d{4})\s+(.+?)\s*$')
 say, q = F.say, F.q
 
 
@@ -134,3 +136,31 @@ def remove(path, scratch, tries=3, folder=None):
             break
         F.nap()
     return last
+
+
+def parse_listing(lines):
+    """Unix-style LIST lines -> ([(kind, name, size)], [lines that are something else]). Pure, unit tested."""
+    entries, other = [], []
+    for l in lines:
+        l = l.strip()
+        m = LIST_RE.match(l)
+        if not m:
+            if l and not re.fullmatch(r'total \d+', l):
+                other.append(l)
+            continue
+        kind, size, name = m.group(1), int(m.group(2)), m.group(3)
+        if kind == 'l' and ' -> ' in name:
+            name = name.split(' -> ')[0]
+        if name not in ('.', '..'):
+            entries.append(('dir' if kind == 'd' else 'file', name, size))
+    return entries, other
+
+
+def listing(folder):
+    """What is in a folder: (entries, other lines), or None when the server gave no usable answer. Best effort and for
+    information only: `cd` + `ls` (LIST), because this server knows no NLST."""
+    rc, out = session('set cmd:fail-exit yes\nset cache:enable no\ncd %s\nls\n' % q(folder))
+    if rc != 0:
+        say('listing of %s failed (%s)' % (folder, tail(out, rc)))
+        return None
+    return parse_listing(out)

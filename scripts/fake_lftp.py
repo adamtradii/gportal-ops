@@ -47,7 +47,7 @@ def q(s):
 
 def server_words(text):
     """The local folder's "No such file" -> what lftp prints when G-Portal's server answers that a path does not exist."""
-    return re.sub(r'(?m)^(\w+: Access failed: )%s/?(.*): No such file or directory$' % re.escape(base),
+    return re.sub(r'(?m)^(\w+: Access failed: )(?:%s/?)?(.*): No such file or directory$' % re.escape(base),
                   r'\g<1>550 path does not exists (\2)', text)
 
 

@@ -33,7 +33,6 @@ Environment: HOST PORT FUSER FPASS (secrets), MODE ZIP CONFIRM EXPECTED_SHA256 A
 GitHub), and those of ftp_exact.py.
 """
 import os
-import re
 import shutil
 import sys
 import tempfile
@@ -51,8 +50,6 @@ WORLD = DIR.split('/')[0]   # the world folder this workflow is fixed to
 COPY = 'server-copy'        # what the server holds, as downloaded during this run
 KEPT = 'removed'            # deleted or replaced server files that this repo does not hold
 say, gha, tail = F.say, F.gha, X.tail
-LIST_RE = re.compile(r'^([-dlbcps])[-rwxsStT]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+[A-Za-z]{3}\s+\d{1,2}\s+'
-                     r'(?:\d{1,2}:\d{2}|\d{4})\s+(.+?)\s*$')
 
 
 def remote(name):
@@ -93,33 +90,6 @@ def level_name():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def parse_listing(lines):
-    """Unix-style LIST lines -> ([(kind, name, size)], [lines that are something else]). Pure, unit tested."""
-    entries, other = [], []
-    for l in lines:
-        l = l.strip()
-        m = LIST_RE.match(l)
-        if not m:
-            if l and not re.fullmatch(r'total \d+', l):
-                other.append(l)
-            continue
-        kind, size, name = m.group(1), int(m.group(2)), m.group(3)
-        if kind == 'l' and ' -> ' in name:
-            name = name.split(' -> ')[0]
-        if name not in ('.', '..'):
-            entries.append(('dir' if kind == 'd' else 'file', name, size))
-    return entries, other
-
-
-def listing():
-    """Best effort, for information: (entries, other lines), or None when the server gave no usable answer."""
-    rc, out = X.session('set cmd:fail-exit yes\nset cache:enable no\ncd %s\nls\n' % F.q(DIR))
-    if rc != 0:
-        say('listing of %s failed (%s)' % (DIR, tail(out, rc)))
-        return None
-    return parse_listing(out)
-
-
 def probe(name, stage, tries=3):
     """What the server holds as world4/datapacks/<name>: present (with a local copy), absent, or unknown."""
     local = os.path.join(COPY, stage, name)
@@ -135,7 +105,7 @@ def look(stage, level=None):
     zips = {}
     for n in G.ALLOWED_ZIPS:                                   # once one is unreadable the others get one try each
         zips[n] = probe(n, stage, 1 if any(z['state'] == 'unknown' for z in zips.values()) else 3)
-    return {'zips': zips, 'listing': listing(), 'level': level}
+    return {'zips': zips, 'listing': X.listing(DIR), 'level': level}
 
 
 def repo_file(name):

@@ -251,7 +251,7 @@ class T(unittest.TestCase):
                  '-rw-rw-rw- 1 none none 21325 Dec 23 22:35 airport_to_grassland.zip',
                  '-rw-rw-rw- 1 none none 12 Jan  5  2026 name with spaces.zip',
                  'total 12', '', 'something else']
-        entries, other = D.parse_listing(lines)
+        entries, other = D.X.parse_listing(lines)
         self.assertEqual(entries, [('dir', 'datapacks', 4096), ('file', 'mfix_stronghold_cache_v2.nbt', 708),
                                    ('file', 'level.dat', 8035), ('dir', 'lootr', 4096),
                                    ('file', 'airport_to_grassland.zip', 21325), ('file', 'name with spaces.zip', 12)])
