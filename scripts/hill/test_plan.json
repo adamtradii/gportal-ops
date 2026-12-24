@@ -1,0 +1,27 @@
+{
+ "key": "test1", "name": "Test plan of the hill pack engineer", "pitch": "Only for testing the generator: what every phase 1 plan will contain.",
+ "halls": [
+  {"id": "H1", "name": "Depot hall", "purpose": "supply depot", "air": [-1279, 69, 4712, -1240, 86, 4751], "shape": "vault", "floor_block_y": 68, "seal": true, "built_roof": false, "phase": 1}
+ ],
+ "ways": [
+  {"id": "W1", "name": "East door drive", "kind": "vehicle", "path": [[-1196, 69, 4786], [-1172, 69, 4786]], "width": 11, "height": 9, "phase": 1, "seal": true},
+  {"id": "W2", "name": "Gap between tunnels 1 and 2", "kind": "vehicle", "path": [[-1218, 69, 4786], [-1216, 69, 4786]], "width": 11, "height": 9, "phase": 1, "seal": true},
+  {"id": "W3", "name": "Way to the depot hall", "kind": "vehicle", "path": [[-1239, 69, 4731], [-1236, 69, 4731]], "width": 11, "height": 9, "phase": 1, "seal": true}
+ ],
+ "doors": [
+  {"id": "D1", "name": "East door", "air": [-1171, 69, 4781, -1163, 77, 4791], "faces": "e", "phase": 1, "seal": true},
+  {"id": "D2", "name": "West gate", "air": [-1199, 69, 4850, -1197, 78, 4869], "faces": "e", "phase": 1, "seal": true}
+ ],
+ "plots": [
+  {"id": "HQ", "hut": "fundamentals/townhall", "name_on_base": "Base headquarters", "level_max": 5, "x": -1200, "z": 4884, "y": 69, "front": "n", "where": "surface", "starter": true, "phase": 1},
+  {"id": "B1", "hut": "fundamentals/builder", "name_on_base": "Engineer shop", "level_max": 5, "x": -1156, "z": 4864, "y": 70, "front": "w", "where": "surface", "starter": true, "phase": 1},
+  {"id": "T1", "hut": "military/guardtower", "name_on_base": "Guard tower", "level_max": 5, "x": -1160, "z": 4890, "y": 70, "front": "w", "where": "surface", "starter": true, "phase": 1},
+  {"id": "WH", "hut": "craftsmanship/storage/warehouse", "name_on_base": "Supply depot", "level_max": 5, "x": -1279, "z": 4712, "y": 68, "front": "e", "where": "underground", "starter": true, "phase": 1}
+ ],
+ "surface": [
+  {"id": "R1", "name": "HQ road", "kind": "road", "path": [[-1161.5, 69, 4861], [-1161.5, 70, 4879.5], [-1200, 70, 4879.5]], "width": 8, "phase": 1}
+ ],
+ "stays": [{"what": "mega torches, rails and redstone torches in the tunnels", "box": [-1302, 69, 4679, -1197, 78, 4869], "how": "nothing is cut there"}],
+ "loop": {"name": "Yard, tunnel 3, tunnel 2, east door, gate", "path": [[-1185, 69, 4859], [-1206.5, 69, 4859], [-1206.5, 69, 4786], [-1149, 69, 4786], [-1149, 69, 4842], [-1135, 70, 4842]], "radius": 13, "closed": false},
+ "phases": [{"n": 1, "name": "Test", "lead_does": "", "colony_does": "", "owner_does": ""}], "questions": [], "assumptions": []
+}
