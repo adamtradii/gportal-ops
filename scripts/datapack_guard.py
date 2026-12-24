@@ -95,6 +95,33 @@ def acts_by_itself(names, own):
     return out
 
 
+def cannot_load(z):
+    """What in a pack stops the game from loading it, as sentences. Every rule here was paid for with a failed server start or run
+    on a test server of the complete mod pack (24 December 2026).
+      * A block of the Diagonal mods (diagonalwalls:..., diagonalfences:..., diagonalwindows:...) in a tag: the server does not
+        start at all ("Target block tags for ResourceKey[...] not empty", then "Failed to load datapacks, can't proceed with
+        server load"). Those mods put such blocks into the world by themselves; copied from there they end up in a tag.
+      * A JSON file that is no JSON: the game leaves the file out.
+      * A range that goes backwards (matches 5..3, x=4..2): the game leaves the whole function out."""
+    bad = []
+    for n in z.namelist():
+        if n.endswith('.json'):
+            text = z.read(n).decode('utf-8', 'replace')
+            try:
+                json.loads(text)
+            except ValueError as e:
+                bad.append('%s is no valid JSON (%s)' % (n, e))
+            found = sorted(set(re.findall(r'"#?(diagonal[a-z]*:[^"]+)"', text))) if '/tags/' in n else []
+            if found:
+                bad.append('%s names %s: with a block of the Diagonal mods in a tag THE SERVER DOES NOT START' % (n, ', '.join(found[:3])))
+        elif n.endswith('.mcfunction'):
+            for i, line in enumerate(z.read(n).decode('utf-8', 'replace').split('\n'), 1):
+                for a, b in re.findall(r'(?:matches |=)(-?[0-9]+(?:\.[0-9]+)?)\.\.(-?[0-9]+(?:\.[0-9]+)?)(?![0-9.])', line):
+                    if float(a) > float(b):
+                        bad.append('%s line %d: the range %s..%s goes backwards, the game does not load this function' % (n, i, a, b))
+    return bad
+
+
 def inspect_zip(path, label=None):
     """Facts about a datapack zip: size, sha256, entry names, function ids. Refused when it is not a loadable pack."""
     label = label or os.path.basename(path)
@@ -108,11 +135,14 @@ def inspect_zip(path, label=None):
             names = z.namelist()
             bad = z.testzip()
             meta_raw = z.read('pack.mcmeta') if 'pack.mcmeta' in names else None
+            broken = cannot_load(z) if bad is None else []
     except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, RuntimeError, NotImplementedError, ValueError,
             EOFError) as e:
         raise Refused('%s is not a readable zip file (%s).' % (label, e))
     if bad is not None:
         raise Refused('%s is damaged: the member %r fails its checksum.' % (label, bad))
+    if broken:
+        raise Refused('%s: %s%s.' % (label, '; '.join(broken[:4]), ' (and %d more)' % (len(broken) - 4) if len(broken) > 4 else ''))
     if meta_raw is None:
         nested = sorted(n for n in names if n.replace('\\', '/').endswith('/pack.mcmeta'))
         hint = (' It holds %r: the files sit inside a folder (or use back-slashes), the game would not see the pack.'

@@ -159,6 +159,25 @@ class T(unittest.TestCase):
             f.write(b'this is a text file, not a zip' * 10)
         self.refused('not a readable zip', expected_sha256=sha_of(self.zip))
 
+    def test_what_stops_the_server_from_starting(self):
+        """a block of the Diagonal mods in a tag: the server does not start (seen on a test server, 24 December)"""
+        for name in ('diagonalwalls:minecraft/polished_deepslate_wall', '#diagonalfences:any'):
+            make_zip(self.zip, dict(airbase_files(), **{'data/terra/tags/block/open.json': '{"values": ["minecraft:stone", "%s"]}' % name}))
+            self.refused('THE SERVER DOES NOT START', expected_sha256=sha_of(self.zip))
+        make_zip(self.zip, dict(airbase_files(), **{'data/terra/tags/block/open.json': '{"values": ["minecraft:polished_deepslate_wall"]}'}))
+        self.assertTrue(G.inspect_zip(self.zip)['names'])
+
+    def test_what_the_game_leaves_out(self):
+        make_zip(self.zip, dict(airbase_files(), **{'data/terra/tags/block/open.json': '{"values": ["minecraft:stone",]}'}))
+        self.refused('is no valid JSON', expected_sha256=sha_of(self.zip))
+        for line in ('execute if score a b matches 5..3 run say x', 'say 1\nkill @e[type=item,distance=4..2.5]', 'execute if score a b matches -1..-4 run say x'):
+            make_zip(self.zip, dict(airbase_files(), **{'data/terra/function/more.mcfunction': line}))
+            self.refused('goes backwards', expected_sha256=sha_of(self.zip))
+        for line in ('execute if score a b matches 3..5 run say x', 'execute if score a b matches ..5 run say x', 'execute if score a b matches 5.. run say x',
+                     'execute if score a b matches -4..-1 run say x', 'say @e[x=-10,dx=3,distance=..2.5]', 'say 3..2 is only talk'):
+            make_zip(self.zip, dict(airbase_files(), **{'data/terra/function/more.mcfunction': line}))
+            self.assertTrue(G.inspect_zip(self.zip)['names'], line)
+
     def test_empty_file(self):
         open(self.zip, 'wb').close()
         self.refused('empty file')
