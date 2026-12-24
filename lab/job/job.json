@@ -1,5 +1,5 @@
 {
- "name": "hall-g1",
+ "name": "hall-g2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -9,10 +9,8 @@
  },
  "commands": [
   "function camp:start",
-  "run drv1.py",
+  "run drv2.py 14 stop no",
   "function greathall:start",
-  "day 3000",
-  "restart",
   "colony"
  ],
  "checks": [],
@@ -22,7 +20,7 @@
  "files": [
   "camp_pack.zip",
   "greathall_pack.zip",
-  "drv1.py"
+  "drv2.py"
  ],
- "sent": "2026-12-24 23:50:53"
+ "sent": "2026-12-24 23:50:59"
 }
