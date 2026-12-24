@@ -1,33 +1,24 @@
 {
- "name": "lab-check-1",
+ "name": "camp-b2",
  "base": {
-  "name": "hall-try-1",
-  "world": 17804144434
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "friend Friend -1180 69 4866",
-  "tp Friend -1190 69 4866",
-  "dress cells q_cells.txt a_cells.txt",
-  "dress sweep q_sweep.txt a_sweep.txt",
-  "dress ents -1320 30 4560 -950 130 5130 ents.txt",
-  "snap one",
-  "say hello",
-  "expect hello",
-  "function hill:start",
-  "stop 1 function hill:start",
-  "crash",
-  "colony",
-  "sh ls $OUT | head -20; cat $OUT/a_cells.txt $OUT/a_sweep.txt"
+  "crash 10 function camp:start",
+  "restart",
+  "function camp:start",
+  "colony"
  ],
- "checks": [
-  "python3 -c \"import numpy, os; d=numpy.load(os.environ[\\\"OUT\\\"]+\\\"/changes.npz\\\") if os.path.exists(os.environ[\\\"OUT\\\"]+\\\"/changes.npz\\\") else None; print(\\\"numpy\\\", numpy.__version__, os.listdir(os.environ[\\\"BEFORE\\\"]))\""
- ],
+ "checks": [],
  "heap": "7g",
  "minutes": 40,
  "save_world": true,
  "files": [
-  "q_cells.txt",
-  "q_sweep.txt"
+  "camp_pack.zip"
  ],
- "sent": "2026-12-24 22:32:02"
+ "sent": "2026-12-24 22:32:29"
 }
