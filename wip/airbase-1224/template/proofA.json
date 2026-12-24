@@ -1,0 +1,301 @@
+{
+ "original": "/tmp/claude-0/s/964308353904/scratchpad/sch/schematics/uploaded/Selion/military_airbase.nbt",
+ "original_sha256": "ccf247c8b3866fd9d23e6b21a0995809d734b059647822a0f489cf7d7be861c8",
+ "original_size": [
+  457,
+  35,
+  164
+ ],
+ "original_blocks": 69762,
+ "original_palette": 66,
+ "original_blocks_with_nbt": 0,
+ "original_entities": 0,
+ "original_data_version": 3955,
+ "origin": [
+  -1132,
+  200,
+  4600
+ ],
+ "size": [
+  164,
+  35,
+  457
+ ],
+ "orig_pos": [
+  -969,
+  200,
+  4600
+ ],
+ "nbt_mode": "original",
+ "chunks": 330,
+ "chunks_missing": 0,
+ "sections_read": 990,
+ "chunk_status": {
+  "minecraft:full": 330
+ },
+ "chunk_data_version": {
+  "3955": 330
+ },
+ "captured_blocks": 69762,
+ "captured_states": 71,
+ "world_block_entities": 127,
+ "id_mismatch_count": 0,
+ "id_mismatch_examples": [],
+ "cells_filled_but_not_in_original": 0,
+ "blocks_equal_original_count": true,
+ "states_changed": [
+  {
+   "original": "minecraft:anvil{facing=east}",
+   "captured": "minecraft:anvil{facing=south}",
+   "blocks": 2
+  },
+  {
+   "original": "minecraft:barrel{facing=east,open=false}",
+   "captured": "minecraft:barrel{facing=south,open=false}",
+   "blocks": 8
+  },
+  {
+   "original": "minecraft:barrel{facing=north,open=false}",
+   "captured": "minecraft:barrel{facing=east,open=false}",
+   "blocks": 14
+  },
+  {
+   "original": "minecraft:barrel{facing=south,open=false}",
+   "captured": "minecraft:barrel{facing=west,open=false}",
+   "blocks": 4
+  },
+  {
+   "original": "minecraft:barrel{facing=west,open=false}",
+   "captured": "minecraft:barrel{facing=north,open=false}",
+   "blocks": 8
+  },
+  {
+   "original": "minecraft:blast_furnace{facing=north,lit=false}",
+   "captured": "minecraft:blast_furnace{facing=east,lit=false}",
+   "blocks": 2
+  },
+  {
+   "original": "minecraft:chest{facing=north,type=single,waterlogged=false}",
+   "captured": "minecraft:chest{facing=east,type=single,waterlogged=false}",
+   "blocks": 6
+  },
+  {
+   "original": "minecraft:dark_oak_stairs{facing=south,half=bottom,shape=straight,waterlogged=false}",
+   "captured": "minecraft:dark_oak_stairs{facing=west,half=bottom,shape=straight,waterlogged=false}",
+   "blocks": 3
+  },
+  {
+   "original": "minecraft:green_bed{facing=north,occupied=false,part=foot}",
+   "captured": "minecraft:green_bed{facing=east,occupied=false,part=foot}",
+   "blocks": 14
+  },
+  {
+   "original": "minecraft:green_bed{facing=north,occupied=false,part=head}",
+   "captured": "minecraft:green_bed{facing=east,occupied=false,part=head}",
+   "blocks": 14
+  },
+  {
+   "original": "minecraft:green_bed{facing=south,occupied=false,part=foot}",
+   "captured": "minecraft:green_bed{facing=west,occupied=false,part=foot}",
+   "blocks": 16
+  },
+  {
+   "original": "minecraft:green_bed{facing=south,occupied=false,part=head}",
+   "captured": "minecraft:green_bed{facing=west,occupied=false,part=head}",
+   "blocks": 16
+  },
+  {
+   "original": "minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}",
+   "captured": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=false}",
+   "blocks": 6
+  },
+  {
+   "original": "minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}",
+   "captured": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "blocks": 546
+  },
+  {
+   "original": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "captured": "minecraft:iron_bars{east=false,north=false,south=true,waterlogged=false,west=false}",
+   "blocks": 2
+  },
+  {
+   "original": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "captured": "minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}",
+   "blocks": 2333
+  },
+  {
+   "original": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "captured": "minecraft:iron_bars{east=true,north=true,south=true,waterlogged=false,west=false}",
+   "blocks": 8
+  },
+  {
+   "original": "minecraft:iron_door{facing=north,half=lower,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:iron_door{facing=east,half=lower,hinge=left,open=false,powered=false}",
+   "blocks": 4
+  },
+  {
+   "original": "minecraft:iron_door{facing=north,half=upper,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:iron_door{facing=east,half=upper,hinge=left,open=false,powered=false}",
+   "blocks": 4
+  },
+  {
+   "original": "minecraft:ladder{facing=north,waterlogged=false}",
+   "captured": "minecraft:ladder{facing=east,waterlogged=false}",
+   "blocks": 50
+  },
+  {
+   "original": "minecraft:ladder{facing=west,waterlogged=false}",
+   "captured": "minecraft:ladder{facing=north,waterlogged=false}",
+   "blocks": 28
+  },
+  {
+   "original": "minecraft:lectern{facing=south,has_book=false,powered=false}",
+   "captured": "minecraft:lectern{facing=west,has_book=false,powered=false}",
+   "blocks": 3
+  },
+  {
+   "original": "minecraft:polished_blackstone_stairs{facing=south,half=top,shape=straight,waterlogged=false}",
+   "captured": "minecraft:polished_blackstone_stairs{facing=west,half=top,shape=straight,waterlogged=false}",
+   "blocks": 8
+  },
+  {
+   "original": "minecraft:polished_deepslate_wall{east=none,north=none,south=none,up=true,waterlogged=false,west=none}",
+   "captured": "minecraft:polished_deepslate_wall{east=none,north=low,south=none,up=true,waterlogged=false,west=none}",
+   "blocks": 8
+  },
+  {
+   "original": "minecraft:spruce_door{facing=south,half=lower,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:spruce_door{facing=west,half=lower,hinge=left,open=false,powered=false}",
+   "blocks": 5
+  },
+  {
+   "original": "minecraft:spruce_door{facing=south,half=upper,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:spruce_door{facing=west,half=upper,hinge=left,open=false,powered=false}",
+   "blocks": 5
+  },
+  {
+   "original": "minecraft:spruce_door{facing=west,half=lower,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:spruce_door{facing=north,half=lower,hinge=left,open=false,powered=false}",
+   "blocks": 1
+  },
+  {
+   "original": "minecraft:spruce_door{facing=west,half=upper,hinge=left,open=false,powered=false}",
+   "captured": "minecraft:spruce_door{facing=north,half=upper,hinge=left,open=false,powered=false}",
+   "blocks": 1
+  },
+  {
+   "original": "minecraft:spruce_fence{east=false,north=false,south=false,waterlogged=false,west=false}",
+   "captured": "minecraft:spruce_fence{east=false,north=false,south=true,waterlogged=false,west=false}",
+   "blocks": 2
+  },
+  {
+   "original": "minecraft:stone_button{face=wall,facing=north,powered=false}",
+   "captured": "minecraft:stone_button{face=wall,facing=east,powered=false}",
+   "blocks": 4
+  },
+  {
+   "original": "minecraft:stone_button{face=wall,facing=south,powered=false}",
+   "captured": "minecraft:stone_button{face=wall,facing=west,powered=false}",
+   "blocks": 4
+  },
+  {
+   "original": "minecraft:stonecutter{facing=north}",
+   "captured": "minecraft:stonecutter{facing=east}",
+   "blocks": 2
+  }
+ ],
+ "rule_agrees_blocks": 69736,
+ "rule_differs_blocks": 26,
+ "rule_differs": [
+  {
+   "original": "minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}",
+   "captured": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=false}",
+   "blocks": 6,
+   "example_world_pos": [
+    -972,
+    202,
+    4601
+   ]
+  },
+  {
+   "original": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "captured": "minecraft:iron_bars{east=false,north=false,south=true,waterlogged=false,west=false}",
+   "blocks": 2,
+   "example_world_pos": [
+    -1130,
+    202,
+    4849
+   ]
+  },
+  {
+   "original": "minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}",
+   "captured": "minecraft:iron_bars{east=true,north=true,south=true,waterlogged=false,west=false}",
+   "blocks": 8,
+   "example_world_pos": [
+    -1130,
+    202,
+    4850
+   ]
+  },
+  {
+   "original": "minecraft:polished_deepslate_wall{east=none,north=none,south=none,up=true,waterlogged=false,west=none}",
+   "captured": "minecraft:polished_deepslate_wall{east=none,north=low,south=none,up=true,waterlogged=false,west=none}",
+   "blocks": 8,
+   "example_world_pos": [
+    -1118,
+    202,
+    4829
+   ]
+  },
+  {
+   "original": "minecraft:spruce_fence{east=false,north=false,south=false,waterlogged=false,west=false}",
+   "captured": "minecraft:spruce_fence{east=false,north=false,south=true,waterlogged=false,west=false}",
+   "blocks": 2,
+   "example_world_pos": [
+    -1028,
+    206,
+    4700
+   ]
+  }
+ ],
+ "world_block_entities_by_id": {
+  "minecraft:barrel": 56,
+  "minecraft:chest": 6,
+  "minecraft:blast_furnace": 2,
+  "minecraft:bed": 60,
+  "minecraft:lectern": 3
+ },
+ "world_block_entity_payloads": [
+  {
+   "nbt": "{BurnTime:0,CookTime:0,CookTimeTotal:0,Items:[],RecipesUsed:{},id:\"minecraft:blast_furnace\"}",
+   "count": 2
+  },
+  {
+   "nbt": "{Items:[],id:\"minecraft:barrel\"}",
+   "count": 56
+  },
+  {
+   "nbt": "{Items:[],id:\"minecraft:chest\"}",
+   "count": 6
+  },
+  {
+   "nbt": "{id:\"minecraft:bed\"}",
+   "count": 60
+  },
+  {
+   "nbt": "{id:\"minecraft:lectern\"}",
+   "count": 3
+  }
+ ],
+ "written_blocks": 69762,
+ "written_palette": 71,
+ "written_blocks_with_nbt": 0,
+ "written_data_version": 3955,
+ "layout_equal_original": true,
+ "out": "/tmp/claude-0/s/964308353904/scratchpad/template/military_airbase_rot.nbt",
+ "out_bytes": 200460,
+ "out_sha256": "095948d22072894b63b0a63bf3775c8a756f7a78c6ea29710c987483e0bbedd7",
+ "fails": [],
+ "proof_a": "PASS"
+}

@@ -1,0 +1,60 @@
+{
+ "a": {
+  "label": "S1 original clockwise_90 open air y200",
+  "region": "/tmp/claude-0/s/964308353904/scratchpad/template/c2/region",
+  "origin": [
+   -1132,
+   200,
+   4600
+  ]
+ },
+ "b": {
+  "label": "G2 pre-rotated none on dirt y160",
+  "region": "/tmp/claude-0/s/964308353904/scratchpad/template/c2/region",
+  "origin": [
+   -1132,
+   160,
+   4600
+  ]
+ },
+ "size": [
+  164,
+  35,
+  457
+ ],
+ "cells": 2623180,
+ "blocks_a": 69762,
+ "blocks_b": 69762,
+ "states_a": 71,
+ "states_b": 72,
+ "cells_with_different_state": 7,
+ "state_differences": [
+  {
+   "a": "minecraft:polished_deepslate_wall{east=none,north=low,south=none,up=true,waterlogged=false,west=none}",
+   "b": "minecraft:polished_deepslate_wall{east=none,north=tall,south=none,up=true,waterlogged=false,west=none}",
+   "cells": 7,
+   "example_local": [
+    14,
+    2,
+    229
+   ]
+  }
+ ],
+ "block_entities_a": 127,
+ "block_entities_b": 127,
+ "block_entities_same_nbt": 127,
+ "block_entities_by_id": {
+  "minecraft:barrel": 56,
+  "minecraft:chest": 6,
+  "minecraft:blast_furnace": 2,
+  "minecraft:bed": 60,
+  "minecraft:lectern": 3
+ },
+ "block_entities_only_a": [],
+ "block_entities_only_b": [],
+ "block_entity_differences": [],
+ "fails": [
+  "7 cells hold different block states"
+ ],
+ "result": "DIFFERENT"
+}
