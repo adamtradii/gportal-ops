@@ -10,7 +10,10 @@ the base kit had gone up five minutes before, in the same stop). Research, tests
 | `MineColonies_Compatibility-1.21.1-3.60.jar` | 1,511,130 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-compatibility/files/9255068 |
 | `MineColonies_Tweaks-1.21.1-3.33.jar` | 793,271 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-tweaks/files/8600087 |
 
-**Do not take the newest files.** They need a newer MineColonies than the one in this pack and stop the game while it starts.
+**Take neither newer nor older files.** The newest ones need a newer MineColonies than the one in this pack and stop the game while it starts. An older pair crashes it as well: see "The game
+crashes while it starts" below. MineColonies itself stays as the pack brings it (1.1.1368).
+
+How to connect the network to the Warehouse, step by step with pictures: **`CONNECT-STORAGE.md`**.
 
 ## Every player, once, before the next join
 1. Open both pages above and press **Download** on each.
@@ -22,6 +25,15 @@ Without both files nobody gets into the server any more, and with other versions
 1. "Connection Lost" with a table: *Channel of mod "Compatibility addon for MineColonies" failed to connect: This channel is missing on the client side, but required on the server!*, and the same for
    "Tweaks addon for MineColonies".
 2. After **Back to Server List** a second screen: "Incompatible client! Please use NeoForge 21.1.268". **That one is misleading.** The cure is the two files above, not another NeoForge.
+
+With only **one** of the two files (seen as well):
+- Tweaks is missing: the game itself does not start. Red screen "Error loading mods": *Mod minecolonies_compatibility requires minecolonies_tweaks 3.33 or above*. Put the second file in too.
+- Compatibility is missing: the game starts, the join ends with the two screens above, the table then names only "Compatibility addon for MineColonies".
+
+**The game crashes while it starts** (happened on the owner's PC on 2026-12-24 with Compatibility 3.42 and Tweaks 3.30, twice in a row): the crash report then blames mods that have nothing to do with
+it, there it was *Waves* ("No value present", `waves.util.JsonHelpers.compareVersions`) with a hint about *Sable*. The real cause stands earlier in `logs/latest.log`: "Failed to register some entries"
+and "Adding duplicate value ... to registry". Cure: look into the folder `mods`, delete every `MineColonies_Compatibility...` and `MineColonies_Tweaks...` that is not one of the two files above, put those two in.
+With them the same game started and was on the server two minutes later.
 
 ## The server (lead)
 Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three modes:
@@ -46,7 +58,9 @@ After the start the log must show `Done (` and no error that names `minecolonies
 ## Known problems
 - **Never swap the mod Polymorph for "Polymorph+"** while these files are in: with that other mod the game crashes when a recipe is taught to the Chef's cutting board (addon issue #208). With the
   original Polymorph 1.1.0 of this pack it does not: teaching cutting, cooking, plating, crafting and bucket recipes was tried in a real client on 2026-12-24, no crash and no error.
-- A line in the game says that MineColonies gives no support while these addons are installed. That is normal.
+  The other windows were opened as well and work: Town Hall with all pages, Warehouse, Builder's Hut, Courier's Hut, Mess Hall, Residence, the build options, clipboard and build tool.
+- New in the Town Hall window: the lists **Repair Buildings** and **Upgrade Buildings**. They come from the Tweaks mod: pick a building, pick a builder.
+- A line in the log file says that MineColonies gives no support while these addons are installed. That is normal, players do not see it.
 - **Leave the two mods in.** A test server that was started without them after it had run with them: the link block was gone, 10 colonists stopped with errors within two minutes, 5 of their orders
   could not be read any more. Way back: only the backup from before.
 - The button *Refresh* on the Warehouse page "Network Storage" finds the link block only by day. At night the courier is in bed and nothing happens. By day it takes a second; without the button the

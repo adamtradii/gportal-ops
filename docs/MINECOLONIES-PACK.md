@@ -111,6 +111,9 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [ ] in-game test with the owner in a creative copy of the world, `logs/latest.log` read after each step (`docs/minecolonies/INGAME-TEST.md`)
 - [x] owner decision on the two addons: yes, "Today, with the base" (2026-12-24, 11:25 AM Pacific); upload tool on `main`, read-only check against the real server passed
 - [x] the two addons on the server (2026-12-24, 12:05 PM Pacific, by the base lead)
-- [ ] the two addons on every player's PC, screens tested in a real client with the complete pack
+- [x] the two addons on the owner's PC: joined the server at 12:37 PM Pacific on 2026-12-24. Before that the game crashed at every start with an older pair of files; cure and signs in
+      `docs/minecolonies/ADDONS.md`
+- [ ] the two addons on the PCs of the other players (same page)
+- [x] step by step with pictures: how to connect Refined Storage to the Warehouse, `docs/minecolonies/CONNECT-STORAGE.md`
 - [ ] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening
 - [x] version 3 on the real server with the base kit (2026-12-24, 12:00 PM Pacific); its start is run by the base session
