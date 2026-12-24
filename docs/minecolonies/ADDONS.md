@@ -23,6 +23,10 @@ Without both files nobody gets into the server any more, and with other versions
    "Tweaks addon for MineColonies".
 2. After **Back to Server List** a second screen: "Incompatible client! Please use NeoForge 21.1.268". **That one is misleading.** The cure is the two files above, not another NeoForge.
 
+With only **one** of the two files (seen as well):
+- Tweaks is missing: the game itself does not start. Red screen "Error loading mods": *Mod minecolonies_compatibility requires minecolonies_tweaks 3.33 or above*. Put the second file in too.
+- Compatibility is missing: the game starts, the join ends with the two screens above, the table then names only "Compatibility addon for MineColonies".
+
 ## The server (lead)
 Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three modes:
 - `check` only looks. Red means: an upload would be refused, and it says why.
@@ -46,7 +50,9 @@ After the start the log must show `Done (` and no error that names `minecolonies
 ## Known problems
 - **Never swap the mod Polymorph for "Polymorph+"** while these files are in: with that other mod the game crashes when a recipe is taught to the Chef's cutting board (addon issue #208). With the
   original Polymorph 1.1.0 of this pack it does not: teaching cutting, cooking, plating, crafting and bucket recipes was tried in a real client on 2026-12-24, no crash and no error.
-- A line in the game says that MineColonies gives no support while these addons are installed. That is normal.
+  The other windows were opened as well and work: Town Hall with all pages, Warehouse, Builder's Hut, Courier's Hut, Mess Hall, Residence, the build options, clipboard and build tool.
+- New in the Town Hall window: the lists **Repair Buildings** and **Upgrade Buildings**. They come from the Tweaks mod: pick a building, pick a builder.
+- A line in the log file says that MineColonies gives no support while these addons are installed. That is normal, players do not see it.
 - **Leave the two mods in.** A test server that was started without them after it had run with them: the link block was gone, 10 colonists stopped with errors within two minutes, 5 of their orders
   could not be read any more. Way back: only the backup from before.
 - The button *Refresh* on the Warehouse page "Network Storage" finds the link block only by day. At night the courier is in bed and nothing happens. By day it takes a second; without the button the
