@@ -1,0 +1,2589 @@
+{
+ "title": "Bored tunnels beside the airbase site",
+ "data": {
+  "note": "World copy fetched 2026-12-23 23:52:56 Pacific (autosave may lag about 5 minutes).",
+  "fresh": "/tmp/claude-0/s/964308353904/scratchpad/fresh",
+  "pristine": "/tmp/claude-0/s/964308353904/scratchpad/lab-tunnels/world/region",
+  "plan": "/tmp/claude-0/s/964308353904/scratchpad/tunnels/plan2.npz"
+ },
+ "answer": "Three connected tunnels, all one bore size (20 wide x 10 high, floor block y 68, walk level y 69, roof block y 79). No other dug tunnel in the searched area.",
+ "bore": {
+  "wide": 20,
+  "high": 10,
+  "floor_block_y": 68,
+  "walk_level_y": 69,
+  "roof_block_y": 79
+ },
+ "tunnels": [
+  {
+   "id": "T1",
+   "name": "North-south tunnel, west lane",
+   "direction": "north-south",
+   "ends": [
+    {
+     "x": -1226.5,
+     "y": 69,
+     "z": 4679
+    },
+    {
+     "x": -1227.5,
+     "y": 69,
+     "z": 4849
+    }
+   ],
+   "boxes_x0_x1_z0_z1": [
+    [
+     -1236,
+     -1217,
+     4679,
+     4780
+    ],
+    [
+     -1237,
+     -1218,
+     4781,
+     4849
+    ]
+   ],
+   "floor_block_y": 68,
+   "walk_level_y": 69,
+   "roof_block_y": 79,
+   "cross_section": "20 wide x 10 high",
+   "length": 171,
+   "opens": [
+    "south end: straight into T3 (no wall)",
+    "east side: into T2 for z 4765..4780 (no wall there); from z 4781 a one-block rock wall at x -1217 separates them",
+    "north end: closed by an end wall whose top is y 74..79; open to the sky above it",
+    "roof: natural pit at x -1226 z 4777 open to the hilltop surface (y 103)"
+   ],
+   "note": "runs under the east side of the hilltop building box; a world-generated cobblestone dungeon (2 loot chests) was cut through at z 4773..4796",
+   "inside": {
+    "markers_xyz": [
+     [
+      -1236,
+      69,
+      4738
+     ],
+     [
+      -1226,
+      69,
+      4681
+     ],
+     [
+      -1226,
+      69,
+      4682
+     ],
+     [
+      -1226,
+      69,
+      4683
+     ],
+     [
+      -1226,
+      69,
+      4684
+     ],
+     [
+      -1227,
+      69,
+      4681
+     ],
+     [
+      -1227,
+      69,
+      4682
+     ],
+     [
+      -1227,
+      69,
+      4683
+     ],
+     [
+      -1227,
+      69,
+      4684
+     ]
+    ],
+    "man_made_type_blocks": {
+     "minecraft:cobblestone": 96,
+     "minecraft:redstone_torch": 4,
+     "minecraft:powered_rail": 4,
+     "lootr:lootr_chest": 2,
+     "minecraft:oak_planks": 1,
+     "torchmaster:megatorch": 1
+    },
+    "rails": "none left (the drill cart lifts its own track)",
+    "floor_holes": [
+     {
+      "columns": 87,
+      "x": [
+       -1237,
+       -1229
+      ],
+      "z": [
+       4789,
+       4799
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 60,
+      "x": [
+       -1235,
+       -1228
+      ],
+      "z": [
+       4741,
+       4752
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 47,
+      "x": [
+       -1236,
+       -1230
+      ],
+      "z": [
+       4774,
+       4780
+      ],
+      "deepest_drop": 2
+     },
+     {
+      "columns": 36,
+      "x": [
+       -1225,
+       -1222
+      ],
+      "z": [
+       4775,
+       4787
+      ],
+      "deepest_drop": 7
+     },
+     {
+      "columns": 23,
+      "x": [
+       -1234,
+       -1230
+      ],
+      "z": [
+       4719,
+       4725
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 5,
+      "x": [
+       -1229,
+       -1228
+      ],
+      "z": [
+       4783,
+       4786
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 5,
+      "x": [
+       -1237,
+       -1235
+      ],
+      "z": [
+       4847,
+       4848
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 4,
+      "x": [
+       -1228,
+       -1228
+      ],
+      "z": [
+       4777,
+       4780
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 2,
+      "x": [
+       -1226,
+       -1226
+      ],
+      "z": [
+       4793,
+       4794
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 1,
+      "x": [
+       -1217,
+       -1217
+      ],
+      "z": [
+       4690,
+       4690
+      ],
+      "deepest_drop": 4
+     }
+    ],
+    "roof_open_into_caves_columns": 423,
+    "open_to_the_sky_columns": 98
+   },
+   "rock_cover_now": {
+    "min": 1,
+    "max": 49
+   },
+   "clear_width": {
+    "narrowest": 5,
+    "at": 4776,
+    "sections_narrower_than_vehicle": [
+     [
+      4775,
+      4780
+     ]
+    ],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   },
+   "confidence": {
+    "position_and_size": "certain",
+    "dug_not_natural": "certain",
+    "bored_by_the_drill_cart": "likely",
+    "evidence": [
+     "air columns of exactly y 69..78 over the whole box (99.97% of the box is air)",
+     "pristine difference: 64413 blocks dug in one connected body x -1303..-1163, y 66..80, z 4678..4873",
+     "a minecart drill with a wall of 200 drills, 20 wide x 10 high, was assembled at [-1226, 69, 4784] (inside T1)"
+    ]
+   }
+  },
+  {
+   "id": "T2",
+   "name": "North-south tunnel, east lane",
+   "direction": "north-south",
+   "ends": [
+    {
+     "x": -1206.5,
+     "y": 69,
+     "z": 4765
+    },
+    {
+     "x": -1206.5,
+     "y": 69,
+     "z": 4849
+    }
+   ],
+   "boxes_x0_x1_z0_z1": [
+    [
+     -1216,
+     -1197,
+     4765,
+     4849
+    ]
+   ],
+   "floor_block_y": 68,
+   "walk_level_y": 69,
+   "roof_block_y": 79,
+   "cross_section": "20 wide x 10 high",
+   "length": 85,
+   "opens": [
+    "south end: straight into T3 (no wall)",
+    "north end: blind (rock), but open sideways into T1 for z 4765..4780",
+    "south-east corner: no roof left (hillside lower than the bore) for the last ~10 blocks"
+   ],
+   "note": "runs beside T1, 20 blocks further east",
+   "inside": {
+    "markers_xyz": [
+     [
+      -1206,
+      69,
+      4766
+     ],
+     [
+      -1206,
+      69,
+      4767
+     ],
+     [
+      -1206,
+      69,
+      4768
+     ],
+     [
+      -1206,
+      69,
+      4769
+     ],
+     [
+      -1206,
+      69,
+      4770
+     ]
+    ],
+    "man_made_type_blocks": {
+     "minecraft:cobblestone": 16,
+     "minecraft:powered_rail": 5
+    },
+    "rails": "none left (the drill cart lifts its own track)",
+    "floor_holes": [
+     {
+      "columns": 15,
+      "x": [
+       -1201,
+       -1197
+      ],
+      "z": [
+       4803,
+       4805
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 13,
+      "x": [
+       -1201,
+       -1198
+      ],
+      "z": [
+       4770,
+       4774
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 7,
+      "x": [
+       -1212,
+       -1210
+      ],
+      "z": [
+       4847,
+       4849
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 6,
+      "x": [
+       -1207,
+       -1205
+      ],
+      "z": [
+       4787,
+       4789
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 6,
+      "x": [
+       -1215,
+       -1214
+      ],
+      "z": [
+       4795,
+       4797
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 4,
+      "x": [
+       -1216,
+       -1215
+      ],
+      "z": [
+       4777,
+       4778
+      ],
+      "deepest_drop": 1
+     }
+    ],
+    "roof_open_into_caves_columns": 176,
+    "open_to_the_sky_columns": 56
+   },
+   "rock_cover_now": {
+    "min": 1,
+    "max": 24
+   },
+   "clear_width": {
+    "narrowest": 9,
+    "at": 4788,
+    "sections_narrower_than_vehicle": [],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   },
+   "confidence": {
+    "position_and_size": "certain",
+    "dug_not_natural": "certain",
+    "bored_by_the_drill_cart": "likely",
+    "evidence": [
+     "air columns of exactly y 69..78 over the whole box (99.97% of the box is air)",
+     "pristine difference: 64413 blocks dug in one connected body x -1303..-1163, y 66..80, z 4678..4873",
+     "a minecart drill with a wall of 200 drills, 20 wide x 10 high, was assembled at [-1226, 69, 4784] (inside T1)"
+    ]
+   }
+  },
+  {
+   "id": "T3",
+   "name": "East-west tunnel",
+   "direction": "east-west",
+   "ends": [
+    {
+     "x": -1302,
+     "y": 69,
+     "z": 4859.5
+    },
+    {
+     "x": -1197,
+     "y": 69,
+     "z": 4859.5
+    }
+   ],
+   "boxes_x0_x1_z0_z1": [
+    [
+     -1302,
+     -1197,
+     4850,
+     4869
+    ]
+   ],
+   "floor_block_y": 68,
+   "walk_level_y": 69,
+   "roof_block_y": 79,
+   "cross_section": "20 wide x 10 high",
+   "length": 106,
+   "opens": [
+    "east end: the MOUTH onto the yard at x -1197, level with the yard; no roof east of x -1216",
+    "north side: T1 (x -1237..-1218) and T2 (x -1216..-1197) open off it",
+    "west end: dead end, solid rock at x -1303"
+   ],
+   "note": "the only level way in is its east mouth",
+   "inside": {
+    "markers_xyz": [
+     [
+      -1234,
+      69,
+      4857
+     ]
+    ],
+    "man_made_type_blocks": {
+     "torchmaster:megatorch": 1
+    },
+    "rails": "none left (the drill cart lifts its own track)",
+    "floor_holes": [
+     {
+      "columns": 20,
+      "x": [
+       -1274,
+       -1265
+      ],
+      "z": [
+       4867,
+       4869
+      ],
+      "deepest_drop": 6
+     },
+     {
+      "columns": 3,
+      "x": [
+       -1211,
+       -1210
+      ],
+      "z": [
+       4850,
+       4851
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 1,
+      "x": [
+       -1297,
+       -1297
+      ],
+      "z": [
+       4861,
+       4861
+      ],
+      "deepest_drop": 1
+     }
+    ],
+    "roof_open_into_caves_columns": 0,
+    "open_to_the_sky_columns": 389
+   },
+   "rock_cover_now": {
+    "min": 1,
+    "max": 30
+   },
+   "clear_width": {
+    "narrowest": 11,
+    "at": -1297,
+    "sections_narrower_than_vehicle": [],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   },
+   "confidence": {
+    "position_and_size": "certain",
+    "dug_not_natural": "certain",
+    "bored_by_the_drill_cart": "likely",
+    "evidence": [
+     "air columns of exactly y 69..78 over the whole box (99.97% of the box is air)",
+     "pristine difference: 64413 blocks dug in one connected body x -1303..-1163, y 66..80, z 4678..4873",
+     "a minecart drill with a wall of 200 drills, 20 wide x 10 high, was assembled at [-1226, 69, 4784] (inside T1)"
+    ]
+   }
+  }
+ ],
+ "openings": [
+  {
+   "kind": "open to the sky",
+   "x": [
+    -1218,
+    -1197
+   ],
+   "z": [
+    4840,
+    4869
+   ],
+   "columns": 445
+  },
+  {
+   "kind": "open to the sky",
+   "x": [
+    -1228,
+    -1217
+   ],
+   "z": [
+    4679,
+    4690
+   ],
+   "columns": 97
+  },
+  {
+   "kind": "natural pit from the hilltop (not dug)",
+   "x": -1226,
+   "z": 4777,
+   "surface_y_around": 103,
+   "drop_to_tunnel_roof_level": 25,
+   "drop_to_tunnel_floor": 35,
+   "already_open_in_pristine_terrain": true
+  },
+  {
+   "kind": "dead end",
+   "x": -1303,
+   "z": [
+    4850,
+    4869
+   ]
+  }
+ ],
+ "machines": [
+  {
+   "kind": "tunnel drill on a minecart (Create contraption)",
+   "pos": [
+    -1185.5,
+    76.06,
+    4817.41
+   ],
+   "blocks": {
+    "create:mechanical_drill": 200,
+    "minecraft:chest": 20,
+    "minecraft:oak_planks": 9,
+    "create:deployer": 4,
+    "create:mechanical_plough": 2,
+    "create:minecart_anchor": 1
+   },
+   "assembled_at": [
+    -1226,
+    69,
+    4784
+   ],
+   "yaw": 180.0,
+   "initial_orientation": "NORTH",
+   "stands_on": "minecraft:powered_rail",
+   "drill_wall": {
+    "drills": 200,
+    "wide": 20,
+    "high": 10,
+    "offsets_x": [
+     -10,
+     9
+    ],
+    "offsets_y": [
+     0,
+     9
+    ],
+    "offsets_z": [
+     -4,
+     -4
+    ],
+    "facing_when_assembled": {
+     "north": 200
+    }
+   },
+   "size_xyz": [
+    20,
+    10,
+    8
+   ]
+  },
+  {
+   "kind": "loose borer heads (offroad:borehead_contraption_entity), parent vehicle not stored in this copy",
+   "count": 48,
+   "x": -1195.6,
+   "z": [
+    4847.7,
+    4869.7
+   ],
+   "y_of_anchors": [
+    72.8,
+    98.8
+   ],
+   "lowest_wheel_y": 69.8,
+   "highest_wheel_y": 102.8,
+   "wheels_face": "west"
+  },
+  {
+   "kind": "loose borer heads (offroad:borehead_contraption_entity), parent vehicle not stored in this copy",
+   "count": 48,
+   "x": -1159.2,
+   "z": [
+    4845.5,
+    4867.7
+   ],
+   "y_of_anchors": [
+    72.9,
+    99.1
+   ],
+   "lowest_wheel_y": 71.9,
+   "highest_wheel_y": 101.1,
+   "wheels_face": "west"
+  }
+ ],
+ "generated_or_built": {
+  "hilltop_building": {
+   "box": {
+    "x": [
+     -1257,
+     -1232
+    ],
+    "y": [
+     100,
+     128
+    ],
+    "z": [
+     4791,
+     4816
+    ]
+   },
+   "man_made_type_blocks_now": 2090,
+   "same_kind_also_in_pristine": 2090,
+   "in_pristine": 2090,
+   "verdict": "world-generated (the regenerated terrain holds the same blocks)",
+   "top_now": {
+    "minecraft:cobblestone": 238,
+    "minecraft:note_block": 215,
+    "minecraft:white_wool": 131,
+    "minecraft:dark_oak_planks": 121,
+    "minecraft:light_gray_concrete": 96
+   }
+  },
+  "iron_pad_with_pumpjack": {
+   "box": {
+    "x": [
+     -1189,
+     -1168
+    ],
+    "y": [
+     64,
+     74
+    ],
+    "z": [
+     4845,
+     4872
+    ]
+   },
+   "man_made_type_blocks_now": 1045,
+   "same_kind_also_in_pristine": 0,
+   "in_pristine": 0,
+   "verdict": "player-built (not in the regenerated terrain)",
+   "top_now": {
+    "create:industrial_iron_block": 481,
+    "create:fluid_tank": 144,
+    "tfmg:heavy_casing_encased_shaft": 83,
+    "createdieselgenerators:distillation_tank": 54,
+    "copycats:copycat_slope_layer": 25
+   }
+  },
+  "dungeon_cut_by_T1": {
+   "box": {
+    "x": [
+     -1239,
+     -1225
+    ],
+    "y": [
+     66,
+     73
+    ],
+    "z": [
+     4773,
+     4796
+    ]
+   },
+   "man_made_type_blocks_now": 130,
+   "same_kind_also_in_pristine": 129,
+   "in_pristine": 143,
+   "verdict": "world-generated (the regenerated terrain holds the same blocks)",
+   "top_now": {
+    "minecraft:cobblestone": 127,
+    "lootr:lootr_chest": 2,
+    "minecraft:oak_planks": 1
+   }
+  }
+ },
+ "search": {
+  "certain": "x -1392..-1163, z 4608..5007, all depths y -64..191: compared block by block with terrain regenerated from the seed. Apart from the tunnels the dug pieces are: 57 blocks at x -1194..-1190 y 75..79 z 4821..4827; 36 blocks at x -1284..-1281 y 78..80 z 4774..4777; 28 blocks at x -1189..-1179 y 79..85 z 4774..4775; 9 blocks at x -1193..-1192 y 81..82 z 4823..4826; 6 blocks at x -1223..-1221 y -13..-12 z 4829..4830; 6 blocks at x -1240..-1237 y 66..67 z 4836..4838; 6 blocks at x -1168..-1166 y 40..41 z 4946..4948; 61 pieces under 6 blocks.",
+  "likely": "rest of the copy west of x -1150 (1050 finished chunks): no chunk carries the bore signature in 6 or more columns except 12 columns in the chunk at x -2032 z 5040 (0.07 minutes of player time), 11 columns in the chunk at x -2016 z 5040 (0.07 minutes of player time), and players spent at most 3.0 minutes near any chunk there.",
+  "not_searched": "nothing east of x -1105; hand-dug holes smaller than 6 blocks are not told apart from regeneration noise"
+ },
+ "clearance": {
+  "rule": "rock cover = surface block y minus 78 (top of the tunnel air). Flag: planned surface y <= 82 (within 4 blocks of the roof block y 79), or fill planned on an opening.",
+  "per_tunnel": [
+   {
+    "id": "T1",
+    "roof_block_y": 79,
+    "columns_under_edit_columns": 51,
+    "columns_within_12_of_an_edit_column": 817,
+    "open_sky_columns_under_edit": 0,
+    "open_sky_columns_within_12": 1,
+    "within_12": {
+     "ground_now": [
+      80,
+      105
+     ],
+     "cover_now_min": 2
+    },
+    "under_edit": {
+     "ground_now": [
+      97,
+      103
+     ],
+     "planned_surface": [
+      100,
+      102
+     ],
+     "biggest_cut": 2,
+     "biggest_fill": 4,
+     "cover_now_min": 19,
+     "cover_planned_min": 22
+    }
+   },
+   {
+    "id": "T2",
+    "roof_block_y": 79,
+    "columns_under_edit_columns": 325,
+    "columns_within_12_of_an_edit_column": 740,
+    "open_sky_columns_under_edit": 0,
+    "open_sky_columns_within_12": 0,
+    "within_12": {
+     "ground_now": [
+      91,
+      102
+     ],
+     "cover_now_min": 13
+    },
+    "under_edit": {
+     "ground_now": [
+      94,
+      102
+     ],
+     "planned_surface": [
+      95,
+      101
+     ],
+     "biggest_cut": 3,
+     "biggest_fill": 5,
+     "cover_now_min": 16,
+     "cover_planned_min": 17
+    }
+   },
+   {
+    "id": "T3",
+    "roof_block_y": 79,
+    "columns_under_edit_columns": 0,
+    "columns_within_12_of_an_edit_column": 0,
+    "open_sky_columns_under_edit": 0,
+    "open_sky_columns_within_12": 0
+   }
+  ],
+  "flags": [],
+  "openings": [
+   {
+    "what": "open-sky part",
+    "x": [
+     -1218,
+     -1197
+    ],
+    "z": [
+     4840,
+     4869
+    ],
+    "blocks_to_nearest_edit_column": 33.2
+   },
+   {
+    "what": "open-sky part",
+    "x": [
+     -1228,
+     -1217
+    ],
+    "z": [
+     4679,
+     4690
+    ],
+    "blocks_to_nearest_edit_column": 55.0
+   },
+   {
+    "what": "natural pit",
+    "x": -1226,
+    "z": 4777,
+    "blocks_to_nearest_edit_column": 7.0,
+    "edit_column_itself": false
+   }
+  ],
+  "mouth": {
+   "x": -1197,
+   "z": [
+    4850,
+    4869
+   ],
+   "nearest_edit_column_east_of_it_x": -1162,
+   "blocks_between": 35,
+   "note": "the mouth, the open cut in front of it and the iron pad all lie outside the edit mask; no fill or cut is planned on them"
+  },
+  "road_over_tunnels": {
+   "columns": 149,
+   "x": [
+    -1216,
+    -1208
+   ],
+   "z": [
+    4765,
+    4786
+   ],
+   "road_surface_y": [
+    99.0,
+    101.0
+   ],
+   "rock_between_road_surface_and_tunnel_air_min": 21
+  },
+  "road_end": {
+   "x": -1213,
+   "z": 4783,
+   "blocks_to_the_natural_pit": [
+    14.3
+   ]
+  }
+ },
+ "tie_in": {
+  "vehicle": {
+   "length": 13,
+   "width": 7,
+   "height": 5
+  },
+  "gate": {
+   "x": -1133,
+   "y": 69,
+   "z": 4843
+  },
+  "way_in": {
+   "what": "mouth of T3 onto the yard",
+   "x": -1197,
+   "z": [
+    4850,
+    4869
+   ],
+   "floor_block_y": 68,
+   "drive_level_y": 69,
+   "wide": 20,
+   "high": 10,
+   "roof_starts_at_x": -1216,
+   "leads": [
+    "T3 west 106 blocks to a dead end at x -1302",
+    "T2 north (opens off T3 between x -1216 and x -1197) 85 blocks to z 4765",
+    "T1 north (opens off T3 between x -1237 and x -1218) 171 blocks to z 4679, closed end"
+   ]
+  },
+  "other_openings_not_drivable": [
+   "north end of T1: end wall top y 74..79 above floor y 68",
+   "natural pit at x -1226 z 4777: vertical drop of 35 blocks"
+  ],
+  "levels": {
+   "gate_road_surface_y": 69,
+   "slab_surface_now_y": 70,
+   "iron_pad_top_y": 68,
+   "tunnel_floor_block_y": 68
+  },
+  "straight_line_gate_to_mouth": {
+   "blocks": 64,
+   "ground_now": [
+    66,
+    70
+   ],
+   "planned": [
+    66,
+    73
+   ],
+   "profile_every_4": [
+    {
+     "x": -1133,
+     "z": 4843,
+     "ground_now": 70,
+     "planned": 69,
+     "edit": true
+    },
+    {
+     "x": -1137,
+     "z": 4844,
+     "ground_now": 70,
+     "planned": 69,
+     "edit": true
+    },
+    {
+     "x": -1141,
+     "z": 4845,
+     "ground_now": 70,
+     "planned": 69,
+     "edit": true
+    },
+    {
+     "x": -1145,
+     "z": 4846,
+     "ground_now": 70,
+     "planned": 69,
+     "edit": true
+    },
+    {
+     "x": -1149,
+     "z": 4847,
+     "ground_now": 70,
+     "planned": 72,
+     "edit": true
+    },
+    {
+     "x": -1153,
+     "z": 4848,
+     "ground_now": 70,
+     "planned": 72,
+     "edit": true
+    },
+    {
+     "x": -1157,
+     "z": 4849,
+     "ground_now": 70,
+     "planned": 70,
+     "edit": true
+    },
+    {
+     "x": -1161,
+     "z": 4850,
+     "ground_now": 70,
+     "planned": 68,
+     "edit": true
+    },
+    {
+     "x": -1165,
+     "z": 4851,
+     "ground_now": 68,
+     "planned": 68,
+     "edit": false
+    },
+    {
+     "x": -1169,
+     "z": 4852,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1173,
+     "z": 4853,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1177,
+     "z": 4854,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1181,
+     "z": 4855,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1185,
+     "z": 4856,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1189,
+     "z": 4857,
+     "ground_now": 67,
+     "planned": 67,
+     "edit": false
+    },
+    {
+     "x": -1193,
+     "z": 4858,
+     "ground_now": 68,
+     "planned": 68,
+     "edit": false
+    },
+    {
+     "x": -1197,
+     "z": 4859,
+     "ground_now": 68,
+     "planned": 68,
+     "edit": false
+    }
+   ]
+  },
+  "in_the_way": {
+   "iron_pad": {
+    "x": [
+     -1189,
+     -1169
+    ],
+    "y": [
+     64,
+     68
+    ],
+    "z": [
+     4845,
+     4872
+    ],
+    "blocks": 481
+   },
+   "pad_rows_z_clear_for_the_vehicle_height": [
+    [
+     4846,
+     4851
+    ],
+    [
+     4859,
+     4864
+    ]
+   ],
+   "humvee_as_blocks": {
+    "x": [
+     -1184,
+     -1173
+    ],
+    "y": [
+     70,
+     74
+    ],
+    "z": [
+     4852,
+     4858
+    ],
+    "blocks": 118
+   },
+   "loose_borer_heads": [
+    {
+     "x": -1195.6,
+     "z": [
+      4847.7,
+      4869.7
+     ],
+     "lowest_wheel_y": 69.8,
+     "highest_wheel_y": 102.8,
+     "covers_the_mouth": true
+    },
+    {
+     "x": -1159.2,
+     "z": [
+      4845.5,
+      4867.7
+     ],
+     "lowest_wheel_y": 71.9,
+     "highest_wheel_y": 101.1,
+     "covers_the_mouth": false
+    }
+   ],
+   "note": "whether the loose borer heads are solid to a vehicle was not tested; they are contraption entities"
+  },
+  "inside": {
+   "T1": {
+    "narrowest": 5,
+    "at": 4776,
+    "sections_narrower_than_vehicle": [
+     [
+      4775,
+      4780
+     ]
+    ],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   },
+   "T2": {
+    "narrowest": 9,
+    "at": 4788,
+    "sections_narrower_than_vehicle": [],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   },
+   "T3": {
+    "narrowest": 11,
+    "at": -1297,
+    "sections_narrower_than_vehicle": [],
+    "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+   }
+  }
+ },
+ "measured": {
+  "window": {
+   "x": [
+    -1392,
+    -1105
+   ],
+   "z": [
+    4608,
+    5007
+   ],
+   "y": [
+    -64,
+    191
+   ],
+   "chunks_missing_or_unfinished": 0
+  },
+  "signature": {
+   "what": "enclosed underground air columns counted by (first air y, height); a bore is one sharp peak",
+   "top": [
+    {
+     "first_air_y": 69,
+     "height": 10,
+     "columns": 5810
+    },
+    {
+     "first_air_y": -41,
+     "height": 3,
+     "columns": 1111
+    },
+    {
+     "first_air_y": -42,
+     "height": 5,
+     "columns": 1037
+    },
+    {
+     "first_air_y": -40,
+     "height": 1,
+     "columns": 1019
+    },
+    {
+     "first_air_y": -11,
+     "height": 3,
+     "columns": 626
+    },
+    {
+     "first_air_y": -44,
+     "height": 9,
+     "columns": 607
+    }
+   ],
+   "median_of_all_classes_4_or_higher": 9
+  },
+  "bore_columns_outside_the_boxes": [],
+  "tunnels": [
+   {
+    "id": "T1",
+    "name": "North-south tunnel, west lane",
+    "columns": 3420,
+    "air_share_of_the_box": 0.9997,
+    "dug_blocks": 30497,
+    "already_open_before_boring": 3545,
+    "floor_block_y": 68,
+    "walk_level_y": 69,
+    "roof_block_y": 79,
+    "columns_with_rock_roof": 2899,
+    "columns_open_to_the_sky": 98,
+    "columns_roof_open_into_a_cave": 423,
+    "floor_holes": [
+     {
+      "columns": 87,
+      "x": [
+       -1237,
+       -1229
+      ],
+      "z": [
+       4789,
+       4799
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 60,
+      "x": [
+       -1235,
+       -1228
+      ],
+      "z": [
+       4741,
+       4752
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 47,
+      "x": [
+       -1236,
+       -1230
+      ],
+      "z": [
+       4774,
+       4780
+      ],
+      "deepest_drop": 2
+     },
+     {
+      "columns": 36,
+      "x": [
+       -1225,
+       -1222
+      ],
+      "z": [
+       4775,
+       4787
+      ],
+      "deepest_drop": 7
+     },
+     {
+      "columns": 23,
+      "x": [
+       -1234,
+       -1230
+      ],
+      "z": [
+       4719,
+       4725
+      ],
+      "deepest_drop": 5
+     },
+     {
+      "columns": 5,
+      "x": [
+       -1229,
+       -1228
+      ],
+      "z": [
+       4783,
+       4786
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 5,
+      "x": [
+       -1237,
+       -1235
+      ],
+      "z": [
+       4847,
+       4848
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 4,
+      "x": [
+       -1228,
+       -1228
+      ],
+      "z": [
+       4777,
+       4780
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 2,
+      "x": [
+       -1226,
+       -1226
+      ],
+      "z": [
+       4793,
+       4794
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 1,
+      "x": [
+       -1217,
+       -1217
+      ],
+      "z": [
+       4690,
+       4690
+      ],
+      "deepest_drop": 4
+     }
+    ],
+    "floor_hole_columns": 270,
+    "rock_cover_now": {
+     "min": 1,
+     "max": 49
+    },
+    "man_made_type_blocks_inside": {
+     "minecraft:cobblestone": 96,
+     "minecraft:redstone_torch": 4,
+     "minecraft:powered_rail": 4,
+     "lootr:lootr_chest": 2,
+     "minecraft:oak_planks": 1,
+     "torchmaster:megatorch": 1
+    },
+    "direction": "north-south",
+    "length": 171,
+    "width": 20,
+    "height": 10,
+    "north_end": {
+     "x": -1226.5,
+     "y": 69,
+     "z": 4679
+    },
+    "south_end": {
+     "x": -1227.5,
+     "y": 69,
+     "z": 4849
+    },
+    "boxes_x0_x1_z0_z1": [
+     [
+      -1236,
+      -1217,
+      4679,
+      4780
+     ],
+     [
+      -1237,
+      -1218,
+      4781,
+      4849
+     ]
+    ],
+    "clear_width_for_a_5_high_vehicle": {
+     "narrowest": 5,
+     "at": 4776,
+     "sections_narrower_than_vehicle": [
+      [
+       4775,
+       4780
+      ]
+     ],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    }
+   },
+   {
+    "id": "T2",
+    "name": "North-south tunnel, east lane",
+    "columns": 1700,
+    "air_share_of_the_box": 0.9997,
+    "dug_blocks": 14948,
+    "already_open_before_boring": 2039,
+    "floor_block_y": 68,
+    "walk_level_y": 69,
+    "roof_block_y": 79,
+    "columns_with_rock_roof": 1468,
+    "columns_open_to_the_sky": 56,
+    "columns_roof_open_into_a_cave": 176,
+    "floor_holes": [
+     {
+      "columns": 15,
+      "x": [
+       -1201,
+       -1197
+      ],
+      "z": [
+       4803,
+       4805
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 13,
+      "x": [
+       -1201,
+       -1198
+      ],
+      "z": [
+       4770,
+       4774
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 7,
+      "x": [
+       -1212,
+       -1210
+      ],
+      "z": [
+       4847,
+       4849
+      ],
+      "deepest_drop": 4
+     },
+     {
+      "columns": 6,
+      "x": [
+       -1207,
+       -1205
+      ],
+      "z": [
+       4787,
+       4789
+      ],
+      "deepest_drop": 1
+     },
+     {
+      "columns": 6,
+      "x": [
+       -1215,
+       -1214
+      ],
+      "z": [
+       4795,
+       4797
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 4,
+      "x": [
+       -1216,
+       -1215
+      ],
+      "z": [
+       4777,
+       4778
+      ],
+      "deepest_drop": 1
+     }
+    ],
+    "floor_hole_columns": 51,
+    "rock_cover_now": {
+     "min": 1,
+     "max": 24
+    },
+    "man_made_type_blocks_inside": {
+     "minecraft:cobblestone": 16,
+     "minecraft:powered_rail": 5
+    },
+    "direction": "north-south",
+    "length": 85,
+    "width": 20,
+    "height": 10,
+    "north_end": {
+     "x": -1206.5,
+     "y": 69,
+     "z": 4765
+    },
+    "south_end": {
+     "x": -1206.5,
+     "y": 69,
+     "z": 4849
+    },
+    "boxes_x0_x1_z0_z1": [
+     [
+      -1216,
+      -1197,
+      4765,
+      4849
+     ]
+    ],
+    "clear_width_for_a_5_high_vehicle": {
+     "narrowest": 9,
+     "at": 4788,
+     "sections_narrower_than_vehicle": [],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    }
+   },
+   {
+    "id": "T3",
+    "name": "East-west tunnel",
+    "columns": 2120,
+    "air_share_of_the_box": 0.9999,
+    "dug_blocks": 18124,
+    "already_open_before_boring": 2819,
+    "floor_block_y": 68,
+    "walk_level_y": 69,
+    "roof_block_y": 79,
+    "columns_with_rock_roof": 1731,
+    "columns_open_to_the_sky": 389,
+    "columns_roof_open_into_a_cave": 0,
+    "floor_holes": [
+     {
+      "columns": 20,
+      "x": [
+       -1274,
+       -1265
+      ],
+      "z": [
+       4867,
+       4869
+      ],
+      "deepest_drop": 6
+     },
+     {
+      "columns": 3,
+      "x": [
+       -1211,
+       -1210
+      ],
+      "z": [
+       4850,
+       4851
+      ],
+      "deepest_drop": 3
+     },
+     {
+      "columns": 1,
+      "x": [
+       -1297,
+       -1297
+      ],
+      "z": [
+       4861,
+       4861
+      ],
+      "deepest_drop": 1
+     }
+    ],
+    "floor_hole_columns": 24,
+    "rock_cover_now": {
+     "min": 1,
+     "max": 30
+    },
+    "man_made_type_blocks_inside": {
+     "torchmaster:megatorch": 1
+    },
+    "direction": "east-west",
+    "length": 106,
+    "width": 20,
+    "height": 10,
+    "west_end": {
+     "x": -1302,
+     "y": 69,
+     "z": 4859.5
+    },
+    "east_end": {
+     "x": -1197,
+     "y": 69,
+     "z": 4859.5
+    },
+    "boxes_x0_x1_z0_z1": [
+     [
+      -1302,
+      -1197,
+      4850,
+      4869
+     ]
+    ],
+    "clear_width_for_a_5_high_vehicle": {
+     "narrowest": 11,
+     "at": -1297,
+     "sections_narrower_than_vehicle": [],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    }
+   }
+  ],
+  "pristine_difference": {
+   "what": "chunks regenerated from the seed on a lab server; dug = natural ground there, plain air in the copy",
+   "area": {
+    "x": [
+     -1392,
+     -1105
+    ],
+    "z": [
+     4608,
+     5007
+    ],
+    "y": [
+     -64,
+     191
+    ]
+   },
+   "identical_share": 0.9761,
+   "dug_blocks_west_of_x_minus_1162": 64648,
+   "pieces": [
+    {
+     "blocks": 64413,
+     "x": [
+      -1303,
+      -1163
+     ],
+     "y": [
+      66,
+      80
+     ],
+     "z": [
+      4678,
+      4873
+     ]
+    },
+    {
+     "blocks": 57,
+     "x": [
+      -1194,
+      -1190
+     ],
+     "y": [
+      75,
+      79
+     ],
+     "z": [
+      4821,
+      4827
+     ]
+    },
+    {
+     "blocks": 36,
+     "x": [
+      -1284,
+      -1281
+     ],
+     "y": [
+      78,
+      80
+     ],
+     "z": [
+      4774,
+      4777
+     ]
+    },
+    {
+     "blocks": 28,
+     "x": [
+      -1189,
+      -1179
+     ],
+     "y": [
+      79,
+      85
+     ],
+     "z": [
+      4774,
+      4775
+     ]
+    },
+    {
+     "blocks": 9,
+     "x": [
+      -1193,
+      -1192
+     ],
+     "y": [
+      81,
+      82
+     ],
+     "z": [
+      4823,
+      4826
+     ]
+    },
+    {
+     "blocks": 6,
+     "x": [
+      -1223,
+      -1221
+     ],
+     "y": [
+      -13,
+      -12
+     ],
+     "z": [
+      4829,
+      4830
+     ]
+    },
+    {
+     "blocks": 6,
+     "x": [
+      -1240,
+      -1237
+     ],
+     "y": [
+      66,
+      67
+     ],
+     "z": [
+      4836,
+      4838
+     ]
+    },
+    {
+     "blocks": 6,
+     "x": [
+      -1168,
+      -1166
+     ],
+     "y": [
+      40,
+      41
+     ],
+     "z": [
+      4946,
+      4948
+     ]
+    }
+   ],
+   "pieces_under_6_blocks": 61
+  },
+  "generated_or_built": {
+   "hilltop_building": {
+    "box": {
+     "x": [
+      -1257,
+      -1232
+     ],
+     "y": [
+      100,
+      128
+     ],
+     "z": [
+      4791,
+      4816
+     ]
+    },
+    "man_made_type_blocks_now": 2090,
+    "same_kind_also_in_pristine": 2090,
+    "in_pristine": 2090,
+    "verdict": "world-generated (the regenerated terrain holds the same blocks)",
+    "top_now": {
+     "minecraft:cobblestone": 238,
+     "minecraft:note_block": 215,
+     "minecraft:white_wool": 131,
+     "minecraft:dark_oak_planks": 121,
+     "minecraft:light_gray_concrete": 96
+    }
+   },
+   "iron_pad_with_pumpjack": {
+    "box": {
+     "x": [
+      -1189,
+      -1168
+     ],
+     "y": [
+      64,
+      74
+     ],
+     "z": [
+      4845,
+      4872
+     ]
+    },
+    "man_made_type_blocks_now": 1045,
+    "same_kind_also_in_pristine": 0,
+    "in_pristine": 0,
+    "verdict": "player-built (not in the regenerated terrain)",
+    "top_now": {
+     "create:industrial_iron_block": 481,
+     "create:fluid_tank": 144,
+     "tfmg:heavy_casing_encased_shaft": 83,
+     "createdieselgenerators:distillation_tank": 54,
+     "copycats:copycat_slope_layer": 25
+    }
+   },
+   "dungeon_cut_by_T1": {
+    "box": {
+     "x": [
+      -1239,
+      -1225
+     ],
+     "y": [
+      66,
+      73
+     ],
+     "z": [
+      4773,
+      4796
+     ]
+    },
+    "man_made_type_blocks_now": 130,
+    "same_kind_also_in_pristine": 129,
+    "in_pristine": 143,
+    "verdict": "world-generated (the regenerated terrain holds the same blocks)",
+    "top_now": {
+     "minecraft:cobblestone": 127,
+     "lootr:lootr_chest": 2,
+     "minecraft:oak_planks": 1
+    }
+   }
+  },
+  "open_to_the_sky": [
+   {
+    "kind": "open to the sky (no rock above the bore)",
+    "columns": 445,
+    "x": [
+     -1218,
+     -1197
+    ],
+    "z": [
+     4840,
+     4869
+    ]
+   },
+   {
+    "kind": "open to the sky (no rock above the bore)",
+    "columns": 97,
+    "x": [
+     -1228,
+     -1217
+    ],
+    "z": [
+     4679,
+     4690
+    ]
+   }
+  ],
+  "narrow_openings_from_the_surface": [
+   {
+    "x": -1226,
+    "z": 4777,
+    "surface_y_around": 103,
+    "drop_to_tunnel_roof_level": 25,
+    "drop_to_tunnel_floor": 35,
+    "already_open_in_pristine_terrain": true
+   }
+  ],
+  "north_end_of_T1": {
+   "first_bore_row_z": 4679,
+   "ground_just_north_min": 74,
+   "ground_just_north_max": 79,
+   "floor_block_y": 68,
+   "columns_where_the_bank_is_level_with_the_floor": 0,
+   "note": "rock/earth bank north of the end wall; the bore is open to the sky above it on part of the width"
+  },
+  "T3_ends": {
+   "west_face_x": -1303,
+   "west_face_solid_share": 0.995,
+   "roof_over_at_least_half_the_width_up_to_x": -1216,
+   "east_mouth_x": -1197
+  },
+  "markers": {
+   "torchmaster:megatorch": [
+    [
+     -1237,
+     85,
+     4946
+    ],
+    [
+     -1236,
+     69,
+     4738
+    ],
+    [
+     -1234,
+     69,
+     4857
+    ]
+   ],
+   "minecraft:powered_rail": [
+    [
+     -1226,
+     69,
+     4681
+    ],
+    [
+     -1226,
+     69,
+     4682
+    ],
+    [
+     -1226,
+     69,
+     4683
+    ],
+    [
+     -1226,
+     69,
+     4684
+    ],
+    [
+     -1206,
+     69,
+     4766
+    ],
+    [
+     -1206,
+     69,
+     4767
+    ],
+    [
+     -1206,
+     69,
+     4768
+    ],
+    [
+     -1206,
+     69,
+     4769
+    ],
+    [
+     -1206,
+     69,
+     4770
+    ],
+    [
+     -1186,
+     76,
+     4817
+    ]
+   ],
+   "minecraft:redstone_torch": [
+    [
+     -1227,
+     69,
+     4681
+    ],
+    [
+     -1227,
+     69,
+     4682
+    ],
+    [
+     -1227,
+     69,
+     4683
+    ],
+    [
+     -1227,
+     69,
+     4684
+    ]
+   ],
+   "minecraft:rail": 0
+  },
+  "machines": [
+   {
+    "kind": "tunnel drill on a minecart (Create contraption)",
+    "pos": [
+     -1185.5,
+     76.06,
+     4817.41
+    ],
+    "blocks": {
+     "create:mechanical_drill": 200,
+     "minecraft:chest": 20,
+     "minecraft:oak_planks": 9,
+     "create:deployer": 4,
+     "create:mechanical_plough": 2,
+     "create:minecart_anchor": 1
+    },
+    "assembled_at": [
+     -1226,
+     69,
+     4784
+    ],
+    "yaw": 180.0,
+    "initial_orientation": "NORTH",
+    "stands_on": "minecraft:powered_rail",
+    "drill_wall": {
+     "drills": 200,
+     "wide": 20,
+     "high": 10,
+     "offsets_x": [
+      -10,
+      9
+     ],
+     "offsets_y": [
+      0,
+      9
+     ],
+     "offsets_z": [
+      -4,
+      -4
+     ],
+     "facing_when_assembled": {
+      "north": 200
+     }
+    },
+    "size_xyz": [
+     20,
+     10,
+     8
+    ]
+   },
+   {
+    "kind": "loose borer heads (offroad:borehead_contraption_entity), parent vehicle not stored in this copy",
+    "count": 48,
+    "x": -1195.6,
+    "z": [
+     4847.7,
+     4869.7
+    ],
+    "y_of_anchors": [
+     72.8,
+     98.8
+    ],
+    "lowest_wheel_y": 69.8,
+    "highest_wheel_y": 102.8,
+    "wheels_face": "west"
+   },
+   {
+    "kind": "loose borer heads (offroad:borehead_contraption_entity), parent vehicle not stored in this copy",
+    "count": 48,
+    "x": -1159.2,
+    "z": [
+     4845.5,
+     4867.7
+    ],
+    "y_of_anchors": [
+     72.9,
+     99.1
+    ],
+    "lowest_wheel_y": 71.9,
+    "highest_wheel_y": 101.1,
+    "wheels_face": "west"
+   }
+  ],
+  "glue_entities": [
+   [
+    -1227.0,
+    69.0,
+    4793.5
+   ],
+   [
+    -1226.5,
+    71.0,
+    4790.5
+   ],
+   [
+    -1225.5,
+    69.0,
+    4784.5
+   ],
+   [
+    -1192.5,
+    80.0,
+    4859.5
+   ],
+   [
+    -1188.5,
+    68.0,
+    4866.5
+   ]
+  ],
+  "yard": {
+   "factory_pad": {
+    "x": [
+     -1189,
+     -1169
+    ],
+    "y": [
+     64,
+     68
+    ],
+    "z": [
+     4845,
+     4872
+    ],
+    "blocks": 481
+   },
+   "factory_all": {
+    "x": [
+     -1189,
+     -1168
+    ],
+    "y": [
+     64,
+     73
+    ],
+    "z": [
+     4845,
+     4872
+    ],
+    "blocks": 783
+   },
+   "humvee_as_blocks": {
+    "x": [
+     -1184,
+     -1173
+    ],
+    "y": [
+     70,
+     74
+    ],
+    "z": [
+     4852,
+     4858
+    ],
+    "blocks": 118
+   },
+   "terrace_with_machines": {
+    "x": [
+     -1196,
+     -1181
+    ],
+    "y": [
+     60,
+     92
+    ],
+    "z": [
+     4815,
+     4832
+    ],
+    "blocks": 73
+   }
+  },
+  "clearance": {
+   "rule": "rock cover = surface block y minus 78 (top of the tunnel air). Flag: planned surface y <= 82 (within 4 blocks of the roof block y 79), or fill planned on an opening.",
+   "per_tunnel": [
+    {
+     "id": "T1",
+     "roof_block_y": 79,
+     "columns_under_edit_columns": 51,
+     "columns_within_12_of_an_edit_column": 817,
+     "open_sky_columns_under_edit": 0,
+     "open_sky_columns_within_12": 1,
+     "within_12": {
+      "ground_now": [
+       80,
+       105
+      ],
+      "cover_now_min": 2
+     },
+     "under_edit": {
+      "ground_now": [
+       97,
+       103
+      ],
+      "planned_surface": [
+       100,
+       102
+      ],
+      "biggest_cut": 2,
+      "biggest_fill": 4,
+      "cover_now_min": 19,
+      "cover_planned_min": 22
+     }
+    },
+    {
+     "id": "T2",
+     "roof_block_y": 79,
+     "columns_under_edit_columns": 325,
+     "columns_within_12_of_an_edit_column": 740,
+     "open_sky_columns_under_edit": 0,
+     "open_sky_columns_within_12": 0,
+     "within_12": {
+      "ground_now": [
+       91,
+       102
+      ],
+      "cover_now_min": 13
+     },
+     "under_edit": {
+      "ground_now": [
+       94,
+       102
+      ],
+      "planned_surface": [
+       95,
+       101
+      ],
+      "biggest_cut": 3,
+      "biggest_fill": 5,
+      "cover_now_min": 16,
+      "cover_planned_min": 17
+     }
+    },
+    {
+     "id": "T3",
+     "roof_block_y": 79,
+     "columns_under_edit_columns": 0,
+     "columns_within_12_of_an_edit_column": 0,
+     "open_sky_columns_under_edit": 0,
+     "open_sky_columns_within_12": 0
+    }
+   ],
+   "flags": [],
+   "openings": [
+    {
+     "what": "open-sky part",
+     "x": [
+      -1218,
+      -1197
+     ],
+     "z": [
+      4840,
+      4869
+     ],
+     "blocks_to_nearest_edit_column": 33.2
+    },
+    {
+     "what": "open-sky part",
+     "x": [
+      -1228,
+      -1217
+     ],
+     "z": [
+      4679,
+      4690
+     ],
+     "blocks_to_nearest_edit_column": 55.0
+    },
+    {
+     "what": "natural pit",
+     "x": -1226,
+     "z": 4777,
+     "blocks_to_nearest_edit_column": 7.0,
+     "edit_column_itself": false
+    }
+   ],
+   "mouth": {
+    "x": -1197,
+    "z": [
+     4850,
+     4869
+    ],
+    "nearest_edit_column_east_of_it_x": -1162,
+    "blocks_between": 35,
+    "note": "the mouth, the open cut in front of it and the iron pad all lie outside the edit mask; no fill or cut is planned on them"
+   },
+   "road_over_tunnels": {
+    "columns": 149,
+    "x": [
+     -1216,
+     -1208
+    ],
+    "z": [
+     4765,
+     4786
+    ],
+    "road_surface_y": [
+     99.0,
+     101.0
+    ],
+    "rock_between_road_surface_and_tunnel_air_min": 21
+   },
+   "road_end": {
+    "x": -1213,
+    "z": 4783,
+    "blocks_to_the_natural_pit": [
+     14.3
+    ]
+   }
+  },
+  "tie_in": {
+   "vehicle": {
+    "length": 13,
+    "width": 7,
+    "height": 5
+   },
+   "gate": {
+    "x": -1133,
+    "y": 69,
+    "z": 4843
+   },
+   "way_in": {
+    "what": "mouth of T3 onto the yard",
+    "x": -1197,
+    "z": [
+     4850,
+     4869
+    ],
+    "floor_block_y": 68,
+    "drive_level_y": 69,
+    "wide": 20,
+    "high": 10,
+    "roof_starts_at_x": -1216,
+    "leads": [
+     "T3 west 106 blocks to a dead end at x -1302",
+     "T2 north (opens off T3 between x -1216 and x -1197) 85 blocks to z 4765",
+     "T1 north (opens off T3 between x -1237 and x -1218) 171 blocks to z 4679, closed end"
+    ]
+   },
+   "other_openings_not_drivable": [
+    "north end of T1: end wall top y 74..79 above floor y 68",
+    "natural pit at x -1226 z 4777: vertical drop of 35 blocks"
+   ],
+   "levels": {
+    "gate_road_surface_y": 69,
+    "slab_surface_now_y": 70,
+    "iron_pad_top_y": 68,
+    "tunnel_floor_block_y": 68
+   },
+   "straight_line_gate_to_mouth": {
+    "blocks": 64,
+    "ground_now": [
+     66,
+     70
+    ],
+    "planned": [
+     66,
+     73
+    ],
+    "profile_every_4": [
+     {
+      "x": -1133,
+      "z": 4843,
+      "ground_now": 70,
+      "planned": 69,
+      "edit": true
+     },
+     {
+      "x": -1137,
+      "z": 4844,
+      "ground_now": 70,
+      "planned": 69,
+      "edit": true
+     },
+     {
+      "x": -1141,
+      "z": 4845,
+      "ground_now": 70,
+      "planned": 69,
+      "edit": true
+     },
+     {
+      "x": -1145,
+      "z": 4846,
+      "ground_now": 70,
+      "planned": 69,
+      "edit": true
+     },
+     {
+      "x": -1149,
+      "z": 4847,
+      "ground_now": 70,
+      "planned": 72,
+      "edit": true
+     },
+     {
+      "x": -1153,
+      "z": 4848,
+      "ground_now": 70,
+      "planned": 72,
+      "edit": true
+     },
+     {
+      "x": -1157,
+      "z": 4849,
+      "ground_now": 70,
+      "planned": 70,
+      "edit": true
+     },
+     {
+      "x": -1161,
+      "z": 4850,
+      "ground_now": 70,
+      "planned": 68,
+      "edit": true
+     },
+     {
+      "x": -1165,
+      "z": 4851,
+      "ground_now": 68,
+      "planned": 68,
+      "edit": false
+     },
+     {
+      "x": -1169,
+      "z": 4852,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1173,
+      "z": 4853,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1177,
+      "z": 4854,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1181,
+      "z": 4855,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1185,
+      "z": 4856,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1189,
+      "z": 4857,
+      "ground_now": 67,
+      "planned": 67,
+      "edit": false
+     },
+     {
+      "x": -1193,
+      "z": 4858,
+      "ground_now": 68,
+      "planned": 68,
+      "edit": false
+     },
+     {
+      "x": -1197,
+      "z": 4859,
+      "ground_now": 68,
+      "planned": 68,
+      "edit": false
+     }
+    ]
+   },
+   "in_the_way": {
+    "iron_pad": {
+     "x": [
+      -1189,
+      -1169
+     ],
+     "y": [
+      64,
+      68
+     ],
+     "z": [
+      4845,
+      4872
+     ],
+     "blocks": 481
+    },
+    "pad_rows_z_clear_for_the_vehicle_height": [
+     [
+      4846,
+      4851
+     ],
+     [
+      4859,
+      4864
+     ]
+    ],
+    "humvee_as_blocks": {
+     "x": [
+      -1184,
+      -1173
+     ],
+     "y": [
+      70,
+      74
+     ],
+     "z": [
+      4852,
+      4858
+     ],
+     "blocks": 118
+    },
+    "loose_borer_heads": [
+     {
+      "x": -1195.6,
+      "z": [
+       4847.7,
+       4869.7
+      ],
+      "lowest_wheel_y": 69.8,
+      "highest_wheel_y": 102.8,
+      "covers_the_mouth": true
+     },
+     {
+      "x": -1159.2,
+      "z": [
+       4845.5,
+       4867.7
+      ],
+      "lowest_wheel_y": 71.9,
+      "highest_wheel_y": 101.1,
+      "covers_the_mouth": false
+     }
+    ],
+    "note": "whether the loose borer heads are solid to a vehicle was not tested; they are contraption entities"
+   },
+   "inside": {
+    "T1": {
+     "narrowest": 5,
+     "at": 4776,
+     "sections_narrower_than_vehicle": [
+      [
+       4775,
+       4780
+      ]
+     ],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    },
+    "T2": {
+     "narrowest": 9,
+     "at": 4788,
+     "sections_narrower_than_vehicle": [],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    },
+    "T3": {
+     "narrowest": 11,
+     "at": -1297,
+     "sections_narrower_than_vehicle": [],
+     "note": "widest unbroken strip per cross-section with a floor block at y 68 and 5 blocks of air above it"
+    }
+   }
+  },
+  "whole_copy": {
+   "chunks": 4484,
+   "finished_chunks": 2536,
+   "region_files": [
+    "r.-2.8.mca",
+    "r.-2.9.mca",
+    "r.-3.8.mca",
+    "r.-3.9.mca",
+    "r.-4.8.mca",
+    "r.-4.9.mca"
+   ],
+   "west_of_x_minus_1150_outside_the_window": {
+    "finished_chunks": 1050,
+    "most_minutes_players_spent_near_one_chunk": 3.0,
+    "chunks_with_6_or_more_signature_columns": [
+     {
+      "x": -2032,
+      "z": 5040,
+      "columns": 12,
+      "minutes_players_spent_near": 0.07
+     },
+     {
+      "x": -2016,
+      "z": 5040,
+      "columns": 11,
+      "minutes_players_spent_near": 0.07
+     }
+    ]
+   },
+   "inside_the_window_signature_columns": 5717
+  },
+  "data": {
+   "note": "World copy fetched 2026-12-23 23:52:56 Pacific (autosave may lag about 5 minutes).",
+   "fresh": "/tmp/claude-0/s/964308353904/scratchpad/fresh",
+   "pristine": "/tmp/claude-0/s/964308353904/scratchpad/lab-tunnels/world/region",
+   "plan": "/tmp/claude-0/s/964308353904/scratchpad/tunnels/plan2.npz"
+  }
+ }
+}

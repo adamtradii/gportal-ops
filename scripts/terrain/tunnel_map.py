@@ -108,6 +108,29 @@ def one_chunk(a):
     return cx, cz, out
 
 
+def scan_chunk(a):
+    """one chunk of the whole copy: status, minutes players spent near it, columns that carry the bore signature"""
+    path, i = a
+    with open(path, 'rb') as b:
+        b.seek(4 * i); o = int.from_bytes(b.read(3), 'big') * 4096
+        if not o: return None
+        b.seek(o); n = int.from_bytes(b.read(4), 'big'); c = b.read(1)[0]; raw = b.read(n - 1)
+    ch = nbt(zlib.decompress(raw) if c == 2 else gzip.decompress(raw) if c == 1 else raw)
+    cols = 0
+    if ch.get('Status') == 'minecraft:full':
+        for s in ch['sections']:
+            if s['Y'] != FLOOR >> 4 or 'block_states' not in s: continue
+            bs = s['block_states']; pal = [q['Name'] for q in bs['palette']]; da = bs.get('data')
+            if da is None: break
+            bits = max(4, (len(pal) - 1).bit_length()); per = 64 // bits; w = np.array(da, np.uint64)
+            ids = np.stack([(w >> np.uint64(k * bits)) & np.uint64((1 << bits) - 1) for k in range(per)], 1).reshape(-1)[:4096].reshape(16, 16, 16)
+            ar = np.array([q in ('minecraft:air', 'minecraft:cave_air') for q in pal])[ids]
+            hard = np.array([bool(SOIL.search(q)) and not any(t in q for t in ('brick', 'polished', 'cobble', 'cut_')) for q in pal])[ids]
+            y = FLOOR & 15
+            if y + 11 <= 15: cols = int((ar[y + 1:y + 11].all(0) & hard[y] & hard[y + 11]).sum())
+    return ch['xPos'], ch['zPos'], ch.get('Status'), ch.get('InhabitedTime', 0) / 1200.0, cols
+
+
 def load_window(d, names=None):
     """int16 block-index array W[y-Y0, z-z0, x-x0] of the window, the list of block names, the chunks that are absent"""
     x0, x1, z0, z1 = WIN
@@ -136,7 +159,7 @@ def classes(names):
     air = np.array([n in ('minecraft:air', 'minecraft:cave_air', 'minecraft:void_air') for n in names])
     fluid = np.array([n in ('minecraft:water', 'minecraft:lava', 'minecraft:bubble_column') for n in names])
     plant = np.array([any(q in n for q in PLANT) and n != 'minecraft:grass_block' for n in names])
-    ground = np.array([bool(SOIL.search(n)) and not any(q in n for q in ('brick', 'polished', 'cobble', 'cut_')) for n in names]) & ~plant
+    ground = np.array([bool(SOIL.search(n)) and not any(q in n for q in ('brick', 'polished', 'cobble', 'cut_', 'chiseled', 'smooth_sandstone')) for n in names]) & ~plant
     return air, fluid, plant, ground
 
 
@@ -179,6 +202,15 @@ def clusters(mask, x0, z0, diag=True):
     return out
 
 
+def ranges(v):
+    """[1,2,3,7,8] -> [[1,3],[7,8]]"""
+    out = []
+    for t in sorted(v):
+        if out and t == out[-1][1] + 1: out[-1][1] = t
+        else: out.append([t, t])
+    return out
+
+
 def near(mask, r):
     """True where any True cell of mask lies within r blocks in x and in z (square neighbourhood)"""
     c = np.cumsum(np.cumsum(np.pad(mask.astype(np.int32), ((r + 1, r), (r + 1, r))), 0), 1)
@@ -198,6 +230,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--fresh', required=True); ap.add_argument('--pristine'); ap.add_argument('--plan'); ap.add_argument('--out', required=True)
     ap.add_argument('--note', default=''); ap.add_argument('--no-picture', action='store_true')
+    ap.add_argument('--scan-all', action='store_true', help='also scan every chunk of the copy for the bore signature and the time players spent')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     x0, x1, z0, z1 = WIN; nz, nx = z1 - z0 + 1, x1 - x0 + 1
     W, names, have, miss = load_window(os.path.join(a.fresh, 'region'))
@@ -297,7 +330,8 @@ def main():
                     run = run + 1 if v else 0; best = max(best, run)
                 if wmin is None or best < wmin: wmin, where = best, t
                 if best < VEHICLE['width']: narrow.append(t)
-        o['clear_width_for_a_%d_high_vehicle' % hv] = dict(narrowest=int(wmin), at=int(where), sections_narrower_than_vehicle=narrow)
+        o['clear_width_for_a_%d_high_vehicle' % hv] = dict(narrowest=int(wmin), at=int(where), sections_narrower_than_vehicle=ranges(narrow),
+                                                          note='widest unbroken strip per cross-section with a floor block at y %d and %d blocks of air above it' % (FLOOR, hv))
         tunnels.append(o)
     R['tunnels'] = tunnels
     allb = np.zeros((nz, nx), bool)
@@ -326,12 +360,34 @@ def main():
             pieces=[dict(blocks=len(c), x=[int(c[:, 2].min()) + x0, int(c[:, 2].max()) + x0], y=[int(c[:, 0].min()) + Y0, int(c[:, 0].max()) + Y0], z=[int(c[:, 1].min()) + z0, int(c[:, 1].max()) + z0]) for c in comps if len(c) >= 6],
             pieces_under_6_blocks=sum(1 for c in comps if len(c) < 6))
 
+        # built by a player or made by the world generator? compare the man-made-type blocks of a box with the pristine copy
+        gb = {}
+        for nm, (xa, xb, za, zb, ya, yb) in dict(hilltop_building=HILLTOP + (100, 128), iron_pad_with_pumpjack=(-1189, -1168, 4845, 4872, 64, 74),
+                                                 dungeon_cut_by_T1=(-1239, -1225, 4773, 4796, 66, 73)).items():
+            sub = (slice(ya - Y0, yb - Y0 + 1), slice(za - z0, zb - z0 + 1), slice(xa - x0, xb - x0 + 1)); mm = ~(air | fluid | plant | ground)
+            now = collections.Counter(names[i] for i in W[sub][mm[W[sub]]].tolist()); was = collections.Counter(names[i] for i in P[sub][mm[P[sub]]].tolist())
+            both = sum(min(now[k], was[k]) for k in now)
+            gb[nm] = dict(box=dict(x=[xa, xb], y=[ya, yb], z=[za, zb]), man_made_type_blocks_now=sum(now.values()), same_kind_also_in_pristine=both, in_pristine=sum(was.values()),
+                          verdict='world-generated (the regenerated terrain holds the same blocks)' if now and both >= 0.8 * sum(now.values()) else 'player-built (not in the regenerated terrain)' if both <= 0.2 * sum(now.values()) else 'mixed',
+                          top_now=dict(now.most_common(5)))
+        R['generated_or_built'] = gb
+
     # 4. openings
     opens = []
     for c in clusters(allb & sky, x0, z0):
         if c['n'] < 4: continue
         opens.append(dict(kind='open to the sky (no rock above the bore)', columns=c['n'], x=c['x'], z=c['z']))
     R['open_to_the_sky'] = opens
+    pits = []
+    for c in clusters(allb & sky, x0, z0):
+        if c['n'] >= 4: continue
+        for z, x in c['cells']:
+            if solid[W[ROOF - Y0:, z, x]].any(): continue          # something solid above: not a way through
+            rim = H[max(0, z - 2):z + 3, max(0, x - 2):x + 3]; top = int(np.median(rim[rim >= ROOF])) if (rim >= ROOF).any() else int(rim.max())
+            was = None
+            if P is not None: was = bool((~ground[P[ROOF - Y0:, z, x]]).all())
+            pits.append(dict(x=int(x) + x0, z=int(z) + z0, surface_y_around=top, drop_to_tunnel_roof_level=top - BAND[1], drop_to_tunnel_floor=top - FLOOR, already_open_in_pristine_terrain=was))
+    R['narrow_openings_from_the_surface'] = pits
     # the north end of T1: what stands north of the first bore row
     t1 = SEGMENTS[0]['boxes'][0]; zN = t1[2]
     bank = [int(H[zN - 1 - z0, x - x0]) for x in range(t1[0], t1[1] + 1)]
@@ -395,69 +451,153 @@ def main():
                      terrace_with_machines=bbox(lambda n: n.startswith('mekanism') or n.startswith('refinedstorage'), -1200, -1175, 4810, 4832, 60, 100))
 
     # 6. clearance against the plan
+    plan = None
     if a.plan:
         p = np.load(a.plan); PX0, PZ0 = -1232, 4570
-        pe = np.zeros((nz, nx), bool); ph = H.astype(np.int32).copy(); prh = np.full((nz, nx), np.nan); pdr = np.full((nz, nx), 1e9); pin = np.zeros((nz, nx), bool)
+        pe = np.zeros((nz, nx), bool); ph = H.astype(np.int32).copy(); prh = np.full((nz, nx), np.nan); pdr = np.full((nz, nx), 1e9)
         zs0 = max(z0, PZ0); zs1 = min(z1, PZ0 + p['edit'].shape[0] - 1); xs0 = max(x0, PX0); xs1 = min(x1, PX0 + p['edit'].shape[1] - 1)
         dst = (slice(zs0 - z0, zs1 - z0 + 1), slice(xs0 - x0, xs1 - x0 + 1)); src = (slice(zs0 - PZ0, zs1 - PZ0 + 1), slice(xs0 - PX0, xs1 - PX0 + 1))
-        pe[dst] = p['edit'][src]; ph[dst] = np.where(p['edit'][src], p['H'][src], ph[dst]); prh[dst] = p['RH'][src]; pdr[dst] = p['dr'][src]; pin[dst] = True
-        zone = allb & near(pe, 12)
-        cl = dict(rule='cover = planned surface block y minus 78 (top of the tunnel air); flag when the surface comes within 4 blocks of the roof block y 79 (planned y <= 82), or when fill is planned on an open-sky part or in front of the mouth',
-                  edit_mask_west_edge_x=int(np.nonzero(pe.any(0))[0].min()) + x0, per_tunnel=[], flags=[])
+        pe[dst] = p['edit'][src]; ph[dst] = np.where(p['edit'][src], p['H'][src], ph[dst]); prh[dst] = p['RH'][src]; pdr[dst] = p['dr'][src]
+        plan = (pe, ph, pdr)
+        ez, ex = np.nonzero(pe)
+
+        def dist_to_edit(cells):
+            best = 1e9
+            for z, x in cells[::max(1, len(cells) // 60)]:
+                best = min(best, float(np.sqrt(((ez - z) ** 2 + (ex - x) ** 2).min())))
+            return round(best, 1)
+        zone = near(pe, 12)
+        cl = dict(rule='rock cover = surface block y minus %d (top of the tunnel air). Flag: planned surface y <= %d (within 4 blocks of the roof block y %d), or fill planned on an opening.' % (BAND[1], ROOF + 3, ROOF),
+                  per_tunnel=[], flags=[])
         for s in SEGMENTS:
-            m = masks[s['id']]; under = m & pe; nr = m & zone
-            d = dict(id=s['id'], columns_under_edit_columns=int(under.sum()), columns_within_12_of_an_edit_column=int(nr.sum()))
-            if nr.any():
-                d.update(roof_block_y=ROOF, ground_now=dict(min=int(H[nr].min()), max=int(H[nr].max())), planned_surface=dict(min=int(ph[nr].min()), max=int(ph[nr].max())),
-                         cover_now_min=int((H[nr].astype(int) - BAND[1]).min()), cover_planned_min=int((ph[nr] - BAND[1]).min()))
-            if under.any():
-                u = under & roofed
-                d['under_edit'] = dict(ground_now=dict(min=int(H[under].min()), max=int(H[under].max())), planned_surface=dict(min=int(ph[under].min()), max=int(ph[under].max())),
-                                       biggest_cut=int((H[under].astype(int) - ph[under]).max()), biggest_fill=int((ph[under] - H[under].astype(int)).max()),
-                                       cover_planned_min=int((ph[u] - BAND[1]).min()) if u.any() else None)
+            m = masks[s['id']]; u = m & pe & roofed; nr = m & zone & roofed
+            d = dict(id=s['id'], roof_block_y=ROOF, columns_under_edit_columns=int((m & pe).sum()), columns_within_12_of_an_edit_column=int((m & zone).sum()),
+                     open_sky_columns_under_edit=int((m & pe & sky).sum()), open_sky_columns_within_12=int((m & zone & sky).sum()))
+            if nr.any(): d['within_12'] = dict(ground_now=[int(H[nr].min()), int(H[nr].max())], cover_now_min=int((H[nr].astype(int) - BAND[1]).min()))
+            if u.any():
+                d['under_edit'] = dict(ground_now=[int(H[u].min()), int(H[u].max())], planned_surface=[int(ph[u].min()), int(ph[u].max())],
+                                       biggest_cut=int((H[u].astype(int) - ph[u]).max()), biggest_fill=int((ph[u] - H[u].astype(int)).max()),
+                                       cover_now_min=int((H[u].astype(int) - BAND[1]).min()), cover_planned_min=int((ph[u] - BAND[1]).min()))
             cl['per_tunnel'].append(d)
-        thin = allb & pe & (ph <= ROOF + 3)
-        for c in clusters(thin, x0, z0):
+        for c in clusters(allb & pe & roofed & (ph <= ROOF + 3), x0, z0):
             zz = [q[0] for q in c['cells']]; xx = [q[1] for q in c['cells']]
             cl['flags'].append(dict(kind='planned surface within 4 blocks of the tunnel roof (or below it)', columns=c['n'], x=c['x'], z=c['z'],
                                     planned_surface=[int(ph[zz, xx].min()), int(ph[zz, xx].max())], ground_now=[int(H[zz, xx].min()), int(H[zz, xx].max())]))
-        fillsky = allb & sky & pe & (ph > H)
-        for c in clusters(fillsky, x0, z0):
+        for c in clusters(allb & sky & pe & (ph > H), x0, z0):
             cl['flags'].append(dict(kind='fill planned on an open-sky part of a tunnel', columns=c['n'], x=c['x'], z=c['z']))
-        # the mouth and its apron: anything planned between the mouth and the mask edge
-        mz = (t3[2], t3[3]); apron = np.zeros((nz, nx), bool); apron[mz[0] - z0:mz[1] - z0 + 1, t3[1] + 1 - x0:cl['edit_mask_west_edge_x'] + 12 - x0] = True
-        ap_e = apron & pe
-        cl['mouth_apron'] = dict(box=dict(x=[t3[1] + 1, cl['edit_mask_west_edge_x'] + 11], z=list(mz)), edit_columns_in_it=int(ap_e.sum()),
-                                 planned_surface_in_those=[int(ph[ap_e].min()), int(ph[ap_e].max())] if ap_e.any() else None,
-                                 ground_now_in_those=[int(H[ap_e].min()), int(H[ap_e].max())] if ap_e.any() else None,
-                                 distance_mouth_to_mask_edge=cl['edit_mask_west_edge_x'] - t3[1])
-        # the provisional road above the tunnels
+        cl['openings'] = []
+        for o in R['open_to_the_sky']:
+            cells = [(z, x) for z in range(o['z'][0] - z0, o['z'][1] - z0 + 1) for x in range(o['x'][0] - x0, o['x'][1] - x0 + 1) if allb[z, x] and sky[z, x]]
+            cl['openings'].append(dict(what='open-sky part', x=o['x'], z=o['z'], blocks_to_nearest_edit_column=dist_to_edit(cells)))
+        for q in R['narrow_openings_from_the_surface']:
+            cl['openings'].append(dict(what='natural pit', x=q['x'], z=q['z'], blocks_to_nearest_edit_column=dist_to_edit([(q['z'] - z0, q['x'] - x0)]), edit_column_itself=bool(pe[q['z'] - z0, q['x'] - x0])))
+        rows = pe[t3[2] - z0:t3[3] - z0 + 1, t3[1] + 1 - x0:]
+        edge = int(np.nonzero(rows.any(0))[0].min()) + t3[1] + 1 if rows.any() else None
+        cl['mouth'] = dict(x=t3[1], z=[t3[2], t3[3]], nearest_edit_column_east_of_it_x=edge, blocks_between=None if edge is None else edge - t3[1],
+                           note='the mouth, the open cut in front of it and the iron pad all lie outside the edit mask; no fill or cut is planned on them')
         over = allb & (pdr <= 3.5)
         cl['road_over_tunnels'] = dict(columns=int(over.sum()))
         if over.any():
             zz, xx = np.nonzero(over)
             cl['road_over_tunnels'].update(x=[int(xx.min()) + x0, int(xx.max()) + x0], z=[int(zz.min()) + z0, int(zz.max()) + z0],
-                                           road_surface_y=[float(np.nanmin(prh[over])), float(np.nanmax(prh[over]))], planned_surface=[int(ph[over].min()), int(ph[over].max())],
-                                           least_rock_between_road_and_tunnel=int((ph[over] - BAND[1]).min()))
+                                           road_surface_y=[float(np.nanmin(prh[over])), float(np.nanmax(prh[over]))],
+                                           rock_between_road_surface_and_tunnel_air_min=int((np.floor(prh[over]) - BAND[1]).min()))
+        ex_, ez_ = ROAD[-1]
+        cl['road_end'] = dict(x=ex_, z=ez_, blocks_to_the_natural_pit=[round(math.hypot(q['x'] - ex_, q['z'] - ez_), 1) for q in R['narrow_openings_from_the_surface']])
         R['clearance'] = cl
-        # tie-in: straight line from the gate to the middle of the mouth
+
+        # 7. tie-in facts for a vehicle of the Humvee's size
         gx, gy, gz = GATE; mx, mzc = t3[1], (t3[2] + t3[3]) // 2; prof = []
         n = int(max(abs(mx - gx), abs(mzc - gz)))
         for i in range(n + 1):
             x = round(gx + (mx - gx) * i / n); z = round(gz + (mzc - gz) * i / n)
-            prof.append((x, z, int(H[z - z0, x - x0]), int(ph[z - z0, x - x0]), bool(pe[z - z0, x - x0])))
+            prof.append(dict(x=x, z=z, ground_now=int(H[z - z0, x - x0]), planned=int(ph[z - z0, x - x0]), edit=bool(pe[z - z0, x - x0])))
+        pad = R['yard']['factory_pad']; clear_rows = []
+        if pad:
+            for z in range(pad['z'][0], pad['z'][1] + 1):
+                row = [not solid[W[pad['y'][1] + 1 - Y0:pad['y'][1] + 1 + VEHICLE['height'] - Y0, z - z0, x - x0]].any() for x in range(pad['x'][0], pad['x'][1] + 1)]
+                if all(row): clear_rows.append(z)
+        heads = [m for m in R['machines'] if m['kind'].startswith('loose')]
         R['tie_in'] = dict(
             vehicle=VEHICLE, gate=dict(x=gx, y=gy, z=gz),
-            mouth=dict(x=mx, z=[t3[2], t3[3]], floor_block_y=FLOOR, drive_level_y=BAND[0], wide=t3[3] - t3[2] + 1, high=10,
-                       leads=['west along T3 to a dead end at x %d' % t3[0], 'north through T1 and T2 (both open off the north side of T3 between x -1237 and x -1197) to z 4679 (T1) and z 4765 (T2)']),
-            straight_line_gate_to_mouth=dict(blocks=n, ground_now=dict(min=min(q[2] for q in prof), max=max(q[2] for q in prof)), planned=dict(min=min(q[3] for q in prof), max=max(q[3] for q in prof)),
-                                             profile_every_4=[dict(x=q[0], z=q[1], ground_now=q[2], planned=q[3], edit=q[4]) for q in prof[::4]]))
-    # 7. freshness
+            way_in=dict(what='mouth of T3 onto the yard', x=mx, z=[t3[2], t3[3]], floor_block_y=FLOOR, drive_level_y=BAND[0], wide=t3[3] - t3[2] + 1, high=BAND[1] - BAND[0] + 1,
+                        roof_starts_at_x=R['T3_ends']['roof_over_at_least_half_the_width_up_to_x'],
+                        leads=['T3 west %d blocks to a dead end at x %d' % (t3[1] - t3[0] + 1, t3[0]),
+                               'T2 north (opens off T3 between x -1216 and x -1197) %d blocks to z 4765' % 85,
+                               'T1 north (opens off T3 between x -1237 and x -1218) %d blocks to z 4679, closed end' % 171]),
+            other_openings_not_drivable=['north end of T1: end wall top y %d..%d above floor y %d' % (R['north_end_of_T1']['ground_just_north_min'], R['north_end_of_T1']['ground_just_north_max'], FLOOR)] +
+                                        ['natural pit at x %d z %d: vertical drop of %d blocks' % (q['x'], q['z'], q['drop_to_tunnel_floor']) for q in R['narrow_openings_from_the_surface']],
+            levels=dict(gate_road_surface_y=gy, slab_surface_now_y=int(H[gz - z0, gx - x0]), iron_pad_top_y=pad['y'][1] if pad else None, tunnel_floor_block_y=FLOOR),
+            straight_line_gate_to_mouth=dict(blocks=n, ground_now=[min(q['ground_now'] for q in prof), max(q['ground_now'] for q in prof)], planned=[min(q['planned'] for q in prof), max(q['planned'] for q in prof)], profile_every_4=prof[::4]),
+            in_the_way=dict(iron_pad=pad, pad_rows_z_clear_for_the_vehicle_height=ranges(clear_rows), humvee_as_blocks=R['yard']['humvee_as_blocks'],
+                            loose_borer_heads=[dict(x=m['x'], z=m['z'], lowest_wheel_y=m['lowest_wheel_y'], highest_wheel_y=m['highest_wheel_y'],
+                                                    covers_the_mouth=bool(m['z'][0] <= t3[2] + 1 and m['z'][1] >= t3[3] - 1 and abs(m['x'] - t3[1]) < 4)) for m in heads],
+                            note='whether the loose borer heads are solid to a vehicle was not tested; they are contraption entities'),
+            inside=dict((o['id'], o['clear_width_for_a_%d_high_vehicle' % VEHICLE['height']]) for o in R['tunnels']))
+
+    # 8. the whole copy: bore signature and time players spent, outside the window above
+    if a.scan_all:
+        d = os.path.join(a.fresh, 'region'); jobs = [(os.path.join(d, f), i) for f in sorted(os.listdir(d)) if f.endswith('.mca') for i in range(1024)]
+        with ProcessPoolExecutor(3) as pool: res = [r for r in pool.map(scan_chunk, jobs, chunksize=64) if r]
+        outside = [r for r in res if not (x0 <= r[0] * 16 <= x1 and z0 <= r[1] * 16 <= z1)]
+        west = [r for r in outside if r[0] * 16 + 15 < -1150 and r[2] == 'minecraft:full']
+        R['whole_copy'] = dict(chunks=len(res), finished_chunks=sum(1 for r in res if r[2] == 'minecraft:full'),
+                               region_files=sorted(f for f in os.listdir(d) if f.endswith('.mca')),
+                               west_of_x_minus_1150_outside_the_window=dict(
+                                   finished_chunks=len(west), most_minutes_players_spent_near_one_chunk=round(max((r[3] for r in west), default=0), 1),
+                                   chunks_with_6_or_more_signature_columns=[dict(x=r[0] * 16, z=r[1] * 16, columns=r[4], minutes_players_spent_near=round(r[3], 2)) for r in west if r[4] >= 6]),
+                               inside_the_window_signature_columns=sum(r[4] for r in res if r not in outside))
+
+    # 9. write
     R['data'] = dict(note=a.note, fresh=os.path.abspath(a.fresh), pristine=os.path.abspath(a.pristine) if a.pristine else None, plan=os.path.abspath(a.plan) if a.plan else None)
-    json.dump(R, open(os.path.join(a.out, 'tunnel_measurements.json'), 'w'), indent=1)
-    print(json.dumps({k: v for k, v in R.items() if k not in ('markers',)}, indent=1)[:200000])
-    if not a.no_picture:
-        picture(a, W, names, H, have, masks, allb, roofed, sky, R, (pe, ph, pdr) if a.plan else None)
+    json.dump(curated(R, a), open(os.path.join(a.out, 'tunnels.json'), 'w'), indent=1)
+    print(json.dumps(R, indent=1)[:60000])
+    if not a.no_picture: picture(a, W, names, H, have, masks, allb, roofed, sky, R, plan)
+
+
+def curated(R, a):
+    """the deliverable: one entry per tunnel with ends, size, contents, openings and how sure, then everything measured"""
+    T = {o['id']: o for o in R['tunnels']}; pd = R.get('pristine_difference'); drill = next((m for m in R['machines'] if 'drill_wall' in m), None)
+    sure = 'certain' if pd and drill else 'likely'
+    ev = ['air columns of exactly y %d..%d over the whole box (%.2f%% of the box is air)' % (BAND[0], BAND[1], 100 * min(o['air_share_of_the_box'] for o in R['tunnels']))]
+    if pd: ev.append('pristine difference: %d blocks dug in one connected body x %d..%d, y %d..%d, z %d..%d' % (pd['pieces'][0]['blocks'], *pd['pieces'][0]['x'], *pd['pieces'][0]['y'], *pd['pieces'][0]['z']))
+    if drill: ev.append('a minecart drill with a wall of %d drills, %d wide x %d high, was assembled at %s (inside T1)' % (drill['drill_wall']['drills'], drill['drill_wall']['wide'], drill['drill_wall']['high'], drill['assembled_at']))
+    mk = R['markers']; inside = lambda box: [list(q) for q in mk['torchmaster:megatorch'] + mk['minecraft:powered_rail'] + mk['minecraft:redstone_torch'] if any(b[0] <= q[0] <= b[1] and b[2] <= q[2] <= b[3] for b in box) and FLOOR <= q[1] <= BAND[1]]
+    out = dict(
+        title='Bored tunnels beside the airbase site', data=R['data'],
+        answer='Three connected tunnels, all one bore size (%d wide x %d high, floor block y %d, walk level y %d, roof block y %d). No other dug tunnel in the searched area.' % (T['T1']['width'], T['T1']['height'], FLOOR, BAND[0], ROOF),
+        bore=dict(wide=T['T1']['width'], high=T['T1']['height'], floor_block_y=FLOOR, walk_level_y=BAND[0], roof_block_y=ROOF),
+        tunnels=[], openings=[], machines=R['machines'], generated_or_built=R.get('generated_or_built'), search=None, clearance=R.get('clearance'), tie_in=R.get('tie_in'), measured=R)
+    desc = dict(
+        T1=dict(ends=[T['T1']['north_end'], T['T1']['south_end']], opens=['south end: straight into T3 (no wall)', 'east side: into T2 for z 4765..4780 (no wall there); from z 4781 a one-block rock wall at x -1217 separates them',
+                'north end: closed by an end wall whose top is y %d..%d; open to the sky above it' % (R['north_end_of_T1']['ground_just_north_min'], R['north_end_of_T1']['ground_just_north_max'])] +
+                ['roof: natural pit at x %d z %d open to the hilltop surface (y %d)' % (q['x'], q['z'], q['surface_y_around']) for q in R['narrow_openings_from_the_surface']],
+                note='runs under the east side of the hilltop building box; a world-generated cobblestone dungeon (2 loot chests) was cut through at z 4773..4796'),
+        T2=dict(ends=[T['T2']['north_end'], T['T2']['south_end']], opens=['south end: straight into T3 (no wall)', 'north end: blind (rock), but open sideways into T1 for z 4765..4780',
+                'south-east corner: no roof left (hillside lower than the bore) for the last ~10 blocks'], note='runs beside T1, 20 blocks further east'),
+        T3=dict(ends=[T['T3']['west_end'], T['T3']['east_end']], opens=['east end: the MOUTH onto the yard at x %d, level with the yard; no roof east of x %d' % (T['T3']['east_end']['x'], R['T3_ends']['roof_over_at_least_half_the_width_up_to_x']),
+                'north side: T1 (x -1237..-1218) and T2 (x -1216..-1197) open off it', 'west end: dead end, solid rock at x %d' % R['T3_ends']['west_face_x']], note='the only level way in is its east mouth'))
+    for s in SEGMENTS:
+        o = T[s['id']]; dd = desc[s['id']]
+        out['tunnels'].append(dict(
+            id=o['id'], name=o['name'], direction=o['direction'], ends=dd['ends'], boxes_x0_x1_z0_z1=o['boxes_x0_x1_z0_z1'], floor_block_y=FLOOR, walk_level_y=BAND[0], roof_block_y=ROOF,
+            cross_section='%d wide x %d high' % (o['width'], o['height']), length=o['length'], opens=dd['opens'], note=dd['note'],
+            inside=dict(markers_xyz=inside(s['boxes']), man_made_type_blocks=o['man_made_type_blocks_inside'], rails='none left (the drill cart lifts its own track)',
+                        floor_holes=o['floor_holes'], roof_open_into_caves_columns=o['columns_roof_open_into_a_cave'], open_to_the_sky_columns=o['columns_open_to_the_sky']),
+            rock_cover_now=o['rock_cover_now'], clear_width=o['clear_width_for_a_%d_high_vehicle' % VEHICLE['height']],
+            confidence=dict(position_and_size='certain', dug_not_natural=sure, bored_by_the_drill_cart='likely' if drill else 'unknown', evidence=ev)))
+    for o in R['open_to_the_sky']: out['openings'].append(dict(kind='open to the sky', x=o['x'], z=o['z'], columns=o['columns']))
+    for q in R['narrow_openings_from_the_surface']: out['openings'].append(dict(kind='natural pit from the hilltop (not dug)', **q))
+    out['openings'].append(dict(kind='dead end', x=R['T3_ends']['west_face_x'], z=[SEGMENTS[2]['boxes'][0][2], SEGMENTS[2]['boxes'][0][3]]))
+    wc = R.get('whole_copy')
+    out['search'] = dict(
+        certain=None if not pd else 'x %d..-1163, z %d..%d, all depths y %d..%d: compared block by block with terrain regenerated from the seed. Apart from the tunnels the dug pieces are: %s; %d pieces under 6 blocks.' % (
+            pd['area']['x'][0], pd['area']['z'][0], pd['area']['z'][1], Y0, Y1, '; '.join('%d blocks at x %d..%d y %d..%d z %d..%d' % (q['blocks'], *q['x'], *q['y'], *q['z']) for q in pd['pieces'][1:]), pd['pieces_under_6_blocks']),
+        likely=None if not wc else 'rest of the copy west of x -1150 (%d finished chunks): no chunk carries the bore signature in 6 or more columns%s, and players spent at most %.1f minutes near any chunk there.' % (
+            wc['west_of_x_minus_1150_outside_the_window']['finished_chunks'], '' if not wc['west_of_x_minus_1150_outside_the_window']['chunks_with_6_or_more_signature_columns'] else ' except ' + ', '.join('%d columns in the chunk at x %d z %d (%.2f minutes of player time)' % (q['columns'], q['x'], q['z'], q['minutes_players_spent_near']) for q in wc['west_of_x_minus_1150_outside_the_window']['chunks_with_6_or_more_signature_columns']),
+            wc['west_of_x_minus_1150_outside_the_window']['most_minutes_players_spent_near_one_chunk']),
+        not_searched='nothing east of x -1105; hand-dug holes smaller than 6 blocks are not told apart from regeneration noise')
+    return out
 
 
 # ---------------------------------------------------------------- the picture
@@ -465,154 +605,154 @@ def picture(a, W, names, H, have, masks, allb, roofed, sky, R, plan):
     x0, x1, z0, z1 = WIN
     air, fluid, plant, ground = classes(names)
     MX0, MX1, MZ0, MZ1 = -1330, -1121, 4655, 4894; S = 6
-    L, TP = 78, 118; mw, mh = (MX1 - MX0 + 1) * S, (MZ1 - MZ0 + 1) * S
-    PH = 300                                             # each profile panel
-    im = Image.new('RGB', (L + mw + 24, TP + mh + 60 + 2 * (PH + 50) + 20), (255, 255, 255)); d = ImageDraw.Draw(im, 'RGBA')
+    L, TP = 78, 100; mw, mh = (MX1 - MX0 + 1) * S, (MZ1 - MZ0 + 1) * S
+    PH = 256; LEG = 118
+    im = Image.new('RGB', (L + mw + 24, TP + mh + 44 + LEG + 2 * (PH + 62) + 24), (255, 255, 255)); d = ImageDraw.Draw(im, 'RGBA')
     f10, f12, f13, f15, fb13, fb16, fb22 = font(11), font(12), font(13), font(15), font(13, True), font(16, True), font(24, True)
     sl = (slice(MZ0 - z0, MZ1 - z0 + 1), slice(MX0 - x0, MX1 - x0 + 1))
     h = H[sl].astype(float); sh = np.clip((h - 55) / 60, 0, 1)
     rgb = np.stack([118 + sh * 88, 150 + sh * 62, 104 + sh * 62], -1)
     gy, gx = np.gradient(h); rgb *= np.clip(1 - 0.07 * (gx + gy), 0.72, 1.22)[..., None]
-    topw = np.zeros(h.shape, bool)
-    Hs = H[sl]
+    topw = np.zeros(h.shape, bool); Hs = H[sl]
     for dy in (1, 2):
         yy = np.clip(Hs.astype(int) + dy - Y0, 0, W.shape[0] - 1)
         topw |= fluid[W[yy, np.arange(MZ0 - z0, MZ1 - z0 + 1)[:, None], np.arange(MX0 - x0, MX1 - x0 + 1)[None, :]]]
     rgb[topw] = (120, 165, 215); rgb[~have[sl]] = (240, 240, 240)
-    base = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).resize((mw, mh), Image.NEAREST); im.paste(base, (L, TP))
+    if plan: rgb[plan[0][sl]] = rgb[plan[0][sl]] * 0.86 + np.array([150, 60, 170]) * 0.14
+    im.paste(Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).resize((mw, mh), Image.NEAREST), (L, TP))
     X = lambda x: L + (x - MX0) * S
     Z = lambda z: TP + (z - MZ0) * S
 
     def rect(xa, xb, za, zb, **k): d.rectangle([X(xa), Z(za), X(xb + 1) - 1, Z(zb + 1) - 1], **k)
 
-    def label(x, z, text, fnt=f13, fill=(0, 0, 0), bg=(255, 255, 255, 215), anchor='la', pad=3, line=None):
-        px, pz = (X(x), Z(z)) if not isinstance(x, tuple) else x
+    def label(x, z, text, fnt=f12, fill=(0, 0, 0), anchor='la', to=()):
+        px, pz = X(x), Z(z)
         bb = d.multiline_textbbox((px, pz), text, font=fnt, anchor=anchor, spacing=2)
-        if line: d.line([line, ((bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2)], fill=(0, 0, 0, 255), width=1)
-        d.rectangle([bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad], fill=bg, outline=(60, 60, 60, 255))
+        for t in to: d.line([(X(t[0]), Z(t[1])), ((bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2)], fill=(0, 0, 0, 255), width=1)
+        d.rectangle([bb[0] - 4, bb[1] - 3, bb[2] + 4, bb[3] + 4], fill=(255, 255, 255, 232), outline=(60, 60, 60, 255))
         d.multiline_text((px, pz), text, font=fnt, fill=fill, anchor=anchor, spacing=2)
-    # edit mask
-    if plan:
-        pe, ph, pdr = plan; e = pe[sl]
-        ov = Image.new('RGBA', (mw, mh), (0, 0, 0, 0)); o = np.zeros(e.shape + (4,), np.uint8); o[e] = (255, 255, 255, 46)
-        ov = Image.fromarray(o, 'RGBA').resize((mw, mh), Image.NEAREST); im.paste(ov, (L, TP), ov)
-        edge = e & ~(np.roll(e, 1, 0) & np.roll(e, -1, 0) & np.roll(e, 1, 1) & np.roll(e, -1, 1))
-        for z, x in zip(*np.nonzero(edge)):
-            d.rectangle([L + x * S + 1, TP + z * S + 1, L + x * S + S - 2, TP + z * S + S - 2], fill=(150, 0, 170, 255))
-    # tunnels: rock-roofed part solid colour, open-to-sky part hatched lighter
-    tm = allb[sl]; rf = roofed[sl]; sk = sky[sl]
+    if plan:                                              # outline of the area the terrain work may change
+        e = plan[0][sl]; ep = np.pad(e, 1, mode='edge')
+        edge = e & ~(ep[:-2, 1:-1] & ep[2:, 1:-1] & ep[1:-1, :-2] & ep[1:-1, 2:])
+        for z, x in zip(*np.nonzero(edge)): d.rectangle([L + x * S + 1, TP + z * S + 1, L + x * S + S - 2, TP + z * S + S - 2], fill=(150, 0, 170, 255))
+    tm = allb[sl]; sk = sky[sl]
     for z, x in zip(*np.nonzero(tm)):
-        c = (255, 150, 0, 235) if not sk[z, x] else (255, 214, 120, 235)
-        d.rectangle([L + x * S, TP + z * S, L + x * S + S - 1, TP + z * S + S - 1], fill=c)
+        d.rectangle([L + x * S, TP + z * S, L + x * S + S - 1, TP + z * S + S - 1], fill=(255, 214, 120, 240) if sk[z, x] else (255, 150, 0, 240))
+    hole = (allb & (air | fluid | plant)[W[FLOOR - Y0]])[sl]
+    for z, x in zip(*np.nonzero(hole)): d.rectangle([L + x * S, TP + z * S, L + x * S + S - 1, TP + z * S + S - 1], fill=(110, 50, 10, 255))
     for s in SEGMENTS:
         for (a0, a1, b0, b1) in s['boxes']: rect(a0, a1, b0, b1, outline=(120, 40, 0, 255), width=2)
-    # the 1-block wall between the lanes
-    d.line([X(-1217) + S // 2, Z(4781), X(-1217) + S // 2, Z(4850)], fill=(90, 30, 0, 255), width=2)
-    # road
     pts = [(X(x) + S // 2, Z(z) + S // 2) for x, z in ROAD]
-    d.line(pts, fill=(255, 255, 255, 235), width=7 * S // 2, joint='curve'); d.line(pts, fill=(60, 60, 60, 255), width=2)
-    # outlines
-    y_ = R['yard']
-    def box(b, col, w=2):
+    band_ = Image.new('L', im.size, 0); bd = ImageDraw.Draw(band_); bd.line(pts, fill=205, width=7 * S, joint='curve')
+    for q in pts: bd.ellipse([q[0] - 7 * S // 2, q[1] - 7 * S // 2, q[0] + 7 * S // 2, q[1] + 7 * S // 2], fill=205)
+    im.paste(Image.new('RGB', im.size, (255, 255, 255)), (0, 0), band_); d = ImageDraw.Draw(im, 'RGBA')
+    d.line(pts, fill=(70, 70, 70, 255), width=2)
+    yd = R['yard']
+
+    def box(b, col, w=3):
         if b: rect(b['x'][0], b['x'][1], b['z'][0], b['z'][1], outline=col, width=w)
     rect(*HILLTOP, outline=(0, 70, 200, 255), width=3)
-    box(y_['factory_all'], (40, 40, 40, 255), 3); box(y_['humvee_as_blocks'], (200, 0, 0, 255), 3); box(y_['terrace_with_machines'], (0, 110, 110, 255), 2)
+    box(yd['factory_pad'], (40, 40, 40, 255)); box(yd['humvee_as_blocks'], (200, 0, 0, 255)); box(yd['terrace_with_machines'], (0, 110, 110, 255), 2)
+    drill = None
     for m in R['machines']:
-        if m['kind'].startswith('loose'):
-            d.line([X(m['x']), Z(m['z'][0] - 1), X(m['x']), Z(m['z'][1] + 2)], fill=(200, 0, 160, 255), width=4)
+        if m['kind'].startswith('loose'): d.line([X(m['x']), Z(m['z'][0] - 1), X(m['x']), Z(m['z'][1] + 2)], fill=(200, 0, 160, 255), width=5)
         else:
-            px, pz = X(m['pos'][0]), Z(m['pos'][2]); d.rectangle([px - 7, pz - 7, px + 7, pz + 7], fill=(255, 255, 0, 255), outline=(0, 0, 0, 255), width=2)
+            drill = m; px, pz = X(m['pos'][0]), Z(m['pos'][2]); d.rectangle([px - 7, pz - 7, px + 7, pz + 7], fill=(255, 255, 0, 255), outline=(0, 0, 0, 255), width=2)
     for (x, y, z) in R['markers']['torchmaster:megatorch']:
-        if MX0 <= x <= MX1 and MZ0 <= z <= MZ1: d.ellipse([X(x) - 4, Z(z) - 4, X(x) + S + 4, Z(z) + S + 4], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=2)
+        if MX0 <= x <= MX1 and MZ0 <= z <= MZ1 and y == BAND[0]: d.ellipse([X(x) - 4, Z(z) - 4, X(x) + S + 4, Z(z) + S + 4], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=2)
     for (x, y, z) in R['markers']['minecraft:powered_rail']:
         if y == BAND[0]: d.rectangle([X(x), Z(z), X(x) + S - 1, Z(z) + S - 1], fill=(200, 0, 0, 255))
-    gx_, gy_, gz_ = GATE; d.polygon([(X(gx_) - 9, Z(gz_) + 3), (X(gx_) + 9, Z(gz_) + 3), (X(gx_), Z(gz_) - 14)], fill=(0, 160, 0, 255), outline=(0, 0, 0, 255))
-    # ticks
-    for x in range(MX0 - MX0 % 10, MX1 + 1, 10):
-        if x < MX0: continue
+    pits = R['narrow_openings_from_the_surface']
+    for q in pits: d.ellipse([X(q['x']) - 5, Z(q['z']) - 5, X(q['x']) + S + 5, Z(q['z']) + S + 5], fill=(0, 200, 255, 255), outline=(0, 0, 0, 255), width=2)
+    gx_, gy_, gz_ = GATE; d.polygon([(X(gx_) - 9, Z(gz_) + 4), (X(gx_) + 9, Z(gz_) + 4), (X(gx_), Z(gz_) - 14)], fill=(0, 160, 0, 255), outline=(0, 0, 0, 255))
+    for x in range(MX0, MX1 + 1):
+        if x % 10: continue
         d.line([X(x), TP - (8 if x % 50 == 0 else 4), X(x), TP], fill=(0, 0, 0, 255)); d.line([X(x), TP + mh, X(x), TP + mh + (8 if x % 50 == 0 else 4)], fill=(0, 0, 0, 255))
         if x % 50 == 0:
-            d.text((X(x), TP - 10), f'x {x}', font=f12, fill=(0, 0, 0), anchor='mb'); d.text((X(x), TP + mh + 10), f'x {x}', font=f12, fill=(0, 0, 0), anchor='mt')
-            d.line([X(x), TP, X(x), TP + mh], fill=(0, 0, 0, 26))
-    for z in range(MZ0 - MZ0 % 10 + 10, MZ1 + 1, 10):
+            d.text((X(x), TP - 10), f'x {x}', font=f12, fill=(0, 0, 0), anchor='mb'); d.text((X(x), TP + mh + 10), f'x {x}', font=f12, fill=(0, 0, 0), anchor='mt'); d.line([X(x), TP, X(x), TP + mh], fill=(0, 0, 0, 24))
+    for z in range(MZ0, MZ1 + 1):
+        if z % 10: continue
         d.line([L - (8 if z % 50 == 0 else 4), Z(z), L, Z(z)], fill=(0, 0, 0, 255))
-        if z % 50 == 0:
-            d.text((L - 11, Z(z)), f'z {z}', font=f12, fill=(0, 0, 0), anchor='rm'); d.line([L, Z(z), L + mw, Z(z)], fill=(0, 0, 0, 26))
+        if z % 50 == 0: d.text((L - 11, Z(z)), f'z {z}', font=f12, fill=(0, 0, 0), anchor='rm'); d.line([L, Z(z), L + mw, Z(z)], fill=(0, 0, 0, 24))
     d.rectangle([L, TP, L + mw, TP + mh], outline=(0, 0, 0, 255))
-    # title
-    d.text((L, 12), 'Tunnels beside the airbase site', font=fb22, fill=(0, 0, 0))
-    d.text((L, 44), 'Three connected bored tunnels, each 20 blocks wide and 10 high. Floor block y 68 (you walk at y 69), rock roof from y 79 up.', font=f15, fill=(0, 0, 0))
-    d.text((L, 66), 'North is up. ' + (a.note or ''), font=f13, fill=(70, 70, 70))
-    # north arrow + scale
-    ax, az = L + mw - 60, TP + 34
-    d.polygon([(ax, az - 22), (ax - 9, az + 6), (ax, az), (ax + 9, az + 6)], fill=(0, 0, 0, 255)); d.text((ax, az + 12), 'N', font=fb16, fill=(0, 0, 0), anchor='mt')
-    d.rectangle([L + mw - 190, TP + mh - 30, L + mw - 190 + 20 * S, TP + mh - 24], fill=(0, 0, 0, 255)); d.text((L + mw - 190 + 10 * S, TP + mh - 34), '20 blocks', font=f12, fill=(0, 0, 0), anchor='mb')
-    # labels
-    t = {o['id']: o for o in R['tunnels']}
-    label(-1226.5, 4722, 'TUNNEL 1\nnorth-south\n171 long', fb13, anchor='mm')
-    label(-1206.5, 4812, 'TUNNEL 2\nnorth-south\n85 long', fb13, anchor='mm')
-    label(-1262, 4859.5, 'TUNNEL 3   east-west, 106 long', fb13, anchor='mm')
-    label(-1300, 4882, 'Dead end at x -1302\n(solid rock beyond)', f12, line=(X(-1302), Z(4860)))
-    label(-1213, 4660, 'North end of tunnel 1 (z 4679):\nopen to the sky, but a bank\nup to 8 blocks high closes it.\nNo way out at floor level.', f12, line=(X(-1221), Z(4680)))
-    label(-1198, 4884, 'MOUTH of the tunnels (x -1197, z 4850 to 4869):\nlevel with the yard, 20 wide. The only way in.', fb13, line=(X(-1197), Z(4862)))
-    label(-1160, 4874, 'Pumpjack, tanks and engines\non an iron pad (top y 68)', f12, line=(X(-1172), Z(4868)))
-    label(-1166, 4850, 'Humvee', f12, fill=(170, 0, 0), line=(X(-1174), Z(4855)))
-    label(-1178, 4800, 'Tunnel drill, parked on a\nminecart (20 x 10 wall of\n200 drills)', f12, line=(X(-1185.5), Z(4817.4)))
-    label(-1180, 4828, 'Terrace with machines', f12, fill=(0, 90, 90), line=(X(-1188), Z(4824)))
-    label(-1326, 4800, 'Hilltop building (blue box).\nTunnel 1 passes about 30\nblocks below its east edge;\nno shaft links them.', f12, line=(X(-1257), Z(4803)))
-    label(-1262, 4738, 'Megatorch', f12, line=(X(-1236), Z(4738)))
-    label(-1262, 4842, 'Megatorch', f12, line=(X(-1234), Z(4857)))
-    label(-1276, 4683, 'Powered rails (start rails\nof the drill cart)', f12, line=(X(-1226), Z(4683)))
-    label(-1180, 4762, 'Powered rails', f12, line=(X(-1206), Z(4768)))
-    label(-1150, 4882, 'Loose borer heads (2 walls,\n48 heads each, y 70 to 102)', f12, fill=(150, 0, 120), line=(X(-1159.2), Z(4868)))
-    label(-1130, 4830, 'Airbase gate', f12, fill=(0, 110, 0), anchor='ra', line=(X(GATE[0]), Z(GATE[2])))
-    label(-1150, 4790, 'Planned road\n(provisional)', f12, anchor='la', line=(X(-1157), Z(4795)))
-    # legend
-    lx, lz = L + 14, TP + mh - 196
-    d.rectangle([lx - 8, lz - 8, lx + 372, lz + 188], fill=(255, 255, 255, 235), outline=(0, 0, 0, 255))
-    items = [((255, 150, 0), 'Tunnel under rock (floor y 68, roof y 79)'), ((255, 214, 120), 'Tunnel open to the sky (no roof left)'),
-             ((150, 0, 170), 'Edge of the area the terrain work may change'), ((255, 255, 255), 'Planned road, 7 wide (white band)'),
-             ((0, 70, 200), 'Hilltop building'), ((40, 40, 40), 'Pumpjack / factory pad'), ((200, 0, 0), 'Humvee; red squares = powered rails'),
-             ((200, 0, 160), 'Loose borer heads'), ((255, 255, 0), 'Tunnel drill (parked)')]
+    T = {o['id']: o for o in R['tunnels']}; ne = R['north_end_of_T1']; t3 = SEGMENTS[2]['boxes'][0]
+    d.text((L, 10), 'Tunnels beside the airbase site', font=fb22, fill=(0, 0, 0))
+    d.text((L, 42), 'Three connected bored tunnels, each %d blocks wide and %d high. Floor block y %d (you walk at y %d), rock roof from y %d up.' % (T['T1']['width'], T['T1']['height'], FLOOR, BAND[0], ROOF), font=f15, fill=(0, 0, 0))
+    d.text((L, 64), 'North is up. ' + (a.note or ''), font=f13, fill=(70, 70, 70))
+    ax, az = L + mw - 40, TP + 36
+    d.polygon([(ax, az - 24), (ax - 9, az + 6), (ax, az), (ax + 9, az + 6)], fill=(0, 0, 0, 255)); d.text((ax, az + 10), 'N', font=fb16, fill=(0, 0, 0), anchor='mt')
+    d.rectangle([L + 16, TP + mh - 22, L + 16 + 20 * S, TP + mh - 16], fill=(0, 0, 0, 255)); d.text((L + 16 + 10 * S, TP + mh - 26), '20 blocks', font=f12, fill=(0, 0, 0), anchor='mb')
+    label(-1226.5, 4722, 'TUNNEL 1\nnorth-south\n%d long' % T['T1']['length'], fb13, anchor='mm')
+    label(-1206.5, 4812, 'TUNNEL 2\nnorth-south\n%d long' % T['T2']['length'], fb13, anchor='mm')
+    label(-1262, 4859.5, 'TUNNEL 3   east-west, %d long' % T['T3']['length'], fb13, anchor='mm')
+    label(-1327, 4874, 'Dead end at x %d\n(solid rock beyond)' % t3[0], to=[(t3[0], 4860)])
+    label(-1212, 4659, 'North end of tunnel 1 (z %d): closed by an end wall\n%d to %d blocks high. The roof is gone here (pale),\nso it is open to the sky, but there is no way out\nat floor level.' % (ne['first_bore_row_z'], ne['ground_just_north_min'] - FLOOR, ne['ground_just_north_max'] - FLOOR), to=[(-1222, 4681)])
+    label(-1290, 4879, 'WAY IN: the mouth of the tunnels (x %d, z %d to %d).\nLevel with the yard, %d wide. The only level entrance.' % (t3[1], t3[2], t3[3], t3[3] - t3[2] + 1), fb13, to=[(t3[1] - 1, 4864)])
+    label(-1158, 4866, 'Pumpjack, tanks and engines\non an iron pad (top y %d)' % yd['factory_pad']['y'][1], to=[(-1172, 4866)])
+    label(-1158, 4847, 'Humvee', fill=(170, 0, 0), to=[(-1174, 4855)])
+    hd = [m for m in R['machines'] if m['kind'].startswith('loose')]
+    if hd: label(-1168, 4884, 'Loose borer heads: 2 walls of %d,\nfrom y %.0f up to y %.0f. One wall hangs\nright across the mouth.' % (hd[0]['count'], min(m['lowest_wheel_y'] for m in hd), max(m['highest_wheel_y'] for m in hd)), fill=(150, 0, 120), to=[(m['x'], m['z'][1] + 1) for m in hd])
+    if drill: label(-1178, 4797, 'Tunnel drill, parked on a minecart:\na wall of %d drills, %d wide x %d high' % (drill['drill_wall']['drills'], drill['drill_wall']['wide'], drill['drill_wall']['high']), to=[(drill['pos'][0], drill['pos'][2])])
+    label(-1178, 4829, 'Terrace with machines', fill=(0, 90, 90), to=[(-1186, 4826)])
+    label(-1327, 4797, 'Hilltop building (blue box).\nTunnel 1 runs 20 to 30 blocks\nunder its east side.', to=[(HILLTOP[0], 4803)])
+    if pits: label(-1327, 4762, 'Natural pit on the hilltop: a %d-block\ndrop straight down to the tunnel floor\n(x %d, z %d). A cave, not dug.' % (pits[0]['drop_to_tunnel_floor'], pits[0]['x'], pits[0]['z']), to=[(pits[0]['x'], pits[0]['z'])])
+    label(-1290, 4737, 'Megatorch', to=[(-1236, 4738)]); label(-1290, 4842, 'Megatorch', to=[(-1234, 4857)])
+    label(-1300, 4690, 'Powered rails on the floor\n(start rails of the drill cart)', to=[(-1226, 4683)])
+    label(-1182, 4760, 'Powered rails', to=[(-1206, 4768)])
+    label(-1131, 4826, 'Airbase gate', fill=(0, 110, 0), anchor='ra', to=[(GATE[0], GATE[2])])
+    label(-1150, 4790, 'Planned road\n(provisional)', to=[(-1157, 4795)])
+    label(-1158, 4700, 'Purple outline: the area\nthe terrain work may change', fill=(110, 0, 130))
+    lz = TP + mh + 40
+    items = [((255, 150, 0), 'Tunnel under rock'), ((255, 214, 120), 'Tunnel with no roof left (open to the sky)'), ((150, 0, 170), 'Edge of the terrain-work area'),
+             ((255, 255, 255), 'Planned road, 7 wide'), ((0, 70, 200), 'Hilltop building'), ((40, 40, 40), 'Iron pad with the pumpjack'),
+             ((200, 0, 0), 'Humvee (box); powered rails (dots)'), ((200, 0, 160), 'Loose borer heads'), ((255, 255, 0), 'Tunnel drill (parked)'),
+             ((0, 200, 255), 'Natural pit from the hilltop'), ((250, 250, 250), 'White dot: megatorch in a tunnel'), ((0, 160, 0), 'Airbase gate (green triangle)'),
+             ((110, 50, 10), 'Hole in the tunnel floor (cave underneath)')]
     for i, (c, tx) in enumerate(items):
-        d.rectangle([lx, lz + i * 20, lx + 22, lz + i * 20 + 13], fill=c + (255,), outline=(0, 0, 0, 255)); d.text((lx + 32, lz + i * 20 - 1), tx, font=f12, fill=(0, 0, 0))
+        cx_, cy_ = L + (i % 3) * 420, lz + (i // 3) * 22
+        d.rectangle([cx_, cy_, cx_ + 22, cy_ + 13], fill=c + (255,), outline=(0, 0, 0, 255)); d.text((cx_ + 30, cy_ - 1), tx, font=f12, fill=(0, 0, 0))
 
-    # side profiles: real blocks along a line; sky, rock, tunnel
-    def profile(top, title, axis, fixed, lo, hi, ya=52, yb=116, marks=()):
-        n = hi - lo + 1; sx = min(6, (mw) // n); sy = PH // (yb - ya + 1)
+    def profile(top, title, axis, fixed, lo, hi, ya=54, yb=117, marks=(), bars=()):
+        n = hi - lo + 1; sx = mw // n; sy = PH // (yb - ya + 1)
         if axis == 'x': col = W[ya - Y0:yb - Y0 + 1, fixed - z0, lo - x0:hi - x0 + 1]; hh = H[fixed - z0, lo - x0:hi - x0 + 1]; tb = allb[fixed - z0, lo - x0:hi - x0 + 1]
         else: col = W[ya - Y0:yb - Y0 + 1, lo - z0:hi - z0 + 1, fixed - x0]; hh = H[lo - z0:hi - z0 + 1, fixed - x0]; tb = allb[lo - z0:hi - z0 + 1, fixed - x0]
         yy = np.arange(ya, yb + 1)[:, None]; ar = air[col] | plant[col]
         img = np.zeros(col.shape + (3,), np.uint8); img[:] = (140, 120, 100)
-        img[ar & (yy > hh[None, :])] = (214, 232, 250); img[ar & (yy <= hh[None, :])] = (70, 60, 55)
-        img[fluid[col]] = (120, 165, 215)
-        bandm = (yy >= BAND[0]) & (yy <= BAND[1]) & tb[None, :] & ar; img[bandm] = (255, 170, 30)
-        other = ~(air | fluid | plant | ground)[col]; img[other] = (40, 40, 40)
-        pim = Image.fromarray(img[::-1]).resize((n * sx, (yb - ya + 1) * sy), Image.NEAREST); im.paste(pim, (L, top))
+        hill = np.maximum.accumulate(np.where(~ar, yy, -999)[::-1], 0)[::-1] > -999          # something solid at or above this cell
+        img[ar & ~hill] = (214, 232, 250); img[ar & hill] = (74, 64, 58)
+        img[fluid[col]] = (120, 165, 215); img[(~(air | fluid | plant | ground))[col]] = (40, 40, 40)
+        img[(yy >= BAND[0]) & (yy <= BAND[1]) & tb[None, :] & ar] = (255, 170, 30)
+        im.paste(Image.fromarray(img[::-1]).resize((n * sx, (yb - ya + 1) * sy), Image.NEAREST), (L, top))
         PX = lambda v: L + (v - lo) * sx
-        PY = lambda y: top + (yb - y) * sy + sy
-        d.rectangle([L, top, L + n * sx, top + (yb - ya + 1) * sy], outline=(0, 0, 0, 255))
-        d.text((L, top - 22), title, font=fb13, fill=(0, 0, 0))
+        PY = lambda y: top + (yb + 1 - y) * sy
+        bot = top + (yb - ya + 1) * sy
+        d.rectangle([L, top, L + n * sx, bot], outline=(0, 0, 0, 255)); d.text((L, top - 22), title, font=fb13, fill=(0, 0, 0))
         for y in range(60, yb + 1, 10):
             d.line([L - 5, PY(y), L, PY(y)], fill=(0, 0, 0, 255)); d.text((L - 8, PY(y)), f'y {y}', font=f10, fill=(0, 0, 0), anchor='rm'); d.line([L, PY(y), L + n * sx, PY(y)], fill=(0, 0, 0, 22))
-        for v in range(lo - lo % 50 + 50, hi + 1, 50):
-            d.line([PX(v), top + (yb - ya + 1) * sy, PX(v), top + (yb - ya + 1) * sy + 6], fill=(0, 0, 0, 255)); d.text((PX(v), top + (yb - ya + 1) * sy + 8), f'{axis} {v}', font=f10, fill=(0, 0, 0), anchor='mt')
+        for v in range(lo, hi + 1):
+            if v % 50 == 0: d.line([PX(v), bot, PX(v), bot + 6], fill=(0, 0, 0, 255)); d.text((PX(v), bot + 8), f'{axis} {v}', font=f10, fill=(0, 0, 0), anchor='mt')
         if plan:
             pe, ph, pdr = plan
-            if axis == 'x': e = pe[fixed - z0, lo - x0:hi - x0 + 1]; pv = ph[fixed - z0, lo - x0:hi - x0 + 1]
-            else: e = pe[lo - z0:hi - z0 + 1, fixed - x0]; pv = ph[lo - z0:hi - z0 + 1, fixed - x0]
+            e, pv = (pe[fixed - z0, lo - x0:hi - x0 + 1], ph[fixed - z0, lo - x0:hi - x0 + 1]) if axis == 'x' else (pe[lo - z0:hi - z0 + 1, fixed - x0], ph[lo - z0:hi - z0 + 1, fixed - x0])
             for i in range(n):
-                if e[i]: d.line([PX(lo + i), PY(int(pv[i])) - sy, PX(lo + i + 1), PY(int(pv[i])) - sy], fill=(220, 0, 0, 255), width=3)
+                if e[i]: d.line([PX(lo + i), PY(int(pv[i]) + 1), PX(lo + i + 1), PY(int(pv[i]) + 1)], fill=(220, 0, 0, 255), width=3)
+        for v, ylo, yhi in bars: d.line([PX(v), PY(ylo), PX(v), PY(yhi)], fill=(200, 0, 160, 255), width=4)
         for v, y, tx, dx, dy in marks:
             lb = (PX(v) + dx, PY(y) + dy); bb = d.multiline_textbbox(lb, tx, font=f12, spacing=2)
             d.line([(PX(v), PY(y)), ((bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2)], fill=(0, 0, 0, 255))
-            d.rectangle([bb[0] - 3, bb[1] - 3, bb[2] + 3, bb[3] + 3], fill=(255, 255, 255, 225), outline=(60, 60, 60, 255)); d.multiline_text(lb, tx, font=f12, fill=(0, 0, 0), spacing=2)
-        return top + (yb - ya + 1) * sy
-    t1 = TP + mh + 60
-    b1 = profile(t1, 'Side view along tunnel 3, looking north (cut at z 4860). Orange = tunnel, brown = ground, red line = planned new surface', 'x', 4860, -1330, -1121,
-                 marks=[(-1302, 74, 'dead end', -70, -70), (-1205, 80, 'mouth: roof ends,\nopen to the sky', -150, -110), (-1180, 70, 'iron pad + Humvee', -20, -90), (-1133, 70, 'airbase side', -90, -60), (-1262, 74, 'tunnel 3: floor y 68, roof y 79', -60, 60)])
-    profile(b1 + 62, 'Side view along tunnel 1, looking west (cut at x -1226). The hilltop is 20 to 30 blocks above the tunnel roof', 'z', -1226, 4655, 4894,
-            marks=[(4679, 79, 'north end: open to the sky,\nbank in front', -40, -100), (4784, 74, 'the drill cart was put\ntogether here (z 4784)', -40, 55), (4860, 74, 'crosses tunnel 3', -30, 55), (4760, 105, 'hill surface', 20, -40)])
+            d.rectangle([bb[0] - 4, bb[1] - 3, bb[2] + 4, bb[3] + 4], fill=(255, 255, 255, 232), outline=(60, 60, 60, 255)); d.multiline_text(lb, tx, font=f12, fill=(0, 0, 0), spacing=2)
+        return bot
+    zc = (t3[2] + t3[3]) // 2 + 1
+    p1 = lz + LEG + 26
+    b1 = profile(p1, 'Side view along tunnel 3, looking north (cut at z %d). Orange = tunnel, brown = ground, dark = caves, red = planned new surface.' % zc, 'x', zc, MX0, MX1,
+                 marks=[(t3[0], 74, 'dead end', -60, -92), (R['T3_ends']['roof_over_at_least_half_the_width_up_to_x'], 79, 'the roof ends here;\nopen cut to the mouth', -40, -118), (t3[1], 69, 'mouth', -18, 44),
+                        (-1180, 70, 'iron pad, Humvee', -30, -70), (GATE[0], 70, 'airbase side', -70, -84), (-1262, 73, 'tunnel 3: floor y %d, roof y %d' % (FLOOR, ROOF), -80, 62)] +
+                       ([(hd[0]['x'], 96, 'loose borer heads\n(2 walls)', 14, -40)] if hd else []),
+                 bars=[(m['x'], m['lowest_wheel_y'], m['highest_wheel_y']) for m in hd])
+    xc = -1226
+    profile(b1 + 62, 'Side view along tunnel 1, looking west (cut at x %d). The hilltop is 20 to 30 blocks above the tunnel roof.' % xc, 'z', xc, MZ0, MZ1,
+            marks=[(ne['first_bore_row_z'], 79, 'north end: end wall,\nopen to the sky above', -60, -112), (4784, 72, 'the drill cart was put\ntogether here (z 4784)', 10, 62), (zc, 72, 'crosses tunnel 3', -20, 62), (4720, 96, 'hill surface', 10, -50)] +
+                  ([(pits[0]['z'], 92, 'natural pit\nfrom the hilltop', 20, -86)] if pits else []))
     im.save(os.path.join(a.out, 'tunnels.png'))
     print('picture', im.size)
 
