@@ -535,8 +535,11 @@ def main(argv):
     say('sent: %s, commit %s' % (a.name, c[:10]))
     if a.no_wait:
         return 0
-    run = follow(c, a.name, spec['minutes'])
-    info, dst = bring(a.name, run['id'], a.world)
+    try:
+        info, dst = bring(a.name, follow(c, a.name, spec['minutes'])['id'], a.world)
+    except (SystemExit, OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        say('%s\nThe test itself goes on at GitHub. Later: farm.sh --fetch %s' % (e, a.name))
+        return 4
     tell(dst)
     return 0 if info['verdict'] == 'PASS' else 1
 
