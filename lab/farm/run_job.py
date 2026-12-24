@@ -26,6 +26,7 @@ import time
 import traceback
 import uuid
 import zipfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -114,10 +115,10 @@ class Job:
         os.makedirs(self.before)
         os.makedirs(os.path.join(w, 'datapacks'))
         tmp = os.path.join(self.before, 'base')
-        for part in ('world', 'land'):                                    # world = a whole world folder of an earlier job; land = a region copy (region, entities, sable, level.dat)
-            if not base.get(part):
-                continue
-            z = artifact(base[part], os.path.join(self.before, part + '.zip'))
+        many = lambda v: v if isinstance(v, list) else [v] if v else []
+        for part, number in [('world', n) for n in many(base.get('world'))] + [('land', n) for n in many(base.get('land'))]:
+            # world = a whole world folder of an earlier job; land = a region copy (region, entities, sable, level.dat); a second land copy only replaces the files it has
+            z = artifact(number, os.path.join(self.before, part + '.zip'))
             shutil.rmtree(tmp, ignore_errors=True)
             unzip(z, tmp)
             os.remove(z)
@@ -125,8 +126,10 @@ class Job:
                 shutil.copytree(tmp, w, dirs_exist_ok=True)
                 continue
             for q in ('region', 'entities'):
-                shutil.rmtree(os.path.join(w, q), ignore_errors=True)
-                shutil.copytree(os.path.join(tmp, q), os.path.join(w, q))
+                if number == many(base['land'])[0]:
+                    shutil.rmtree(os.path.join(w, q), ignore_errors=True)
+                if os.path.isdir(os.path.join(tmp, q)):
+                    shutil.copytree(os.path.join(tmp, q), os.path.join(w, q), dirs_exist_ok=True)
             if os.path.isdir(os.path.join(tmp, 'sable', 'sublevels')):
                 shutil.rmtree(os.path.join(w, 'sublevels'), ignore_errors=True)
                 shutil.copytree(os.path.join(tmp, 'sable', 'sublevels'), os.path.join(w, 'sublevels'))
@@ -137,6 +140,9 @@ class Job:
             say('no world given: the game makes a new one')
         for q in ('region', 'entities', 'data', 'serverconfig'):
             os.makedirs(os.path.join(w, q), exist_ok=True)
+        if base.get('land'):
+            bad = self.torn()
+            self.check('the copy of the land is whole', not bad, 'every chunk lies in its place' if not bad else 'TORN, the server was running when it was copied: %d chunks in a wrong place, for example %s. Tell the lab farm team.' % (len(bad), bad[:3]))
         for q in ('region', 'entities'):
             shutil.copytree(os.path.join(w, q), os.path.join(self.before, q))
         self.hash0 = {p: sha(p) for q in ('region', 'entities') for p in glob.glob(os.path.join(w, q, '*.mca'))}
@@ -160,6 +166,27 @@ class Job:
         say('world: %d region files, %d entity files; data packs %s; %d jars; %.1f GB of disk free' % (
             len(os.listdir(os.path.join(w, 'region'))), len(os.listdir(os.path.join(w, 'entities'))), sorted(os.listdir(os.path.join(w, 'datapacks'))),
             len(glob.glob(os.path.join(d, 'mods', '*.jar'))), shutil.disk_usage(d).free / 1e9))
+
+    def torn(self):
+        """chunks that do not lie where the table of their region file says (xPos and zPos are written in every chunk)"""
+        bad = []
+        for p in sorted(glob.glob(os.path.join(self.w, 'region', '*.mca'))):
+            rx, rz = map(int, os.path.basename(p).split('.')[1:3])
+            b = open(p, 'rb').read()
+            for i in range(1024 if len(b) >= 8192 else 0):
+                o = int.from_bytes(b[4 * i:4 * i + 3], 'big') * 4096
+                if not o:
+                    continue
+                want = (rx * 32 + (i & 31), rz * 32 + (i >> 5))
+                try:
+                    d = zlib.decompress(b[o + 5:o + 4 + int.from_bytes(b[o:o + 4], 'big')])
+                    x, z = (d.index(b'\x03\x00\x04' + k) + 7 for k in (b'xPos', b'zPos'))
+                    have = tuple(int.from_bytes(d[q:q + 4], 'big', signed=True) for q in (x, z))
+                except (ValueError, zlib.error) as e:
+                    have = str(e)[:40]
+                if have != want:
+                    bad.append((want, 'holds', have))
+        return bad
 
     def kit(self):
         """what the base kit of this repository puts on the real server: building pack, three data packs, script, two settings"""
