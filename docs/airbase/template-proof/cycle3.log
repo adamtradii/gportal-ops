@@ -1,0 +1,87 @@
+09:18:05 === cycle 3 start
+09:18:05 datapack sha256 3b362bea44bddbc6bcd26b358dd82395f860f7a70f750a0c09bfdcead2993611
+09:18:05 waiting for lock
+09:18:05 lock taken; free: 15395 MB available
+09:20:33 booted: [09:20:33] [Server thread/INFO] [minecraft/DedicatedServer]: Done (16.407s)! For help, type "help"
+[09:19:09] [main/INFO] [minecraft/MinecraftServer]: Found new data pack file/airbase_tpl3.zip, loading it automatically
+[09:20:18] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world3"
+09:20:48 CMD[datapack list enabled] datapack list enabled   (4s)
+    REPLY: [09:20:44] [c2me-worker-2/WARN] [mixin/]: Static binding violation: PRIVATE @Overwrite method getBuryContribution in c2me-opts-worldgen-vanilla.mixins.json:structure_weight_sampler.MixinStructureWeightSampler from mod c2me_opts_worldgen_vanilla cannot reduce visibiliy of PROTECTED target method, visibility will be upgraded.
+    REPLY: [09:20:47] [Server thread/INFO] [minecraft/MinecraftServer]: There are 15 data pack(s) enabled: [create:dynamic_data (built-in)], [vanilla (built-in)], [mod/geophilic], [mod/explorify], [mod_data], [harverstable_corals], [silkless_corals], [cristellib:runtime_pack (via Cristel Lib)], [railways:phantom_track_override (built-in)],
+    REPLY: [09:20:47] [Server thread/WARN] [C2ME HookCompatibility/]: Certain optimizations may be disabled because ChunkDataEvent.Save is used by: [@SubscribeEvent: mekanism.common.CommonWorldTickHandler@a687e75 chunkSave(Lnet/neoforged/neoforge/event/level/ChunkDataEvent$Save;)V, @SubscribeEvent: class dev.architectury.event.forge.EventH
+    enabled: file/airbase_tpl3.zip
+09:20:49 CMD[forceload query (before)] forceload query   (1s)
+    REPLY: [09:20:48] [Server thread/INFO] [minecraft/MinecraftServer]: No force loaded chunks were found in Overworld
+09:20:50 CMD[forceload target A] forceload add -1136 4592 -961 4847   (1s)
+    REPLY: [09:20:49] [Server thread/INFO] [minecraft/MinecraftServer]: Marked 176 chunks in Overworld from [-71, 287] to [-61, 302] to be force loaded
+09:20:51 CMD[forceload target B] forceload add -1136 4848 -961 5071   (1s)
+    REPLY: [09:20:50] [Server thread/INFO] [minecraft/MinecraftServer]: Marked 154 chunks in Overworld from [-71, 303] to [-61, 316] to be force loaded
+09:21:07 CMD[forceload query (target only)] forceload query   (1s)
+    REPLY: [09:21:06] [Server thread/INFO] [minecraft/MinecraftServer]: 330 force loaded chunks were found in Overworld at: [-71, 287], [-70, 287], [-69, 287], [-68, 287], [-67, 287], [-66, 287], [-65, 287], [-64, 287], [-63, 287], [-62, 287], [-61, 287], [-71, 288], [-70, 288], [-69, 288], [-68, 288], [-67, 288], [-66, 288], [-65, 288], [
+09:21:07 force-loaded chunk count in the reply: 330
+09:21:08 CMD[probe target NW corner] execute if loaded -1132 160 4600   (1s)
+    REPLY: [09:21:07] [Server thread/INFO] [minecraft/MinecraftServer]: Test passed
+09:21:09 CMD[probe target SE corner] execute if loaded -969 160 5056   (1s)
+    REPLY: [09:21:08] [Server thread/INFO] [minecraft/MinecraftServer]: Test passed
+09:21:10 CMD[probe far sea -920] execute if loaded -920 160 4700   (1s)
+    REPLY: [09:21:09] [Server thread/INFO] [minecraft/MinecraftServer]: Test failed
+09:21:11 CMD[probe far sea -600] execute if loaded -600 160 4700   (1s)
+    REPLY: [09:21:10] [Server thread/INFO] [minecraft/MinecraftServer]: Test failed
+09:21:12 CMD[probe far sea -512] execute if loaded -512 160 4764   (1s)
+    REPLY: [09:21:11] [Server thread/INFO] [minecraft/MinecraftServer]: Test failed
+09:21:13 CMD[X1 original cw90, far sea not loaded] place template terra:military_airbase -969 280 4600 clockwise_90   (1s)
+    REPLY: [09:21:12] [Server thread/INFO] [minecraft/MinecraftServer]: That position is not loaded
+09:21:13 X1 as expected: refused, not loaded
+09:21:15 CMD[floor 1 try 1] fill -1132 119 4600 -969 119 4798 minecraft:grass_block   (2s)
+    REPLY: [09:21:14] [Server thread/INFO] [minecraft/MinecraftServer]: Successfully filled 32636 block(s)
+09:21:16 CMD[floor 2 try 1] fill -1132 119 4799 -969 119 4997 minecraft:grass_block   (1s)
+    REPLY: [09:21:15] [Server thread/INFO] [minecraft/MinecraftServer]: Successfully filled 32636 block(s)
+09:21:17 CMD[floor 3 try 1] fill -1132 119 4998 -969 119 5056 minecraft:grass_block   (1s)
+    REPLY: [09:21:16] [Server thread/INFO] [minecraft/MinecraftServer]: Successfully filled 9676 block(s)
+09:21:20 CMD[R pure rotation, none, open air y160 try 1] place template terra:military_airbase_rot -1132 160 4600 none   (3s)
+    REPLY: [09:21:19] [Server thread/INFO] [minecraft/MinecraftServer]: Loaded template "terra:military_airbase_rot" at -1132, 160, 4600
+    REPLY: [09:21:19] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2089ms or 41 ticks behind
+09:21:25 CMD[RG pure rotation on grass y120 try 1] place template terra:military_airbase_rot -1132 120 4600   (2s)
+    REPLY: [09:21:24] [Server thread/INFO] [minecraft/MinecraftServer]: Loaded template "terra:military_airbase_rot" at -1132, 120, 4600
+09:21:30 CMD[H hybrid, none, open air y200 try 1] place template terra:military_airbase_hyb -1132 200 4600 none   (2s)
+    REPLY: [09:21:29] [Server thread/INFO] [minecraft/MinecraftServer]: Loaded template "terra:military_airbase_hyb" at -1132, 200, 4600
+09:21:34 CMD[probe far sea -600 (again)] execute if loaded -600 160 4700   (1s)
+    REPLY: [09:21:33] [Server thread/INFO] [minecraft/MinecraftServer]: Test failed
+09:21:35 CMD[X2 original cw90 again] place template terra:military_airbase -969 280 4600 clockwise_90   (1s)
+    REPLY: [09:21:34] [Server thread/INFO] [minecraft/MinecraftServer]: That position is not loaded
+09:21:35 X2 as expected: refused, not loaded
+09:21:39 CMD[forceload far A] forceload add -960 4592 -721 4767   (4s)
+    REPLY: [09:21:37] [c2me-worker-2/ERROR] [minecraft/ItemStack]: Tried to load invalid item: 'Item must not be minecraft:air'
+    REPLY: [09:21:37] [c2me-worker-2/ERROR] [minecraft/ItemStack]: Tried to load invalid item: 'Item must not be minecraft:air'
+    REPLY: [09:21:38] [Server thread/INFO] [minecraft/MinecraftServer]: Marked 165 chunks in Overworld from [-60, 287] to [-46, 297] to be force loaded
+    REPLY: [09:21:38] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3289ms or 65 ticks behind
+09:21:49 CMD[forceload far B] forceload add -720 4592 -497 4767   (10s)
+    REPLY: [09:21:49] [Server thread/INFO] [minecraft/MinecraftServer]: Marked 154 chunks in Overworld from [-45, 287] to [-32, 297] to be force loaded
+09:22:06 CMD[S2 original cw90 open air y240 try 1] place template terra:military_airbase -969 240 4600 clockwise_90   (2s)
+    REPLY: [09:22:05] [Server thread/INFO] [minecraft/MinecraftServer]: Loaded template "terra:military_airbase" at -969, 240, 4600
+09:22:27 CMD[tick query] tick query   (1s)
+    REPLY: [09:22:26] [Server thread/INFO] [minecraft/MinecraftServer]: The game is running normally
+    REPLY: [09:22:26] [Server thread/INFO] [minecraft/MinecraftServer]: Target tick rate: 20.0 per second.
+    REPLY: Average time per tick: 10.4ms (Target: 50.0ms)
+    REPLY: [09:22:26] [Server thread/INFO] [minecraft/MinecraftServer]: Percentiles: P50: 10.3ms P95: 13.1ms P99: 14.3ms, sample: 100
+09:22:28 CMD[forceload remove all (end)] forceload remove all   (1s)
+    REPLY: [09:22:27] [Server thread/INFO] [minecraft/MinecraftServer]: Unmarked all force loaded chunks in Overworld
+[09:20:23] [Server thread/ERROR] [de.ry.sa.Sable/]: Failed to apply tag physics properties. Unknown block: copycats:copycat_catwalk
+[09:20:23] [Server thread/ERROR] [de.ry.sa.Sable/]: Failed to apply tag physics properties. Unknown block: copycats:copycat_catwalk
+[09:20:23] [Server thread/ERROR] [de.ry.sa.Sable/]: Failed to apply tag physics properties. Unknown block: copycats:copycat_catwalk
+[09:20:24] [Server thread/ERROR] [de.ry.sa.Sable/]: Failed to apply tag physics properties. Unknown block: copycats:copycat_catwalk
+[09:20:26] [Server thread/ERROR] [minecraft/BlockEntity]: Failed to create block entity create:analog_lever
+java.lang.IllegalStateException: Invalid block entity create:analog_lever // com.simibubi.create.content.redstone.analogLever.AnalogLeverBlockEntity state at BlockPos{x=-1175, y=69, z=4856}, got Block{minecraft:air}
+[09:20:26] [Server thread/ERROR] [minecraft/BlockEntity]: Failed to create block entity create:analog_lever
+java.lang.IllegalStateException: Invalid block entity create:analog_lever // com.simibubi.create.content.redstone.analogLever.AnalogLeverBlockEntity state at BlockPos{x=-1176, y=69, z=4856}, got Block{minecraft:air}
+com.google.gson.JsonSyntaxException: Expected en_us to be a string, was an object ({"bl...l"})
+[09:20:42] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 6730ms or 134 ticks behind
+[09:21:19] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2089ms or 41 ticks behind
+[09:21:37] [c2me-worker-2/ERROR] [minecraft/ItemStack]: Tried to load invalid item: 'Item must not be minecraft:air'
+[09:21:37] [c2me-worker-2/ERROR] [minecraft/ItemStack]: Tried to load invalid item: 'Item must not be minecraft:air'
+[09:21:38] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3289ms or 65 ticks behind
+[09:21:56] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2850ms or 57 ticks behind
+09:22:33 stopping server
+09:22:35 saved cleanly
+09:22:40 lock released
+09:22:40 driver end (result: OK)

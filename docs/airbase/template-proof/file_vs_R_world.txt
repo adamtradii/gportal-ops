@@ -1,0 +1,11 @@
+original: size [457, 35, 164], 69762 blocks, 66 palette states, DataVersion 3955
+table: CLOCKWISE_90 by game 1.21.1 (data version 3955), 66 states; 27 states change under rotate(), 3121 blocks use them
+written: /tmp/claude-0/s/964308353904/scratchpad/template/r/check/military_airbase_rot.nbt  size [164, 35, 457], 69762 blocks, 66 palette entries, 201191 bytes, sha256 82369c7320d4395384ff26d72aba66d0f1354356a17f79b3fe0eaedf341def5d
+against the game-rotated original at [-1132, 160, 4600] in /tmp/claude-0/s/964308353904/scratchpad/template/c3/region:
+  69736 of 69762 blocks have exactly the state of this file; 26 differ (changed by the game after placing); 0 world cells are not in the file
+       2  file minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}  ->  world minecraft:iron_bars{east=false,north=false,south=true,waterlogged=false,west=false}
+       8  file minecraft:iron_bars{east=false,north=true,south=true,waterlogged=false,west=false}  ->  world minecraft:iron_bars{east=true,north=true,south=true,waterlogged=false,west=false}
+       6  file minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=true}  ->  world minecraft:iron_bars{east=true,north=false,south=false,waterlogged=false,west=false}
+       8  file minecraft:polished_deepslate_wall{east=none,north=none,south=none,up=true,waterlogged=false,west=none}  ->  world minecraft:polished_deepslate_wall{east=none,north=low,south=none,up=true,waterlogged=false,west=none}
+       2  file minecraft:spruce_fence{east=false,north=false,south=false,waterlogged=false,west=false}  ->  world minecraft:spruce_fence{east=false,north=false,south=true,waterlogged=false,west=false}
+RESULT: OK

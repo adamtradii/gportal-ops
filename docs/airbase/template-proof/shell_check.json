@@ -1,0 +1,37 @@
+{
+ "RG y120 (on grass)": {
+  "shell_cells": 195998,
+  "shell_states": {
+   "minecraft:air": 121050,
+   "minecraft:grass_block{snowy=false}": 74948
+  },
+  "inner_blocks": 69762,
+  "block_entities_outside_box": 0
+ },
+ "R y160 (open air)": {
+  "shell_cells": 195998,
+  "shell_states": {
+   "minecraft:air": 195998
+  },
+  "inner_blocks": 69762,
+  "block_entities_outside_box": 0
+ },
+ "H y200": {
+  "shell_cells": 195998,
+  "shell_states": {
+   "minecraft:air": 195998
+  },
+  "inner_blocks": 69762,
+  "block_entities_outside_box": 0
+ },
+ "S2 y240": {
+  "shell_cells": 195998,
+  "shell_states": {
+   "minecraft:air": 195998
+  },
+  "inner_blocks": 69762,
+  "block_entities_outside_box": 0
+ },
+ "entities_near_boxes": {},
+ "entity_chunks_read": 53
+}

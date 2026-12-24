@@ -1,0 +1,9 @@
+S1 original clockwise_90 open air y200: box [-1132, 200, 4600] in /tmp/claude-0/s/964308353904/scratchpad/template/c2/region -> 69762 blocks, 71 states, 127 block entities
+B pre-rotated none open air y240: box [-1132, 240, 4600] in /tmp/claude-0/s/964308353904/scratchpad/template/c2/region -> 69762 blocks, 72 states, 127 block entities
+cells compared: 2623180; cells with a different block state (id or any Property): 7
+       7  minecraft:polished_deepslate_wall{east=none,north=low,south=none,up=true,waterlogged=false,west=none}  |  minecraft:polished_deepslate_wall{east=none,north=tall,south=none,up=true,waterlogged=false,west=none}   e.g. local [14, 2, 229]
+block entities: 127 and 127; same cells and same NBT (x, y, z ignored): 127; by id {'minecraft:barrel': 56, 'minecraft:chest': 6, 'minecraft:blast_furnace': 2, 'minecraft:bed': 60, 'minecraft:lectern': 3}
+structure file /tmp/claude-0/s/964308353904/scratchpad/template/military_airbase_rot.nbt: 69762 blocks, 7 cells where B pre-rotated none open air y240 differs from the file
+FAIL: 7 cells hold different block states
+FAIL: 7 blocks of the structure file are not what stands in B pre-rotated none open air y240
+RESULT: DIFFERENT

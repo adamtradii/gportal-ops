@@ -1,0 +1,5 @@
+S1 original clockwise_90 open air y200 (cycle 1/2 world): box [-1132, 200, 4600] in /tmp/claude-0/s/964308353904/scratchpad/template/c2/region -> 69762 blocks, 71 states, 127 block entities
+H hybrid none open air y200 (cycle 3 world): box [-1132, 200, 4600] in /tmp/claude-0/s/964308353904/scratchpad/template/c3/region -> 69762 blocks, 71 states, 127 block entities
+cells compared: 2623180; cells with a different block state (id or any Property): 0
+block entities: 127 and 127; same cells and same NBT (x, y, z ignored): 127; by id {'minecraft:barrel': 56, 'minecraft:chest': 6, 'minecraft:blast_furnace': 2, 'minecraft:bed': 60, 'minecraft:lectern': 3}
+RESULT: IDENTICAL

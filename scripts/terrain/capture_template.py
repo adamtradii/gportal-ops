@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Capture a placed structure from a world's region files into a structure template (.nbt), and prove it.
 
+NOT the way the airbase copy is made.  A captured file holds the states AFTER the game's neighbour updates, and
+placing it again does not give the same result (7 wall sides came out `tall` instead of `low`; see
+docs/airbase/template-notes.md).  The copy in use is made by rotate_template.py (pure rotation).  This script stays
+as the reader of a placed structure (read_box, used by compare_template.py) and as proof A of the rotation.
+
 Why: `place template <id> <pos> clockwise_90` first requires every chunk of pos .. pos + UNROTATED size to be
 loaded (PlaceCommand.placeTemplate -> checkLoaded).  For the airbase that is a strip of far sea east of the base.
 A pre-rotated copy, placed with rotation `none`, needs only its own area.  The rotation itself is done by the

@@ -1,0 +1,47 @@
+{
+ "a": {
+  "label": "S1 original clockwise_90 (cycle 1/2 world)",
+  "region": "/tmp/claude-0/s/964308353904/scratchpad/template/c2/region",
+  "origin": [
+   -1132,
+   200,
+   4600
+  ]
+ },
+ "b": {
+  "label": "S2 original clockwise_90 (cycle 3 world)",
+  "region": "/tmp/claude-0/s/964308353904/scratchpad/template/c3/region",
+  "origin": [
+   -1132,
+   240,
+   4600
+  ]
+ },
+ "size": [
+  164,
+  35,
+  457
+ ],
+ "cells": 2623180,
+ "blocks_a": 69762,
+ "blocks_b": 69762,
+ "states_a": 71,
+ "states_b": 71,
+ "cells_with_different_state": 0,
+ "state_differences": [],
+ "block_entities_a": 127,
+ "block_entities_b": 127,
+ "block_entities_same_nbt": 127,
+ "block_entities_by_id": {
+  "minecraft:barrel": 56,
+  "minecraft:chest": 6,
+  "minecraft:blast_furnace": 2,
+  "minecraft:bed": 60,
+  "minecraft:lectern": 3
+ },
+ "block_entities_only_a": [],
+ "block_entities_only_b": [],
+ "block_entity_differences": [],
+ "fails": [],
+ "result": "IDENTICAL"
+}

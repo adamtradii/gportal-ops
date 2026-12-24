@@ -1,0 +1,5 @@
+RG y120 (on grass) -> shell {'minecraft:air': 121050, 'minecraft:grass_block{snowy=false}': 74948} | inner blocks 69762 | block entities outside the box: 0
+R y160 (open air) -> shell {'minecraft:air': 195998} | inner blocks 69762 | block entities outside the box: 0
+H y200 -> shell {'minecraft:air': 195998} | inner blocks 69762 | block entities outside the box: 0
+S2 y240 -> shell {'minecraft:air': 195998} | inner blocks 69762 | block entities outside the box: 0
+entity chunks read: 53 | entities in or next to the boxes (y 118..276): {}

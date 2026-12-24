@@ -1,0 +1,71 @@
+### WallBlock.rotate (fields and switch only)
+  protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Rotation);
+       8: tableswitch   { // 1 to 3
+                     1: 36
+                     2: 114
+                     3: 192
+               default: 270
+      37: getstatic     #98 // NORTH_WALL
+      41: getstatic     #108 // SOUTH_WALL
+      56: getstatic     #106 // EAST_WALL
+      60: getstatic     #110 // WEST_WALL
+      75: getstatic     #108 // SOUTH_WALL
+      79: getstatic     #98 // NORTH_WALL
+      94: getstatic     #110 // WEST_WALL
+      98: getstatic     #106 // EAST_WALL
+     113: areturn
+     115: getstatic     #98 // NORTH_WALL
+     119: getstatic     #106 // EAST_WALL
+     134: getstatic     #106 // EAST_WALL
+     138: getstatic     #108 // SOUTH_WALL
+     153: getstatic     #108 // SOUTH_WALL
+     157: getstatic     #110 // WEST_WALL
+     172: getstatic     #110 // WEST_WALL
+     176: getstatic     #98 // NORTH_WALL
+     191: areturn
+     193: getstatic     #98 // NORTH_WALL
+     197: getstatic     #110 // WEST_WALL
+     212: getstatic     #106 // EAST_WALL
+     216: getstatic     #98 // NORTH_WALL
+     231: getstatic     #108 // SOUTH_WALL
+     235: getstatic     #106 // EAST_WALL
+     250: getstatic     #110 // WEST_WALL
+     254: getstatic     #108 // SOUTH_WALL
+     269: areturn
+     271: areturn
+
+### CrossCollisionBlock.rotate (fields and switch only)
+  protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Rotation);
+       8: tableswitch   { // 1 to 3
+                     1: 36
+                     2: 114
+                     3: 192
+               default: 270
+      37: getstatic     #250 // NORTH
+      41: getstatic     #252 // SOUTH
+      56: getstatic     #258 // EAST
+      60: getstatic     #260 // WEST
+      75: getstatic     #252 // SOUTH
+      79: getstatic     #250 // NORTH
+      94: getstatic     #260 // WEST
+      98: getstatic     #258 // EAST
+     113: areturn
+     115: getstatic     #250 // NORTH
+     119: getstatic     #258 // EAST
+     134: getstatic     #258 // EAST
+     138: getstatic     #252 // SOUTH
+     153: getstatic     #252 // SOUTH
+     157: getstatic     #260 // WEST
+     172: getstatic     #260 // WEST
+     176: getstatic     #250 // NORTH
+     191: areturn
+     193: getstatic     #250 // NORTH
+     197: getstatic     #260 // WEST
+     212: getstatic     #258 // EAST
+     216: getstatic     #250 // NORTH
+     231: getstatic     #252 // SOUTH
+     235: getstatic     #258 // EAST
+     250: getstatic     #260 // WEST
+     254: getstatic     #252 // SOUTH
+     269: areturn
+     271: areturn
