@@ -122,6 +122,7 @@ def fletcher(b, l, m):
     else:
         posts(b, (11, 13, 15), (4,), 1, m.desk); b.pad(11, 15, 5, 5, 'white_concrete'); b.put(15, 1, 2, BARREL)
         picture(b, 7, 9, 2, ('.rrr.', 'rwwwr', 'rwrwr', 'rwwwr', '.rrr.'), {'r': 'red_concrete', 'w': 'white_concrete'})
+    if l < 5: lamp_post(b, 15, 8)                                    # night light on the range
     if l == 3: lamp_post(b, 10, 1)
     if l >= 4:                                                       # roof over the firing line
         posts(b, (11, 15), (1, 5), 3, m.post); b.box(11, 15, 4, 4, 1, 6, m.top); b.box(12, 14, 4, 4, 2, 5, m.roof); b.put(13, 3, 3, 'lantern[hanging=true]')
@@ -136,7 +137,7 @@ def baker(b, l, m):
     ovens = (6, 8, 9, 11, 12)[:l]; brick = pick(l, 'cobblestone', 'stone_bricks', 'bricks'); b.box(1, 2, 1, 3, 5, ovens[-1]+1, brick)
     for z in (6, 11)[:pick(l, 1, 1, 1, 2)]: stack(b, 1, z, 8 if l < 3 else 9, brick)
     for z in ovens: b.put(2, 1, z, 'furnace[facing=east]'); b.put(3, 0, z, 'cobblestone' if l < 2 else 'smooth_stone')
-    Row(b, 'E', 2, 10, 5, z1-1, m).add('H@baker C _ r R3 _ R5', l)
+    Row(b, 'E', 2, 10, 5, z1-1, m).add('H@baker C r2 r R3 _ R5', l)
     b.box(6, 6, 1, 1, 7, pick(l, 8, 8, 9, 9, 10), m.desk if l < 3 else 'smooth_stone_slab[type=top]'); b.put(6, 2, 7, 'white_carpet')   # kneading table
     work(b, (5, 7), (7, 8)); seat(b, 7, 7, 'east', m)
     for x, q, k in ((4, 'hay_block', 1), (5, BARREL, 1), (7, BARREL, 2), (8, 'white_wool', 3), (3, 'hay_block', 5)):       # wheat and flour store
@@ -151,7 +152,9 @@ def baker(b, l, m):
     if l >= 2:
         posts(b, (13, 15), (4, 8), 2, 'spruce_fence'); b.put(14, 2, 6, 'hay_block'); b.box(13, 15, 3, 3, 4, 8, m.top); b.box(13, 15, 3, 3, 5, 7, m.roof)
     if l >= 3: vessel(b, 14, 11, pick(l-2, 6, 8, 10), 'yellow_concrete')
-    if l in (3, 4): lamp_post(b, 13, 1)
+    lamp_post(b, 13, 1)
+    if l >= 3: lamp_post(b, 15, 14)                                  # behind the silo
+    if l >= 4: lamp_post(b, 0, 2)
     if l >= 5: flood(b, 14, 1, 8, 'north')
 
 @hut('craftsmanship/luxury/kitchen', 16, 16, 12)
@@ -174,11 +177,12 @@ def kitchen(b, l, m):
     b.pad(13, 15, 3, 9 if l < 3 else 13, m.pad)
     if l < 4:
         posts(b, (13, 15), (4, 7), 2, 'spruce_fence'); b.box(13, 15, 3, 3, 4, 7, 'green_wool'); b.put(14, 1, 7, 'smoker[facing=north]'); b.put(13, 1, 8, BARREL)
-        if l >= 2: b.put(14, 1, 8, BARREL); b.put(14, 2, 8, BARREL)
+        if l >= 2: b.put(14, 1, 8, BARREL); b.put(15, 1, 8, BARREL)       # one high: a stack was a stair up over the tarp to the tank top
     else:
         b.box(13, 15, 1, 3, 4, 8, 'white_concrete'); b.box(13, 15, 2, 2, 4, 8, 'light_blue_concrete'); posts(b, (13, 15), (4, 8), 3, 'light_gray_concrete')
         b.box(14, 14, 1, 2, 4, 4, 'light_gray_concrete'); b.put(14, 2, 3, 'polished_deepslate')
-    if l >= 3: vessel(b, 14, 11, pick(l-2, 4, 5, 7), 'light_blue_concrete'); lamp_post(b, 13, 1)
+    lamp_post(b, 13, 1)
+    if l >= 3: vessel(b, 14, 11, pick(l-2, 4, 5, 7), 'light_blue_concrete'); lamp_post(b, 15, 14)
     if l >= 5: porch(b, 5, 9, 3, m)
 
 # ---------- dyes and glass
@@ -190,7 +194,7 @@ def dyer(b, l, m):
         paint = {'G': 'green_concrete', 'B': 'brown_concrete', 'K': 'green_concrete' if l < 3 else 'black_concrete'}
         for z in range(4, z1):
             for ch, (x, y) in zip(CAMO[z-4], ((2, 4), (2, 5), (3, 6), (4, 6), (5, 6), (6, 6), (7, 6), (8, 5), (8, 4))): b.put(x, y, z, paint[ch])
-    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@dyer C _ R2 _ R4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('F _ r2 L3 _ F3 R5', l)
+    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@dyer C r R2 _ R4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('F _ r2 L3 _ F3 R5', l)
     seat(b, 8, 5, 'east', m); work(b, (4, 7), (6, 7))
     if l >= 2: b.put(5, 1, 7, 'water_cauldron[level=3]'); b.put(5, 1, 8, m.desk); b.put(5, 2, 8, 'potted_poppy')
     for k, c in enumerate(('white', 'yellow', 'red', 'light_blue', 'orange', 'lime')[:pick(l, 1, 3, 3, 6)]): b.put(4+k % 3, 1+k//3, z1-1, c+'_wool')      # dyed cloth on the back shelf
@@ -202,7 +206,9 @@ def dyer(b, l, m):
     if l >= 2:
         b.pad(11, 14, 1, 2, 'grass_block')
         for k, q in enumerate(('poppy', 'cornflower', 'dandelion', 'oxeye_daisy', 'orange_tulip', 'dandelion', 'cornflower', 'poppy')[:pick(l, 0, 4, 8)]): b.put(11+k % 4, 1, 1+(k+k//4) % 2, q)
-    if l >= 3: lamp_post(b, 10, 1)
+    lamp_post(b, 10, 1)
+    if l == 3: lamp_post(b, 14, 10)
+    if l >= 4: lamp_post(b, 14, 14)
     if l >= 5: porch(b, 3, 7, 3, m); crates(b, 12, 13, 2)
 
 @hut('craftsmanship/luxury/glassblower', 16, 16, 12)
@@ -234,6 +240,7 @@ def glassblower(b, l, m):
         posts(b, (12, 15), (2,), 4, m.post); b.box(13, 14, 1, 1, 2, 2, m.block); b.box(12, 15, 5, 5, 2, 2, m.edge); b.box(13, 14, 2, 4, 2, 2, 'glass')
     if l >= 3: picture(b, 14, 4, 2, ('aw', 'oa', 'wl'), {k: c+'_stained_glass' for k, c in zip('awol', ('light_blue', 'white', 'orange', 'lime'))})
     if l in (3, 4): lamp_post(b, 0, 2)
+    lamp_post(b, 12, 13)                                             # night light by the sand bay
     if l >= 5: porch(b, 4, 8, 4, m); b.box(5, 7, 4, 4, 2, 3, 'light_blue_stained_glass'); b.put(6, 4, 2, m.top); flood(b, 14, 14, 8, 'north')
 
 # ---------- concrete and potions
@@ -251,7 +258,7 @@ def concretemixer(b, l, m):
     b.pad(8, 15, 3, 21, hard); b.pad(1, 7, 18, 22, 'coarse_dirt' if l < 3 else hard); front(b, l, m, 1, 7, 3, 3, 5)
     if l >= 4: b.pad(8, 15, 0, 2, m.road); hazard(b, 8, 15, 0)
     flat(b, 1, 7, 4, z1, m, 4); fdoor(b, 4, 4, m); sdoor(b, 7, 7, m); sign(b, 5, 2, 3); posts(b, (2, 6), (4,), 3, m.glass, 2)
-    Row(b, 'W', 2, 6, 5, z1-1, m).add('H@concretemixer C _ R2 _ R4', l); Row(b, 'E', 2, 6, 5, z1-1, m).add('r _ _ _ _ R3 _ R5', l); work(b, (3, 6), (5, 8))
+    Row(b, 'W', 2, 6, 5, z1-1, m).add('H@concretemixer C _ R2 _ R4', l); Row(b, 'E', 2, 6, 5, z1-1, m).add('r r _ _ _ R3 _ R5', l); work(b, (3, 6), (5, 8))
     for k, q in enumerate(('light_gray_concrete_powder', 'white_concrete', 'yellow_concrete', 'red_concrete', 'light_blue_concrete')[:pick(l, 2, 3, 5)]): b.put(2+k, 1, z1-1, q)     # cement and colour samples
     for k, c in enumerate(('green', 'orange', 'gray', 'black', 'white')[:pick(l, 0, 0, 0, 3, 5)]): b.put(2+k, 2, z1-1, c+'_concrete')
     if l >= 2: b.put(4, 1, 8, m.desk); seat(b, 4, 9, 'south', m); bench(b, 1, 3, m)
@@ -276,7 +283,7 @@ def concretemixer(b, l, m):
         if l >= 3 or (l == 2 and x == 1):
             b.box(x, x+3, 1, 2, 22, 22, 'stone_bricks'); b.box(x, x, 1, 2, 19, 21, 'stone_bricks'); b.box(x+3, x+3, 1, 2, 19, 21, 'stone_bricks'); b.box(x+1, x+2, 2, 2, 20, 21, q)
         if l >= 4: b.box(x+1, x+2, 3, 3, 21, 21, q)
-    if l == 3: lamp_post(b, 8, 1)
+    lamp_post(b, 8, 1); lamp_post(b, 8, 18)                        # night light by the road and at the aggregate bays
     if l == 4: rvent(b, 3, 7); rvent(b, 5, 11)
     if l >= 5:                                                       # control cabin on the office roof, railing round the silo top
         b.shell(3, 7, 6, 8, 5, 9, m.wall); b.shell(3, 7, 7, 7, 5, 9, 'glass'); posts(b, (3, 7), (5, 9), 8, m.rib, 6); b.box(3, 7, 9, 9, 5, 9, m.top); b.put(5, 8, 7, 'lantern[hanging=true]')
@@ -287,7 +294,7 @@ def concretemixer(b, l, m):
 def alchemist(b, l, m):
     front(b, l, m, 1, 10, 3, 4, 7); flat(b, 1, 10, 4, 12, m, 4, wall='white_concrete'); fdoor(b, 5, 4, m, n=2); sign(b, 7, 2, 3)
     # lab: one brewing stand per level, three on the wall counter and two on the island
-    Row(b, 'W', 2, 9, 5, 11, m).add('H@alchemist C _ R2 R4', l); end = pick(l, 5, 7, 9); b.box(9, 9, 1, 1, 5, end, 'polished_andesite'); work(b, (8, 6), (4, 8))
+    Row(b, 'W', 2, 9, 5, 11, m).add('H@alchemist C _ R2 R4', l); b.put(3, 1, 11, 'blockminecoloniesrack[facing=north]'); end = pick(l, 5, 7, 9); b.box(9, 9, 1, 1, 5, end, 'polished_andesite'); work(b, (8, 6), (4, 8))
     for z, q in zip(range(5, end+1), ('brewing_stand', 'potted_red_mushroom', 'brewing_stand', 'potted_brown_mushroom', 'brewing_stand')): b.put(9, 2, z, q)
     if l >= 2: posts(b, (9,), (11,), 2, 'bookshelf'); seat(b, 2, 7, 'west', m); bench(b, 1, 3, m)
     if l >= 3: b.put(9, 1, 10, 'water_cauldron[level=3]'); b.box(5, 6, 1, 1, 7, 8, 'polished_andesite'); b.put(6, 2, 7, 'potted_fern')
@@ -301,8 +308,10 @@ def alchemist(b, l, m):
         if rib and z < z1: b.put(5, 4, z, 'lantern[hanging=true]')
     b.box(2, 9, 1, 1, z1, z1, m.base); b.box(2, 9, 2, 3, z1, z1, 'glass'); b.box(3, 8, 4, 4, z1, z1, 'glass')
     b.box(2, 3, 1, 1, 14, pick(l, 14, 15, 17, 18, 21), 'soul_sand')
-    b.box(9, 9, 1, 1, 14, z1-1, 'dirt'); b.box(9, 9, 2, 2, 14, z1-1, 'spruce_leaves[persistent=true]')
-    for z in range(14, z1, 2): b.put(9, 3, z, 'spruce_leaves[persistent=true]')
+    shrub = 'spruce_leaves[persistent=true]'                         # mistletoe: the mod wants leaves to shear from level 1 on
+    b.box(8, 9, 1, 1, 13, z1-1, 'dirt'); b.box(8, 9, 2, 2, 13, z1-1, shrub); b.box(2, 3, 1, 1, 13, 13, 'dirt'); b.box(2, 3, 2, 2, 13, 13, shrub)
+    for z in range(13, z1, 2 if l >= 3 else 1): b.put(9, 3, z, shrub)
+    if l < 3: b.box(8, 8, 3, 3, 13, z1-1, shrub)
     if l >= 3: picture(b, 8, 11, 4, ('.gggg.', '..gg..', '..gg..', '.gppg.', 'gppppg', 'gggggg'), {'g': 'light_gray_concrete', 'p': 'purple_concrete'})             # flask on the roof edge
     # yard: tanks in a bund with a pipe to the lab, gas bottles, a herb bed that moves back when the tanks come
     if l >= 2: b.pad(11, 15, 5, 9 if l < 4 else 13, 'smooth_stone' if l < 3 else 'gray_concrete')
@@ -313,6 +322,7 @@ def alchemist(b, l, m):
         for x, c in ((12, 'light_blue'), (13, 'red'), (14, 'yellow')): posts(b, (x,), (15,), 2, c+'_concrete'); b.put(x, 3, 15, 'stone_button[face=floor]')
     z0 = 5 if l < 2 else 17; b.pad(12, 14, z0, z0+4, 'coarse_dirt')
     for x, z, q in ((12, 0, 'fern'), (13, 1, 'oxeye_daisy'), (14, 0, 'fern'), (12, 2, 'poppy'), (14, 2, 'fern'), (13, 3, 'fern'), (12, 4, 'azure_bluet'), (14, 4, 'fern')): b.put(x, 1, z0+z, q)
-    if l in (3, 4): lamp_post(b, 12, 1)
+    if l < 5: lamp_post(b, 12, 1)
+    if l >= 2: lamp_post(b, 15, 19)
     if l >= 4: rvent(b, 3, 8); rvent(b, 8, 8)
     if l >= 5: porch(b, 3, 8, 4, m); mast(b, 9, 11, 6, 5); flood(b, 13, 1, 8, 'north')
