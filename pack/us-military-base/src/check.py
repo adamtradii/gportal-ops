@@ -20,7 +20,9 @@ class S:
                 for m in q['tagNameList']: s.tags[str(m['tagName'])].append(tuple(int(q['tagPos'][k])+s.a[i] for i, k in enumerate('xyz')))
         s.g = s.tags['groundlevel'][0][1] if s.tags.get('groundlevel') else 0
     def at(s, x, y, z):
-        if 0 <= x < s.w and 0 <= y < s.h and 0 <= z < s.d: return s.pal[int(s.b[y, z, x])]
+        if 0 <= x < s.w and 0 <= y < s.h and 0 <= z < s.d:
+            q = s.pal[int(s.b[y, z, x])]
+            return ('structurize:blocksolidsubstitution', {}) if y <= s.g and q[0] == 'structurize:blocksubstitution' else q      # ground left as it is
         return ('structurize:blocksolidsubstitution', {}) if y <= s.g else ('minecraft:air', {})
     def k(s, c): return s.at(*c)[0].split(':')[1]
     def find(s, f):

@@ -45,9 +45,9 @@ the pack, the addon check). **The split is right.**
 4. **Your yard road** (9 wide + kerbs = 11, polished deepslate, yellow centre marks 3 on / 3 off, smooth stone kerbs, half-slab steps) is
    agreed; matching pieces with a junction to the pack's 8-wide roads are being added to the road folder.
 5. **Order of the one planned stop:** your terrain and airbase run first; then the folder `blueprints/US Military Base`; the two addons in the same
-   stop, only if the owner says yes to them; then the town hall. Two reasons: a colony is founded with a pack, so the pack must be there
-   first; and network crafting only works in warehouses built after the addon is installed, so the addon decision comes before the warehouse is
-   BUILT, not before the town hall.
+   stop, only if the owner says yes to them; then the town hall. Two reasons: the town hall itself is a building of this pack, so the pack
+   must be there first; and network crafting only works in warehouses built after the addon is installed, so the addon decision comes before
+   the warehouse is BUILT, not before the town hall.
 6. **Keep in mind:** builders clear everything inside a box except bedrock and colony blocks, so no plot may overlap your roads or the airbase. A Miner
    digs straight down under its hut, a quarry pit is 32 or 64 deep: none of them above your tunnels (floor y 68). The town hall claims 9 x 9
    chunks at once (mod default `initialColonySize` 4 = 4 chunks to each side; the next colony must be 8 chunks away). Raids are on by default.

@@ -137,7 +137,7 @@ def kiln(b, cx, cz, q, vent_q):
 # ---------- storage
 @hut('craftsmanship/storage/warehouse', 32, 40, 18)
 def warehouse(b, l, m):
-    low = l < 3; x0, x1 = (7, 24) if low else (2, 29); z1 = 9+5*l; d0 = max(11, 14-l); d1 = 31-d0; dh = l+3      # hall, then front doorway
+    low = l < 3; x0, x1 = (7, 24) if low else (2, 29); z1 = 9+5*l; d0 = 14-l; d1 = 31-d0; dh = l+3      # hall, then front doorway
     b.pad(*pick(l, (12, 19), (8, 23), (2, 29)), 0, 3, m.road)
     pr = quonset(b, x0, x1, 4, z1, m, 4 if low else 5, pick(l, 4, 5, 6), 5, win=False, lights=False, floor=pick(l, 'gravel', 'spruce_planks', m.floor))
     skin = lambda x: pr[min(x-x0, x1-x)]
@@ -186,10 +186,13 @@ def warehouse(b, l, m):
     if l >= 4: hazard(b, 2, 29, 0)
     if low: crates(b, 4, 6, 2+2*l); pile(b, 26, 29, 6, 9+2*l, 'spruce_log[axis=z]', 2)
     if l == 2: crates(b, 4, 10, 4, 1); pallet(b, 26, 16)
-    # network link bay: a free cell by the hut block for a storage link put down by hand, cable route to the wall
-    b.pad(10, 10, 4, 5, 'yellow_concrete'); b.box(10, 10, 1, 2, 5, 5, AIR)
+    # network hatch: two free cells by the hut block for a storage link put down by hand, and a shaft under them for its cable.
+    # The builder leaves these four cells as they are, so an upgrade takes away neither the link nor the cable
+    for x in (9, 10, 11):
+        for z in (5, 6, 7): b.put(x, 0, z, ('black_concrete', 'yellow_concrete')[(x+z) % 2])
+    b.box(10, 10, -1, 2, 6, 6, SUB)
     # yard lights
-    for x in (10, 21): post(b, x, 1, m)
+    for x in (10, 21) if l < 4 else (8, 23): post(b, x, 1, m)         # clear of the doorway
     if l <= 3: post(b, 13, z1+1, m)                                  # beside the back door
     if l == 4: post(b, 7, 32, m); post(b, 24, 32, m)
     if l >= 4: post(b, 10, 37, m); post(b, 21, 37, m)
