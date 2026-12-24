@@ -57,6 +57,7 @@ def builder(b, l, m):
         for x, q in zip((6, 7, 8), ('crafting_table', m.desk, 'barrel[facing=up]')): b.put(x, 1, 13, q)
         for x, q in zip((6, 7, 8), (m.desk, 'fletching_table', m.desk)): b.put(x, 1, 14, q)
     b.tag(4, 1, 5, 'work')
+    lamp_post(b, 15, 9)                                                # yard light
     # yard: timber, stone, crates, crane
     b.pad(13, 15, 5, pick(l, 7, 9, 14, 18, 19), m.pad)
     for z in range(5, pick(l, 7, 9)): b.box(14, 15, 1, pick(l, 1, 2), z, z, 'spruce_log[axis=x]' if z % 2 else 'stripped_spruce_log[axis=x]')
@@ -68,6 +69,7 @@ def builder(b, l, m):
         b.box(14, 14, 6, 8, 13, 13, 'chain[axis=y]'); b.put(14, 5, 13, 'polished_deepslate')
         b.pad(3, 11, 21, 23, m.pad)                                    # practice wall behind the shop
         for x, h in zip(range(4, 11), (1, 2, 3, 3, 3, 2, 1)): b.box(x, x, 1, h, 22, 22, 'stone_bricks')
+        lamp_post(b, 12, 22)
 
 @hut('fundamentals/residence', 16, 16, 12)
 def residence(b, l, m):
@@ -167,7 +169,7 @@ def lumberjack(b, l, m):
         for z in range(8, n-3): b.put(13, 3, z, 'stripped_spruce_log[axis=x]')
         for z in (4, n): [b.box(x, x, 1, 3, z, z, 'spruce_fence') for x in (12, 14)]
     # nursery: potted seedlings stay the size they are, the mod never cuts trees inside a hut lot
-    b.pad(2, 10, 17, 22, 'coarse_dirt'); b.put(11, 1, 17, 'composter')
+    b.pad(2, 10, 17, 22, 'coarse_dirt'); b.put(11, 1, 17, 'composter'); lamp_post(b, 6, 19)
     for z in (18, 20, 22)[:pick(l, 1, 2, 2, 3)]:
         for x in (3, 5, 7, 9): b.put(x, 1, z, 'potted_spruce_sapling')
     if l >= 2: b.put(11, 1, 18, 'water_cauldron[level=3]'); b.put(11, 1, 15, 'spruce_log[axis=y]'); b.put(11, 2, 15, 'grindstone[face=floor,facing=west]')
@@ -180,7 +182,7 @@ def miner(b, l, m):
     """hut in front, shaft behind. The shaft is the 7x7 the miner digs: ladder in the middle of its south side, cobblestone behind it"""
     z1 = pick(l, 8, 9, 10, 11, 11); flat(b, 1, 9, 3, z1, m, 4, lights=False)
     b.pad(4, 6, 0, 2, m.pad); fdoor(b, 5, 3, m); sign(b, 6, 2, 2); b.pad(2, 14, z1+1, 23, m.pad); door(b, 5, z1, 'south')
-    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@miner C b R3 B3 F4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('_ R2 _ R4 r5', l)
+    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@miner C b R3 B3 F4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('_ R _ R4 r5', l)
     b.put(8, 1, 4, m.desk); chair(b, 7, 4, 'west', m); b.tag(4, 1, 5, 'stand_in'); lamp(b, 5, 4, 5)
     if l >= 3: lamp(b, 5, 4, z1-2); vent(b, 3, 6, 6); vent(b, 7, 6, 6)
     # shaft: lined walls, collar level with the floor, top rung flush with it so the miner steps on from the south
@@ -210,9 +212,9 @@ def miner(b, l, m):
             for i, f in ((-1, 'east'), (1, 'west')): b.put(8+i, c+1, 17, f'polished_deepslate_stairs[facing={f}]'); b.put(8+i, c-1, 17, f'polished_deepslate_stairs[facing={f},half=top]')
     # spoil heap and forecourt
     if l >= 2: b.pad(11, 15, 3, 9, m.pad); pile(b, *pick(l, None, (12, 14, 4, 7, 'gravel', 1), (11, 15, 3, 9, 'cobblestone', 2), (11, 15, 3, 9, 'cobblestone', 2), (11, 15, 3, 9, 'cobblestone', 3)))
-    if l >= 3: lamp_post(b, 14, 22); lamp_post(b, 2, 22)
+    lamp_post(b, 14, 22); lamp_post(b, 2, 22); lamp_post(b, 12, 10)     # yard and spoil heap
     if l >= 4:
-        b.pad(0, 15, 1, 2, m.road); b.pad(4, 6, 0, 2, m.pad); hazard(b, 0, 3, 0); hazard(b, 7, 15, 0); hazard(b, 3, 13, 12); hazard(b, 3, 13, 22); b.put(8, 0, 22, m.pad)
+        b.pad(0, 15, 1, 2, m.road); b.pad(4, 6, 0, 2, m.pad); lamp_post(b, 10, 1); hazard(b, 0, 3, 0); hazard(b, 7, 15, 0); hazard(b, 3, 13, 12); hazard(b, 3, 13, 22); b.put(8, 0, 22, m.pad)
         for z in range(13, 22): [b.put(x, 0, z, 'yellow_concrete' if z % 2 else 'black_concrete') for x in (3, 13)]
     if l >= 5: flood(b, 14, 11, 8, 'south'); pile(b, 0, 1, 12, 17, 'gravel', 1); crates(b, 0, 19, 4)
 
@@ -283,7 +285,7 @@ def headquarters(b, l, m):
     # portico, flag, car park
     b.pad(10, 21, 7, 10, m.pad); b.box(10, 21, 5, 5, 7, 10, m.top); b.box(10, 21, 6, 6, 7, 7, m.edge); [b.box(x, x, 6, 6, 8, 10, m.edge) for x in (10, 21)]
     for x in (11, 14, 17, 20): b.box(x, x, 1, 4, 8, 8, m.rib)
-    lamp(b, 12, 4, 9); lamp(b, 19, 4, 9); path_light(b, 13, 2); path_light(b, 18, 2); b.pad(9, 13, 3, 7, m.pad); flagpole(b, 11, 5, pick(l, 14, 14, 14, 22))
+    lamp(b, 12, 4, 9); lamp(b, 19, 4, 9); path_light(b, 13, 2); path_light(b, 18, 2); path_light(b, 1, 5); path_light(b, 29, 5); b.pad(9, 13, 3, 7, m.pad); flagpole(b, 11, 5, pick(l, 14, 14, 14, 22))
     b.pad(2, 6, 3, 7, m.pad); b.put(4, 1, 5, Q); b.box(4, 4, 2, 3, 5, 5, 'polished_andesite'); b.put(4, 4, 5, 'polished_andesite_slab'); chair(b, 2, 5, 'west', m, 'sit_out'); chair(b, 6, 5, 'east', m, 'sit_out')     # memorial stone with two benches
     b.pad(20, 28, 0, 5, m.road); b.pad(22, 26, 6, 7, m.pad); [b.box(x, x, 0, 0, 0, 5, 'white_concrete') for x in (20, 24, 28)]
     for x in (5, 26): [vent(b, x, 6, z) for z in (14, 20)]
@@ -398,13 +400,14 @@ def tavern(b, l, m):
     for z in (8, 9, 12, 13): b.put(3, 2, z, 'barrel[facing=east]') if z <= n else None
     for z in (8, 10): b.tag(4, 1, z, 'work')
     for z in range(7, n+1, 2): chair(b, 6, z, 'east', m, 'sit')
+    if l == 2: chair(b, 6, 12, 'east', m, 'sit')                        # a 16th visitor seat
     # tables, bookcase or pool table and stage at the far end
     for z in pick(l, (7, 12), (7, 13)): table(b, 10, z, m, ('north', 'south', 'east', 'west'))
     if l >= 2: table(b, 10, 16 if l == 2 else 17, m, ('east', 'west')); b.put(13, 1, 5, 'note_block'); b.put(12, 1, 5, 'bookshelf'); b.put(3, 1, 7, 'water_cauldron[level=3]')
     if l < 3: b.box(12, 13, 1, 1, z1-1, z1-1, 'bookshelf')
     else:
         b.put(5, 2, 6, 'potted_fern'); b.box(6, 7, 1, 1, 15, 17, D); b.box(6, 7, 2, 2, 15, 17, 'green_carpet'); b.box(3, 3, 1, 2, 17, 17, 'bookshelf'); b.box(3, 3, 1, 2, 19, 19, 'bookshelf'); chair(b, 3, 18, 'west', m, 'sit'); b.box(5, 9, 1, 1, 19, 19, 'spruce_planks'); b.put(7, 2, 19, 'jukebox')
-        b.put(13, 1, 18, D); [chair(b, 13, z, 'east', m, 'sit') for z in (17, 19)]
+        b.put(13, 1, 18, D); [chair(b, 13, z, back, m, 'sit') for z, back in ((17, 'north'), (19, 'south'))]
     if l >= 2:                                                         # painted mug over the door
         b.box(7, 10, 4, 6, 4, 4, 'yellow_concrete'); b.box(7, 10, 7, 7, 4, 4, 'white_concrete')
         for x, y in ((6, 6), (5, 5), (6, 4)): b.put(x, y, 4, 'yellow_concrete')
@@ -417,10 +420,11 @@ def tavern(b, l, m):
         for x in (17, 20): b.put(x, 1, z+s, 'barrel[facing=up]')
         b.put(19, 1, z+s, D); chair(b, 19, z, OPP[h], m, None); b.box(18, 18, 1, 1, min(z, z-s), max(z, z-s), 'green_carpet')
     # outside
-    if l >= 2: lamp_post(b, 5, 1); lamp_post(b, 11, 1); b.pad(15, 21, 2, 5, m.pad); table(b, 18, 3, m, ('east', 'west'), 'sit_out')
+    lamp_post(b, 5, 1); lamp_post(b, 11, 1)
+    if l >= 2: b.pad(15, 21, 2, 5, m.pad); table(b, 18, 3, m, ('east', 'west'), 'sit_out')
     if l >= 3:
         b.pad(2, 21, 0, 3, m.pad); lamp_post(b, 5, 1); lamp_post(b, 11, 1); [b.box(x, x, 1, 3, 1, 1, 'dark_oak_fence') for x in (15, 21)]
-        b.box(15, 21, 4, 4, 1, 5, m.edge); b.box(15, 21, 4, 4, 1, 1, m.top); lamp(b, 18, 3, 1); vent(b, 17, 6, 9); vent(b, 20, 6, 13); b.pad(3, 13, 21, 22, m.pad); crates(b, 6, 21, 5); b.box(9, 10, 1, 1, 21, 21, 'barrel[facing=south]')
+        b.box(15, 21, 4, 4, 1, 5, m.edge); b.box(15, 21, 4, 4, 1, 1, m.top); lamp(b, 18, 3, 1); vent(b, 17, 6, 9); vent(b, 20, 6, 13); b.pad(3, 13, 21, 22, m.pad); crates(b, 6, 21, 5); b.box(9, 10, 1, 1, 21, 21, 'barrel[facing=south]'); lamp_post(b, 13, 22)
 
 @hut('fundamentals/hospital', 24, 24, 14)
 def hospital(b, l, m):
@@ -440,7 +444,7 @@ def hospital(b, l, m):
     # canopy, road and ambulance
     if l <= 2: lamp_post(b, 8, 2); lamp_post(b, 15, 2)
     else: b.box(8, 15, 4, 4, 1, 4, m.top); [b.box(x, x, 1, 3, 1, 1, m.rib) for x in (8, 15)]; lamp(b, 10, 3, 2); lamp(b, 13, 3, 2)
-    if l >= 4: b.pad(0, 23, 1, 3, m.road); b.pad(9, 14, 0, 4, m.pad); [b.put(x, 0, 2, W) for x in (1, 2, 5, 6, 17, 18, 21, 22)]; b.pad(20, 23, 4, 11, m.road); ambulance(b, 20, 4)
+    if l >= 4: b.pad(0, 23, 1, 3, m.road); b.pad(9, 14, 0, 4, m.pad); [b.put(x, 0, 2, W) for x in (1, 2, 5, 6, 17, 18, 21, 22)]; b.pad(20, 23, 4, 11, m.road); ambulance(b, 20, 4); lamp_post(b, 23, 7)
     if l >= 5: helipad(b, m, z1)
     b.box(9, 14, 5, 9, 5, 5, G); b.box(10, 13, 7, 7, 5, 5, W); b.box(11, 12, 6, 8, 5, 5, W)     # white cross on green over the door
 def ambulance(b, x, z):
