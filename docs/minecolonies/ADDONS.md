@@ -28,8 +28,7 @@ Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three m
 - `check` only looks. Red means: an upload would be refused, and it says why.
 - `upload`, with the server stopped, after a new backup, `STOPPED` typed into the confirm box: downloads both files, compares size and checksum, puts them into `mods/`,
   reads them back. Both or none.
-- `undo`, with the server stopped: takes both away again. If the world was already started with them, their blocks and items are lost then; only the backup brings back
-  exactly the old state.
+- `undo`, with the server stopped: takes both away again. **Only for a world that never ran with them, or together with the backup from before them**: see "Leave the two mods in" below.
 
 **Two settings go up with them**, `disableLeisure = false` and `decideDelay = 400` in `config/minecolonies_tweaks-server.toml`. By its own default the Tweaks mod takes the breaks away from
 everybody who has a job: no free time any more, and craftsmen without an order hop from seat to seat instead of sitting down for a while. The two lines bring back what MineColonies does by itself,
