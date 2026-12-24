@@ -42,6 +42,9 @@ ap.add_argument('--template', default=S + 'template/final/placement.json',
                 help='json of the pre-rotated structure (id, pos, rotation, forceload, file, proof); "none" = the built-in fallback')
 ap.add_argument('--removed-entities', default='offroad:borehead_contraption_entity',
                 help='entity ids (comma separated) that are removed before the run (the owner kills the floating wheels first): no freeze zone')
+ap.add_argument('--veg', default=S + 'terra/veg.pkl.gz', help='natural vegetation of the two world copies (veg_source.py)')
+ap.add_argument('--rim-tint', default='no', help='yes = also set the biome of the 4 x 4 cells that straddle the edge of the mask (biome values only, no block)')
+ap.add_argument('--preview', default='', help='stop after the surface model and save H, coast, D to this .npz (for looking at the terrain only)')
 ap.add_argument('--yard-strip-ok', default='true', help='road cells at x -1168..-1163 (the yard strip) are allowed (owner: "Road to my yard")')
 ap.add_argument('--out', default=S + 'terra')
 ap.add_argument('--debug', action='store_true')
@@ -140,8 +143,8 @@ def minfilt(a, r): return -maxfilt(-a, r, fill=-10 ** 6)
 ss = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
 z, x = np.mgrid[GZ:GZ1 + 1, GX:GX1 + 1].astype(float)                      # plan grid coordinates
 zi, xi = np.mgrid[GZ:GZ1 + 1, GX:GX1 + 1]
-def noise(sc, seed):
-    r = np.random.default_rng(seed); u, v = (z - GZ) / sc, (x - GX) / sc
+def noise(sc, seed, wz=0, wx=0):
+    r = np.random.default_rng(seed); u, v = np.clip((z - GZ + wz) / sc, 0, NZ / sc), np.clip((x - GX + wx) / sc, 0, NX / sc)
     g = r.uniform(-1, 1, (int(NZ / sc) + 3, int(NX / sc) + 3)); i, j = u.astype(int), v.astype(int)
     f = lambda t: t * t * t * (t * (6 * t - 15) + 10); a, b = f(u - i), f(v - j)
     return (g[i, j] * (1 - b) + g[i, j + 1] * b) * (1 - a) + (g[i + 1, j] * (1 - b) + g[i + 1, j + 1] * b) * a
@@ -371,6 +374,17 @@ REPORT['freeze'] = {'columns_in_box': int(frozen0.sum()), 'by_rule': fz, 'protec
 say('freeze zones inside the box: %d columns' % int(frozen0.sum()), fz)
 say('   protected blocks within 8 of them (y >= 40):', REPORT['freeze']['protected_ids_within_8'])
 
+# ------------------------------------------------------------------ natural vegetation, plants and ground of the place (two world copies, see veg_source.py)
+import collections
+VEG = pickle.loads(gzip.open(args.veg, 'rb').read()) if args.veg and os.path.exists(args.veg) else None
+SEEDN = SEEDG = None
+if VEG:
+    f_ = VEG['flora']['seed']; zs_, xs_ = GZ - f_['z0'], GX - f_['x0']            # the seed copy starts at x -1216: columns west of it are not needed
+    SEEDN = np.full((NZ, NX), -1); SEEDG = np.full((NZ, NX), '', object); a0 = max(0, -xs_)
+    SEEDN[:, a0:] = f_['top'][zs_:zs_ + NZ, a0 + xs_:xs_ + NX]
+    SEEDG[:, a0:] = np.array([n_.split('[')[0] for n_ in f_['names']], object)[f_['ground'][zs_:zs_ + NZ, a0 + xs_:xs_ + NX]]
+else: say('WARNING: no vegetation file at', args.veg)
+
 # ------------------------------------------------------------------ planned surface H (the lead's terrain model; boundary made general)
 def surface(can):
     """can = slab columns that get new terrain. Everything else is fixed: untouched ground, freeze zones, road columns (at the road's height)."""
@@ -409,16 +423,29 @@ def surface(can):
         else: dl = np.minimum(dl, d2)
     E /= den; ds, dl = np.sqrt(ds), np.sqrt(dl)
     nn = noise(60, 11) * 8 + noise(26, 1) * 5 + noise(11, 2) * 2
-    wing = np.minimum(np.minimum(z - 4672 + (x + 1162) * .22, 5084 - z + (x + 1162) * .1), -1055 - x)   # land north and south of the hangars
+    # land north and south of the hangars, running up to the apron of the base (until cycle 3 it fell off beside the runway, which left a
+    # straight dry sand ditch along the fence); south of the runway's end it tapers off to the east
+    side = 45 - 1.1 * np.clip(x + 1062, 0, None) + 12 * noise(19, 37) * ss((x + 1070) / 20)
+    wing = np.minimum(np.minimum(z - 4672 + (x + 1162) * .22, 5084 - z + (x + 1162) * .1), side)
     coast = np.maximum(np.maximum(17 + nn - D, np.minimum(wing, 40) + nn * 1.2), (ds - dl * 1.25) * .6 - 60 * (dl > 70))
-    hill = PY + .6 + 2.4 * noise(52, 3) + 1.4 * noise(24, 4) + 3.2 * np.clip(noise(40, 6), 0, 1)
+    wz, wx = 11 * noise(37, 31) + 4 * noise(15, 32), 11 * noise(41, 33) + 4 * noise(17, 34)      # warped coordinates: no square hills
+    hill = PY + .6 + 2.4 * noise(52, 3, wz, wx) + 1.4 * noise(24, 4, wz, wx) + 3.2 * np.clip(noise(40, 6, wz, wx), 0, 1)
     land = 62.4 + (np.maximum(hill, 66) - 62.4) * ss(coast / 20)
     bed = 61.6 + np.maximum(coast, -60) * .6 + 1.2 * noise(12, 6)
     T = np.where(coast > 0, land, np.maximum(bed, 47))
     de = (dist(~can, 80) - 1).clip(0)                 # 0 in the columns next to fixed ground
     reach = np.clip(abs(E - T) * 2.0, 8, 8 + 30 * ss((ds - dl + 24) / 40))
-    H = E + (T - E) * ss(de / reach)
-    H = PY + (H - PY) * ss((D - 4) / np.clip(abs(H - PY) * 1.6, 8, 22))      # flat apron round the fence, then ease into the land
+    # where the untouched ground at the edge lies lower than the new land, its level runs on into the new land for 0 to 22 blocks (wavy), so
+    # that no straight valley follows the old edge
+    run_on = np.clip(9 + 17 * noise(33, 35) + 6 * noise(13, 36), 0, 22) * ss((T - E) / 3) * (E >= 62.5) * (coast > 0)
+    H = E + (T - E) * ss((de - run_on).clip(0) / reach)
+    # flat apron round the fence, then ease into the land; the distance is warped by noise so that the steps do not run parallel to the fence
+    Dw = D + (4.5 * noise(23, 21) + 2.5 * noise(10, 22)) * ss((D - 4) / 7)
+    H = PY + (H - PY) * ss((Dw - 4) / np.clip(abs(H - PY) * 1.6, 8, 22))
+    # near untouched ground the original relief of the place shows through (at most 3 blocks up or down, gone 16 blocks inside)
+    if SEEDN is not None:
+        lift = np.clip(SEEDN - H, -3, 3) * (1 - ss(de / 16)) * (SEEDN >= 63) * (E >= 62.5) * ss((D - 8) / 8) * ss((dist(roadcol, 14) - 3) / 6)
+        H = H + lift
     for _ in range(2):
         p = np.pad(H, 1, mode='edge'); H = (4 * H + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 8
     # limits from the fixed columns: natural land 1:1, sea bed 2:1, and from the road and its verge the land may rise as a steep
@@ -494,6 +521,10 @@ g_run = topmost(runs >= 4).astype(int); del runs      # top of the highest solid
 g0 = np.minimum(g_run, N0)
 topN = topmost(~L_air[Vg]).astype(int)                # highest block that is not air
 gnoise = noise(17, 7)
+# natural gravel that ends at the edge of the mask runs on a few blocks into it (the original ground of the place shows where), so that no
+# straight line between gravel and grass is left
+_run = 5 + 11 * np.clip(noise(13, 43) + .55, 0, 1)
+gpatch = box & ~F & (((x + 1162) <= _run) | ((GZ1 - z) <= _run)) & (SEEDG == 'minecraft:gravel') & (SEEDN >= 60) if VEG else np.zeros((NZ, NX), bool)
 ruin_g = RUINw[:, pz, px]
 lantern_g = lut(lambda n: n in LANTERNS)[Vg]
 L_filter = {'old': L_nat, 'open': L_open, 'lplant': L_lplant, 'loose': L_grav}
@@ -509,8 +540,9 @@ def build_plan(edit, H, extra, floor_y, prestab):
     terr = edit & ~roadcol
     tf = terr & F; tn = terr & ~F
     wet = tn & (H < SEA); beach = tn & (H <= 64) & (coast < 13) & (D > 5)
-    grav = wet | beach
-    top = np.where(grav, np.where(gnoise > .3, GRAVEL, SAND), GRASS); sub = np.where(grav, top, DIRT)
+    gravp = tn & gpatch & (H >= SEA) & (H <= 69)
+    grav = wet | beach | gravp
+    top = np.where(grav, np.where((gnoise > .3) | gravp, GRAVEL, SAND), GRASS); sub = np.where(grav, top, DIRT)
     # rock faces: where the land steps 3 or more to a neighbour (the notch round the door apron, steep banks) bare stone, not grass
     Hn = np.where(edit, H, N0); step = np.zeros((NZ, NX), int)
     for dz_, dx_ in ((0, 1), (0, -1), (1, 0), (-1, 0)): step = np.maximum(step, np.abs(Hn - shift2(Hn, dz_, dx_, -999)) * (shift2(Hn, dz_, dx_, -999) > -999))
@@ -691,6 +723,8 @@ for rnd in range(6):
     frozen = (frozen0 & ~bank) | dropped
     can = box & ~frozen & ~roadcol
     H, coast, verge, nbnd = surface(can)
+    if args.preview:
+        np.savez(args.preview, H=H, coast=coast, D=D, can=can, road=roadcol, F=F, box=box, N0=N0, SEEDN=SEEDN); say('preview saved', args.preview); sys.exit(0)
     edit = can | roadcol
     extra = {}; prestab = set(); n0 = int(dropped.sum()); floor_y = np.full((NZ, NX), -999)
     for it in range(60):
@@ -866,36 +900,74 @@ for (cy_, cz_, blk), xs in sorted(by.items(), key=lambda q: (q[0][0], q[0][1], q
             road_cmds.append('fill %d %d %d %d %d %d %s replace #terra:%sold' % (a, cy_, cz_, prev, cy_, cz_, blk, TAGP)); a = v
         prev = v
 stat['road cells'] = len(road_cmds)
-# 4. biomes: whole 4 x 4 x 4 cells that lie completely inside edited slab columns
+# 4. biomes: values only, no block.  They decide the colour of grass, leaves and water in the game.  The earlier grassland pack had set the whole
+#    slab to plains (y 60..143), so today the golden autumn grass of the pumpkin patch and the aspen glade ends in a straight green line.  The new
+#    land gets the natural biome of the place back (still stored in the copy above y 144), carried on where there was sea; near the base it
+#    changes to plains along a wavy line.
+BMP = VEG['biome']; BN = BMP['names']
+CX0_, CZ0_ = -1164, 4568                              # origin of the first 4 x 4 cell that touches the mask
+CNX, CNZ = (GX1 - CX0_) // 4 + 1, (GZ1 - CZ0_) // 4 + 1
+_bz, _bx = (CZ0_ - BMP['z0']) // 4, (CX0_ - BMP['x0']) // 4
+bnat = BMP['natural'][_bz:_bz + CNZ, _bx:_bx + CNX].astype(int); btoday = BMP['today'][_bz:_bz + CNZ, _bx:_bx + CNX].astype(int)
+WOODS = ('biomesoplenty:coniferous_forest', 'biomesoplenty:pumpkin_patch', 'biomesoplenty:aspen_glade')
+OCEANS = ('minecraft:cold_ocean', 'minecraft:deep_cold_ocean')
+for n_ in ('minecraft:plains', 'minecraft:beach', 'minecraft:cold_ocean') + WOODS: assert n_ in BN, n_
+def cellstat(a, f):                                   # statistic of the mask columns inside every cell (nan outside the mask)
+    p = np.full((CNZ * 4, CNX * 4), np.nan); r0, c0 = GZ - CZ0_, BX - CX0_
+    q = a[:, BX - GX:].astype(float); p[r0:r0 + q.shape[0], c0:c0 + q.shape[1]] = q
+    return f(p.reshape(CNZ, 4, CNX, 4).transpose(0, 2, 1, 3).reshape(CNZ, CNX, 16))
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter('ignore')
+    topc0 = np.take_along_axis(A, np.clip(H - ylo, 0, A.shape[0] - 1)[None], 0)[0]
+    c_n = cellstat(np.ones((NZ, NX)), lambda q: np.isfinite(q).sum(2))
+    c_h = cellstat(np.where(F, PY, H), lambda q: np.nanmedian(q, 2)); c_d = cellstat(D, lambda q: np.nanmean(q, 2)); c_x = cellstat(x, lambda q: np.nanmean(q, 2))
+    c_sand = cellstat((topc0 == SAND) | (topc0 == GRAVEL), lambda q: np.nanmean(q, 2)); c_thr = cellstat(10 + 8 * noise(27, 41) + 4 * noise(12, 42), lambda q: np.nanmean(q, 2))
+    c_j = cellstat(9 * noise(31, 44) + 4 * noise(13, 45), lambda q: np.nanmean(q, 2))
+isw = np.isin(bnat, [BN.index(n_) for n_ in WOODS]); jj, ii = np.nonzero(isw)
+fullnat = BMP['natural']; jj, ii = np.nonzero(np.isin(fullnat, [BN.index(n_) for n_ in WOODS])); jj, ii = jj - _bz, ii - _bx; vv = fullnat[jj + _bz, ii + _bx].astype(int)
+near_wood = np.zeros((CNZ, CNX), int)
+for r_ in range(CNZ):                                 # the nearest natural wood, along the rows rather than across them
+    c_ = np.arange(CNX); q_ = np.abs(ii[None] - c_[:, None]) + 2.6 * np.abs(jj[None] - (r_ + np.nan_to_num(c_j[r_]) / 4)[:, None]); near_wood[r_] = vv[q_.argmin(1)]
+near_wood = np.where(isw, bnat, near_wood)
+b_plain, b_beach, b_sea = BN.index('minecraft:plains'), BN.index('minecraft:beach'), BN.index('minecraft:cold_ocean')
+bsoll = np.where((c_d < c_thr) | (c_x > -1046), b_plain, near_wood)
+bsoll = np.where((c_sand >= .5) & (c_h >= 61) & (c_d > 5), np.where(np.isin(bnat, [BN.index('biomesoplenty:gravel_beach')]) & (c_x < -1140), bnat, b_beach), bsoll)
+bsoll = np.where(c_h < 61, np.where(np.isin(bnat, [BN.index(n_) for n_ in OCEANS]), bnat, b_sea), bsoll)
+whole = c_n == 16                                     # cells that lie completely inside the mask
+rimcell = (c_n > 0) & ~whole
+RIM_TINT = str(args.rim_tint).lower() in ('1', 'true', 'yes')
+bsoll = np.where(whole, bsoll, np.where(RIM_TINT & rimcell, bnat, btoday))      # straddling cells: the natural value (switch) or left as they are
 bio_cmds = []
-qz0, qx0 = -(-GZ // 4) * 4, -(-GX // 4) * 4
-cz_n, cx_n = (GZ1 + 1 - qz0) // 4, (GX1 + 1 - qx0) // 4
-sub4 = lambda a: a[qz0 - GZ:qz0 - GZ + cz_n * 4, qx0 - GX:qx0 - GX + cx_n * 4].reshape(cz_n, 4, cx_n, 4)
-eb = sub4(edit & box & ~roadcol).all((1, 3))
-hq = sub4(H)[:, 1, :, 1]
-bq = sub4((H <= 64) & (coast < 13) & box & (D > 5)).any((1, 3))
-bi = np.where(~eb, 0, np.where(hq < 61, 1, np.where((hq <= 63) & bq, 2, 3)))
-for code, name in ((1, 'minecraft:cold_ocean'), (2, 'minecraft:beach'), (3, 'minecraft:plains')):
-    for r, c, r2, c2 in rects(bi == code):
-        for r_a in range(r, r2 + 1, 16):
-            r_b = min(r2, r_a + 15)
-            for c_a in range(c, c2 + 1, 16):
-                c_b = min(c2, c_a + 15)
-                for y0 in range(40, 88, 8):
-                    bio_cmds.append('fillbiome %d %d %d %d %d %d %s' % (qx0 + c_a * 4, y0, qz0 + r_a * 4, qx0 + c_b * 4 + 3, y0 + 7, qz0 + r_b * 4 + 3, name))
+BIO_Y = (44, 143)
+_cxb, _czb = (np.arange(CNX) * 4 + CX0_) >> 4, (np.arange(CNZ) * 4 + CZ0_) >> 4
+for czv in np.unique(_czb):                           # one command per chunk and biome: every chunk is re-written (and sent to players) as rarely as possible
+    for cxv in np.unique(_cxb):
+        rs, cs = np.nonzero(_czb == czv)[0], np.nonzero(_cxb == cxv)[0]; sub_ = bsoll[rs[0]:rs[-1] + 1, cs[0]:cs[-1] + 1]; old_ = btoday[rs[0]:rs[-1] + 1, cs[0]:cs[-1] + 1]
+        for v_ in np.unique(sub_[sub_ != old_]):
+            for r, c, r2, c2 in rects((sub_ == v_) & (sub_ != old_)):
+                bio_cmds.append('fillbiome %d %d %d %d %d %d %s' % (CX0_ + (cs[0] + c) * 4, BIO_Y[0], CZ0_ + (rs[0] + r) * 4, CX0_ + (cs[0] + c2) * 4 + 3, BIO_Y[1], CZ0_ + (rs[0] + r2) * 4 + 3, BN[v_]))
 stat['fillbiome'] = len(bio_cmds)
+bmap = np.repeat(np.repeat(bsoll, 4, 0), 4, 1)[GZ - CZ0_:GZ - CZ0_ + NZ, BX - CX0_:BX - CX0_ + (GX1 - BX + 1)]        # biome of every column of the box
+zone = np.full((NZ, NX), -1); zone[:, BX - GX:] = bmap
 allfill = [q for ph in ('pre', 'solid', 'shape') for u in units[ph] for q in u[0]] + road_cmds + bio_cmds
 xw = int(xi[edit].min())
+_m4 = np.zeros((NZ, NX), bool); _m4[:, BX - GX:] = True
 for q in allfill:                                     # hard limits of fill / fillbiome inside a function, and the mask once more
     p = q.split(); a = [int(v) for v in p[1:7]]
-    v = np.prod([a[i + 3] - a[i] + 1 for i in range(3)])
-    assert 0 < v <= 32768, (v, q)
-    assert xw <= a[0] <= a[3] <= GX1 and GZ <= a[2] <= a[5] <= GZ1, q
     if p[0] == 'fill':
+        v = np.prod([a[i + 3] - a[i] + 1 for i in range(3)]); assert 0 < v <= 32768, (v, q)
+        assert xw <= a[0] <= a[3] <= GX1 and GZ <= a[2] <= a[5] <= GZ1, q
         assert p[8] == 'replace' and p[9].startswith('#terra:' + TAGP), q
         assert edit[a[2] - GZ:a[5] - GZ + 1, a[0] - GX:a[3] - GX + 1].all(), ('a fill box covers a column outside the mask', q)
-    else: assert (edit & box)[a[2] - GZ:a[5] - GZ + 1, a[0] - GX:a[3] - GX + 1].all(), ('a biome box covers a column outside the mask', q)
+    else:
+        qv = np.prod([(a[i + 3] // 4 * 4) - (a[i] // 4 * 4) + 1 for i in range(3)]); assert 0 < qv <= 32768, (qv, q)
+        lim = 0 if not RIM_TINT else 3
+        assert BX - (2 if RIM_TINT else 0) <= a[0] <= a[3] <= GX1 + lim and GZ - (2 if RIM_TINT else 0) <= a[2] <= a[5] <= GZ1 + lim, ('a biome box reaches outside the mask', q)
 say('fill commands by kind:', stat)
+REPORT['biomes'] = {'cells_by_biome': {BN[v_]: int((bsoll[whole] == v_).sum()) for v_ in np.unique(bsoll[whole])}, 'commands': len(bio_cmds), 'rim_cells_set': int((rimcell & (bsoll != btoday)).sum()),
+                    'rim_tint': RIM_TINT}
+say('biomes:', REPORT['biomes'])
 
 # ------------------------------------------------------------------ template, megatorches, self-check probes
 rot = tpl['rotation']
@@ -918,35 +990,351 @@ probes = [((XE - sz_, PY + sy_, ZN + sx_), n_) for (sx_, sy_, sz_), n_ in probes
 assert len(probes) >= 8, probes
 torch_cmds = ['execute if block %d %d %d minecraft:air run setblock %d %d %d %s' % (q + q + (TORCH_STATE,)) for q in TORCH]
 
-# ------------------------------------------------------------------ trees and grass (guarded: a spot that is not free ground is skipped)
+# ------------------------------------------------------------------ the finished world without plants: what is where (ids only)
+fnames = list(names); fix_ = dict(nid)
+def fid(n):
+    n = n.split('[')[0]
+    if n not in fix_: fix_[n] = len(fnames); fnames.append(n)
+    return fix_[n]
+Wf = Vg.astype(np.int16).copy()
+Wf[ylo:yhi + 1] = np.where(ch, tgt_id[A], cur)
+for (cx_, cy_, cz_, blk, kind) in ROAD:
+    if edit[cz_ - GZ, cx_ - GX]: Wf[cy_, cz_ - GZ, cx_ - GX] = fid(blk)
+_sp = np.array([fid(n_) for n_ in SP] + [0], np.int16); _zs, _xs = slice(ZN - GZ, ZN - GZ + A3.shape[2]), slice(WE - GX, XE + 1 - GX)
+for sy_ in range(A3.shape[0]):
+    t_ = A3[sy_].T[:, ::-1]; v_ = Wf[PY + sy_, _zs, _xs]; Wf[PY + sy_, _zs, _xs] = np.where(t_ >= 0, _sp[t_], v_)
+for (tx_, ty_, tz_) in TORCH: Wf[ty_, tz_ - GZ, tx_ - GX] = fid(TORCH_STATE)
+AIRF = np.array([nid[n_] for n_ in AIRS if n_ in nid]); id_water = nid['minecraft:water']; id_grass = nid['minecraft:grass_block']
+_sg = np.array([(n_ in names and bool(L_surf[nid[n_]])) or not (n_ in AIRS or n_ in FLUID or n_ in WPLANT or n_ in LPLANT or n_ in LICHEN) for n_ in fnames])
+gtop = topmost(_sg[Wf]).astype(int)                   # top solid block of every column of the finished world
+surf_id = np.take_along_axis(Wf, gtop[None].clip(0), 0)[0]
+
+# ------------------------------------------------------------------ plants: real ones, copied cell by cell
+# Every tree is a tree that stands or stood in this wood: first the halves that the old slab cut off are given back to the trees that still stand
+# at its edge, then the original trees of the place (from the terrain the game regenerates from the seed) return to their places, then the new land
+# where there was sea gets trees of the neighbouring wood.  Nothing is random at run time, so the lab run and the real run give the same result.
 rng = np.random.default_rng(4861)
-grad = np.hypot(*np.gradient(H.astype(float))); grove = noise(30, 8); used = []; plants = []
-far = dist(~edit, 12)                                 # distance to columns the pack does not edit
-droad = dist(roadcol | verge, 12)
-free = box & edit & ~roadcol & (D > 14) & (droad > 8) & (far >= 9)
-topcode = np.take_along_axis(A, np.clip(H - ylo, 0, A.shape[0] - 1)[None], 0)[0]
-topname = np.where(topcode == GRASS, 1, np.where(topcode == SAND, 2, np.where(topcode == GRAVEL, 3, 0)))
-Hs = {1: 'minecraft:grass_block', 2: 'minecraft:sand', 3: 'minecraft:gravel'}
-def spot(k_, cond, gap, kinds, sea=False):
-    k = 0
-    for _ in range(k_):
-        r, c = int(rng.integers(5, NZ - 5)), int(rng.integers(BX - GX + 4, NX - 5))
-        if not free[r, c] or not cond(r, c) or any((r - a) ** 2 + (c - b) ** 2 < gap * gap for a, b in used): continue
-        g_ = Hs.get(int(topname[r, c])) or names[Vg[H[r, c], r, c]]
-        if g_ not in Hs.values(): continue
-        if gap > 2: used.append((r, c))
-        wx_, wy_, wz_ = GX + c, int(H[r, c]) + 1, GZ + r
-        plants.append('execute if block %d %d %d minecraft:%s if block %d %d %d %s run place feature %s %d %d %d' % (
-            wx_, wy_, wz_, 'water' if sea else 'air', wx_, wy_ - 1, wz_, g_, kinds[int(rng.integers(len(kinds)))], wx_, wy_, wz_)); k += 1
-    return k
-isg = lambda r, c: (topname[r, c] == 1 or (topcode[r, c] == 0 and names[Vg[H[r, c], r, c]] == 'minecraft:grass_block')) and grad[r, c] < 1.7 and H[r, c] > SEA
-noise_b = noise(35, 9)
-conif = lambda r, c: isg(r, c) and x[r, c] + 18 * noise_b[r, c] < -1112
-t1 = spot(5000, conif, 5, ['minecraft:spruce', 'minecraft:spruce', 'minecraft:spruce', 'minecraft:oak'])
-t2 = spot(5000, lambda r, c: isg(r, c) and grove[r, c] > .0, 6, ['minecraft:oak', 'minecraft:oak', 'minecraft:birch', 'minecraft:fancy_oak', 'minecraft:spruce'])
-g1 = spot(1500, isg, 0, ['minecraft:patch_grass', 'minecraft:patch_grass', 'minecraft:patch_grass', 'minecraft:patch_large_fern', 'minecraft:flower_default', 'minecraft:patch_tall_grass'])
-g2 = spot(500, lambda r, c: H[r, c] < 59 and topname[r, c] in (2, 3), 0, ['minecraft:seagrass_mid', 'minecraft:seagrass_short', 'minecraft:kelp'], sea=True)
-say('trees', t1 + t2, 'grass patches', g1, 'sea plants', g2)
+inmask = lambda x_, z_: BX <= x_ <= GX1 and GZ <= z_ <= GZ1
+kc = np.zeros((NZ, NX), bool)
+for (x0, y0, z0, x1, y1, z1) in KEEP_CLEAR: kc[z0 - GZ:z1 - GZ + 1, x0 - GX:x1 - GX + 1] = True
+frozen_col = box & ~edit                              # beside the owner's machine: grass only
+novg = ~box | (D < 6.5) | roadcol | kc | frozen_col   # no part of a tree in or above these columns
+droad = dist(roadcol, 16)
+dw = D + 6 * noise(23, 51) + 3 * noise(9, 52); west = x - BX
+dens = ss((dw - 9) / 17) * (1 - .5 * ss((west - 25) / 55)) * ss((droad - 2) / 5)        # share of the natural number of trees: thin near the base, full at the old wood
+hmax = np.where(dw < 15, 8, np.where(dw < 25, 14, np.where(dw < 38, 24, 45)))
+dens = np.where((zone == b_plain) & (D < 24), dens * .5, dens)
+state_of = {}; tree_of = {}                           # (x, y, z) -> state, -> number of the tree
+placed = []                                           # one record per tree
+rimset = {(q[0], q[1], q[2]): q[3] for q in VEG['rim']}
+isair = np.zeros(len(fnames) + 1, bool); isair[AIRF] = True
+def free_at(x_, y_, z_): return isair[Wf[y_, z_ - GZ, x_ - GX]]
+def put_tree(cells, why_, kind_, trunk=None, min_share=.55):
+    """cells: [(x, y, z, state, is_log)].  Places what is free; refuses when a log is blocked or too much of the crown is lost."""
+    logs = []; lv = []; lost = 0; nl = 0
+    for x_, y_, z_, st_, lg in cells:
+        if not inmask(x_, z_): continue
+        r, c = z_ - GZ, x_ - GX
+        if novg[r, c]:
+            if lg: return None
+            lost += 1; nl += 1; continue
+        if y_ <= gtop[r, c]:
+            if not lg: lost += 1; nl += 1
+            continue                                  # below the new ground
+        if not free_at(x_, y_, z_): 
+            if lg: return None
+            lost += 1; nl += 1; continue
+        k_ = (x_, y_, z_); has = state_of.get(k_)
+        if lg:
+            if has and '_log' in has: return None
+            logs.append((k_, st_))
+        else:
+            nl += 1
+            if has: lost += 1
+            else: lv.append((k_, st_))
+    if nl and (nl - lost) / nl < min_share: return None
+    n_ = len(placed)
+    for k_, st_ in logs + lv: state_of[k_] = st_; tree_of[k_] = n_
+    placed.append({'why': why_, 'kind': kind_, 'trunk': trunk, 'logs': len(logs), 'leaves': len(lv)})
+    return n_
+def logs_down(cells, tcols, base_y):                  # the trunk of a tree at a fixed height reaches down to the new ground
+    out = []
+    for (tx_, tz_, st_) in tcols:
+        if inmask(tx_, tz_):
+            for y_ in range(gtop[tz_ - GZ, tx_ - GX] + 1, base_y): out.append((tx_, y_, tz_, st_, True))
+    return cells + out
+is_lg = lambda s_: s_.split('[')[0].endswith('_log')
+def world_cells(t_): return [(t_['x'] + dx_, t_['y'] + dy_, t_['z'] + dz_, s_, is_lg(s_)) for dy_, dz_, dx_, s_ in t_['cells']]
+seeds = [t_ for t_ in VEG['trees'] if t_['src'] == 'seed' and t_['leaf']]; olds = [t_ for t_ in VEG['trees'] if t_['src'] == 'fresh' and t_['leaf']]
+within8 = lambda x_, z_: BX - 8 <= x_ <= GX1 + 8 and GZ - 8 <= z_ <= GZ1 + 8
+kind_of = lambda t_: '%s / %s' % (t_['log'].split(':')[1], (t_['leaf'] or '-').split(':')[1])
+covered = set(); inside_seed = []; cnt = collections.Counter(); unmatched = []
+for t_ in seeds:                                      # 1a. original trees standing across the edge whose outer half still stands
+    wc_ = world_cells(t_); ins = [q for q in wc_ if inmask(q[0], q[2])]
+    if not ins: continue
+    outs = [q for q in wc_ if not inmask(q[0], q[2])]
+    if not outs: inside_seed.append(t_); continue
+    o8 = [q for q in outs if within8(q[0], q[2])]; hit = sum(1 for q in o8 if rimset.get(q[:3], '').split('[')[0] == q[3].split('[')[0])
+    if hit < 3 or hit / max(1, len(o8)) < .5: cnt['original tree across the edge, outer half gone or different: left out'] += 1; continue
+    low = [(q[0], q[2], q[3]) for q in wc_ if q[4] and q[1] == t_['y']]
+    got = put_tree(logs_down(wc_, low, t_['y']), 'completed (original)', kind_of(t_), (t_['x'], t_['y'], t_['z']), min_share=.2)
+    if got is not None:
+        cnt['completed from the original'] += 1; covered |= {q[:3] for q in o8}
+    else: unmatched.append((t_['x'], t_['y'], t_['z'], kind_of(t_), len(ins)))
+for t_ in olds:                                       # 1b. trees outside the edge whose crown was cut: the missing side is the mirror image of the standing side
+    wc_ = world_cells(t_); near_ = [q for q in wc_ if q[0] == BX - 1 or (q[2] == GZ1 + 1 and q[0] >= BX)]
+    if not near_: continue
+    if sum(1 for q in wc_ if q[:3] in covered) > .3 * len([q for q in wc_ if within8(q[0], q[2])]): continue
+    if t_['h'] < 4 or not t_['ground'] in ('minecraft:dirt', 'minecraft:grass_block', 'minecraft:rooted_dirt'): cnt['branch stubs without a trunk'] += 1; continue
+    two = 1 if t_['tw'] == 4 else 0
+    if t_['x'] < BX: ax_ = 2 * t_['x'] + two; new_ = [(ax_ - q[0], q[1], q[2], q[3], False) for q in wc_ if not q[4] and 2 * q[0] < ax_]
+    else: ax_ = 2 * t_['z'] + two; new_ = [(q[0], q[1], ax_ - q[2], q[3], False) for q in wc_ if not q[4] and 2 * q[2] > ax_]
+    new_ = [q for q in new_ if inmask(q[0], q[2])]
+    if new_ and put_tree(new_, 'completed (mirror)', kind_of(t_), (t_['x'], t_['y'], t_['z']), min_share=.1) is not None: cnt['completed by mirroring the standing side'] += 1
+def base_ok(cols):                                    # the trunk stands on grass, on ground that is level within 2 blocks
+    gs = []
+    for (tx_, tz_) in cols:
+        if not inmask(tx_, tz_): return None
+        r, c = tz_ - GZ, tx_ - GX
+        if novg[r, c] or surf_id[r, c] != id_grass or gtop[r, c] <= SEA: return None
+        gs.append(gtop[r, c])
+    return min(gs) if max(gs) - min(gs) <= 2 else None
+trunks = []                                           # (x, z, thick) of the trees set inside
+def far_enough(tx_, tz_, gap): return all((tx_ - a_) ** 2 + (tz_ - b_) ** 2 >= gap * gap for a_, b_ in trunks)
+iso = {}
+for t_ in VEG['trees']:                               # whole trees with a crown of their own: the ones that may be copied to other places
+    if t_['touch'] or t_['cut'] or not t_['leaf'] or t_['n'] < 4 or t_['h'] < 2: continue
+    if t_['tw'] not in (1, 4) or t_['ground'] not in ('minecraft:dirt', 'minecraft:grass_block'): continue
+    z_ = {'fir_log': 0, 'birch_log': 2, 'maple_log': 1, 'oak_log': 1}.get(t_['log'].split(':')[1])
+    if z_ is None: continue
+    if t_['log'] == 'biomesoplenty:maple_log' and 'yellow' in t_['leaf']: z_ = 2
+    iso.setdefault(BN.index(WOODS[z_]), []).append(t_)
+say('natural trees that may be copied, by wood:', {BN[k_]: len(v_) for k_, v_ in iso.items()})
+def turned(t_, k, m):                                 # the tree turned by k quarter turns and mirrored
+    o = []
+    for dy_, dz_, dx_, s_ in t_['cells']:
+        a_, b_ = dx_, dz_
+        if m: a_ = -a_
+        for _ in range(k): a_, b_ = -b_, a_
+        if k % 2 and 'axis=' in s_: s_ = s_.replace('axis=x', 'axis=#').replace('axis=z', 'axis=x').replace('axis=#', 'axis=z')
+        o.append((dy_, b_, a_, s_))
+    low = [(q[2], q[1]) for q in o if q[0] == 0 and is_lg(q[3])]; ox, oz = min(q[0] for q in low), min(q[1] for q in low)
+    return [(q[0], q[1] - oz, q[2] - ox, q[3]) for q in o]
+def plant(t_, tx_, tz_, why_, k=0, m=False):
+    cs = turned(t_, k, m) if (k or m) else t_['cells']; low = [(tx_ + q[2], tz_ + q[1]) for q in cs if q[0] == 0 and is_lg(q[3])]
+    g_ = base_ok(low)
+    if g_ is None: return False
+    if not all(inmask(tx_ + q[2], tz_ + q[1]) for q in cs): return False          # the whole crown stays inside the mask (no crown is cut at the edge)
+    if any(('_log' in state_of.get((a_, g_ + 1, b_), '')) for a_, b_ in low): return False
+    if put_tree([(tx_ + dx_, g_ + 1 + dy_, tz_ + dz_, s_, is_lg(s_)) for dy_, dz_, dx_, s_ in cs], why_, kind_of(t_), (tx_, g_ + 1, tz_)) is None: return False
+    trunks.append((tx_, tz_)); return True
+order_ = rng.permutation(len(inside_seed))
+for i_ in order_:                                     # 2. the original trees of the place, on the new ground
+    t_ = inside_seed[i_]; tx_, tz_ = t_['x'], t_['z']; r, c = tz_ - GZ, tx_ - GX
+    if t_['ground'] not in ('minecraft:dirt', 'minecraft:grass_block') or novg[r, c] or zone[r, c] < 0: continue
+    if rng.random() > dens[r, c]: cnt['original trees left out (thinned towards the base)'] += 1; continue
+    if t_['h'] > hmax[r, c]:                          # near the base only low ones: another natural tree of the same wood in its place
+        cand = [q for q in iso.get(zone[r, c], []) if q['h'] <= hmax[r, c] and q['log'] == t_['log']]
+        if cand and plant(cand[int(rng.integers(len(cand)))], tx_, tz_, 'original place, lower tree', int(rng.integers(4)), bool(rng.integers(2))): cnt['original places with a lower tree'] += 1
+        continue
+    if plant(t_, tx_, tz_, 'original'): cnt['original trees set back'] += 1
+RATE = {BN.index(WOODS[0]): 10.1 / 256, BN.index(WOODS[1]): 6.1 / 256, BN.index(WOODS[2]): 3.2 / 256}          # natural trees per column (Biomes O' Plenty placed features: count per chunk)
+newland = box & ~F & (gtop > SEA) & (surf_id == id_grass) & ((SEEDN < 63) | ~np.isin(SEEDG, ['minecraft:grass_block', 'minecraft:dirt'])) & ~novg
+for zv in sorted(RATE):                               # 3. the new land that was sea or beach
+    zz, xx = np.nonzero(newland & (zone == zv))
+    if not len(zz): continue
+    want = rng.poisson(RATE[zv] * dens[zz, xx].sum()); got = 0
+    pr = dens[zz, xx] / dens[zz, xx].sum()
+    for i_ in rng.choice(len(zz), size=min(len(zz), want * 6), p=pr, replace=True) if want else []:
+        if got >= want: break
+        tx_, tz_ = int(xx[i_]) + GX, int(zz[i_]) + GZ; hm = hmax[zz[i_], xx[i_]]
+        cand = [q for q in iso.get(zv, []) if q['h'] <= hm]
+        if not cand: continue
+        t_ = cand[int(rng.integers(len(cand)))]
+        if not far_enough(tx_, tz_, 6 if t_['h'] >= 20 else 4): continue
+        if plant(t_, tx_, tz_, 'copied to new land', int(rng.integers(4)), bool(rng.integers(2))): got += 1
+    cnt['copied to new land (%s)' % BN[zv].split(':')[1]] = got
+# 4. along the old edge: more small and middle-sized trees of the same wood, trunk 1 to 10 blocks from the edge, until the first columns inside carry about as
+#    many crowns as the last ones outside
+def tree_cols():
+    m_ = np.zeros((NZ, NX), bool)
+    for k_ in state_of: m_[k_[2] - GZ, k_[0] - GX] = True
+    return m_
+_tl = lut(is_tree); out_tree = _tl[V[:, :, :]].any(0)                                    # [z, x] over the work volume
+def smooth_rows(v_, n_):                              # running mean over 2 n + 1 rows, ignoring nan
+    w_ = np.isfinite(v_).astype(float); k_ = np.ones(2 * n_ + 1); return np.convolve(np.nan_to_num(v_), k_, 'same') / np.maximum(1e-9, np.convolve(w_, k_, 'same'))
+def edge_fill(side):
+    """side 'w': rows z along x -1162;  side 's': columns x along z 5104 (only where there is wood on both sides)"""
+    got = 0
+    for round_ in range(60):
+        it = tree_cols()
+        if side == 'w':
+            oc = smooth_rows(out_tree[OZ:OZ + NZ, BX - 6 - VX0:BX - VX0].mean(1).astype(float), 9)
+            land_ = (gtop[:, BX - GX:BX - GX + 6] > SEA) & ~novg[:, BX - GX:BX - GX + 6]
+            ic = smooth_rows(np.where(land_.any(1), (it[:, BX - GX:BX - GX + 6] & land_).sum(1) / np.maximum(1, land_.sum(1)), np.nan), 9)
+        else:
+            oc = smooth_rows(out_tree[GZ1 + 1 - VZ0:GZ1 + 7 - VZ0, OX:OX + NX].mean(0).astype(float), 9)
+            land_ = (gtop[NZ - 6:] > SEA) & ~novg[NZ - 6:]
+            ic = smooth_rows(np.where(land_.any(0), (it[NZ - 6:] & land_).sum(0) / np.maximum(1, land_.sum(0)), np.nan), 9)
+        need_ = np.clip(oc * .86 - ic, 0, None); need_[need_ < .03] = 0
+        if need_.sum() <= 0: break
+        tries = rng.choice(len(need_), size=160, p=need_ / need_.sum()); hit_ = False; used_ = []
+        for t0_ in tries:
+            if any(abs(t0_ - u_) < 20 for u_ in used_): continue                     # one tree per place and round, then measure again
+            off = int(rng.integers(1, 11))
+            r, c = (t0_, BX - GX + off) if side == 'w' else (NZ - 1 - off, t0_)
+            if not (0 <= r < NZ and BX - GX <= c < NX) or zone[r, c] not in iso or novg[r, c]: continue
+            cand = [q for q in iso[zone[r, c]] if (4 if zone[r, c] == BN.index(WOODS[0]) else 2) <= q['h'] <= 24]     # in the autumn woods mostly bushes, as there
+            t_ = cand[int(rng.integers(len(cand)))]
+            if not far_enough(int(c + GX), int(r + GZ), 3): continue
+            if plant(t_, int(c + GX), int(r + GZ), 'added at the edge', int(rng.integers(4)), bool(rng.integers(2))): got += 1; hit_ = True; used_.append(t0_)
+        if not hit_: break
+    return got
+cnt['added along the west edge'] = edge_fill('w'); cnt['added along the south edge'] = edge_fill('s')
+say('trees:', dict(cnt), '; refused at the edge:', unmatched[:10])
+
+# leaves: distance to the nearest log through leaves, counted as the game does (6 neighbours, at most 6); what is farther would fall off and is left out
+lvl = [set() for _ in range(7)]; dst = {}
+for k_, s_ in state_of.items():
+    if is_lg(s_): dst[k_] = 0; lvl[0].add(k_)
+rim_leaf = {}
+for k_, s_ in rimset.items():
+    if is_lg(s_): dst[k_] = 0; lvl[0].add(k_)
+    else:
+        v_ = int(re.search(r'distance=(\d)', s_).group(1)); rim_leaf[k_] = v_
+        if v_ < 7: dst[k_] = v_; lvl[v_].add(k_)
+NB6_ = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+for d_ in range(6):
+    for a_, b_, c_ in list(lvl[d_]):
+        if dst.get((a_, b_, c_)) != d_: continue
+        for da, db, dc in NB6_:
+            q = (a_ + da, b_ + db, c_ + dc)
+            if q in rim_leaf or (q in state_of and not is_lg(state_of[q])):
+                if dst.get(q, 9) > d_ + 1: dst[q] = d_ + 1; lvl[d_ + 1].add(q)
+fall = [k_ for k_, s_ in state_of.items() if not is_lg(s_) and k_ not in dst and 'persistent=true' not in s_]
+for k_ in fall: del state_of[k_]; del tree_of[k_]
+for k_, s_ in list(state_of.items()):
+    if not is_lg(s_): state_of[k_] = re.sub(r'distance=\d', 'distance=%d' % dst.get(k_, 7), s_)
+rim_changed = {k_: (v_, dst[k_]) for k_, v_ in rim_leaf.items() if k_ in dst and dst[k_] != v_}
+say('leaves without a log within 6 left out: %d; leaves outside the mask whose stored distance to a log gets smaller (no visible change): %d' % (len(fall), len(rim_changed)))
+assert all(inmask(k_[0], k_[2]) for k_ in state_of), 'a leaf or log outside the mask'
+
+# ground plants: the original ones of every column where the place was dry land, else those of a natural piece of the same wood; thinner near the base
+KEEPP = {'minecraft:' + k_ for k_ in ('short_grass fern tall_grass large_fern dandelion poppy allium oxeye_daisy cornflower lily_of_the_valley azure_bluet pumpkin').split()} | {
+    'biomesoplenty:sprout', 'biomesoplenty:orange_maple_leaf_pile', 'biomesoplenty:yellow_maple_leaf_pile', 'biomesoplenty:barley'}      # no mushrooms: they need shade and would pop off
+SEAP = {'minecraft:seagrass', 'minecraft:tall_seagrass', 'minecraft:kelp', 'minecraft:kelp_plant'}
+Fs, Ff = VEG['flora']['seed'], VEG['flora']['fresh']
+LIBW = {BN.index(WOODS[0]): (Ff, -1290, -1190, 4650, 4760), BN.index(WOODS[1]): (Ff, -1290, -1175, 4900, 4985), BN.index(WOODS[2]): (Ff, -1290, -1170, 5012, 5100)}      # natural pieces of each wood
+flora = {}; fcnt = collections.Counter()
+rnd1 = rng.random((NZ, NX)); keep_p = (.30 + .70 * ss((dw - 7) / 20)); rndf = rng.integers(0, 3, (NZ, NX))
+def seen_at(f_, x_, z_):
+    r, c = z_ - f_['z0'], x_ - f_['x0']; return f_['names'][f_['ground'][r, c]].split('[')[0], f_['names'][f_['p1'][r, c]], f_['names'][f_['p2'][r, c]], bool(f_['wet'][r, c]), int(f_['kelp'][r, c]), int(f_['top'][r, c])
+trunk_cols = {(k_[0], k_[2]) for k_, s_ in state_of.items() if is_lg(s_) and k_[1] == gtop[k_[2] - GZ, k_[0] - GX] + 1}
+for r, c in zip(*np.nonzero(box & ~F & ~roadcol & (D >= 6.5))):
+    x_, z_ = int(c + GX), int(r + GZ); y_ = int(gtop[r, c]) + 1
+    if (x_, y_, z_) in state_of or kc[r, c] and not edit[r, c]: continue
+    if surf_id[r, c] == id_grass and isair[Wf[y_, r, c]]:                                # dry grass ground
+        if zone[r, c] in LIBW: zv = zone[r, c]
+        else: zv = None
+        g_, p1, p2, wet_, _, t0 = seen_at(Fs, x_, z_)
+        if wet_ or t0 < 63 or g_ not in ('minecraft:grass_block', 'minecraft:dirt'):      # there was sea, beach or rock: a natural piece of the same wood
+            f_, a0, a1, b0, b1 = LIBW[zv if zv is not None else BN.index(WOODS[0])]
+            g_, p1, p2, wet_, _, t0 = seen_at(f_, a0 + (x_ * 1 + 37 * (z_ // (b1 - b0 + 1))) % (a1 - a0 + 1), b0 + z_ % (b1 - b0 + 1))
+        b_ = p1.split('[')[0]
+        if b_ not in KEEPP or rnd1[r, c] > keep_p[r, c]: continue
+        if zv is None:                                                                  # the meadow round the base: grass and flowers only
+            if b_ not in ('minecraft:short_grass', 'minecraft:fern', 'minecraft:dandelion', 'minecraft:poppy', 'minecraft:oxeye_daisy', 'minecraft:cornflower'): p1 = 'minecraft:short_grass'
+            elif b_ == 'minecraft:fern' and rndf[r, c]: p1 = 'minecraft:short_grass'
+            b_ = p1; p2 = 'minecraft:air'
+        if b_ == 'minecraft:pumpkin' and (D[r, c] < 14 or droad[r, c] < 4): continue
+        if b_ in ('minecraft:tall_grass', 'minecraft:large_fern', 'biomesoplenty:barley'):
+            if p2.split('[')[0] != b_ or 'half=lower' not in p1 or not isair[Wf[y_ + 1, r, c]] or (x_, y_ + 1, z_) in state_of: continue
+            flora[(x_, y_ + 1, z_)] = p2
+        flora[(x_, y_, z_)] = p1; fcnt[b_] += 1
+    elif Wf[y_, r, c] == id_water and gtop[r, c] < 60 and edit[r, c] and ch[:, r, c].any():      # sea bed that the pack laid
+        g_, p1, p2, wet_, kh, t0 = seen_at(Fs, x_, z_); b_ = p1.split('[')[0]
+        if not wet_: g_, p1, p2, wet_, kh, t0 = seen_at(Fs, -1000 + x_ % 60, z_); b_ = p1.split('[')[0]
+        if b_ not in SEAP or any(Wf[y_ + i_, r, c] != id_water for i_ in range(2)): continue
+        if b_ == 'minecraft:seagrass': flora[(x_, y_, z_)] = 'minecraft:seagrass'
+        elif b_ == 'minecraft:tall_seagrass': flora[(x_, y_, z_)] = 'minecraft:tall_seagrass[half=lower]'; flora[(x_, y_ + 1, z_)] = 'minecraft:tall_seagrass[half=upper]'
+        else:
+            n_ = min(max(1, kh), SEA - 1 - y_)
+            if n_ < 2: continue
+            for i_ in range(n_ - 1): flora[(x_, y_ + i_, z_)] = 'minecraft:kelp_plant'
+            flora[(x_, y_ + n_ - 1, z_)] = 'minecraft:kelp[age=25]'
+        fcnt[b_] += 1
+assert all(inmask(k_[0], k_[2]) and k_ not in state_of for k_ in flora), 'a plant outside the mask'
+assert not any(novg[k_[2] - GZ, k_[0] - GX] for k_ in state_of), 'part of a tree over a road, the base or a keep-clear box'
+assert not any((D[k_[2] - GZ, k_[0] - GX] < 6.5) or roadcol[k_[2] - GZ, k_[0] - GX] for k_ in flora), 'a plant at the base or on the road'
+say('ground plants:', dict(fcnt))
+
+# commands: one unit per tree (the dirt under its trunk, logs from the bottom up, then leaves), then the ground plants tile by tile
+def boxes3(cells):
+    """boxes (x0, y0, z0, x1, y1, z1) that hold exactly these cells"""
+    rows = {}
+    for x_, y_, z_ in cells: rows.setdefault((y_, z_), []).append(x_)
+    runs = {}
+    for (y_, z_), xs in rows.items():
+        xs.sort(); a_ = xs[0]; p_ = a_
+        for v_ in xs[1:] + [None]:
+            if v_ is None or v_ != p_ + 1: runs.setdefault((y_, a_, p_), []).append(z_); a_ = v_
+            p_ = v_
+    slabs = {}
+    for (y_, a_, b_), zs in runs.items():
+        zs.sort(); q_ = zs[0]; p_ = q_
+        for v_ in zs[1:] + [None]:
+            if v_ is None or v_ != p_ + 1: slabs.setdefault((a_, b_, q_, p_), []).append(y_); q_ = v_
+            p_ = v_
+    out = []
+    for (a_, b_, z0_, z1_), ys in slabs.items():
+        ys.sort(); q_ = ys[0]; p_ = q_
+        for v_ in ys[1:] + [None]:
+            if v_ is None or v_ != p_ + 1: out.append((a_, q_, z0_, b_, p_, z1_)); q_ = v_
+            p_ = v_
+    return sorted(out, key=lambda q: (q[1], q[2], q[0]))
+veg_units = []; by_tree = {}
+for k_, n_ in tree_of.items(): by_tree.setdefault(n_, []).append(k_)
+tile_key = lambda n_: min((k_[2] // 32, k_[0] // 32) for k_ in by_tree[n_])
+for n_ in sorted(by_tree, key=lambda q: (tile_key(q), q)):
+    cs = {}; out = []
+    for k_ in by_tree[n_]: cs.setdefault(state_of[k_], []).append(k_)
+    feet = [(k_[0], k_[1] - 1, k_[2]) for k_ in by_tree[n_] if is_lg(state_of[k_]) and k_[1] == gtop[k_[2] - GZ, k_[0] - GX] + 1 and surf_id[k_[2] - GZ, k_[0] - GX] == id_grass]
+    for b_ in boxes3(feet): out.append('fill %d %d %d %d %d %d minecraft:dirt replace minecraft:grass_block' % b_)
+    for s_ in sorted(cs, key=lambda q: (not is_lg(q), q)):
+        for b_ in boxes3(cs[s_]): out.append('fill %d %d %d %d %d %d %s replace minecraft:air' % (b_ + (s_,)))
+    veg_units.append((out, len(by_tree[n_]), n_))
+feet_all = {(k_[0], k_[2]) for k_, s_ in state_of.items() if is_lg(s_) and k_[1] == gtop[k_[2] - GZ, k_[0] - GX] + 1 and surf_id[k_[2] - GZ, k_[0] - GX] == id_grass}
+gt = {}
+for k_, s_ in flora.items(): gt.setdefault((k_[2] // 32, k_[0] // 32), {}).setdefault(s_, []).append(k_)
+upper = lambda s_: 'half=upper' in s_ or s_.startswith('minecraft:kelp[')
+flora_units = []
+for t_ in sorted(gt):
+    out = []; n_ = 0
+    for s_ in sorted(gt[t_], key=lambda q: (upper(q), q)):
+        wet_ = s_.split('[')[0] in SEAP
+        for b_ in boxes3(gt[t_][s_]): out.append('fill %d %d %d %d %d %d %s replace minecraft:%s' % (b_ + (s_, 'water' if wet_ else 'air')))
+        n_ += len(gt[t_][s_])
+    flora_units.append((out, n_, t_))
+vegfill = [q for u in veg_units + flora_units for q in u[0]]
+for q in vegfill:
+    a = [int(v) for v in q.split()[1:7]]; assert BX <= a[0] <= a[3] <= GX1 and GZ <= a[2] <= a[5] <= GZ1 and a[1] >= 31 and a[4] <= 160, q
+stat['tree cells'] = len(vegfill) - sum(len(u[0]) for u in flora_units); stat['ground plants'] = sum(len(u[0]) for u in flora_units)
+# the finished world with plants
+for k_, s_ in list(state_of.items()) + list(flora.items()): Wf[k_[1], k_[2] - GZ, k_[0] - GX] = fid(s_)
+for (a_, b_) in feet_all: Wf[gtop[b_ - GZ, a_ - GX], b_ - GZ, a_ - GX] = nid['minecraft:dirt']
+trees_n = len([1 for n_ in by_tree]); plants_n = len(flora)
+# share of columns under a tree, in the first 12 columns inside the edge and the 12 outside it (whole west edge, by row band)
+in_tree = tree_cols(); out_tree = out_tree[OZ:OZ + NZ]
+def cover(rows, xa, xb):
+    return round(100 * float((out_tree[rows][:, xa - VX0:xb - VX0 + 1] if xb < BX else in_tree[rows][:, xa - GX:xb - GX + 1]).mean()), 1)
+bands = {'lead (4640-4770, 4880-5060)': np.r_[4640 - GZ:4771 - GZ, 4880 - GZ:5061 - GZ], '4640-4700': np.r_[4640 - GZ:4701 - GZ], '4701-4777': np.r_[4701 - GZ:4778 - GZ], '4880-4960': np.r_[4880 - GZ:4961 - GZ],
+         '4961-5010': np.r_[4961 - GZ:5011 - GZ], '5011-5104': np.r_[5011 - GZ:5105 - GZ]}
+_lead = bands['lead (4640-4770, 4880-5060)']; REPORT['tree_cover_by_column'] = {str(x_): cover(_lead, x_, x_) for x_ in range(-1174, -1139)}
+REPORT['tree_cover_percent'] = {k_: {'x -1174..-1169': cover(v_, -1174, -1169), 'x -1168..-1163': cover(v_, -1168, -1163), 'x -1162..-1157': cover(v_, -1162, -1157), 'x -1156..-1151': cover(v_, -1156, -1151),
+                                     'x -1150..-1140': cover(v_, -1150, -1140)} for k_, v_ in bands.items()}
+say('tree cover per column x, lead\'s rows:', REPORT['tree_cover_by_column']); say('tree cover in percent of columns:'); [say('   ', k_, v_) for k_, v_ in REPORT['tree_cover_percent'].items()]
+REPORT['vegetation'] = {'trees_by_origin': dict(cnt), 'trees': trees_n, 'logs': sum(1 for s_ in state_of.values() if is_lg(s_)), 'leaves': sum(1 for s_ in state_of.values() if not is_lg(s_)), 'ground_plants': dict(fcnt),
+                        'leaves_outside_whose_distance_value_changes': len(rim_changed), 'leaves_outside_list': [[*k_, v_[0], v_[1]] for k_, v_ in sorted(rim_changed.items())][:400]}
 
 # ------------------------------------------------------------------ tags: natural blocks that are present in the cells the pack changes
 chg_ids = {names[i] for i in np.unique(cur[ch])} | {names[Vg[c_[1], c_[2] - GZ, c_[0] - GX]] for c_ in ROAD if edit[c_[2] - GZ, c_[0] - GX]}
@@ -986,11 +1374,16 @@ REPORT['cells_added_list'] = [[int(c + GX), int(y_), int(r + GZ), BLOCK[v] + ' <
 say('cells added by the hazard pass:', REPORT['cells_added_list'])
 
 # ------------------------------------------------------------------ functions
-BUDGET_CH, BUDGET_VOL, BUDGET_CMD = 25000, 1000000, 400       # per function: changed cells, cells looked at, commands
-def pack(us):                                         # whole tiles per function
+# One driver (ab_tick) runs the steps one by one.  It books its own next call before it does anything else, so an error inside a step can cost that
+# step but never the rest of the run; every step first checks that its own chunks are loaded (a server restart in the middle just makes it wait),
+# and leaves a mark when it has finished; missing marks are repaired before the airbase is placed, or the run stops and says so.
+BUDGET = (10000, 500000, 450)                         # per terrain step: changed cells, cells looked at, commands
+BUDGET_V = (6000, 500000, 1000)                       # per plant step (many small commands)
+GAP = 6                                               # game ticks between two steps
+def pack(us, lim):                                    # whole tiles (or whole trees) per function
     parts = []; cur_ = []; nch = vol = 0
     for cmds_, n_, v_ in us:
-        if cur_ and (nch + n_ > BUDGET_CH or vol + v_ > BUDGET_VOL or len(cur_) + len(cmds_) > BUDGET_CMD):
+        if cur_ and (nch + n_ > lim[0] or vol + v_ > lim[1] or len(cur_) + len(cmds_) > lim[2]):
             parts.append((cur_, nch, vol)); cur_ = []; nch = vol = 0
         cur_ = cur_ + cmds_; nch += n_; vol += v_
     if cur_: parts.append((cur_, nch, vol))
@@ -998,84 +1391,232 @@ def pack(us):                                         # whole tiles per function
 FP = 'ab_'                                            # every function but the entry points start / reset carries this prefix (the earlier
                                                       # terrain pack has terra:wait and terra:p0..: none of this pack's steps may share a name with it)
 OBJ, OBJ_RUN, OBJ_FL = 'abt', 'abt_run', 'abt_fl'     # scoreboard objectives of this pack
-steps = []                                            # (name, commands, changed cells, volume)
+STO = 'terra:airbase'                                 # command storage: what is finished in this world
+T = lambda n: 'terra:' + FP + n
+steps = []                                            # terrain: (name, commands, changed cells, volume)
 for ph, tag_ in (('pre', 'a'), ('solid', 'b'), ('shape', 'c')):
-    for i, (cmds_, n_, v_) in enumerate(pack(units[ph])): steps.append(('%s%s%d' % (FP, tag_, i), cmds_, n_, v_))
-if road_cmds: steps.append((FP + 'road', road_cmds, len(ROAD), len(ROAD)))
-for i in range(0, len(bio_cmds), 400): steps.append(('%sbio%d' % (FP, i // 400), bio_cmds[i:i + 400], 0, 0))
+    for i, (cmds_, n_, v_) in enumerate(pack(units[ph], BUDGET)): steps.append(('%s%d' % (tag_, i), cmds_, n_, v_))
+if road_cmds: steps.append(('road', road_cmds, len(ROAD), len(ROAD)))
+for i in range(0, len(bio_cmds), 90): steps.append(('bio%d' % (i // 90), bio_cmds[i:i + 90], 0, 0))
+vsteps = []                                           # plants
+for i, (cmds_, n_, v_) in enumerate(pack([(u[0], u[1], u[1]) for u in veg_units], BUDGET_V)): vsteps.append(('v%d' % i, cmds_, n_, v_))
+for i, (cmds_, n_, v_) in enumerate(pack([(u[0], u[1], u[1]) for u in flora_units], BUDGET_V)): vsteps.append(('g%d' % i, cmds_, n_, v_))
 chunks = sorted({(cx_, cz_) for cx_ in range(xw >> 4, (GX1 >> 4) + 1) for cz_ in range(GZ >> 4, (GZ1 >> 4) + 1)} |
                 {(cx_, cz_) for (x0, z0, x1, z1) in tpl['forceload'] for cx_ in range(x0 >> 4, (x1 >> 4) + 1) for cz_ in range(z0 >> 4, (z1 >> 4) + 1)})
+# /place template asks for every chunk between its corner and corner + size (not rotated): all of them must be in the list
+if rot == 'none':
+    sz_ = json.load(open(args.template))['template']['size'] if 'size' in json.load(open(args.template)).get('template', {}) else [A3.shape[1], A3.shape[0], A3.shape[2]]
+    need_ = {(cx_, cz_) for cx_ in range(tpl['pos'][0] >> 4, ((tpl['pos'][0] + sz_[0]) >> 4) + 1) for cz_ in range(tpl['pos'][2] >> 4, ((tpl['pos'][2] + sz_[2]) >> 4) + 1)}
+    assert need_ <= set(chunks), ('chunks the place command asks for are not force-loaded', sorted(need_ - set(chunks))[:10])
 holder = lambda c: 'c_%d_%d' % c
-VER = hashlib.sha1(('\n'.join(allfill + [place_cmd] + torch_cmds + plants)).encode()).hexdigest()[:10]
+VER = hashlib.sha1(('\n'.join(allfill + [place_cmd] + torch_cmds + vegfill)).encode()).hexdigest()[:10]
 fn = {}
-# forceload: chunk by chunk, remembering which ones this run marked, so that only those are released afterwards; marked in small
-# batches growing outward from the gate (525 chunks at once froze the lab server for 5.5 s, 70 at once for 2.7 s)
-seed_c = ((WE - 8) >> 4, 4843 >> 4)
-order = sorted(chunks, key=lambda c: (max(abs(c[0] - seed_c[0]), abs(c[1] - seed_c[1])), c))
-load = ['execute store success score %s %s run forceload add %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in order]
-LOAD_BATCH = 24
-lparts = [load[i:i + LOAD_BATCH] for i in range(0, len(load), LOAD_BATCH)]
-unload = ['execute if score %s %s matches 1 run forceload remove %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove ' + OBJ_FL]
-fn['start'] = [
-    'execute if data storage terra:airbase {done:1b} run return run say [Airbase] Already built. Nothing to do.',
-    'execute if score busy %s matches 1 run return run say [Airbase] Already running. Wait for the Done message.' % OBJ_RUN,
-    'scoreboard objectives add %s dummy' % OBJ_RUN, 'scoreboard players set busy %s 1' % OBJ_RUN,
-    'scoreboard objectives add %s dummy' % OBJ, 'scoreboard objectives add %s dummy' % OBJ_FL,
-    'scoreboard players set tries %s 0' % OBJ, 'scoreboard players set tplok %s 0' % OBJ, 'scoreboard players set tpltry %s 0' % OBJ,
-    'say [Airbase] Started (pack %s). Loading the area; this can take a minute.' % VER, 'function terra:%sl0' % FP]
-for i, lp_ in enumerate(lparts):
-    fn['%sl%d' % (FP, i)] = lp_ + ['schedule function terra:%s %dt replace' % (('%sl%d' % (FP, i + 1), 8) if i + 1 < len(lparts) else (FP + 'wait', 40))]
-fn['reset'] = ['data remove storage terra:airbase done', 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN,
-               'say [Airbase] Reset. /function terra:start checks everything again; terrain that is finished and the trees and grass are not laid twice.']
-fn[FP + 'wait'] = ['scoreboard players set miss %s 0' % OBJ, 'scoreboard players add tries %s 1' % OBJ] + \
-             ['execute unless loaded %d 70 %d run scoreboard players add miss %s 1' % (a * 16, b * 16, OBJ) for a, b in chunks] + [
-    'execute if score miss %s matches 1.. if score tries %s matches ..180 run schedule function terra:%swait 20t replace' % (OBJ, OBJ, FP),
-    'execute if score miss %s matches 1.. if score tries %s matches 181.. run function terra:%sgiveup' % (OBJ, OBJ, FP),
-    'execute if score miss %s matches 0 run function terra:%sgo' % (OBJ, FP)]
-# the floating rock-cutting wheels must be gone before anything is built (they hang over the road line; the owner removes them first)
+
+# ---- where animals and people may be: the whole work area, and the road cells in the yard strip
+AY0, AY1 = 36, 140
+BOXES = ['x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (BX, AY0, GZ, GX1 - BX, AY1 - AY0, GZ1 - GZ)]
+_rs = [(c_[0], c_[2]) for c_ in ROAD if c_[0] < BX]
+if _rs: BOXES.append('x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (min(q[0] for q in _rs), 66, min(q[1] for q in _rs), BX - 1 - min(q[0] for q in _rs), 10, max(q[1] for q in _rs) - min(q[1] for q in _rs)))
+ANIMALS = ['minecraft:' + k_ for k_ in ('allay armadillo bee camel cat chicken cow donkey fox frog goat horse llama mooshroom mule ocelot panda parrot pig polar_bear rabbit sheep '
+           'skeleton_horse sniffer trader_llama turtle wandering_trader wolf zombie_horse').split()] + ['livingthings:' + k_ for k_ in ('crab elephant flamingo giraffe koala lion monkey '
+           'ostrich owl peacock penguin raccoon snail shroomie shroomie_brown shroomie_red baby_ender_dragon').split()] + ['aquaculture:arrau_turtle', 'aquaculture:box_turtle',
+           'aquaculture:starshell_turtle', 'ars_nouveau:starbuncle', 'ars_nouveau:drygmy', 'ars_nouveau:whirlisprig', 'ars_nouveau:alakarkinos', 'ars_nouveau:gift_starby',
+           'ars_nouveau:blazing_weald_walker', 'ars_nouveau:cascading_weald_walker', 'ars_nouveau:flourishing_weald_walker', 'ars_nouveau:vexing_weald_walker',
+           'ars_elemental:flashing_weald_walker', 'ars_elemental:flashjack_entity', 'waddles:adelie_penguin']
+FISH = ['minecraft:' + k_ for k_ in 'axolotl cod dolphin glow_squid pufferfish salmon squid tadpole tropical_fish'.split()] + ['aquaculture:' + k_ for k_ in ('arapaima atlantic_cod '
+        'atlantic_halibut atlantic_herring bayad blackfish bluegill boulti brown_shrooma brown_trout capitaine carp catfish gar jellyfish minnow muskellunge pacific_halibut perch '
+        'pink_salmon piranha pollock rainbow_trout red_grouper red_shrooma smallmouth_bass synodontis tambaqui tuna').split()] + ['livingthings:mantaray', 'livingthings:seahorse',
+        'livingthings:shark', 'create_bic_bit:herring']
+# never moved by the pack: when one of these is in the work area the run does not start (people, golems, vehicles, things that hang or stand there, a player's corpse)
+KEEP = ['minecraft:' + k_ for k_ in ('villager iron_golem snow_golem armor_stand item_frame glow_item_frame painting leash_knot end_crystal boat chest_boat minecart chest_minecart '
+        'furnace_minecart hopper_minecart tnt_minecart command_block_minecart spawner_minecart').split()] + ['minecolonies:citizen', 'minecolonies:visitor', 'minecolonies:cavalry_horse',
+        'guardvillagers:guard', 'railways:conductor', 'corpse:corpse', 'create:contraption', 'create:stationary_contraption', 'create:gantry_contraption', 'create:carriage_contraption',
+        'create:package', 'create:super_glue', 'create:crafting_blueprint', 'simulated:honey_glue', 'simulated:contraption_diagram', 'createbigcannons:cannon_carriage',
+        'createbigcannons:pitch_orient_contraption', 'createbigcannons:pitch_contraption', 'aeronautics:propeller_bearing_contraption', 'bits_n_bobs:inert_stationary_contraption',
+        'securitycraft:sentry', 'securitycraft:security_sea_boat', 'immersive_aircraft:airship', 'immersive_aircraft:cargo_airship', 'immersive_aircraft:biplane',
+        'immersive_aircraft:gyrodyne', 'immersive_aircraft:quadrocopter', 'immersive_aircraft:warship', 'immersive_aircraft:bamboo_hopper', 'blueprint:boat', 'blueprint:chest_boat',
+        'biomesoplenty:boat', 'biomesoplenty:chest_boat', 'garnished:nut_boat', 'garnished:nut_chest_boat', 'handcrafted:fancy_painting', 'dummmmmmy:target_dummy', 'mekanism:robit',
+        'railways:benchcart', 'railways:jukeboxcart', 'sophisticatedstorageinmotion:storage_boat', 'sophisticatedstorageinmotion:storage_minecart',
+        'sophisticatedstorageinmotion:storage_raft', 'sophisticatedstorageinmotion:chested_horse_with_storage', 'ad_astra:lander', 'ad_astra:tier_1_rover', 'ad_astra:tier_1_rocket',
+        'ad_astra:tier_2_rocket', 'ad_astra:tier_3_rocket', 'ad_astra:tier_4_rocket', 'creatingspace:rocket_contraption', 'create_sa:brass_drone']
 WHEEL = 'offroad:borehead_contraption_entity'
+# safe places for land animals: level natural ground just west of the mask, open above, away from everything built; for water animals the open sea east of it
+def dry_spot(x_, z_):
+    r, c = z_ - VZ0, x_ - VX0
+    if CEIL[r, c] >= 40: return None
+    g_ = int(Nw[r, c])
+    if g_ < 63 or names[V[g_, r, c]] != 'minecraft:grass_block': return None
+    if any(abs(int(Nw[r + a_, c + b_]) - g_) > 1 for a_ in (-1, 0, 1) for b_ in (-1, 0, 1)): return None
+    if not L_air[V[g_ + 1:g_ + 4, r - 1:r + 2, c - 1:c + 2]].mean() > .9 or not L_air[V[g_ + 1:g_ + 4, r, c]].all(): return None
+    return g_ + 1
+SPOTS = []
+for z_ in list(range(4890, 5096)) + list(range(4660, 4766)):
+    for x_ in (-1166, -1167, -1165):
+        y_ = dry_spot(x_, z_)
+        if y_ and all(abs(z_ - q[2]) >= 9 for q in SPOTS): SPOTS.append((x_, y_, z_)); break
+    if len(SPOTS) >= 16: break
+SEASPOTS = []
+for z_ in range(4600, 5080, 60):
+    for x_ in (-932, -933, -931):
+        w_ = np.isin(V[50:60, z_ - VZ0 - 1:z_ - VZ0 + 2, x_ - VX0 - 1:x_ - VX0 + 2], [id_water])
+        if w_.all(): SEASPOTS.append((x_, 55, z_)); break
+    if len(SEASPOTS) >= 6: break
+assert len(SPOTS) >= 8 and len(SEASPOTS) >= 2, ('too few safe places for animals', SPOTS, SEASPOTS)
+say('safe places for animals:', SPOTS, '; for water animals:', SEASPOTS)
+clear_ = ' '.join('unless entity @e[type=#%s,%s]' % (T(t_), b_) for b_ in BOXES for t_ in ('animals', 'fish'))
+fn['move'] = ['execute %s run return 0' % clear_]
+for b_ in BOXES:
+    for (x_, y_, z_) in SPOTS:
+        fn['move'].append('execute if block %d %d %d #%s if block %d %d %d #%s run tp @e[type=#%s,%s,limit=2] %.1f %d %.1f' % (x_, y_, z_, T('free'), x_, y_ + 1, z_, T('free'), T('animals'), b_, x_ + .5, y_, z_ + .5))
+    for (x_, y_, z_) in SEASPOTS:
+        fn['move'].append('execute if block %d %d %d minecraft:water run tp @e[type=#%s,%s,limit=3] %.1f %d %.1f' % (x_, y_, z_, T('fish'), b_, x_ + .5, y_, z_ + .5))
+# a list of what belongs to somebody: named, tame, saddled, trusted or led animals, and everything in KEEP
+fn['own'] = ['execute if data entity @s Owner run return run function ' + T('ownsay'), 'execute if data entity @s {Tame:1b} run return run function ' + T('ownsay'),
+             'execute if data entity @s {tamed:1b} run return run function ' + T('ownsay'), 'execute if data entity @s Trusted[0] run return run function ' + T('ownsay'),
+             'execute if data entity @s SaddleItem run return run function ' + T('ownsay'), 'execute if data entity @s {Saddle:1b} run return run function ' + T('ownsay'),
+             'execute if entity @s[type=!minecraft:trader_llama] if data entity @s leash run return run function ' + T('ownsay'),
+             'execute if entity @s[type=!#%s] if data entity @s CustomName run return run function %s' % (T('selfnamed'), T('ownsay'))]
+fn['ownsay'] = ['scoreboard players add own %s 1' % OBJ] + ['execute store result storage %s at.%s int 1 run data get entity @s Pos[%d]' % (STO, 'xyz'[i], i) for i in range(3)] + [
+    'function %s with storage %s at' % (T('ownline'), STO)]
+fn['ownline'] = ['$say [Airbase] In the work area: @s at $(x) $(y) $(z)']
+
+# ---- entry points
+OVER = ['schedule clear ' + T('tick'), 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
+fn['release'] = ['execute if score %s %s matches 1 run forceload remove %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove ' + OBJ_FL]
+fn['stop'] = ['function ' + T('release')] + OVER
+EN = {}                                               # entry points keep their plain names
+EN['start'] = [
+    'execute unless dimension minecraft:overworld run return run say [Airbase] Not started: this only works in the normal world. Go to the overworld and run it again.',
+    'execute if data storage %s {done:1b} run return run say [Airbase] Already built. Nothing to do.' % STO,
+    'execute if score busy %s matches 1 run return run say [Airbase] Already running. Wait for the Done message. (No message for 5 minutes? Run /function terra:reset, then start again.)' % OBJ_RUN,
+    'scoreboard objectives add %s dummy' % OBJ_RUN, 'scoreboard players set busy %s 1' % OBJ_RUN, 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives add %s dummy' % OBJ,
+    'scoreboard objectives add %s dummy' % OBJ_FL,
+    'scoreboard players set step %s 0' % OBJ, 'scoreboard players set tries %s 0' % OBJ, 'scoreboard players set late %s 0' % OBJ, 'scoreboard players set ptries %s 0' % OBJ,
+    'scoreboard players set tplok %s 0' % OBJ, 'scoreboard players set tpltry %s 0' % OBJ, 'scoreboard players set fix %s 0' % OBJ, 'scoreboard players set full %s 0' % OBJ,
+    'say [Airbase] Started (pack %s). Loading the area; this takes about half a minute. Please stay out of the work area until the Done message.' % VER,
+    'schedule function %s 1t replace' % T('tick')]
+EN['reset'] = ['function ' + T('stop'), 'data remove storage %s done' % STO,
+               'say [Airbase] Reset. /function terra:start checks everything again; finished terrain, trees and grass are not laid twice.']
+# ---- the steps
+order_f = sorted(chunks, key=lambda c: (max(abs(c[0] - ((WE - 8) >> 4)), abs(c[1] - (4843 >> 4))), c))       # outward from the gate
+LOAD_BATCH = 16
+seq = []                                              # (function, ticks until the next step)
+for i in range(0, len(order_f), LOAD_BATCH):
+    k_ = 'l%d' % (i // LOAD_BATCH)
+    fn[k_] = ['execute store success score %s %s run forceload add %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in order_f[i:i + LOAD_BATCH]]; seq.append((k_, 8))
+WAIT_MAX, PLACE_MAX, OUT_MAX, LATE_MAX = 180, 15, 120, 400
+AGAIN = 'scoreboard players remove step %s 1' % OBJ   # the driver calls the same step once more
+fn['wait'] = ['scoreboard players set miss %s 0' % OBJ] + ['execute unless loaded %d 70 %d run scoreboard players add miss %s 1' % (a * 16, b * 16, OBJ) for a, b in chunks] + [
+    'execute if score miss %s matches 0 run return 0' % OBJ, 'scoreboard players add tries %s 1' % OBJ,
+    'execute if score tries %s matches %d.. run return run function %s' % (OBJ, WAIT_MAX, T('giveup')), AGAIN]
+fn['giveup'] = ['say [Airbase] STOPPED, nothing was changed: the area did not finish loading after 3 minutes. Run /function terra:start again; if it happens twice, tell the admin.', 'function ' + T('stop')]
+seq.append(('wait', 20))
+# guard: nothing has been changed up to here
+tagcell = (-1100, 67, 4800); assert names[Vg[tagcell[1], tagcell[2] - GZ, tagcell[0] - GX]] == 'minecraft:dirt'
 WBOX = (BX - 2, 60, 4835, 24, 50, 45)                 # x, y, z, dx, dy, dz: the part of the mask under the wheel wall at x -1159
-fn[FP + 'go'] = [
-    'execute if entity @e[type=%s,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d] run return run function terra:%swheels' % ((WHEEL,) + WBOX + (FP,)),
-    'execute if data storage terra:airbase {terrain:1b} run say [Airbase] Area loaded. The terrain is already finished; checking the airbase.',
-    'execute if data storage terra:airbase {terrain:1b} run return run function terra:%stpl' % FP,
-    'say [Airbase] Area loaded. Building; this takes a minute or two.',
-    'function terra:%s' % steps[0][0]]
-fn[FP + 'wheels'] = unload + ['say [Airbase] STOPPED, nothing was changed: the floating rock-cutting wheels still hang over the road line (near x -1159, z 4845 to 4868). Remove them first, then run /function terra:start again.',
-                         'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
-fn[FP + 'giveup'] = unload + ['say [Airbase] PROBLEM: the area did not finish loading after 3 minutes. Nothing was built. Run /function terra:start again.',
-                         'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
-for i, (nm_, cmds_, n_, v_) in enumerate(steps):
-    fn[nm_] = cmds_ + ['schedule function terra:%s 3t replace' % (steps[i + 1][0] if i + 1 < len(steps) else FP + 'tdone')]
-fn[FP + 'tdone'] = ['data modify storage terra:airbase terrain set value 1b', 'schedule function terra:%stpl 3t replace' % FP]
-# the airbase: placed once; the command fails silently inside a function when its area is not loaded, so check a block and retry
-(px_, py_, pz_), pn_ = probes[0]
-fn[FP + 'tpl'] = ['scoreboard players add tpltry %s 1' % OBJ,
-             'execute if block %d %d %d %s run scoreboard players set tplok %s 1' % (px_, py_, pz_, pn_, OBJ),
-             'execute unless score tplok %s matches 1 run %s' % (OBJ, place_cmd),
-             'execute if block %d %d %d %s run scoreboard players set tplok %s 1' % (px_, py_, pz_, pn_, OBJ),
-             'execute if score tplok %s matches 1 run schedule function terra:%spost 3t replace' % (OBJ, FP),
-             'execute unless score tplok %s matches 1 if score tpltry %s matches ..14 run schedule function terra:%stpl 40t replace' % (OBJ, OBJ, FP),
-             'execute unless score tplok %s matches 1 if score tpltry %s matches 15.. run function terra:%sfail' % (OBJ, OBJ, FP)]
-fn[FP + 'fail'] = unload + ['say [Airbase] PROBLEM: the airbase structure could not be placed (the terrain is done). Run /function terra:start again or tell the admin.',
-                       'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
-PER = 100
-pparts = [plants[i:i + PER] for i in range(0, len(plants), PER)]
-fn[FP + 'post'] = torch_cmds + ['schedule function terra:%s 3t replace' % (FP + 'v0' if pparts else FP + 'fin')]
-for i, p in enumerate(pparts):                        # each plant step runs once per world (marker in command storage)
-    fn['%sv%d' % (FP, i)] = ['schedule function terra:%s 3t replace' % ('%sv%d' % (FP, i + 1) if i + 1 < len(pparts) else FP + 'fin'),
-                     'execute if data storage terra:airbase {plants%d:1b} run return 0' % i] + p + ['data modify storage terra:airbase plants%d set value 1b' % i]
-nchk = len(probes) + len(TORCH)
-fn[FP + 'fin'] = ['scoreboard players set ok %s 0' % OBJ] + \
-            ['execute if block %d %d %d %s run scoreboard players add ok %s 1' % (*p_, n_, OBJ) for p_, n_ in probes] + \
-            ['execute if block %d %d %d %s run scoreboard players add ok %s 1' % (q + (TORCH_STATE, OBJ)) for q in TORCH] + unload + [
-    'execute if score ok %s matches %d run data modify storage terra:airbase done set value 1b' % (OBJ, nchk),
-    'execute if score ok %s matches %d run data modify storage terra:airbase version set value "%s"' % (OBJ, nchk, VER),
-    'execute if score ok %s matches %d run say [Airbase] Done. Self-check passed: %d of %d airbase blocks and %d of %d mega torches are in place.' % (OBJ, nchk, len(probes), len(probes), len(TORCH), len(TORCH)),
-    'execute unless score ok %s matches %d run say [Airbase] PROBLEM: the self-check failed (%d checks expected; see /scoreboard players get ok %s). Tell the admin.' % (OBJ, nchk, nchk, OBJ),
-    'execute if score ok %s matches %d run tellraw @a {"text":"[Airbase] Done.","color":"green"}' % (OBJ, nchk),
-    'execute if score ok %s matches %d run scoreboard objectives remove %s' % (OBJ, nchk, OBJ),
-    'scoreboard objectives remove ' + OBJ_RUN]
+sel = lambda t_, b_: '@e[type=#%s,%s]' % (T(t_), b_)
+fn['guard'] = [
+    'execute if data storage %s {terrain:1b} run return run say [Airbase] Area loaded. The terrain is already finished; checking the airbase.' % STO,
+    'execute unless block %d %d %d #%s run return run function %s' % (tagcell + (T('old'), T('nolist'))),
+    'execute if entity @e[type=#%s,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d] run return run function %s' % ((T('wheels'),) + WBOX + (T('wheelsay'),)),
+    'scoreboard players set own %s 0' % OBJ] + ['execute as %s run function %s' % (sel('animals', b_), T('own')) for b_ in BOXES] + [
+    'execute as %s run function %s' % (sel('keep', b_.replace('y=%d,' % AY0, 'y=60,').replace('dy=%d,' % (AY1 - AY0), 'dy=%d,' % (AY1 - 60))), T('ownsay')) for b_ in BOXES] + [
+    'execute if score own %s matches 1.. run return run function %s' % (OBJ, T('ownstop')),
+    'function ' + T('people')]
+PLAYERS = ['@a[gamemode=!creative,gamemode=!spectator,%s]' % b_ for b_ in BOXES]
+fn['people'] = ['execute %s run return run function %s' % (' '.join('unless entity ' + p_ for p_ in PLAYERS), T('go'))] + [
+    'execute if score ptries %s matches 0 as %s run say [Airbase] @s is standing in the work area. Please walk west onto your yard; the build starts by itself when the area is empty.' % (OBJ, p_) for p_ in PLAYERS] + [
+    'scoreboard players add ptries %s 1' % OBJ, 'execute if score ptries %s matches %d.. run return run function %s' % (OBJ, OUT_MAX, T('peoplestop')), AGAIN, 'schedule function %s 20t replace' % T('tick')]
+fn['peoplestop'] = ['say [Airbase] STOPPED, nothing was changed: somebody stood in the work area for 2 minutes. Leave it, then run /function terra:start again.', 'function ' + T('stop')]
+fn['go'] = ['scoreboard players set full %s 1' % OBJ, 'say [Airbase] Area loaded. Building; this takes a minute or two.'] + ['function ' + T('move')] * 4
+fn['nolist'] = ['say [Airbase] STOPPED, nothing was changed: the pack did not load completely (its block lists are missing, or the ground is not the expected slab). Tell the admin.', 'function ' + T('stop')]
+fn['wheelsay'] = ['say [Airbase] STOPPED, nothing was changed: the floating rock-cutting wheels still hang over the road line (near x -1159, z 4845 to 4868). Remove them first, then run /function terra:start again.', 'function ' + T('stop')]
+fn['ownstop'] = ['say [Airbase] STOPPED, nothing was changed: the named or tame animals, people, vehicles or placed things listed above are in the work area. Take them out, then run /function terra:start again.', 'function ' + T('stop')]
+seq.append(('guard', GAP))
+def need_loaded(cmds_):                               # every chunk a step touches must be loaded, else the step is tried again later
+    cs = set()
+    for q in cmds_:
+        w_ = q.split()
+        if w_[0] in ('fill', 'fillbiome'): a = [int(v) for v in w_[1:7]]; cs |= {(p_, r_) for p_ in range(a[0] >> 4, (a[3] >> 4) + 1) for r_ in range(a[2] >> 4, (a[5] >> 4) + 1)}
+    return ['execute unless loaded %d 70 %d run return run function %s' % (p_ * 16, r_ * 16, T('notloaded')) for p_, r_ in sorted(cs)]
+fn['notloaded'] = [AGAIN, 'scoreboard players add late %s 1' % OBJ, 'execute if score late %s matches %d.. run function %s' % (OBJ, LATE_MAX, T('latestop'))]
+fn['latestop'] = ['say [Airbase] PROBLEM: part of the area is no longer loaded; the build stopped halfway. Run /function terra:start again. If it stops again, put the backup back and tell the admin.', 'function ' + T('stop')]
+first_t = len(seq) + 1
+for nm_, cmds_, n_, v_ in steps:
+    fn[nm_] = need_loaded(cmds_) + cmds_ + ['scoreboard players set s_%s %s 1' % (nm_, OBJ)]; seq.append((nm_, GAP))
+last_t = len(seq)
+# repair: a step without its mark is run again (at most three rounds), still before the airbase is placed
+fn['tdone'] = ['execute unless score s_%s %s matches 1 run function %s' % (nm_, OBJ, T(nm_)) for nm_, _, _, _ in steps] + ['scoreboard players set miss %s 0' % OBJ] + [
+    'execute unless score s_%s %s matches 1 run scoreboard players add miss %s 1' % (nm_, OBJ, OBJ) for nm_, _, _, _ in steps] + [
+    'execute if score miss %s matches 0 run data modify storage %s terrain set value 1b' % (OBJ, STO), 'execute if score miss %s matches 0 run return run say [Airbase] The land is finished. Placing the airbase.' % OBJ,
+    'scoreboard players add fix %s 1' % OBJ, 'execute if score fix %s matches 3.. run return run function %s' % (OBJ, T('steplist')), AGAIN]
+fn['steplist'] = ['execute unless score s_%s %s matches 1 run say [Airbase] step %s did not finish' % (nm_, OBJ, nm_) for nm_, _, _, _ in steps] + [
+    'say [Airbase] PROBLEM: the land is not complete (steps above). The airbase was NOT placed. Put the backup back and tell the admin.', 'function ' + T('stop')]
+seq.append(('tdone', 10))
+# the airbase: placed once per world; the answer of the game is kept, a refusal is said out loud and tried again
+pa, pb, pc = probes[0], probes[len(probes) // 2], probes[-1]
+stands = ' '.join('if block %d %d %d %s' % (p_ + (n_,)) for p_, n_ in (pa, pb, pc))
+fn['tpl'] = ['execute if data storage %s {placed:1b} run scoreboard players set tplok %s 1' % (STO, OBJ), 'execute %s run scoreboard players set tplok %s 1' % (stands, OBJ),
+             'execute if score tplok %s matches 1 run return 0' % OBJ,
+             'scoreboard players add tpltry %s 1' % OBJ,
+             'execute store success score tplok %s run %s' % (OBJ, place_cmd),
+             'execute if score tplok %s matches 1 run data modify storage %s placed set value 1b' % (OBJ, STO),
+             'execute if score tplok %s matches 1 run return run say [Airbase] The airbase is placed. Planting trees and grass.' % OBJ,
+             'execute if score tpltry %s matches 1 run say [Airbase] The game refused to place the airbase (its area is probably not fully loaded yet). Trying again every 2 seconds, at most %d times.' % (OBJ, PLACE_MAX),
+             'execute if score tpltry %s matches %d.. run return run function %s' % (OBJ, PLACE_MAX, T('fail')), AGAIN, 'schedule function %s 40t replace' % T('tick')]
+fn['fail'] = ['say [Airbase] PROBLEM: the game refused to place the airbase %d times. The land is finished, the airbase is missing. Run /function terra:start again; if it stops again, tell the admin.' % PLACE_MAX, 'function ' + T('stop')]
+seq.append(('tpl', 10))
+fn['post'] = list(torch_cmds); seq.append(('post', GAP))
+last_move = len(seq) + len(vsteps)
+for i, (nm_, cmds_, n_, v_) in enumerate(vsteps):     # each plant step runs once per world (mark in command storage)
+    fn[nm_] = ['execute if data storage %s {%s:1b} run return 0' % (STO, nm_)] + need_loaded(cmds_) + cmds_ + ['data modify storage %s %s set value 1b' % (STO, nm_)]; seq.append((nm_, GAP))
+SETTLE = 120                                          # ticks between the last plant step and the check + release (leaves, water and falling blocks have settled by then)
+fn['settle'] = ['schedule function %s %dt replace' % (T('tick'), SETTLE)]; seq.append(('settle', SETTLE))
+# ---- the self-check
+checks = [(p_, n_, 'airbase block') for p_, n_ in probes]
+land = []                                             # ground samples: the surface block the pack laid, spread over the land; road and lamps; trees
+_cand = [(int(c + GX), int(gtop[r, c]), int(r + GZ), fnames[surf_id[r, c]]) for r, c in zip(*np.nonzero(edit & box & ~F & ~roadcol & (gtop > SEA) & ch.any(0) & np.isin(surf_id, [id_grass, nid['minecraft:sand']])))
+         if (int(c + GX), int(r + GZ)) not in feet_all]
+for i_ in np.random.default_rng(7).permutation(len(_cand)):
+    q = _cand[i_]
+    if all((q[0] - p_[0][0]) ** 2 + (q[2] - p_[0][2]) ** 2 >= 45 ** 2 for p_ in land): land.append((q[:3], q[3], 'ground'))
+    if len(land) >= 16: break
+_rc = [c_ for c_ in ROAD if c_[4] == 'full']; land += [((c_[0], c_[1], c_[2]), c_[3], 'road') for c_ in _rc[::max(1, len(_rc) // 8)][:8]]
+_lc = [c_ for c_ in ROAD if c_[4] == 'lamp' and 'lantern' in c_[3]]; land += [((c_[0], c_[1], c_[2]), c_[3], 'road lamp') for c_ in _lc]
+_tr = [(k_, s_) for k_, s_ in state_of.items() if is_lg(s_) and (k_[0], k_[2]) in feet_all and k_[1] == gtop[k_[2] - GZ, k_[0] - GX] + 1]
+land += [(_tr[i_][0], _tr[i_][1].split('[')[0], 'tree') for i_ in range(0, len(_tr), max(1, len(_tr) // 8))][:8]
+def chk(k_, n_, what): return ['execute unless block %d %d %d %s run scoreboard players add bad %s 1' % (k_ + (n_, OBJ)), 'execute unless block %d %d %d %s run say [Airbase] check failed: %s at %d %d %d' % (k_ + (n_, what) + k_)]
+fn['fin'] = ['scoreboard players set bad %s 0' % OBJ]
+for (p_, n_, w_) in checks: fn['fin'] += chk(p_, n_, w_)
+for (tx_, ty_, tz_) in TORCH:                         # dry, on the airbase's grass, nothing above
+    fn['fin'] += chk((tx_, ty_, tz_), TORCH_STATE, 'mega torch') + chk((tx_, ty_ - 1, tz_), 'minecraft:grass_block', 'grass under the mega torch') + chk((tx_, ty_ + 1, tz_), 'minecraft:air', 'free space above the mega torch')
+fn['fin'] += ['execute if score full %s matches 1 run function %s' % (OBJ, T('fin2'))]
+fn['fin2'] = [q for (p_, n_, w_) in land for q in chk(p_, n_, w_)]
+fn['fin'] += ['execute if score bad %s matches 0 run data modify storage %s done set value 1b' % (OBJ, STO), 'execute if score bad %s matches 0 run data modify storage %s version set value "%s"' % (OBJ, STO, VER),
+              'execute if score bad %s matches 0 run say [Airbase] Done. Self-check passed: the airbase stands, %d of %d mega torches are in place, land, road and trees are finished.' % (OBJ, len(TORCH), len(TORCH)),
+              'execute if score bad %s matches 0 run tellraw @a {"text":"[Airbase] Done.","color":"green"}' % OBJ,
+              'execute unless score bad %s matches 0 run say [Airbase] PROBLEM: the self-check failed (see the lines above). Do not run anything else; tell the admin.' % OBJ,
+              'function ' + T('stop')]
+seq.append(('fin', GAP))
+# ---- the driver
+NSTEP = len(seq)
+fn['tick'] = ['schedule function %s %dt replace' % (T('tick'), GAP), 'scoreboard players add step %s 1' % OBJ,
+              'execute if data storage %s {terrain:1b} if score step %s matches %d..%d run scoreboard players set step %s %d' % (STO, OBJ, first_t, last_t + 1, OBJ, last_t + 2),       # terrain is finished in this world: go on with the airbase
+              'execute if score full %s matches 1 if score step %s matches %d..%d run function %s' % (OBJ, OBJ, first_t, last_move, T('move')),
+              'execute if score full %s matches 1 if score step %s matches %d..%d run function %s' % (OBJ, OBJ, first_t, last_move, T('shield'))]
+fn['shield'] = ['effect give @a[%s] minecraft:resistance 5 4 true' % b_ for b_ in BOXES]        # somebody who walks in all the same is not hurt by the ground that rises
+for i, (nm_, gap_) in enumerate(seq, 1):
+    if gap_ != GAP: fn['tick'].append('execute if score step %s matches %d run schedule function %s %dt replace' % (OBJ, i, T('tick'), gap_))
+    fn['tick'].append('execute if score step %s matches %d run return run function %s' % (OBJ, i, T(nm_)))
+fn['tick'].append('execute if score step %s matches %d.. run function %s' % (OBJ, NSTEP + 1, T('stop')))
+fn = {**{FP + k_: v_ for k_, v_ in fn.items()}, **EN}
+known = set(fn)
+for k_, v_ in fn.items():                             # every function a command names exists in this pack; every line is one command
+    for q in v_:
+        assert '\n' not in q and not q.startswith('/') and q.strip() == q, (k_, q)
+        for m_ in re.finditer(r'function terra:([a-z0-9_]+)', q):
+            if q.startswith('say') or ' run say ' in q: continue
+            assert m_.group(1) in known, (k_, q)
 ncmd = sum(len(v) for v in fn.values())
 assert max(len(v) for v in fn.values()) < 60000
 os.makedirs(args.out, exist_ok=True)
@@ -1085,8 +1626,11 @@ tagj = lambda v: json.dumps({'replace': True, 'values': [{'id': k_, 'required': 
 def w(nm, data):
     zi = zipfile.ZipInfo(nm, (2026, 12, 24, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; zi.external_attr = 0o644 << 16; z_.writestr(zi, data)
 w('pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Airbase in natural terrain with the yard road (%s)' % VER}}))
-for nm, v in (('old', tag_old), ('open', tag_open), ('lplant', tag_lplant), ('loose', tag_loose), ('junk', junk_ids)): w('data/terra/tags/block/%s%s.json' % (TAGP, nm), tagj(v))
+tag_free = ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'minecraft:large_fern', 'biomesoplenty:sprout', 'biomesoplenty:yellow_maple_leaf_pile',
+            'biomesoplenty:orange_maple_leaf_pile', 'minecraft:dandelion', 'minecraft:poppy']
+for nm, v in (('old', tag_old), ('open', tag_open), ('lplant', tag_lplant), ('loose', tag_loose), ('junk', junk_ids), ('free', tag_free)): w('data/terra/tags/block/%s%s.json' % (TAGP, nm), tagj(v))
 w('data/terra/tags/block/junk.json', tagj(junk_ids))   # the same list under the old name: read by the verify suite, used by no command of this pack
+for nm, v in (('animals', ANIMALS), ('fish', FISH), ('keep', KEEP), ('wheels', [WHEEL]), ('selfnamed', ['ars_nouveau:starbuncle'])): w('data/terra/tags/entity_type/%s%s.json' % (TAGP, nm), tagj(v))
 ns, nm = tpl['id'].split(':')
 w('data/%s/structure/%s.nbt' % (ns, nm), open(tpl['file'], 'rb').read())
 for k_, v in fn.items(): w('data/terra/function/%s.mcfunction' % k_, '\n'.join(v) + '\n')
@@ -1096,7 +1640,7 @@ z_.close()
 RH = np.where(np.isnan(roadsurf), 0.0, roadsurf)      # surface height of the road cells (y + 1, or y + 0.5 on a bottom slab); 0 elsewhere
 dr = np.where(roadcol & ~lampcol, 0.0, dist(roadcol & ~lampcol, 12) + 4.0)     # 0 on road cells, more than 4 everywhere else
 np.savez(os.path.join(args.out, 'plan2.npz'), H=H, edit=edit, F=F, dr=dr, box=box, RH=RH, N0=N0, freeze=freeze, CEIL=CEILg, road=roadcol, lamp=lampcol,
-         verge=verge, bank=bank, same=same, changed=ch.any(0), lowest=np.where(ch.any(0), ylo + np.argmax(ch, 0), -999))
+         verge=verge, bank=bank, same=same, changed=ch.any(0), lowest=np.where(ch.any(0), ylo + np.argmax(ch, 0), -999), tree=in_tree, gtop=gtop, zone=zone, biome_names=np.array(BN))
 json.dump({'template': {k_: tpl[k_] for k_ in ('id', 'pos', 'rotation', 'forceload', 'file', 'source')}, 'place_command': place_cmd,
            'megatorches': [[int(v) for v in q] for q in TORCH], 'megatorch_state': TORCH_STATE,
            'route': {'source': route_src, 'option': route_meta.get('option'), 'route_option': route_meta.get('option'), 'version': route_meta.get('version'),
@@ -1106,22 +1650,18 @@ json.dump({'template': {k_: tpl[k_] for k_ in ('id', 'pos', 'rotation', 'forcelo
            'probes': [[int(p_[0]), int(p_[1]), int(p_[2]), n_] for p_, n_ in probes], 'forceload_chunks': {'x': [chunks[0][0], chunks[-1][0]], 'z': [min(c[1] for c in chunks), max(c[1] for c in chunks)], 'count': len(chunks)},
            'version': VER}, open(os.path.join(args.out, 'placement.json'), 'w'), indent=1)
 st = model_stats(H, edit)
-REPORT.update(version=VER, commands=ncmd, functions=len(fn), steps=[(nm_, len(c_), n_, v_) for nm_, c_, n_, v_ in steps], largest_function=max(len(v) for v in fn.values()),
-              fill_commands=stat, chunks_forced=len(chunks), trees=t1 + t2, grass_patches=g1, sea_plants=g2, terrain=st, y_range=[ylo, yhi], changed_cells=int(ch.sum()),
+REPORT.update(version=VER, commands=ncmd, functions=len(fn), steps=[(nm_, len(c_), n_, v_) for nm_, c_, n_, v_ in steps + vsteps], largest_function=max(len(v) for v in fn.values()),
+              fill_commands=stat, chunks_forced=len(chunks), trees=trees_n, ground_plants=plants_n, terrain=st, y_range=[ylo, yhi], changed_cells=int(ch.sum()), sequence=[[nm_, g_] for nm_, g_ in seq],
+              animal_spots=SPOTS, water_animal_spots=SEASPOTS,
               road={'source': route_src, 'cells': len(ROAD)}, template=place_cmd, template_source=tpl['source'], megatorches=len(TORCH),
               H_range=[int(H[edit].min()), int(H[edit].max())], columns_cut=int((edit & (H < N0)).sum()), columns_filled=int((edit & (H > N0)).sum()))
 json.dump(REPORT, open(os.path.join(args.out, 'gen_report.json'), 'w'), indent=1, default=str)
-if args.debug:                                        # the predicted result of the terrain steps (before template, torches and plants), for comparing with a lab world
-    pn = list(names); pix = dict(nid)
-    pred = np.where(ch, tgt_id[A], cur).astype(np.int16)
-    for (cx_, cy_, cz_, blk, kind) in ROAD:
-        b_ = blk.split('[')[0]
-        if b_ not in pix: pix[b_] = len(pn); pn.append(b_)
-        if edit[cz_ - GZ, cx_ - GX]: pred[cy_ - ylo, cz_ - GZ, cx_ - GX] = pix[b_]
-    np.savez_compressed(os.path.join(args.out, 'pred.npz'), pred=pred, ylo=ylo, yhi=yhi, changed=ch)
-    pickle.dump(pn, open(os.path.join(args.out, 'pred.pkl'), 'wb'))
-say('commands %d in %d functions; terrain steps %d (largest %d commands, most changed cells in one step %d); chunks forced %d' % (
-    ncmd, len(fn), len(steps), max(len(c_) for _, c_, _, _ in steps), max(n_ for _, _, n_, _ in steps), len(chunks)))
+# the predicted finished world (y 30..160 of the whole plan grid, ids; trees and plants with their states; biome of every column), for the picture and
+# for the cell by cell comparison with the lab world
+np.savez_compressed(os.path.join(args.out, 'pred.npz'), W=Wf[30:161].astype(np.int16), y0=30, x0=GX, z0=GZ, ylo=ylo, yhi=yhi, changed=ch, edit=edit, F=F, bio_x0=CX0_, bio_z0=CZ0_, bio=bsoll, bio_today=btoday)
+with gzip.GzipFile(os.path.join(args.out, 'pred.pkl.gz'), 'wb', mtime=0) as f_: f_.write(pickle.dumps({'names': fnames, 'veg': {**state_of, **flora}, 'feet': sorted(feet_all), 'biomes': BN, 'rim_changed': rim_changed}, protocol=4))
+say('commands %d in %d functions; terrain steps %d, plant steps %d (largest %d commands, most changed cells in one step %d); chunks forced %d; planned length of the run %.0f s' % (
+    ncmd, len(fn), len(steps), len(vsteps), max(len(c_) for _, c_, _, _ in steps + vsteps), max(n_ for _, _, n_, _ in steps + vsteps), len(chunks), sum(g_ for _, g_ in seq) / 20))
 say('steps over 3 blocks between edited columns: %d (max %d); rim against untouched ground: max %d, mean %.2f, over 3: %d of %d' % (
     st['steps_over_3_inside'], st['step_max_inside'], st['rim']['max'], st['rim']['mean'], st['rim']['over3'], st['rim']['pairs']))
 say('wrote', zp, os.path.getsize(zp), 'bytes, version', VER)
