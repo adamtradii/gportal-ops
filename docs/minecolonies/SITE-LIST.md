@@ -98,6 +98,10 @@
 | crosswalk | - | 8 x 8 | 4 | 1 | 0, 0 | all along |
 | dead_end | 1-2 | 8 x 8 | 4 | 1 | 0, 0 | all along |
 | intersection | 1-2 | 8 x 8 | 4 | 1 | 0, 0 | all along |
+| main_corner | - | 11 x 11 | 4 | 1 | 0, 0 | all along |
+| main_junction | - | 11 x 8 | 4 | 1 | 0, 7 | all along |
+| main_step | - | 11 x 6 | 5 | 1 | 0, 0 | all along |
+| main_straight | - | 11 x 12 | 4 | 1 | 0, 0 | all along |
 | parking_lot | - | 24 x 16 | 4 | 1 | 0, 15 | all along |
 | ramp | - | 8 x 8 | 8 | 1 | 0, 0 | all along |
 | straight | 1-2 | 8 x 8 | 4 | 1 | 0, 0 | all along |

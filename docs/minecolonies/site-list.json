@@ -2157,7 +2157,7 @@
    8
   ],
   "height_above_ground": 7,
-  "built_height": 6,
+  "built_height": 7,
   "layers_below_ground_surface": 4,
   "hut_from_west": 1,
   "hut_from_front": 0,
@@ -2589,6 +2589,102 @@
   "path_on_front_edge": [
    0,
    7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "main_corner",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   11,
+   11
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   10
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "main_junction",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   11,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 7,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   10
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "main_step",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   11,
+   6
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   10
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "main_straight",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   11,
+   12
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   10
   ]
  },
  {

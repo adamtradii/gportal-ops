@@ -294,7 +294,7 @@ def concretemixer(b, l, m):
 def alchemist(b, l, m):
     front(b, l, m, 1, 10, 3, 4, 7); flat(b, 1, 10, 4, 12, m, 4, wall='white_concrete'); fdoor(b, 5, 4, m, n=2); sign(b, 7, 2, 3)
     # lab: one brewing stand per level, three on the wall counter and two on the island
-    Row(b, 'W', 2, 9, 5, 11, m).add('H@alchemist C _ R2 R4', l); b.put(3, 1, 11, 'blockminecoloniesrack[facing=north]'); end = pick(l, 5, 7, 9); b.box(9, 9, 1, 1, 5, end, 'polished_andesite'); work(b, (8, 6), (4, 8))
+    Row(b, 'W', 2, 9, 5, 11, m).add('H@alchemist C _ R2 R4', l); b.put(3, 1, 11, 'blockminecoloniesrack[facing=north]'); end = pick(l, 5, 7, 9); b.box(9, 9, 1, 1, 5, end, 'polished_andesite')                      # no work tags: see check.py
     for z, q in zip(range(5, end+1), ('brewing_stand', 'potted_red_mushroom', 'brewing_stand', 'potted_brown_mushroom', 'brewing_stand')): b.put(9, 2, z, q)
     if l >= 2: posts(b, (9,), (11,), 2, 'bookshelf'); seat(b, 2, 7, 'west', m); bench(b, 1, 3, m)
     if l >= 3: b.put(9, 1, 10, 'water_cauldron[level=3]'); b.box(5, 6, 1, 1, 7, 8, 'polished_andesite'); b.put(6, 2, 7, 'potted_fern')

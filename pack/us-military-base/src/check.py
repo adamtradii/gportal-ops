@@ -172,6 +172,7 @@ def check(s):
     tg = {'archery': [('work', l)], 'gatehouse': [('knight', 2), ('archer', 2), ('gate', 1)], 'stable': [('stall', l)], 'miner': [('ladder', 1), ('cobble', 1)], 'netherworker': [('portal', 1)], 'plantation': [('sugar', 4), ('cactus', 2), ('bamboo', 2)], 'tavern': [('sit', 4), ('work', 1)]}.get(name, [])
     for k, v in tg:
         if len(s.tags.get(k, [])) < v: bad(f'needs {v} {k} tags, has {len(s.tags.get(k, []))}')
+    if name == 'alchemist' and s.tags.get('work'): bad('work tags: this worker walks to the hut block and to the tag in turns and never finishes a potion')
     for c in F('carved_pumpkin'):
         if s.k((c[0], c[1]-1, c[2])) != 'hay_block': bad('dummy head not on hay')
     if name == 'concretemixer' and len(s.find(lambda k, p: k == 'water' and p['level'] in '34567')) < 5: bad('too few setting spots')
