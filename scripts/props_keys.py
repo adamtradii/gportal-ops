@@ -34,14 +34,15 @@ import tempfile
 
 ALLOWED = ('max-tick-time', 'function-permission-level', 'op-permission-level', 'view-distance',
            'simulation-distance', 'spawn-protection', 'level-name', 'difficulty', 'enable-command-block',
-           'sync-chunk-writes', 'max-world-size')
+           'sync-chunk-writes', 'max-world-size', 'spawn-npcs', 'spawn-animals', 'spawn-monsters')
 NUMBER = (re.compile(r'-?[0-9]{1,12}'), 'a number')
 SWITCH = (re.compile(r'(?i)true|false'), 'true or false')
 LEVEL = (re.compile(r'peaceful|easy|normal|hard|[0-3]'), 'one of the four difficulties')
 NAME = (re.compile(r'[A-Za-z0-9_.()+-]{1,64}'), 'a folder name without white space')
 SHAPE = {'max-tick-time': NUMBER, 'function-permission-level': NUMBER, 'op-permission-level': NUMBER,
          'view-distance': NUMBER, 'simulation-distance': NUMBER, 'spawn-protection': NUMBER, 'max-world-size': NUMBER,
-         'level-name': NAME, 'difficulty': LEVEL, 'enable-command-block': SWITCH, 'sync-chunk-writes': SWITCH}
+         'level-name': NAME, 'difficulty': LEVEL, 'enable-command-block': SWITCH, 'sync-chunk-writes': SWITCH,
+         'spawn-npcs': SWITCH, 'spawn-animals': SWITCH, 'spawn-monsters': SWITCH}
 WS = ' \t\f'                # java.util.Properties' white space
 REMOTE = 'server.properties'
 

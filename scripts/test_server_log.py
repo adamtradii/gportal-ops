@@ -14,7 +14,7 @@ TOOL = os.path.join(HERE, 'server_log.py')
 sys.path.insert(0, HERE)
 import server_log as L  # noqa: E402
 
-# line shapes of the real log (2026-12-23, toolbox run 51536252302); the addresses are documentation addresses
+# line shapes of the real log (2026-12-23); the addresses are documentation addresses
 IP4, IP6, SHORT6 = '203.0.113.77', '2001:db8:0:0:0:0:0:1f', '2001:db8::1f'
 START = '[23Dec2026 22:38:06.815] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running: args []'
 FOUND = ('[23Dec2026 22:39:34.319] [main/INFO] [net.minecraft.server.MinecraftServer/]: Found new data pack '

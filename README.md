@@ -12,10 +12,12 @@ Operations for the G-Portal Minecraft server (Actions tab -> pick workflow -> Ru
   for lab testing and the run stops, it is never installed by that run). The daily schedule is frozen.
 - **pack-release.yml** - builds the player download (the TFG Crownfall client zip) and attaches it to a release here.
 - **server-file.yml** - get/append/put/delete one server file over FTP (never prints `server.properties`).
-- **server-settings.yml** - read-only: eleven harmless keys of `server.properties`, nothing else of that file.
+- **server-settings.yml** - read-only: fourteen harmless keys of `server.properties`, nothing else of that file.
 - **server-log.yml** ("Server log (safe read)") - read-only: the lines of the server's log that matter, no network addresses.
 - **grassland-datapack.yml** ("World datapack") - check / upload / remove one datapack zip in `world4/datapacks`;
   the sequence for the airbase terrain run is in docs/airbase/RUNBOOK.md.
+- **base-kit.yml** ("Base kit") - check / upload / undo everything one stop of the server needs (style pack, data packs, server
+  script, settings), every file read back; step by step in docs/airbase/BASE-KIT.md.
 - **fetch-logs.yml** - print the server's latest.log tail + newest crash report.
 
 Secrets (Settings -> Secrets and variables -> Actions -> Repository secrets):

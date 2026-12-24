@@ -42,6 +42,8 @@ WANTED = re.compile('|'.join((
     r"Couldn't (load (tag|function)|read tag list)", r'Not all defined tags', r'Whilst parsing command',
     r'[0-9]+ data pack\(s\)',                                                                        # the pack
     r'Running function', r'Function \S+ returned', r'Failed to execute function', r'Command execution stopped',
+    r'Registered structure pack', r'(Missing Mod: .* for Pack|Wrong Pack Format|Error Reading pack)',
+    r'Loaded script server_scripts', r'KubeJS server scripts',                                       # the base kit
     r'\[Airbase\]', r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',           # the run
     r"Can't keep up!", r'A single server tick took', r'Considering it to be crashed',
     r'(Preparing|saved to:?.*) crash.report', r'Encountered an unexpected exception', r'Exception ticking world',

@@ -42,13 +42,16 @@ function-permission-level=2\x20
 level-type=minecraft\\:normal
 spawn-protection=0
 max-world-size=29999984
+spawn-npcs=true
+spawn-animals=true
+spawn-monsters=false
 '''
 EXPECTED = ['max-tick-time: 60000',
             'function-permission-level: 2 (note: 1 white-space character(s) follow it in the file and the game does '
             'not remove them)',
             'op-permission-level: 4', 'view-distance: 10', 'simulation-distance: 8', 'spawn-protection: 0',
             'level-name: world4', 'difficulty: easy', 'enable-command-block: false', 'sync-chunk-writes: true',
-            'max-world-size: 29999984']
+            'max-world-size: 29999984', 'spawn-npcs: true', 'spawn-animals: true', 'spawn-monsters: false']
 
 
 def lines_of(text, keys=None):
@@ -64,11 +67,11 @@ class Filter(unittest.TestCase):
         self.assertEqual(lines_of(FAKE), EXPECTED)
         self.assertEqual([l.split(':')[0] for l in lines_of(FAKE)], list(P.ALLOWED))
 
-    def test_the_allowlist_is_exactly_the_eleven_keys(self):
+    def test_the_allowlist_is_exactly_the_fourteen_keys(self):
         self.assertEqual(sorted(P.ALLOWED), sorted([
             'max-tick-time', 'function-permission-level', 'op-permission-level', 'view-distance',
             'simulation-distance', 'spawn-protection', 'level-name', 'difficulty', 'enable-command-block',
-            'sync-chunk-writes', 'max-world-size']))
+            'sync-chunk-writes', 'max-world-size', 'spawn-npcs', 'spawn-animals', 'spawn-monsters']))
         self.assertEqual(set(P.SHAPE), set(P.ALLOWED))
         for k in P.ALLOWED:
             self.assertNotRegex(k, r'(?i)rcon|password|secret|token|ip$|port')
@@ -311,7 +314,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(left, [])
         self.clean(out, err)
 
-    def test_fetch_of_a_missing_file_is_an_error_not_eleven_times_not_set(self):
+    def test_fetch_of_a_missing_file_is_an_error_not_fourteen_times_not_set(self):
         rc, out, err, sent, left = self.fetch()
         self.assertEqual(rc, 1, out + err)
         self.assertIn('is not on the server', out)

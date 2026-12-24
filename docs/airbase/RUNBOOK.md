@@ -91,11 +91,12 @@ Everything here only reads the server. The one exception is `max-tick-time` in 2
 | workflow | what it is for here |
 |---|---|
 | [World datapack](https://github.com/adamtradii/gportal-ops/actions/workflows/grassland-datapack.yml) | check, upload, remove (2.2, 3, 5) |
-| [Server settings (safe read)](https://github.com/adamtradii/gportal-ops/actions/workflows/server-settings.yml) | eleven keys of `server.properties` (2.3, 4.2) |
+| [Server settings (safe read)](https://github.com/adamtradii/gportal-ops/actions/workflows/server-settings.yml) | fourteen keys of `server.properties` (2.3, 4.2) |
 | [Server log (safe read)](https://github.com/adamtradii/gportal-ops/actions/workflows/server-log.yml) | the lines that matter, addresses hidden (4.2, 4.6, 5) |
 | [Server file toolbox](https://github.com/adamtradii/gportal-ops/actions/workflows/server-file.yml) | read `config/torchmaster.toml` (2.4); set `max-tick-time` (2.3) |
 | [Copy world regions](https://github.com/adamtradii/gportal-ops/actions/workflows/world-region-copy.yml) | the area as files, and a listing of `world4` (2.6, 2.10, 5) |
 | [Fetch server logs](https://github.com/adamtradii/gportal-ops/actions/workflows/fetch-logs.yml) | only for the newest crash report, addresses hidden (4.6) |
+| [Base kit](https://github.com/adamtradii/gportal-ops/actions/workflows/base-kit.yml) | not part of this run: everything for the base itself in one upload, docs/airbase/BASE-KIT.md |
 
 ### 2.2 What is in world4/datapacks: "World datapack", mode = check
 All other inputs stay as they are. It sends only `cd`, `get` and `ls` **[V: S9]**. It is also the first contact of the new
@@ -119,7 +120,7 @@ and then any other entry of the folder with its size, or `nothing else is in the
   example a network error: run the check again.
 
 ### 2.3 Settings: "Server settings (safe read)", `keys` empty
-It prints eleven keys and nothing else of that file; the copy is deleted **[V: S9]**.
+It prints fourteen keys and nothing else of that file; the copy is deleted **[V: S9]**.
 
 | key | what to compare it with |
 |---|---|
@@ -128,7 +129,8 @@ It prints eleven keys and nothing else of that file; the copy is deleted **[V: S
 | `op-permission-level` | Game default 4 **[V: S3f]**. `/kill` and `/function` need 2, `/save-all flush` needs 4 **[V: S3e]**. The owner ran `/function` on Dec 23 **[V: S2]**, so they have at least 2; whether they have 4 is **[NOT VERIFIED]**. |
 | `level-name` | Must be `world4` **[V: S4]**. |
 | `view-distance`, `simulation-distance`, `sync-chunk-writes` | Lab: 5, 5, false **[V: S11]**. Game defaults 10, 10, true **[V: S3f]**. What a difference does to the run time is **[NOT VERIFIED]**. |
-| `enable-command-block`, `spawn-protection`, `difficulty`, `max-world-size` | For the record. Defaults false, 16, easy, 29999984 **[V: S3f]**. |
+| `spawn-npcs`, `spawn-animals` | Both must be `true` (the default): with `spawn-npcs=false` the colonists would be removed. |
+| `enable-command-block`, `spawn-protection`, `difficulty`, `max-world-size`, `spawn-monsters` | For the record. Defaults false, 16, easy, 29999984 **[V: S3f]**. |
 
 `<key>: not set` means that the game uses its default **[V: S3f]**.
 

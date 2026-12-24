@@ -49,13 +49,17 @@ unless `replace_cus2=true`.
   exactly that path (`550 path does not exists (<path>)`), every upload read back and compared, every session and every run with a time
   limit (a silent FTP server kept one lftp `cd` busy for ten minutes). `tfg_ftp.py` (pack updaters) keeps its older, looser test.
 - **Never print `server.properties`** (the panel writes rcon.password into it). `server-settings.yml` ("Server settings (safe read)",
-  `scripts/props_keys.py`) prints eleven allowlisted keys and nothing else. `server-file.yml` (`scripts/server_file.py`) refuses get, put
+  `scripts/props_keys.py`) prints fourteen allowlisted keys and nothing else. `server-file.yml` (`scripts/server_file.py`) refuses get, put
   and delete for that file; `append` sets a key without printing the file, reads it back, and puts the old one back when that fails.
 - **Read the server's log with `server-log.yml`** ("Server log (safe read)", `scripts/server_log.py`): the lines that matter, no network
   addresses, plus the names of the older logs. The game begins a new `latest.log` at every start and at midnight: look at the first time
   stamp before concluding that something did not happen.
 - A new zip in `world4/datapacks` is enabled by the game at the next server start (log: `Found new data pack file/<zip>, loading it
   automatically`); it does nothing until an op types its `/function ...:start`. Sources and the full sequence: the run book.
+- **`base-kit.yml` ("Base kit", `scripts/base_kit.py`, docs/airbase/BASE-KIT.md)**: check | upload | undo for a whole kit in one run: a style
+  pack folder, data packs, one KubeJS script, single values in TOML files and the resource pack keys of `server.properties`. It obeys
+  `pack/basekit/manifest.json` and nothing else. Files come in with `python3 scripts/base_kit.py add ...`; after a change by hand in
+  `pack/basekit/kit.json` or in a file of the kit: `python3 scripts/base_kit.py manifest` (`test_base_kit.py` notices when that was forgotten).
 - Tests: `test_ftp_exact.py`, `test_datapack_guard.py`, `test_datapack_ftp.py`, `test_props_keys.py`, `test_server_log.py`,
   `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
   until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
@@ -195,9 +199,10 @@ CurseForge, Modrinth or modrepo.de directly - GitHub Actions is the only plane)
   `append` is a SET: a `key=value` line replaces an existing line with that
   key; other lines are appended once. Use `\n` in `content` for several lines.
   Only `append` works for `server.properties` (RCON password): read it with `server-settings.yml`.
-- `server-settings.yml` - read-only: eleven harmless keys of `server.properties`.
+- `server-settings.yml` - read-only: fourteen harmless keys of `server.properties`.
 - `server-log.yml` - read-only: the lines of `logs/latest.log` (or an older log) that matter, addresses hidden.
 - `grassland-datapack.yml` - check / upload / remove one datapack zip in `world4/datapacks`.
+- `base-kit.yml` - check / upload / undo the base kit (style pack, data packs, script, settings): docs/airbase/BASE-KIT.md.
 - `fetch-logs.yml` - prints `logs/latest.log` tail (400 lines), newest crash
   report (addresses hidden), and a root `ls`. Job logs over ~70 KB come back as a file from the
   MCP tool; parse `logs_content` with python and grep for

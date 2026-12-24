@@ -1,0 +1,14 @@
+{
+  "icon": "military_base.png",
+  "name": "US Military Base",
+  "authors": [
+    "US Military Base crew"
+  ],
+  "desc": "A working airbase: green arched hangars, barracks huts, dark deepslate trim, concrete pads and floodlights. Every lot is a multiple of 8 blocks, so huts, roads and fences line up.",
+  "mods": [
+    "structurize",
+    "minecolonies"
+  ],
+  "version": "2",
+  "pack-format": "1"
+}

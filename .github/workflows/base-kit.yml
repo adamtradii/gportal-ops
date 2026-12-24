@@ -1,0 +1,63 @@
+# The base kit: everything one stop of the server needs, in one run. How to use it, step by step: docs/airbase/BASE-KIT.md
+#   check    read-only: for every entry of the manifest missing / same / different, the present value of every setting, and
+#            what else lies in those folders. Red = an upload would be refused, and it says why.
+#   upload   style pack, data packs, server script, settings: every file is read back and compared
+#   undo     takes exactly that away again and puts the settings back
+# upload and undo need the server STOPPED: type STOPPED in confirm, and the sha256 of the reviewed pack/basekit/manifest.json.
+# A run that failed or was cut off: start a NEW run with the same inputs, it goes on where the old one ended ("Re-run jobs" is
+# refused). Make a new backup in the G-Portal panel before the first upload.
+# All rules are in scripts/base_kit.py (tests: scripts/test_base_kit.py). It ends by itself after 13 minutes at the latest and
+# says what it knows; the job limit below is only the last resort.
+# THIS REPOSITORY IS PUBLIC: everybody can read the log, the summary and the artifact.
+name: Base kit
+run-name: "Base kit: ${{ inputs.mode }}"
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = only look. upload and undo change the server."
+        type: choice
+        options: [check, upload, undo]
+        default: check
+      manifest_sha256:
+        description: "upload / undo: the sha256 of pack/basekit/manifest.json as written down at its review"
+        required: false
+        default: ""
+      confirm:
+        description: "upload / undo: type STOPPED once the server is stopped"
+        required: false
+        default: ""
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MODE: ${{ inputs.mode }}
+      MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the request and the kit (no server contact, no FTP secrets in this step)
+        run: python3 scripts/base_kit.py guard
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Run on the server
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/base_kit.py run
+      - name: Keep server files that were replaced (never a script or a settings file)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-kit-replaced
+          path: replaced
+          if-no-files-found: ignore
+          retention-days: 14

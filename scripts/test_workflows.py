@@ -153,7 +153,7 @@ class Static(unittest.TestCase):
             src = f.read()
         for bad in ('debug', 'set -x', 'cmd:trace', 'print(data', 'print(pairs', 'sys.stderr'):
             self.assertNotIn(bad, src)
-        self.assertEqual(len(P.ALLOWED), 11)
+        self.assertEqual(len(P.ALLOWED), 14)
 
 
 class PublicLog(unittest.TestCase):
