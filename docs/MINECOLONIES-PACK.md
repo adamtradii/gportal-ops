@@ -58,6 +58,12 @@ the pack, the addon check). **The split is right.**
    rewrites `pack/basekit/manifest.json` with your own tool (`base_kit.py manifest`), nothing else in the kit is touched. **So the sha256 of the manifest is
    a new one**: take it from the file on `main`. The plots, hut positions, fronts and road pieces are the same as in version 2, your site plan stays valid. The author
    name is the neutral one you chose.
+   **Your one-command start works with version 3 as it is.** Checked against `colony_pack.zip` of branch `feat/colony-notes`, commit 1cdded4: all 425 block tests inside
+   its 13 buildings find the same block in version 3 (offline comparison, not a server run). Of the 13 buildings Warehouse 5 and the three Residences 5 are unchanged, the others
+   differ in 2 to 36 blocks: mostly the winding stair in the Guard Tower and the Town Hall, lamps, and stone bricks above lamps. Your finding that the engineer stops for good at
+   Guard Tower 4 to 5 is one of the faults version 3 cures. The same `/structurize paste` command laid a whole town of version 3 (231 pieces, level 5) on my servers.
+   **Short of time, and version 2 is the one you rehearsed?** For today's 13 buildings it makes no difference: they are placed at their top level, no builder works on them.
+   `main` before my commit is d20bcca. But exchange the folder at the next stop, before the owner orders a Gatehouse, Guard Tower, Barracks or Fuel Depot from a builder.
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link

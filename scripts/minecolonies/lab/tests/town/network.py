@@ -101,7 +101,8 @@ def upgrade(limit=60000):
     for level in range(2, 6):
         a = clock(); lab(f'upgrade {hut}'); now = 0
         while now < level and clock()-a < limit:
-            raw('time set 1000'); wait(500, 200); lab(f'building {hut} {T.RUN}/net_building.json')      # always day: builders sleep at night; now = load('net_building')['level']
+            raw('time set 1000'); wait(500, 200)                                       # always day: builders sleep at night
+            lab(f'building {hut} {T.RUN}/net_building.json'); now = load('net_building')['level']
         stands = [re.search(r'id: "([\w:]+)"', raw(f'data get block {at(dy)}')) for dy in (-2, -1, 0)]
         print(f'level {now} after {clock()-a} ticks | in the hatch', [m and m[1] for m in stands], '| linked', bool(re.search(r'colonyId: [1-9]', raw(f'data get block {at(0)} link'))), flush=True)
 
