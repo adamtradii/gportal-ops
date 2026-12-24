@@ -5,7 +5,8 @@
 //   /colony look <x0 y0 z0 x1 y1 z1>        looks into a building box before it is overwritten: answers 1 = free, 2 = something of a player is in there (named in the chat)
 //   /colony firstday                        menu, first food, fuel, tools and people (each part only once per building)
 //   /colony supply                          puts into the depot what the people ask for right now (building material, tools, medicine)
-//   /colony round <x y z>                   called by the data pack a few times in the first minutes: supply, and the engineer's first job
+//   /colony round <x y z> [id:count,...]    called by the data pack a few times in the first minutes: supply, and the engineer's first job
+//   /colony raids on|off                    attacks on the colony allowed or not (kept in the world)
 //   /colony people <n>                      brings colonists until n live there
 //   /colony report                          what stands, who works where, what is asked for
 // Every part is wrapped: an error is told to the player and written to the log, nothing else stops.
@@ -25,6 +26,8 @@ ServerEvents.commandRegistry(event => {
   // the id of a block without touching the block object itself (hut blocks pull client classes into the script engine and fill the log)
   let idAt = (level, p) => String(level.getBlock(p).getId())
   let told = {}
+  // things without a body that may stay where a building goes (glue of old contraptions, dropped items, marks, flying things); vehicles, item frames and the like are reported
+  let HARMLESS = /(^|:)(item|experience_orb|marker|interaction|super_glue|[a-z]*_display|[a-z_]*arrow|area_effect_cloud|falling_block|fishing_bobber|lightning_bolt)$/
 
   let NAMES = { townhall: 'Headquarters', hospital: 'Clinic', guardtower: 'Guard tower', deliveryman: 'Courier', warehouse: 'Supply depot', cook: 'Mess hall', builder: 'Engineer shop', tavern: 'Tavern', residence: 'Crew quarters' }
 
@@ -81,10 +84,12 @@ ServerEvents.commandRegistry(event => {
 
   let look = (player, level, text) => {
     let n = nums(text), hits = [], count = 0
-    inBox(level, n, (p, s) => { count++; if (hits.length < 3) hits.push(idAt(level, p).split(':')[1].replaceAll('_', ' ') + ' at ' + p.toShortString()) })
+    inBox(level, n, (p, s) => {
+      if (idAt(level, p).endsWith('_sign') && idAt(level, p.below()) == 'minecraft:yellow_concrete') return                 // the hill pack's mark for this lot
+      count++; if (hits.length < 3) hits.push(idAt(level, p).split(':')[1].replaceAll('_', ' ') + ' at ' + p.toShortString()) })
     let AABB = cls('net.minecraft.world.phys.AABB'), box = new AABB(n[0], n[1], n[2], n[3] + 1, n[4] + 1, n[5] + 1)
     level.getEntities(null, box).forEach(q => {
-      if (q.isLiving() || String(q.getType()).indexOf('item') >= 0 && String(q.getType()).indexOf('frame') < 0 || String(q.getType()).indexOf('experience') >= 0) return
+      if (q.isLiving() || HARMLESS.test(String(q.getType()).replace(/^entity\./, '').replace(/\./g, ':'))) return
       count++; if (hits.length < 3) hits.push(String(q.getName().getString()) + ' at ' + q.blockPosition().toShortString())
     })
     if (count == 0) return 1
@@ -121,8 +126,9 @@ ServerEvents.commandRegistry(event => {
   // what the first day needs: menu and food for the mess hall (homes of level 5 only accept filling dishes: 6 or more food points), fuel for the stove, gear for the first workers
   // (people from level 5 homes also want 5 different dishes, 3 of them from the colony mod itself; the stove keeps up to 64 x its level of each dish)
   let DISHES = ['minecraft:cooked_beef', 'minecraft:cooked_chicken', 'minecraft:cooked_salmon', 'minecolonies:steak_dinner', 'minecolonies:cheese_pizza', 'minecolonies:tacos', 'minecolonies:fish_n_chips', 'minecolonies:apple_pie']
-  let GEAR = [['minecraft:iron_sword', 2], ['minecraft:shield', 2], ['minecraft:bow', 2], ['minecraft:arrow', 128], ['minecraft:iron_helmet', 2], ['minecraft:iron_chestplate', 2], ['minecraft:iron_leggings', 2], ['minecraft:iron_boots', 2],
-    ['minecraft:iron_pickaxe', 2], ['minecraft:iron_axe', 2], ['minecraft:iron_shovel', 2], ['minecraft:iron_hoe', 1], ['minecraft:shears', 1]]
+  let WEAPONS = [['minecraft:iron_sword', 1], ['minecraft:shield', 1], ['minecraft:bow', 1], ['minecraft:arrow', 64]]                  // straight into each guard tower: armed at once
+  let TOOLS = [['minecraft:iron_pickaxe', 1], ['minecraft:iron_axe', 1], ['minecraft:iron_shovel', 1], ['minecraft:iron_hoe', 1], ['minecraft:shears', 1]]     // straight into the engineer shop
+  let GEAR = [['minecraft:iron_helmet', 2], ['minecraft:iron_chestplate', 2], ['minecraft:iron_leggings', 2], ['minecraft:iron_boots', 2], ['minecraft:iron_sword', 1], ['minecraft:iron_pickaxe', 1], ['minecraft:iron_axe', 1]]   // into the depot: the couriers' first trips
   let MEDICINE = [['minecraft:carrot', 64], ['minecraft:potato', 64], ['minecraft:poppy', 16], ['minecraft:dandelion', 16], ['minecraft:kelp', 16], ['minecraft:honey_bottle', 8], ['minecraft:golden_apple', 8]]   // influenza, measles, smallpox
   let put = (b, id, n) => {
     let U = cls('com.minecolonies.api.util.InventoryUtils'), size = Item.of(id).getMaxStackSize(), lost = 0
@@ -133,7 +139,7 @@ ServerEvents.commandRegistry(event => {
 
   let firstday = (player, level, text) => {
     let c = mine(level, player); if (!c) { warn(player, 'No colony found.'); return 0 }
-    let kinds = {}, done = []
+    let kinds = {}, done = [], v = String(text).trim().split(/\s+/)
     c.getServerBuildingManager().getBuildings().values().forEach(b => {
       if (!b.isBuilt()) return
       let k = nice(b); if (!kinds[k]) kinds[k] = []; kinds[k].push(b)
@@ -148,9 +154,12 @@ ServerEvents.commandRegistry(event => {
       if (first) { let each = 64 * b.getBuildingLevel(); DISHES.forEach(d => put(b, d, each)); put(b, 'minecraft:charcoal', 128); done.push('its racks hold ' + DISHES.length * each + ' meals') }
     }
     if (first && kinds.hospital) { let b = kinds.hospital[0]; MEDICINE.forEach(g => put(b, g[0], g[1])); done.push('the clinic holds medicine') }
-    if (first && kinds.warehouse) { let b = kinds.warehouse[0]; GEAR.forEach(g => put(b, g[0], g[1])); DISHES.forEach(d => put(b, d, 128)); done.push('the depot holds weapons, armour, tools and more food') }
+    if (first && kinds.guardtower) { kinds.guardtower.forEach(b => WEAPONS.forEach(g => put(b, g[0], g[1]))); done.push('the guard towers hold weapons') }
+    if (first && kinds.builder) TOOLS.forEach(g => put(kinds.builder[0], g[0], g[1]))
+    if (first && kinds.warehouse) { let b = kinds.warehouse[0]; GEAR.forEach(g => put(b, g[0], g[1])); DISHES.forEach(d => put(b, d, 128)); done.push('the depot holds armour, tools and more food') }
+    if (first && v[1] == 'noraids') raids(player, level, 'off')
     bag.putBoolean('colony_base_firstday', true)
-    let n = parseInt(text) || 14; people(player, level, n)
+    people(player, level, parseInt(v[0]) || 14)
     if (done.length) say(player, 'Ready: ' + done.join('; ') + '.')
     say(player, 'Jobs and homes are given out by themselves within a minute. The couriers bring the gear from the depot.')
     return 1
@@ -185,8 +194,19 @@ ServerEvents.commandRegistry(event => {
     if (v.length >= 3 && !bag.getBoolean('colony_base_firstjob')) {
       let h = c.getServerBuildingManager().getBuilding(at(parseInt(v[0]), parseInt(v[1]), parseInt(v[2]))), e = null
       c.getServerBuildingManager().getBuildings().values().forEach(b => { if (!e && nice(b) == 'builder' && b.isBuilt() && b.getAllAssignedCitizen().size() > 0) e = b })
-      if (h && e && h.getBuildingLevel() < h.getMaxBuildingLevel()) { h.requestUpgrade(player, e.getPosition()); bag.putBoolean('colony_base_firstjob', true); say(player, 'The engineer got his first job: ' + (NAMES[nice(h)] || nice(h)) + ' to level ' + (h.getBuildingLevel() + 1) + '. Watch him at ' + h.getPosition().toShortString() + '.') }
+      if (h && e && h.getBuildingLevel() < h.getMaxBuildingLevel()) {
+        if (v[3]) v[3].split(',').forEach(q => { let i = q.lastIndexOf(':'), k = parseInt(q.substring(i + 1)); put(e, q.substring(0, i), k) })      // the material for this job lies ready in his shop
+        h.requestUpgrade(player, e.getPosition()); bag.putBoolean('colony_base_firstjob', true); say(player, 'The engineer got his first job: ' + (NAMES[nice(h)] || nice(h)) + ' to level ' + (h.getBuildingLevel() + 1) + '. Watch him at ' + h.getPosition().toShortString() + '.') }
     }
+    return 1
+  }
+
+  // raids: a switch of the colony itself, kept in the world (the same as /minecolonies colony canSpawnRaiders <id> true|false)
+  let raids = (player, level, text) => {
+    let c = mine(level, player); if (!c) { warn(player, 'No colony found.'); return 0 }
+    let on = String(text).trim() == 'on', R = c.getRaiderManager()
+    if (on || String(text).trim() == 'off') { R.setCanHaveRaiderEvents(on); c.markDirty() }
+    say(player, 'Raids are ' + (R.canHaveRaiderEvents() ? 'ON. The first one can come after the tenth night.' : 'OFF. Switch them on with /colony raids on, best when more guards stand.'))
     return 1
   }
 
@@ -194,7 +214,7 @@ ServerEvents.commandRegistry(event => {
   let withText = (name, job) => Commands.literal(name).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday)).then(withText('round', round)).then(named('supply', supply)).then(withText('people', (p, l, t) => people(p, l, parseInt(t))))
+  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday)).then(withText('round', round)).then(named('supply', supply)).then(withText('raids', raids)).then(withText('people', (p, l, t) => people(p, l, parseInt(t))))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })

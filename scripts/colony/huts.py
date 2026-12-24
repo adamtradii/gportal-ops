@@ -2,7 +2,7 @@
 """huts.py - turns the building lots of a base plan into a data pack that places them FINISHED, one every five seconds.
 
     python3 huts.py --plan plan_phase1.json --phase 1 --pack "pack/US Military Base" --out out/ [--joint <folder with check.py, planlib.py>]
-                    [--level Q1=3] [--name "Colony name"] [--player <name>] [--seconds 5] [--people 14] [--first-job T1] [--force]
+                    [--level Q1=3] [--name "Colony name"] [--player <name>] [--seconds 5] [--people 14] [--first-job T1] [--raids off|leave] [--force]
 
 Writes <out>/colony_pack.zip (pack_format 48, namespace `colony`), <out>/huts.json (every building: hut block, box, turn, level) and <out>/huts.md.
 In the game an operator types /function colony:start. He becomes the owner: he is marked with the tag colony_owner, no name is stored in the pack.
@@ -23,7 +23,7 @@ CLAIM_ANY = (0, 1, 1, 1, 2, 2)
 FIRST_CLAIM, FAR = 4, 20                                 # initialColonySize, maxColonySize (minecolonies-server.toml, pack defaults)
 TOWERS = ((0, 0, 0), (24, 0, 1), (24, 24, 2), (0, 24, 3))  # barracks towers: north-west corner in the unturned 32 x 32 lot, quarter turns
 OWNER = '@a[tag=colony_owner,limit=1]'
-ROUNDS = (45, 90, 180, 300, 600)                         # seconds after the last building
+ROUNDS = (45, 100, 130, 170, 220, 280, 360, 480, 600)                         # seconds after the last building
 
 
 class Stop(Exception):
@@ -162,6 +162,19 @@ def with_checker(joint, plan, B, phase):
     return bad, d['result'], d.get('ground', '')
 
 
+def site_cells(joint, B, per_lot=4):
+    """a few cells per lot that are rock (or a hole) TODAY and must be air (or ground) when the halls are carved and the lots levelled: the start refuses while one of them is still as today"""
+    import ground as G, numpy as np                                                          # noqa: E401
+    for b in B:
+        x0, y0, z0, x1, y1, z1 = b['box']; f = b['floor']; b['site'] = []
+        if not (G.X0 <= x0 and x1 <= G.X1 and G.Z0 <= z0 and z1 <= G.Z1): continue
+        c = np.asarray(G.CLS[f:y1 + 1, z0 - G.Z0:z1 - G.Z0 + 1, x0 - G.X0:x1 - G.X0 + 1]); rock = np.argwhere(c[1:] == G.ROCK); hole = np.argwhere(np.isin(c[0], (G.AIR, G.WATER, G.PLANT)))
+        for a, kind in ((rock, 'air'), (hole, 'ground')):
+            if len(a) < 12: continue                                                         # hardly anything to do there: no proof either way
+            for i in np.linspace(len(a) * 0.1, len(a) * 0.9, per_lot).astype(int):
+                q = a[i]; b['site'].append((x0 + int(q[-1]), f + 1 + int(q[0]) if kind == 'air' else f, z0 + int(q[-2]), kind))
+
+
 # ---- the data pack ------------------------------------------------------------------------------------------------------------------
 def tell(text, color='green', who='@a[tag=colony_owner]', bold=False, more=None):
     j = [{'text': '[Base] ', 'color': 'dark_green'}, dict({'text': text, 'color': color}, **({'bold': True} if bold else {}))]
@@ -173,7 +186,23 @@ def click(text, command, color='aqua'):
     return {'text': text, 'color': color, 'underlined': True, 'clickEvent': {'action': 'run_command', 'value': command}, 'hoverEvent': {'action': 'show_text', 'contents': command}}
 
 
-def functions(B, name, seconds, people, player, job=None):
+ITEM = {'wall_torch': 'torch', 'soul_wall_torch': 'soul_torch', 'redstone_wall_torch': 'redstone_torch', 'redstone_wire': 'redstone', 'water': None, 'air': None, 'bubble_column': None}
+
+
+def material(root, job):
+    """what the engineer needs to raise a pasted building by one level: blocks of the next file that are not in the present one, as item:count (a tenth more, for safety)"""
+    def cells(path):
+        n = nbt(open(os.path.join(root, *path.split('/')) + '.blueprint', 'rb').read()); b = n['blocks']; pal = [q['Name'] for q in n['palette']]; k = int(n['size_x']) * int(n['size_y']) * int(n['size_z'])
+        return [pal[((b[i // 2] & 0xffffffff) >> 16) if i % 2 == 0 else (b[i // 2] & 0xffff)] for i in range(k)], [q.get('Properties') or {} for q in n['palette']], n
+    a, b = cells(job['path'])[0], cells(job['path'][:-1] + str(job['level'] + 1))[0]; c = {}
+    for x, y in zip(a, b):
+        if x == y or y.startswith('structurize:') or y == 'minecraft:air' or 'blockhut' in y: continue
+        i = y.split(':'); i = '%s:%s' % (i[0], ITEM.get(i[1], i[1])) if ITEM.get(i[1], i[1]) else None
+        if i: c[i] = c.get(i, 0) + 1
+    return ','.join('%s:%d' % (i, k + (k + 9) // 10) for i, k in sorted(c.items(), key=lambda q: -q[1]))
+
+
+def functions(B, name, seconds, people, player, job=None, noraids=True):
     n = len(B); T = seconds * 20; F = {}; hq = B[0]; owner = player or OWNER; hx, hy, hz = hq['hut']; P = lambda b: '%d %d %d' % b['hut']; last = n + 1
     who = player or '@a[tag=colony_owner]'
     say = lambda t, c='green', **k: tell(t, c, who, **k)
@@ -181,15 +210,32 @@ def functions(B, name, seconds, people, player, job=None):
         '# typed by the operator who shall own the base. Safe to type again: buildings that stand are skipped.',
         'execute unless entity @s[type=minecraft:player] run return run say [Base] A player has to type this in the chat: /function colony:start',
         'scoreboard objectives add colony dummy',
-        'schedule clear colony:loop',
-        'tag @a remove colony_owner', 'tag @s add colony_owner',
+        '# somebody else has started this base already',
+        'execute if score #owned colony matches 1 unless entity @s[tag=colony_owner] run return run ' + tell('This base was started by another player. Only that player can go on with it. (An operator can forget that with /function colony:reset)', 'gold', '@s'),
+        '# it is running already: do not begin anew, only make sure that it goes on',
+        'execute if score #busy colony matches 1 if score #stop colony matches 0 run return run function colony:zz/running',
+        '# are the halls carved and the lots levelled? (a few cells per lot that were rock or a hole before)',
+        '# the hill pack leaves {done:1b} in the storage hill:state at its Done message; without that flag the cells themselves decide',
+        'scoreboard players set #site colony 0', 'execute unless data storage hill:state {done:1b} run function colony:zz/sites', 'execute if score #site colony matches 1.. run return run function colony:zz/nosites',
+        'tag @a remove colony_owner', 'tag @s add colony_owner', 'scoreboard players set #owned colony 1', 'scoreboard players set #busy colony 1',
         'scoreboard players set #stop colony 0', 'scoreboard players set #step colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0',
         'scoreboard players set #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #told colony 0',
         tell('%d buildings are coming, one every %d seconds. Stay online, in the overworld, and off the building sites.' % (n, seconds), who='@s', more=[{'text': ' '}, click('[Stop]', '/function colony:stop', 'red')]),
         'schedule function colony:loop 1s replace']
-    F['stop'] = ['schedule clear colony:loop'] + ['schedule clear colony:zz/round%d' % k for k in range(1, len(ROUNDS) + 1)] + [ 'scoreboard objectives add colony dummy', 'scoreboard players set #stop colony 1', 'function colony:zz/release',
+    F['zz/running'] = ['schedule function colony:loop 1s replace', tell('It is running already. The next building comes in a moment.', 'gold', '@s')]
+    F['reset'] = ['# forgets who started the base and where the chain was. Buildings and colony stay.', 'function colony:stop', 'tag @a remove colony_owner', 'scoreboard objectives remove colony', tell('Forgotten. /function colony:start begins again; what stands is skipped.', who='@s')]
+    T_ = [b for b in B if b.get('site')]; ch = sorted({(c[0] >> 4, c[2] >> 4) for b in T_ for c in b['site']} | {b['chunk'] for b in T_})
+    F['zz/sites'] = ['# are the halls carved and the lots levelled? %d test cells in %d lots that are rock or a hole today; a lot with more than half of them unchanged is not ready' % (sum(len(b['site']) for b in T_), len(T_))]
+    F['zz/sites'] += ['forceload add %d %d' % (x * 16, z * 16) for x, z in ch]
+    for b in T_:
+        F['zz/sites'] += ['scoreboard players set #c colony 0'] + ['execute %s block %d %d %d #minecraft:air run scoreboard players add #c colony 1' % ('unless' if k == 'air' else 'if', x, y, z) for x, y, z, k in b['site']]
+        F['zz/sites'] += ['execute if block %s %s run scoreboard players set #c colony 0' % (P(b), b['block']), 'execute if score #c colony matches %d.. run scoreboard players add #site colony 1' % (len(b['site']) // 2 + 1),
+                          'execute if score #c colony matches %d.. run ' % (len(b['site']) // 2 + 1) + tell('Not ready yet: the site of the %s.' % (b['name'][0].lower() + b['name'][1:]), 'gray', '@s')]
+    F['zz/sites'] += ['forceload remove %d %d' % (x * 16, z * 16) for x, z in ch]
+    F['zz/nosites'] = [tell('The halls in the hill are not finished yet. First type /function hill:start and wait for its Done message, then type this again. Nothing was changed.', 'gold', '@s')]
+    F['stop'] = ['schedule clear colony:loop'] + ['schedule clear colony:zz/round%d' % k for k in range(1, len(ROUNDS) + 1)] + [ 'scoreboard objectives add colony dummy', 'scoreboard players set #stop colony 1', 'scoreboard players set #busy colony 0', 'function colony:zz/release',
                  say('Stopped. What stands, stands. ', 'gold', more=[click('[Go on]', '/function colony:go')])]
-    F['go'] = ['execute unless entity @s[tag=colony_owner] run return run function colony:start', 'scoreboard players set #stop colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'schedule function colony:loop 1s replace', say('Going on.')]
+    F['go'] = ['execute unless entity @s[tag=colony_owner] run return run function colony:start', 'scoreboard players set #stop colony 0', 'scoreboard players set #busy colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'schedule function colony:loop 1s replace', say('Going on.')]
     # the heart: every few seconds one look at the building whose turn it is
     L = ['# runs every %d seconds until all buildings stand' % seconds, 'execute if score #stop colony matches 1 run return 0', 'schedule function colony:loop %dt replace' % T,
          '# the owner must be there, and in the overworld (the game pastes into the world HE is in)', 'execute unless entity %s run return 0' % owner,
@@ -209,6 +255,8 @@ def functions(B, name, seconds, people, player, job=None):
         body += ['execute if entity @a[%s] run return run function colony:b/%s_people' % (R(b), k),
                  '# the helper script (if it is installed) looks for chests, machines and vehicles in the box: 2 = something is there',
                  'scoreboard players set #look colony 0', 'execute store result score #look colony run function colony:b/%s_look' % k, 'execute if score #look colony matches 2 run return 0',
+                 '# the hill pack marks the hut block with yellow concrete and a sign: take both away without dropping items',
+                 'execute if block %s minecraft:yellow_concrete run setblock %d %d %d minecraft:air' % (P(b), b['hut'][0], b['hut'][1] + 1, b['hut'][2]), 'execute if block %s minecraft:yellow_concrete run setblock %s minecraft:air' % (P(b), P(b)),
                  'scoreboard players add #try colony 1', 'scoreboard players set #ok colony 0',
                  'execute store result score #ok colony run structurize paste %s "%s" "%s" %s true %s' % (P(b), PACK_NAME, b['path'], b['turn'], owner),
                  'execute if score #ok colony matches 0 run return run function colony:b/%s_no' % k,
@@ -233,13 +281,13 @@ def functions(B, name, seconds, people, player, job=None):
             F['b/%s_done' % k] = nxt + ['scoreboard players set #step colony %d' % (i + 1), 'function colony:%s' % ('b/%02d' % (i + 1) if i < n else 'zz/end')]
             F['b/%s_no' % k] = ['execute if score #try colony matches ..2 run return 0', '# refused three times: go on, come back to it at the end', 'scoreboard players set #s%s colony 0' % k, 'scoreboard players add #left colony 1',
                                 say('The game does not accept the %s yet. I go on and try it again at the end.' % label, 'gold'), 'scoreboard players set #try colony 0', 'scoreboard players set #step colony %d' % (i + 1)]
-    F['zz/end'] = ['# all had their turn. Anything left? then two more rounds', 'execute if score #left colony matches 1.. if score #pass colony matches ..2 run return run function colony:zz/again', 'schedule clear colony:loop',
+    F['zz/end'] = ['# all had their turn. Anything left? then two more rounds', 'execute if score #left colony matches 1.. if score #pass colony matches ..2 run return run function colony:zz/again', 'schedule clear colony:loop', 'scoreboard players set #busy colony 0',
                    'function colony:status', 'function colony:zz/release', 'scoreboard players set #ok colony 0', 'execute store result score #ok colony run function colony:zz/firstday',
                    'execute if score #ok colony matches 0 run function colony:zz/firstday_byhand'] + ['schedule function colony:zz/round%d %ds replace' % (k, t) for k, t in enumerate(ROUNDS, 1)]
     for k in range(1, len(ROUNDS) + 1):
-        F['zz/round%d' % k] = ['# the first minutes: what the people ask for goes into the depot, the engineer gets his first job. Loads only when the helper script is installed', 'execute as %s at @s run colony round%s' % (owner, ' %d %d %d' % job['hut'] if job else ' -')]
+        F['zz/round%d' % k] = ['# the first minutes: what the people ask for goes into the depot, the engineer gets his first job. Loads only when the helper script is installed', 'execute as %s at @s run colony round%s' % (owner, ' %d %d %d %s' % (*job['hut'], job['material']) if job else ' -')]
     F['zz/again'] = ['scoreboard players add #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #step colony 1', say('Trying the missing ones again.', 'gold')]
-    F['zz/firstday'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony firstday %d' % (owner, people)]
+    F['zz/firstday'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony firstday %d%s' % (owner, people, ' noraids' if noraids else '')]
     F['zz/firstday_byhand'] = [say('Now by hand: 1. mess hall: put food into its racks and tick it on the page "Menu". 2. Colonists come by themselves (four), more with /minecolonies citizens spawnNew 1.', 'yellow')]
     S = ['# the list of all buildings, true to what stands in the world', 'scoreboard objectives add colony dummy', 'scoreboard players set #sum colony 0']
     for i, b in enumerate(B, 1):
@@ -253,7 +301,7 @@ def functions(B, name, seconds, people, player, job=None):
 
 
 def write(B, claimed, note, a, info):
-    os.makedirs(a.out, exist_ok=True); F = functions(B, a.name, a.seconds, a.people, a.player, next((b for b in B if b['id'] == a.first_job), None)); z = os.path.join(a.out, 'colony_pack.zip')
+    os.makedirs(a.out, exist_ok=True); F = functions(B, a.name, a.seconds, a.people, a.player, next((b for b in B if b['id'] == a.first_job), None), a.raids == 'off'); z = os.path.join(a.out, 'colony_pack.zip')
     def put(zf, name, text):
         i = zipfile.ZipInfo(name, (2026, 12, 24, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16; zf.writestr(i, text)
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
@@ -270,7 +318,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--plan', required=True); p.add_argument('--phase', type=int, default=1); p.add_argument('--pack', required=True, help='folder of the style pack (the one with pack.json)'); p.add_argument('--out', required=True)
     p.add_argument('--joint', help='folder of the joint plan tools; without it only the built-in checks run'); p.add_argument('--level', action='append', default=[], help='ID=n, another level than the plan'); p.add_argument('--name', default='US Military Base')
-    p.add_argument('--player', help='a player name instead of "the one who types" (not for published packs)'); p.add_argument('--seconds', type=int, default=5); p.add_argument('--people', type=int, default=14); p.add_argument('--first-job', help='id of a lot that is placed one level lower and raised by the engineer as his first job (needs the helper script)'); p.add_argument('--force', action='store_true')
+    p.add_argument('--player', help='a player name instead of "the one who types" (not for published packs)'); p.add_argument('--seconds', type=int, default=5); p.add_argument('--people', type=int, default=14); p.add_argument('--first-job', help='id of a lot that is placed one level lower and raised by the engineer as his first job (needs the helper script)'); p.add_argument('--raids', choices=('off', 'leave'), default='off', help='off = the colony starts with raids switched off (/colony raids on switches them on)'); p.add_argument('--force', action='store_true')
     a = p.parse_args(); plan = json.load(open(a.plan)); lv = dict((q.split('=')[0], int(q.split('=')[1])) for q in a.level)
     if a.first_job:
         e = [q for q in plan['plots'] if q['id'] == a.first_job]
@@ -281,10 +329,13 @@ def main():
         B = lots(plan, a.phase, a.pack, lv); bad = overlaps(B); info = 'Checked: no two lots overlap.'
         if a.joint:
             b2, res, ground = with_checker(a.joint, plan, B, a.phase); bad += b2; info += ' Plan checker: %s, no failure; ground %s.' % (res, ground)
+        if a.joint: site_cells(a.joint, B)
         if bad and not a.force: raise Stop('NOTHING WRITTEN:\n  ' + '\n  '.join(bad))
         B, claimed, note = order(B)
     except Stop as x:
         print(x); return 1
+    for b in B:
+        if b['id'] == a.first_job: b['material'] = material(a.pack, b)
     z, F = write(B, claimed, note, a, info)
     for i, b in enumerate(B, 1): print('%2d %-26s L%d %-42s hut %s %s box %s border %d' % (i, b['name'], b['level'], b['path'], b['hut'], b['turn'], b['box'], b['border_before']))
     for q in note: print('note:', q)
