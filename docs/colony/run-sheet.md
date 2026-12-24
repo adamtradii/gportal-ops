@@ -5,24 +5,25 @@ From typing it to the line "All 13 buildings stand.": 66 to 98 seconds in the la
 Proven on 24 Dec in the big lab: 364 mods, the finished halls of the hill pack, a player in survival. Table at the end.
 
 ## A. What is uploaded (server stopped, after the backup), then ONE start. For Claude.
-| What | From `/tmp/claude-0/s/964308353904/scratchpad/colony-cmd/` | To on the server |
+| What | From `/tmp/claude-0/s/964308353904/scratchpad/final/colony/` | To on the server |
 |---|---|---|
-| Building style pack: folder with 360 files (340 buildings), 2 MB, commit f267b75, version 2 | `pack2/US Military Base/` | `blueprints/US Military Base/` (pack.json lies directly in it) |
-| Data pack, 41 KB | `colony_pack.zip` | `world4/datapacks/colony_pack.zip` |
-| Helper script, 20 KB | `colony_base.js` | `kubejs/server_scripts/colony_base.js` |
+| Building style pack: folder with 360 files (340 buildings), 2 MB, version 2, as on main (from commit 44fb5a5) | repository, `pack/us-military-base/dist/US Military Base/` | `blueprints/US Military Base/` or `blueprints/us-military-base/` (pack.json lies directly in it; the folder name does not matter, proven) |
+| Data pack, 77 KB | `colony_pack.zip` | `world4/datapacks/colony_pack.zip` |
+| Helper script, 21 KB | `colony_base.js` | `kubejs/server_scripts/colony_base.js` |
 
 - The restart is needed for the building style only: it is read once, at the start of the server. Data pack and script can be exchanged later with `/reload` (proven).
 - Check in the log after the start: `Registered structure pack: US Military Base`, `Loaded ... KubeJS server scripts ... with 0 errors`, no line `Failed to load function colony:`.
 - Check once in `server.properties`: `spawn-npcs=true` and `spawn-animals=true` (both are the default). With false the people vanish.
 - No other setting is needed tonight (section E).
-- The hill pack comes FIRST (its Done message). Typed too early, my command answers "The halls in the hill are not finished yet" and changes nothing.
+- The hill pack comes FIRST (its Done message). My command ALWAYS looks at the building sites itself, three cells in each of 60 chunks, whatever the hill's record says, and once more right before every single house. No house goes into rock, also not after a crash.
+- My command saves the world by itself before the first and after the last house (the same as `/save-all flush`).
 - Harmless lines in the log: `Error loading blueprint: US Military Base:./blueprints/...` (two per building, the game looks once without the file ending).
 
 ## B. What you do (you are operator; survival or creative, both work)
 1. Join and stay in the overworld. A good place to stand and watch is the iron pad beside the pump (-1180 69 4862): it is on no building site.
 2. Type `/colony start`
-3. Watch the chat: "Building 1 of 13: base headquarters" up to "Building 13 of 13: crew quarters 3", one every 5 seconds. The game adds lines like "All land within 2 chunks of ... has been claimed": that is your border growing.
-4. At the end you see 13 plus signs, "All 13 buildings stand." and "14 people live here now".
+3. The game stands still for a few seconds: "The world is saved". Then watch the chat: "Building 1 of 13: base headquarters" up to "Building 13 of 13: crew quarters 3", one every 5 seconds. The game adds lines like "All land within 2 chunks of ... has been claimed": that is your border growing.
+4. At the end you see 13 plus signs, "All 13 buildings stand.", "14 people live here now" and "The world is saved".
 5. That is all. Nothing to click. If you leave or the server restarts in the middle, it goes on by itself when you are back (proven).
 
 All commands of the evening together: airbase about 1 minute, hill about 30 seconds, this one about 2 minutes. Always wait for the Done line of the one before.
@@ -44,7 +45,10 @@ All commands of the evening together: airbase about 1 minute, hill about 30 seco
 ## C. If something is refused
 | You see | What it means | What to do |
 |---|---|---|
-| "The halls in the hill are not finished yet" | The hill command has not run. | `/function hill:start`, wait for its Done message, then again. |
+| "Nothing was built." and "The halls in the hill are not finished yet" | The hill command has not run. | `/function hill:start`, wait for its Done message, then again. |
+| "The record says the hill is finished, but it is not there. Send this line to Claude." (also after "I stopped before the ...") | The server crashed and lost parts of the hill. Nothing was built into the rock. | Send the line. [Claude: `/function hill:reset`, `/function hill:start`, wait for Done, `/colony start`. What stands is skipped.] |
+| "I cannot look at the building sites yet" | The land is still loading. | Type `/colony start` again after ten seconds. |
+| "! a part of it is missing: ..." or "! the colony does not know it: ..." in the list | A crash lost a part of that building, or the colony forgot it. | Send the line. [Claude: people out of the box, then `/function colony:again/NN` with the number of the building from "Building NN of 13". It places that one again over what is there; things in its shelves are lost. NOT run on a server yet.] |
 | "Something stands where this building goes: chest at ..." | A chest, machine or vehicle is on the site. Nothing was overwritten. | Move it. The next try comes by itself. |
 | "Someone stands where the ... goes" | You or a friend stand on the site. | Step off. |
 | "Please come back to the overworld" | You are in another dimension. | Go back, it goes on by itself. |
@@ -86,6 +90,7 @@ There is no undo command. The backup is the undo. One single building: right-cli
 | 7. The engineer raises a building that was pasted | PASS: engineer shop 1 to 2, turned quarters 1 to 2, first blocks at the gate tower after 4 minutes | both labs |
 | 8. Server restart: colony stays; restart in the middle of the chain: it goes on by itself | PASS | small lab |
 | 9. Refusals: hall not carved, chest, minecart, person, second operator, typed twice, no operator, outside the border, no colony yet | PASS, nothing was changed, clear message | small lab |
+| 11. Version of 14:30 UTC: record of the hill set but halls missing, one single chunk lost under a lot (67 cases) or under a finished house, crash in the middle, typed in the Nether, all paths above once more | PASS in my replay: the pack runs in an interpreter on the real blocks of hill runs 5, 7, 8, 9 and of the world before; the script's new parts run with stand-ins | no server yet: release tester's rehearsal 2 |
 | 10. Broken or missing scripts next to it | PASS, nothing else stops | small lab |
 | Friends: refused inside the border, allowed after `/colony friends`; guests in the tavern on the first evening | PASS | small lab |
 | Start at night | PASS: people go to bed first, work starts in the morning | small lab |

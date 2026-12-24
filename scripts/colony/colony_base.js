@@ -3,6 +3,8 @@
 //   /colony start | stop | go | status      short names for the functions of the data pack "colony"
 //   /colony found <x> <y> <z> <name>        founds the colony at a placed headquarters: the same two server calls as the button "Sign Covenant and Found Colony"
 //   /colony look <x0 y0 z0 x1 y1 z1>        looks into a building box before it is overwritten: answers 1 = free, 2 = something of a player is in there (named in the chat)
+//   /colony known <x y z>                   does the colony know the building there: 1 yes, 2 the hut block stands but the colony does not know it, 0 nothing there
+//   /colony save                            the same as /save-all flush; the data pack calls it before the first and after the last building
 //   /colony firstday                        menu, first food, fuel, tools and people (each part only once per building)
 //   /colony supply                          puts into the depot what the people ask for right now (building material, tools, medicine)
 //   /colony round <x y z> [id:count,...]    called by the data pack a few times in the first minutes: supply, and the engineer's first job
@@ -71,7 +73,7 @@ ServerEvents.commandRegistry(event => {
     let te = level.getBlockEntity(pos)
     if (!te || idAt(level, pos) != 'minecolonies:blockhuttownhall') { warn(player, 'There is no headquarters block at ' + pos.toShortString() + '.'); return 0 }
     let mgr = manager(), here = mgr.getColonyByPosFromWorld(level, pos)
-    if (here && here.getServerBuildingManager().getBuilding(pos)) { say(player, 'The colony "' + here.getName() + '" exists already.'); return 1 }
+    if (here && here.getServerBuildingManager().getBuilding(pos)) return 1                                               // founded already: nothing to do, nothing to say
     let own = mgr.getIColonyByOwner(level, player.uuid)
     if (own) { warn(player, 'You already own the colony "' + own.getName() + '" at ' + own.getCenter().toShortString() + '. Only one colony per player: nothing was changed.'); return 0 }
     if (!mgr.isFarEnoughFromColonies(level, pos)) { warn(player, 'Another colony is too close. Nothing was changed.'); return 0 }
@@ -80,6 +82,22 @@ ServerEvents.commandRegistry(event => {
     let more = register(level, b)
     say(player, 'Colony "' + name + '" is founded. You are its owner. Headquarters level ' + b.getBuildingLevel() + '.')
     console.info('[Base] colony ' + colony.getID() + ' founded at ' + pos.toShortString() + ', headquarters level ' + b.getBuildingLevel() + ', racks registered ' + more)
+    return 1
+  }
+
+  // does the colony know the building whose hut block stands there? 1 = yes, 2 = the block stands but the colony has no such building (can happen when the server crashed), 0 = no hut block there
+  let known = (player, level, text) => {
+    let n = nums(text), pos = at(n[0], n[1], n[2])
+    if (!idAt(level, pos).startsWith('minecolonies:blockhut')) return 0
+    let c = manager().getColonyByPosFromWorld(level, pos)
+    return c && c.getServerBuildingManager().getBuilding(pos) ? 1 : 2
+  }
+
+  // the same server call as /save-all flush: before the first building (airbase and halls are on the disk then) and after the last one
+  let save = (player, level) => {
+    let t = Date.now()
+    if (!level.getServer().saveEverything(true, true, true)) { warn(player, 'The world could not be saved. Please type /save-all flush'); return 0 }
+    say(player, 'The world is saved (' + Math.max(0.1, (Date.now() - t) / 1000).toFixed(1) + ' seconds).')
     return 1
   }
 
@@ -148,17 +166,22 @@ ServerEvents.commandRegistry(event => {
       let path = String(b.getBlueprintPath()); if (path.indexOf('.blueprint') < 0) b.setBlueprintPath(path + '.blueprint')   // the paste command leaves the ending away; only a log line, but it repeats
     })
     if (kinds.townhall && kinds.townhall[0].getContainers().size() <= 1) register(level, kinds.townhall[0])
-    let bag = level.persistentData, first = !bag.getBoolean('colony_base_firstday')
-    if (kinds.cook) {
-      let b = kinds.cook[0], menu = null
+    // every building gets its first goods once, also one that comes later (refused at first, or a later phase); the mark is set after the goods are in
+    let bag = level.persistentData, first = !bag.getBoolean('colony_base_firstday'), given = {}
+    let each = (kind, job) => (kinds[kind] || []).forEach(b => { let key = 'colony_base_first_' + String(b.getPosition().toShortString()).replace(/[ ,]+/g, '_'); if (bag.getBoolean(key)) return; job(b); bag.putBoolean(key, true); given[kind] = b })
+    ;(kinds.cook || []).forEach(b => {
+      let menu = null
       b.getModules().forEach(m => { if (m.addMenuItem && m.getMenu) menu = m })
       if (menu && menu.getMenu().size() == 0) { DISHES.forEach(d => menu.addMenuItem(Item.of(d))); done.push('the mess hall has a menu of ' + menu.getMenu().size() + ' dishes') }
-      if (first) { let each = 64 * b.getBuildingLevel(); DISHES.forEach(d => put(b, d, each)); put(b, 'minecraft:charcoal', 128); done.push('its racks hold ' + DISHES.length * each + ' meals') }
-    }
-    if (first && kinds.hospital) { let b = kinds.hospital[0]; MEDICINE.forEach(g => put(b, g[0], g[1])); done.push('the clinic holds medicine') }
-    if (first && kinds.guardtower) { kinds.guardtower.forEach(b => WEAPONS.forEach(g => put(b, g[0], g[1]))); done.push('the guard towers hold weapons') }
-    if (first && kinds.builder) TOOLS.forEach(g => put(kinds.builder[0], g[0], g[1]))
-    if (first && kinds.warehouse) { let b = kinds.warehouse[0]; GEAR.forEach(g => put(b, g[0], g[1])); DISHES.forEach(d => put(b, d, 128)); done.push('the depot holds armour, tools and more food') }
+    })
+    each('cook', b => { let n = 64 * b.getBuildingLevel(); DISHES.forEach(d => put(b, d, n)); put(b, 'minecraft:charcoal', 128); done.push('its racks hold ' + DISHES.length * n + ' meals') })
+    each('hospital', b => MEDICINE.forEach(g => put(b, g[0], g[1])))
+    each('guardtower', b => WEAPONS.forEach(g => put(b, g[0], g[1])))
+    each('builder', b => TOOLS.forEach(g => put(b, g[0], g[1])))
+    each('warehouse', b => { GEAR.forEach(g => put(b, g[0], g[1])); DISHES.forEach(d => put(b, d, 128)) })
+    if (given.hospital) done.push('the clinic holds medicine')
+    if (given.guardtower) done.push('the guard towers hold weapons')
+    if (given.warehouse) done.push('the depot holds armour, tools and more food')
     if (first && v[1] == 'noraids') raids(player, level, 'off')
     bag.putBoolean('colony_base_firstday', true)
     people(player, level, parseInt(v[0]) || 14)
@@ -231,7 +254,7 @@ ServerEvents.commandRegistry(event => {
   let withText = (name, job, bare) => (bare ? named(name, job) : Commands.literal(name)).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
+  root.then(withText('found', found)).then(withText('look', look)).then(withText('known', known)).then(named('save', save)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })
