@@ -1,0 +1,5235 @@
+{
+ "key": "plan",
+ "name": "One base: camp above, works below",
+ "pitch": "You drive out of the airbase past your own headquarters, through a soldiers' camp and straight into the hill: a great hall, a works street for trucks and machines, and a ramp up to a hilltop with a view over everything. The colony lives and works in all of it.",
+ "halls": [
+  {
+   "id": "H1",
+   "name": "Main street",
+   "purpose": "mess hall and tavern beside the main drive",
+   "air": [
+    [
+     -1237,
+     69,
+     4781,
+     -1213,
+     82,
+     4804
+    ],
+    [
+     -1237,
+     69,
+     4805,
+     -1213,
+     80,
+     4830
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false,
+   "phase": 1
+  },
+  {
+   "id": "H2",
+   "name": "Quarters lane",
+   "purpose": "crew quarters off the main street",
+   "air": [
+    [
+     -1236,
+     69,
+     4705,
+     -1217,
+     80,
+     4737
+    ],
+    [
+     -1235,
+     69,
+     4738,
+     -1217,
+     80,
+     4738
+    ],
+    [
+     -1236,
+     69,
+     4739,
+     -1217,
+     80,
+     4756
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false,
+   "phase": 1
+  },
+  {
+   "id": "H3",
+   "name": "Depot hall",
+   "purpose": "supply depot with its two couriers",
+   "air": [
+    [
+     -1284,
+     69,
+     4870,
+     -1251,
+     86,
+     4913
+    ],
+    [
+     -1250,
+     69,
+     4870,
+     -1234,
+     80,
+     4889
+    ],
+    [
+     -1301,
+     69,
+     4870,
+     -1285,
+     80,
+     4889
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false,
+   "phase": 1
+  },
+  {
+   "id": "H4",
+   "name": "Engineer bay",
+   "purpose": "engineer shop at the end of tunnel 3",
+   "air": [
+    -1302,
+    69,
+    4850,
+    -1279,
+    80,
+    4869
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false,
+   "phase": 1
+  },
+  {
+   "id": "H5",
+   "name": "Gate hall",
+   "purpose": "built roof over the open cut at the mouth",
+   "air": [
+    [
+     -1219,
+     69,
+     4850,
+     -1200,
+     78,
+     4869
+    ],
+    [
+     -1212,
+     69,
+     4836,
+     -1197,
+     78,
+     4849
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": true,
+   "phase": 1
+  },
+  {
+   "id": "GREAT",
+   "name": "The Great Hall",
+   "phase": 3,
+   "purpose": "street and square under one vault; the back of the supply depot is its north side. Bays: concrete plant and carpentry beside the depot, the foundry at the west head, the library in the south wall",
+   "air": [
+    [
+     -1285,
+     69,
+     4914,
+     -1256,
+     88,
+     4914
+    ],
+    [
+     -1255,
+     69,
+     4914,
+     -1244,
+     87,
+     4914
+    ],
+    [
+     -1285,
+     69,
+     4915,
+     -1256,
+     89,
+     4915
+    ],
+    [
+     -1255,
+     69,
+     4915,
+     -1244,
+     88,
+     4916
+    ],
+    [
+     -1285,
+     69,
+     4916,
+     -1256,
+     90,
+     4916
+    ],
+    [
+     -1285,
+     69,
+     4917,
+     -1256,
+     91,
+     4917
+    ],
+    [
+     -1255,
+     69,
+     4917,
+     -1244,
+     89,
+     4921
+    ],
+    [
+     -1285,
+     69,
+     4918,
+     -1256,
+     92,
+     4919
+    ],
+    [
+     -1285,
+     69,
+     4920,
+     -1256,
+     93,
+     4923
+    ],
+    [
+     -1255,
+     69,
+     4922,
+     -1244,
+     90,
+     4935
+    ],
+    [
+     -1285,
+     69,
+     4924,
+     -1256,
+     94,
+     4933
+    ],
+    [
+     -1285,
+     69,
+     4934,
+     -1256,
+     93,
+     4937
+    ],
+    [
+     -1255,
+     69,
+     4936,
+     -1244,
+     89,
+     4940
+    ],
+    [
+     -1285,
+     69,
+     4938,
+     -1256,
+     92,
+     4939
+    ],
+    [
+     -1285,
+     69,
+     4940,
+     -1256,
+     91,
+     4940
+    ],
+    [
+     -1285,
+     69,
+     4941,
+     -1256,
+     90,
+     4941
+    ],
+    [
+     -1255,
+     69,
+     4941,
+     -1244,
+     88,
+     4942
+    ],
+    [
+     -1285,
+     69,
+     4942,
+     -1256,
+     89,
+     4942
+    ],
+    [
+     -1285,
+     69,
+     4943,
+     -1256,
+     88,
+     4943
+    ],
+    [
+     -1255,
+     69,
+     4943,
+     -1244,
+     87,
+     4943
+    ],
+    [
+     -1302,
+     69,
+     4892,
+     -1287,
+     83,
+     4913
+    ],
+    [
+     -1248,
+     69,
+     4892,
+     -1233,
+     80,
+     4915
+    ],
+    [
+     -1309,
+     69,
+     4929,
+     -1286,
+     86,
+     4944
+    ],
+    [
+     -1284,
+     69,
+     4944,
+     -1261,
+     82,
+     4967
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "GSTR",
+   "name": "Hall street, west end",
+   "phase": 3,
+   "purpose": "the street runs on past the foundry to the west road",
+   "air": [
+    -1304,
+    69,
+    4914,
+    -1286,
+    83,
+    4927
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "WS1",
+   "name": "Works street, south end",
+   "phase": 3,
+   "purpose": "joins the west road to tunnel 3, right opposite the supply depot; bay for the third courier",
+   "air": [
+    [
+     -1280,
+     69,
+     4831,
+     -1265,
+     82,
+     4849
+    ],
+    [
+     -1264,
+     69,
+     4831,
+     -1249,
+     80,
+     4846
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "MAG",
+   "name": "Magazines",
+   "phase": 3,
+   "purpose": "two ammunition rooms behind a bent passage, west of the west road, far from the homes",
+   "air": [
+    [
+     -1317,
+     69,
+     4869,
+     -1317,
+     71,
+     4871
+    ],
+    [
+     -1320,
+     69,
+     4862,
+     -1318,
+     71,
+     4878
+    ],
+    [
+     -1321,
+     69,
+     4863,
+     -1321,
+     71,
+     4865
+    ],
+    [
+     -1330,
+     69,
+     4860,
+     -1322,
+     73,
+     4868
+    ],
+    [
+     -1321,
+     69,
+     4875,
+     -1321,
+     71,
+     4877
+    ],
+    [
+     -1330,
+     69,
+     4872,
+     -1322,
+     73,
+     4880
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "WS2",
+   "name": "Works street",
+   "phase": 4,
+   "purpose": "the truck road; masonry, rock crusher and armory in bays on its west side",
+   "air": [
+    [
+     -1280,
+     69,
+     4780,
+     -1265,
+     82,
+     4830
+    ],
+    [
+     -1304,
+     69,
+     4782,
+     -1281,
+     81,
+     4797
+    ],
+    [
+     -1304,
+     69,
+     4798,
+     -1281,
+     82,
+     4813
+    ],
+    [
+     -1304,
+     69,
+     4814,
+     -1281,
+     80,
+     4829
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "CROSS",
+   "name": "Cross street",
+   "phase": 4,
+   "purpose": "from the works street to tunnels 1 and 2; the natural pit above it gets a solid floor",
+   "air": [
+    -1284,
+    69,
+    4764,
+    -1237,
+    78,
+    4779
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "MACH",
+   "name": "Machine hall",
+   "phase": 4,
+   "purpose": "for your Create and Mekanism machines: 24 x 46, 15 high, open to the works street",
+   "air": [
+    -1264,
+    69,
+    4783,
+    -1241,
+    83,
+    4828
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "MOTOR",
+   "name": "Motor pool",
+   "phase": 4,
+   "purpose": "the vehicle workshop and covered parking bays, open to the cross street",
+   "air": [
+    [
+     -1284,
+     69,
+     4740,
+     -1261,
+     81,
+     4763
+    ],
+    [
+     -1260,
+     69,
+     4740,
+     -1241,
+     79,
+     4763
+    ]
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  },
+  {
+   "id": "FUEL",
+   "name": "Fuel point",
+   "phase": 4,
+   "purpose": "a niche in the south wall of tunnel 3 for pumps, near the tanks in your yard",
+   "air": [
+    -1230,
+    69,
+    4870,
+    -1221,
+    74,
+    4874
+   ],
+   "shape": "box",
+   "floor_block_y": 68,
+   "seal": true,
+   "built_roof": false
+  }
+ ],
+ "ways": [
+  {
+   "id": "W1",
+   "name": "East drive",
+   "kind": "vehicle",
+   "path": [
+    [
+     -1206,
+     69,
+     4814
+    ],
+    [
+     -1206,
+     69,
+     4786
+    ],
+    [
+     -1172,
+     69,
+     4786
+    ]
+   ],
+   "width": 11,
+   "height": 9,
+   "phase": 1,
+   "seal": true
+  },
+  {
+   "id": "GAL",
+   "name": "Bridge and gallery",
+   "phase": 3,
+   "kind": "walk",
+   "path": [
+    [
+     -1247,
+     84,
+     4931
+    ],
+    [
+     -1247,
+     84,
+     4915
+    ],
+    [
+     -1284,
+     84,
+     4915
+    ]
+   ],
+   "width": 3,
+   "height": 3,
+   "seal": true
+  },
+  {
+   "id": "WROAD",
+   "name": "West road",
+   "phase": 3,
+   "kind": "vehicle",
+   "path": [
+    [
+     -1290,
+     69,
+     4921
+    ],
+    [
+     -1311,
+     69,
+     4921
+    ],
+    [
+     -1311,
+     69,
+     4839
+    ],
+    [
+     -1273,
+     69,
+     4839
+    ]
+   ],
+   "width": 11,
+   "height": 9,
+   "seal": true
+  },
+  {
+   "id": "STAIRS",
+   "name": "Stair tower to the hilltop",
+   "phase": 3,
+   "kind": "stairs",
+   "path": [
+    [
+     -1247,
+     69,
+     4934
+    ],
+    [
+     -1247,
+     98,
+     4934
+    ]
+   ],
+   "width": 5,
+   "height": 3,
+   "seal": true,
+   "built_roof": true
+  },
+  {
+   "id": "CABLE2",
+   "name": "Power and storage cable to the machine hall",
+   "phase": 4,
+   "kind": "cable",
+   "path": [
+    [
+     -1195,
+     74,
+     4824
+    ],
+    [
+     -1195,
+     66,
+     4824
+    ],
+    [
+     -1241,
+     66,
+     4824
+    ],
+    [
+     -1241,
+     69,
+     4824
+    ]
+   ],
+   "width": 1,
+   "height": 1,
+   "seal": true,
+   "built_roof": true
+  },
+  {
+   "id": "RAMP",
+   "name": "Ramp to the hilltop",
+   "phase": 6,
+   "kind": "ramp",
+   "path": [
+    [
+     -1285.0,
+     69.091,
+     4773.0
+    ],
+    [
+     -1303.0,
+     72.364,
+     4773.0
+    ],
+    [
+     -1307.14,
+     73.125,
+     4773.55
+    ],
+    [
+     -1311.0,
+     73.887,
+     4775.14
+    ],
+    [
+     -1314.31,
+     74.648,
+     4777.69
+    ],
+    [
+     -1316.86,
+     75.41,
+     4781.0
+    ],
+    [
+     -1318.45,
+     76.172,
+     4784.86
+    ],
+    [
+     -1319.0,
+     76.933,
+     4789.0
+    ],
+    [
+     -1319.0,
+     87.297,
+     4846.0
+    ]
+   ],
+   "width": 13,
+   "height": 8,
+   "seal": true
+  }
+ ],
+ "doors": [
+  {
+   "id": "D1",
+   "name": "East gate",
+   "air": [
+    -1171,
+    69,
+    4781,
+    -1163,
+    77,
+    4791
+   ],
+   "faces": "e",
+   "phase": 1,
+   "seal": true
+  },
+  {
+   "id": "D2",
+   "name": "Main gate",
+   "air": [
+    -1199,
+    69,
+    4853,
+    -1196,
+    77,
+    4866
+   ],
+   "faces": "e",
+   "phase": 1,
+   "seal": true
+  },
+  {
+   "id": "SDOOR",
+   "name": "South door",
+   "phase": 3,
+   "air": [
+    -1243,
+    69,
+    4916,
+    -1230,
+    77,
+    4926
+   ],
+   "faces": "e",
+   "seal": true,
+   "built_roof": true
+  }
+ ],
+ "plots": [
+  {
+   "id": "HQ",
+   "hut": "fundamentals/townhall",
+   "name_on_base": "Base headquarters",
+   "level_max": 5,
+   "x": -1200,
+   "z": 4884,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": true,
+   "phase": 1,
+   "nr": 1,
+   "job": "the seat of your colony: people, mood, border"
+  },
+  {
+   "id": "K1",
+   "hut": "fundamentals/hospital",
+   "name_on_base": "Clinic",
+   "level_max": 5,
+   "x": -1166,
+   "z": 4886,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": true,
+   "phase": 1,
+   "nr": 2,
+   "job": "heals the wounded and the sick"
+  },
+  {
+   "id": "T2",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, east gate",
+   "level_max": 5,
+   "x": -1164,
+   "z": 4814,
+   "y": 69,
+   "front": "e",
+   "where": "surface",
+   "starter": true,
+   "phase": 1,
+   "nr": 3,
+   "job": "one guard at the east gate"
+  },
+  {
+   "id": "T1",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, main gate",
+   "level_max": 5,
+   "x": -1152,
+   "z": 4863,
+   "y": 68,
+   "front": "w",
+   "where": "surface",
+   "starter": true,
+   "phase": 1,
+   "nr": 4,
+   "job": "one guard at the main gate"
+  },
+  {
+   "id": "C2",
+   "hut": "craftsmanship/storage/deliveryman",
+   "name_on_base": "Courier 2",
+   "level_max": 5,
+   "x": -1300,
+   "z": 4873,
+   "y": 68,
+   "front": "n",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 5,
+   "job": "courier 2, carries goods"
+  },
+  {
+   "id": "C1",
+   "hut": "craftsmanship/storage/deliveryman",
+   "name_on_base": "Courier 1",
+   "level_max": 5,
+   "x": -1250,
+   "z": 4873,
+   "y": 68,
+   "front": "n",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 6,
+   "job": "courier 1, carries goods"
+  },
+  {
+   "id": "Q3",
+   "hut": "fundamentals/residence",
+   "name_on_base": "Crew quarters 3",
+   "level_max": 5,
+   "x": -1236,
+   "z": 4706,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 7,
+   "job": "5 beds"
+  },
+  {
+   "id": "Q2",
+   "hut": "fundamentals/residence",
+   "name_on_base": "Crew quarters 2",
+   "level_max": 5,
+   "x": -1236,
+   "z": 4722,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 8,
+   "job": "5 beds"
+  },
+  {
+   "id": "Q1",
+   "hut": "fundamentals/residence",
+   "name_on_base": "Crew quarters 1",
+   "level_max": 5,
+   "x": -1236,
+   "z": 4739,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 9,
+   "job": "5 beds"
+  },
+  {
+   "id": "E1",
+   "hut": "fundamentals/builder",
+   "name_on_base": "Engineer shop",
+   "level_max": 5,
+   "x": -1302,
+   "z": 4852,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 10,
+   "job": "engineer 1 builds, raises and repairs"
+  },
+  {
+   "id": "M1",
+   "hut": "fundamentals/cook",
+   "name_on_base": "Mess hall",
+   "level_max": 5,
+   "x": -1237,
+   "z": 4805,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 11,
+   "job": "cook and dining room for everybody inside the hill"
+  },
+  {
+   "id": "S1",
+   "hut": "craftsmanship/storage/warehouse",
+   "name_on_base": "Supply depot",
+   "level_max": 5,
+   "x": -1283,
+   "z": 4873,
+   "y": 68,
+   "front": "n",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 12,
+   "job": "the one shared store"
+  },
+  {
+   "id": "M2",
+   "hut": "fundamentals/tavern",
+   "name_on_base": "Tavern",
+   "level_max": 3,
+   "x": -1237,
+   "z": 4781,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": true,
+   "phase": 1,
+   "nr": 13,
+   "job": "4 beds, guests you can recruit"
+  },
+  {
+   "id": "CANT",
+   "hut": "fundamentals/cook",
+   "name_on_base": "Canteen",
+   "level_max": 5,
+   "x": -1226,
+   "z": 4928,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 14,
+   "job": "second cook: people in the camp eat here"
+  },
+  {
+   "id": "PARADE",
+   "hut": "decorations/base/parade_ground",
+   "name_on_base": "Parade ground",
+   "level_max": 1,
+   "x": -1201,
+   "z": 4928,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 15,
+   "job": "flag, painted square, a place to line up"
+  },
+  {
+   "id": "SCH",
+   "hut": "education/school",
+   "name_on_base": "School",
+   "level_max": 5,
+   "x": -1153,
+   "z": 4928,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 16,
+   "job": "a teacher for the children of the colony"
+  },
+  {
+   "id": "ENG2",
+   "hut": "fundamentals/builder",
+   "name_on_base": "Engineer shop 2",
+   "level_max": 5,
+   "x": -1137,
+   "z": 4928,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 17,
+   "job": "engineer 2, close to camp, garrison and fields"
+  },
+  {
+   "id": "BAK",
+   "hut": "craftsmanship/luxury/baker",
+   "name_on_base": "Bakery",
+   "level_max": 5,
+   "x": -1219,
+   "z": 4899,
+   "y": 69,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 18,
+   "job": "bread, flatbread and pies"
+  },
+  {
+   "id": "KIT",
+   "hut": "craftsmanship/luxury/kitchen",
+   "name_on_base": "Field kitchen",
+   "level_max": 5,
+   "x": -1226,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 19,
+   "job": "chef: better meals from many foods"
+  },
+  {
+   "id": "Q4",
+   "hut": "fundamentals/residence",
+   "name_on_base": "Crew quarters 4",
+   "level_max": 5,
+   "x": -1209,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 20,
+   "job": "5 beds"
+  },
+  {
+   "id": "BR1",
+   "hut": "decorations/base/break_area",
+   "name_on_base": "Break area, camp",
+   "level_max": 1,
+   "x": -1188,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 21,
+   "job": "benches under a roof"
+  },
+  {
+   "id": "Q5",
+   "hut": "fundamentals/residencealt",
+   "name_on_base": "Crew quarters 5",
+   "level_max": 5,
+   "x": -1175,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 22,
+   "job": "5 beds"
+  },
+  {
+   "id": "LAB",
+   "hut": "education/university",
+   "name_on_base": "Laboratory",
+   "level_max": 5,
+   "x": -1152,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 23,
+   "job": "up to 5 researchers; opens new buildings and more people"
+  },
+  {
+   "id": "Q6",
+   "hut": "fundamentals/residence",
+   "name_on_base": "Crew quarters 6",
+   "level_max": 5,
+   "x": -1136,
+   "z": 4999,
+   "y": 69,
+   "front": "e",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 24,
+   "job": "5 beds"
+  },
+  {
+   "id": "FARM1",
+   "hut": "agriculture/horticulture/farmer",
+   "name_on_base": "Farm",
+   "level_max": 5,
+   "x": -1212,
+   "z": 4988,
+   "y": 65,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 25,
+   "job": "one farmer"
+  },
+  {
+   "id": "FLD1",
+   "hut": "infrastructure/fields/field_large",
+   "name_on_base": "Fields",
+   "level_max": 1,
+   "x": -1195,
+   "z": 4988,
+   "y": 65,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 26,
+   "job": "four fields in one piece, 24 x 24"
+  },
+  {
+   "id": "FOR",
+   "hut": "fundamentals/lumberjack",
+   "name_on_base": "Forester",
+   "level_max": 5,
+   "x": -1170,
+   "z": 4988,
+   "y": 65,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 27,
+   "job": "fells and plants trees"
+  },
+  {
+   "id": "GATE",
+   "hut": "military/gatehouse",
+   "name_on_base": "South gate",
+   "level_max": 3,
+   "x": -1098,
+   "z": 4999,
+   "y": 69,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 28,
+   "job": "two guards; travellers come in here"
+  },
+  {
+   "id": "TWS",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, south",
+   "level_max": 5,
+   "x": -1107,
+   "z": 5000,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 29,
+   "job": "one guard at the south gate"
+  },
+  {
+   "id": "TWH",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, hilltop",
+   "level_max": 5,
+   "x": -1248,
+   "z": 4912,
+   "y": 103,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 30,
+   "job": "one guard over camp and yard; pushes the border over the hill"
+  },
+  {
+   "id": "TWN",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, north",
+   "level_max": 5,
+   "x": -1149,
+   "z": 4744,
+   "y": 69,
+   "front": "e",
+   "where": "surface",
+   "starter": false,
+   "phase": 2,
+   "nr": 31,
+   "job": "one guard over the north road; pushes the border north"
+  },
+  {
+   "id": "MIX",
+   "hut": "craftsmanship/luxury/concretemixer",
+   "name_on_base": "Concrete plant",
+   "level_max": 5,
+   "x": -1302,
+   "z": 4892,
+   "y": 68,
+   "front": "s",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 32,
+   "job": "gravel and sand become concrete"
+  },
+  {
+   "id": "SAW",
+   "hut": "craftsmanship/carpentry/sawmill",
+   "name_on_base": "Carpentry shop",
+   "level_max": 5,
+   "x": -1248,
+   "z": 4892,
+   "y": 68,
+   "front": "s",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 33,
+   "job": "planks, stairs, doors, furniture"
+  },
+  {
+   "id": "LIB",
+   "hut": "education/library",
+   "name_on_base": "Library",
+   "level_max": 5,
+   "x": -1284,
+   "z": 4944,
+   "y": 68,
+   "front": "n",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 34,
+   "job": "grown-ups study here; a meeting place in free time"
+  },
+  {
+   "id": "SMELT",
+   "hut": "craftsmanship/metallurgy/smeltery",
+   "name_on_base": "Foundry",
+   "level_max": 5,
+   "x": -1309,
+   "z": 4929,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 35,
+   "job": "ore becomes ingots"
+  },
+  {
+   "id": "BR2",
+   "hut": "decorations/base/break_area",
+   "name_on_base": "Break area, Great Hall",
+   "level_max": 1,
+   "x": -1260,
+   "z": 4932,
+   "y": 68,
+   "front": "n",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 36,
+   "job": "benches on the square"
+  },
+  {
+   "id": "C3",
+   "hut": "craftsmanship/storage/deliveryman",
+   "name_on_base": "Courier 3",
+   "level_max": 5,
+   "x": -1264,
+   "z": 4831,
+   "y": 68,
+   "front": "w",
+   "where": "underground",
+   "starter": false,
+   "phase": 3,
+   "nr": 37,
+   "job": "courier 3, for the works"
+  },
+  {
+   "id": "MINE",
+   "hut": "fundamentals/miner",
+   "name_on_base": "Mine",
+   "level_max": 5,
+   "x": -1144,
+   "z": 5018,
+   "y": 69,
+   "front": "e",
+   "where": "surface",
+   "starter": false,
+   "phase": 3,
+   "nr": 38,
+   "job": "one miner, stone and ore"
+  },
+  {
+   "id": "MASON",
+   "hut": "craftsmanship/masonry/stonemason",
+   "name_on_base": "Masonry shop",
+   "level_max": 5,
+   "x": -1304,
+   "z": 4782,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": false,
+   "phase": 4,
+   "nr": 39,
+   "job": "bricks, polished stone, slabs"
+  },
+  {
+   "id": "CRUSH",
+   "hut": "craftsmanship/masonry/crusher",
+   "name_on_base": "Rock crusher",
+   "level_max": 5,
+   "x": -1304,
+   "z": 4798,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": false,
+   "phase": 4,
+   "nr": 40,
+   "job": "stone becomes gravel and sand"
+  },
+  {
+   "id": "ARM",
+   "hut": "craftsmanship/metallurgy/blacksmith",
+   "name_on_base": "Armory",
+   "level_max": 5,
+   "x": -1304,
+   "z": 4814,
+   "y": 68,
+   "front": "e",
+   "where": "underground",
+   "starter": false,
+   "phase": 4,
+   "nr": 41,
+   "job": "tools and armour"
+  },
+  {
+   "id": "MECH",
+   "hut": "craftsmanship/metallurgy/mechanic",
+   "name_on_base": "Vehicle workshop",
+   "level_max": 5,
+   "x": -1284,
+   "z": 4740,
+   "y": 68,
+   "front": "s",
+   "where": "underground",
+   "starter": false,
+   "phase": 4,
+   "nr": 42,
+   "job": "redstone parts, rails, lamps"
+  },
+  {
+   "id": "TWR",
+   "hut": "military/guardtower",
+   "name_on_base": "Guard tower, ridge",
+   "level_max": 5,
+   "x": -1258,
+   "z": 4826,
+   "y": 102,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 4,
+   "nr": 43,
+   "job": "one guard over the works"
+  },
+  {
+   "id": "ACAD",
+   "hut": "military/combatacademy",
+   "name_on_base": "Training center",
+   "level_max": 5,
+   "x": -1107,
+   "z": 4928,
+   "y": 69,
+   "front": "w",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 44,
+   "job": "sword fighters train"
+  },
+  {
+   "id": "BARR",
+   "hut": "military/barracks",
+   "name_on_base": "Barracks",
+   "level_max": 5,
+   "x": -1107,
+   "z": 4965,
+   "y": 69,
+   "front": "w",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 45,
+   "job": "twenty soldiers in four corner towers"
+  },
+  {
+   "id": "RANGE",
+   "hut": "military/archery",
+   "name_on_base": "Firing range",
+   "level_max": 5,
+   "x": -1074,
+   "z": 4965,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 46,
+   "job": "archers train"
+  },
+  {
+   "id": "COW",
+   "hut": "agriculture/husbandry/cowboy",
+   "name_on_base": "Cattle pen",
+   "level_max": 5,
+   "x": -1082,
+   "z": 4928,
+   "y": 69,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 47,
+   "job": "up to 10 cows: milk, beef, leather"
+  },
+  {
+   "id": "HEN",
+   "hut": "agriculture/husbandry/chickenherder",
+   "name_on_base": "Poultry yard",
+   "level_max": 5,
+   "x": -1066,
+   "z": 4928,
+   "y": 69,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 48,
+   "job": "up to 10 chickens: eggs, feathers"
+  },
+  {
+   "id": "C4",
+   "hut": "craftsmanship/storage/deliveryman",
+   "name_on_base": "Courier 4",
+   "level_max": 5,
+   "x": -1073,
+   "z": 4999,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 49,
+   "job": "courier 4, for the camp"
+  },
+  {
+   "id": "Q7",
+   "hut": "fundamentals/residencealt",
+   "name_on_base": "Crew quarters 7",
+   "level_max": 5,
+   "x": -1153,
+   "z": 4999,
+   "y": 69,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 50,
+   "job": "5 beds"
+  },
+  {
+   "id": "Q8",
+   "hut": "fundamentals/residencealt",
+   "name_on_base": "Pilots' quarters",
+   "level_max": 5,
+   "x": -1149,
+   "z": 4722,
+   "y": 69,
+   "front": "s",
+   "where": "surface",
+   "starter": false,
+   "phase": 5,
+   "nr": 51,
+   "job": "5 beds at the airfield road"
+  },
+  {
+   "id": "RADAR",
+   "hut": "decorations/base/radar_station",
+   "name_on_base": "Radar station",
+   "level_max": 1,
+   "x": -1306,
+   "z": 4932,
+   "y": 100,
+   "front": "e",
+   "where": "surface",
+   "starter": false,
+   "phase": 6,
+   "nr": 52,
+   "job": "radar dish on the hilltop"
+  },
+  {
+   "id": "MEMO",
+   "hut": "mystic/mysticalsite",
+   "name_on_base": "Memorial",
+   "level_max": 5,
+   "x": -1284,
+   "z": 4932,
+   "y": 102,
+   "front": "n",
+   "where": "surface",
+   "starter": false,
+   "phase": 6,
+   "nr": 53,
+   "job": "a quiet place; people come here in their free time"
+  }
+ ],
+ "surface": [
+  {
+   "id": "R1",
+   "name": "Headquarters road",
+   "kind": "road",
+   "path": [
+    [
+     -1157.5,
+     68,
+     4861
+    ],
+    [
+     -1157.5,
+     68,
+     4871
+    ],
+    [
+     -1157.5,
+     70,
+     4879
+    ]
+   ],
+   "width": 8,
+   "phase": 1
+  },
+  {
+   "id": "R2",
+   "name": "Headquarters street",
+   "kind": "road",
+   "path": [
+    [
+     -1201,
+     70,
+     4879.5
+    ],
+    [
+     -1143,
+     70,
+     4879.5
+    ]
+   ],
+   "width": 8,
+   "phase": 1
+  },
+  {
+   "id": "L1",
+   "name": "Headquarters ground",
+   "kind": "terrain",
+   "box": [
+    -1201,
+    60,
+    4884,
+    -1168,
+    80,
+    4917
+   ],
+   "y": 69,
+   "phase": 1
+  },
+  {
+   "id": "L2",
+   "name": "Clinic ground",
+   "kind": "terrain",
+   "box": [
+    -1167,
+    60,
+    4884,
+    -1142,
+    80,
+    4911
+   ],
+   "y": 69,
+   "phase": 1
+  },
+  {
+   "id": "L3",
+   "name": "Tower ground",
+   "kind": "pad",
+   "box": [
+    -1154,
+    60,
+    4862,
+    -1144,
+    80,
+    4871
+   ],
+   "y": 68,
+   "phase": 1
+  },
+  {
+   "id": "L4",
+   "name": "East tower ground",
+   "kind": "pad",
+   "box": [
+    -1165,
+    60,
+    4813,
+    -1155,
+    80,
+    4822
+   ],
+   "y": 69,
+   "phase": 1
+  },
+  {
+   "id": "A1",
+   "name": "Camp ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1229,
+    69,
+    4916,
+    -1202,
+    69,
+    4927
+   ],
+   "y": 69
+  },
+  {
+   "id": "A1F",
+   "name": "Ground beside the south gate front",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1229,
+    69,
+    4928,
+    -1229,
+    69,
+    4933
+   ],
+   "y": 69
+  },
+  {
+   "id": "A2",
+   "name": "Bakery ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1220,
+    69,
+    4899,
+    -1202,
+    69,
+    4915
+   ],
+   "y": 69
+  },
+  {
+   "id": "A3",
+   "name": "Camp ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1201,
+    69,
+    4918,
+    -1168,
+    69,
+    4927
+   ],
+   "y": 69
+  },
+  {
+   "id": "A4",
+   "name": "Camp ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1167,
+    69,
+    4912,
+    -1134,
+    69,
+    4927
+   ],
+   "y": 69
+  },
+  {
+   "id": "A5",
+   "name": "Camp ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1133,
+    69,
+    4917,
+    -1108,
+    69,
+    4927
+   ],
+   "y": 69
+  },
+  {
+   "id": "A6",
+   "name": "Camp ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1228,
+    69,
+    4928,
+    -1108,
+    69,
+    4964
+   ],
+   "y": 69
+  },
+  {
+   "id": "A7",
+   "name": "Camp ground, homes",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1228,
+    69,
+    4965,
+    -1154,
+    69,
+    4981
+   ],
+   "y": 69
+  },
+  {
+   "id": "A8",
+   "name": "Laboratory ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1153,
+    69,
+    4965,
+    -1108,
+    69,
+    5014
+   ],
+   "y": 69
+  },
+  {
+   "id": "A9",
+   "name": "South gate ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1107,
+    69,
+    4997,
+    -1074,
+    69,
+    5014
+   ],
+   "y": 69
+  },
+  {
+   "id": "A10",
+   "name": "South gate ground, outside",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1121,
+    69,
+    5015,
+    -1074,
+    69,
+    5034
+   ],
+   "y": 69
+  },
+  {
+   "id": "A11",
+   "name": "Field ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1214,
+    65,
+    4982,
+    -1154,
+    65,
+    5014
+   ],
+   "y": 65
+  },
+  {
+   "id": "B1",
+   "name": "Gate lane ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1139,
+    69,
+    4849,
+    -1134,
+    69,
+    4911
+   ],
+   "y": 69
+  },
+  {
+   "id": "B2",
+   "name": "Gate lane ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1140,
+    69,
+    4850,
+    -1140,
+    69,
+    4911
+   ],
+   "y": 69
+  },
+  {
+   "id": "B3",
+   "name": "Gate lane ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1143,
+    69,
+    4851,
+    -1141,
+    69,
+    4885
+   ],
+   "y": 69
+  },
+  {
+   "id": "B4",
+   "name": "Gate lane ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1144,
+    69,
+    4852,
+    -1144,
+    69,
+    4861
+   ],
+   "y": 69
+  },
+  {
+   "id": "B5",
+   "name": "Gate lane ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1142,
+    69,
+    4886,
+    -1141,
+    69,
+    4911
+   ],
+   "y": 69
+  },
+  {
+   "id": "LANE",
+   "name": "Gate lane",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1138,
+     70,
+     4852
+    ],
+    [
+     -1138,
+     70,
+     4915
+    ]
+   ],
+   "width": 9
+  },
+  {
+   "id": "BM1",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1145,
+    68,
+    4853,
+    -1145,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM2",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1146,
+    68,
+    4854,
+    -1146,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM3",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1147,
+    68,
+    4855,
+    -1147,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM4",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1148,
+    68,
+    4856,
+    -1148,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM5",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1149,
+    68,
+    4857,
+    -1149,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM6",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1151,
+    68,
+    4858,
+    -1150,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM7",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1152,
+    68,
+    4859,
+    -1152,
+    68,
+    4859
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BM8",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1152,
+    68,
+    4861,
+    -1152,
+    68,
+    4861
+   ],
+   "y": 68.5
+  },
+  {
+   "id": "BN1",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1139,
+    69,
+    4849,
+    -1134,
+    69,
+    4851
+   ],
+   "y": 69
+  },
+  {
+   "id": "BN2",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1140,
+    69,
+    4850,
+    -1140,
+    69,
+    4851
+   ],
+   "y": 69
+  },
+  {
+   "id": "BN3",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1143,
+    69,
+    4851,
+    -1141,
+    69,
+    4851
+   ],
+   "y": 69
+  },
+  {
+   "id": "BN4",
+   "name": "Corner at the rear gate",
+   "phase": 2,
+   "kind": "road",
+   "box": [
+    -1144,
+    69,
+    4852,
+    -1143,
+    69,
+    4861
+   ],
+   "y": 69
+  },
+  {
+   "id": "MAIN",
+   "name": "Camp street",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1229,
+     69,
+     4921
+    ],
+    [
+     -1221,
+     70,
+     4921
+    ],
+    [
+     -1109,
+     70,
+     4921
+    ]
+   ],
+   "width": 11
+  },
+  {
+   "id": "SOUTH",
+   "name": "South road",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1114,
+     70,
+     4921
+    ],
+    [
+     -1114,
+     70,
+     5034
+    ],
+    [
+     -1114,
+     71,
+     5042
+    ]
+   ],
+   "width": 11
+  },
+  {
+   "id": "CENTRE",
+   "name": "Center lane",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1161,
+     70,
+     4921
+    ],
+    [
+     -1161,
+     70,
+     4958
+    ]
+   ],
+   "width": 9
+  },
+  {
+   "id": "BACK",
+   "name": "Back street",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1228,
+     70,
+     4958
+    ],
+    [
+     -1114,
+     70,
+     4958
+    ]
+   ],
+   "width": 11
+  },
+  {
+   "id": "STEPS",
+   "name": "Way down to the fields",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1156,
+     70,
+     4964
+    ],
+    [
+     -1156,
+     66,
+     4982
+    ]
+   ],
+   "width": 5
+  },
+  {
+   "id": "FIELD",
+   "name": "Field lane",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1214,
+     66,
+     4984
+    ],
+    [
+     -1154,
+     66,
+     4984
+    ]
+   ],
+   "width": 5
+  },
+  {
+   "id": "GATEW",
+   "name": "Gate walk",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1108,
+     70,
+     4997.5
+    ],
+    [
+     -1075,
+     70,
+     4997.5
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "id": "GATEO",
+   "name": "Way through the south gate",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1108,
+     70,
+     5017
+    ],
+    [
+     -1075,
+     70,
+     5017
+    ]
+   ],
+   "width": 4
+  },
+  {
+   "id": "LABW",
+   "name": "Walk behind the laboratory",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1120,
+     70,
+     4997.5
+    ],
+    [
+     -1153,
+     70,
+     4997.5
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "id": "A12",
+   "name": "Hilltop tower ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1249,
+    103,
+    4911,
+    -1240,
+    103,
+    4919
+   ],
+   "y": 103
+  },
+  {
+   "id": "A13",
+   "name": "North tower ground",
+   "phase": 2,
+   "kind": "terrain",
+   "box": [
+    -1150,
+    69,
+    4741,
+    -1134,
+    69,
+    4753
+   ],
+   "y": 69
+  },
+  {
+   "id": "NPATH",
+   "name": "North lane",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1139.5,
+     70,
+     4777
+    ],
+    [
+     -1139.5,
+     70,
+     4738
+    ]
+   ],
+   "width": 4,
+   "y": "ground"
+  },
+  {
+   "id": "HPATH1",
+   "name": "Stairs up the hill",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1229,
+     71,
+     4958
+    ],
+    [
+     -1237,
+     79,
+     4958
+    ],
+    [
+     -1239,
+     79,
+     4958
+    ],
+    [
+     -1246,
+     86,
+     4958
+    ],
+    [
+     -1247,
+     86,
+     4958
+    ],
+    [
+     -1251,
+     88,
+     4958
+    ],
+    [
+     -1255,
+     92,
+     4958
+    ],
+    [
+     -1257,
+     94,
+     4958
+    ],
+    [
+     -1257,
+     104,
+     4931
+    ],
+    [
+     -1257,
+     104,
+     4921
+    ],
+    [
+     -1243,
+     104,
+     4921
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "id": "HPATH2",
+   "name": "Path over the ridge",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1251,
+     104,
+     4919
+    ],
+    [
+     -1251,
+     105,
+     4908
+    ],
+    [
+     -1249,
+     107,
+     4902
+    ],
+    [
+     -1249,
+     108,
+     4885
+    ],
+    [
+     -1249,
+     108,
+     4872
+    ],
+    [
+     -1250,
+     107,
+     4850
+    ],
+    [
+     -1253,
+     104,
+     4838
+    ]
+   ],
+   "width": 3,
+   "y": "ground"
+  },
+  {
+   "id": "FENCEW",
+   "name": "Camp fence",
+   "phase": 2,
+   "kind": "fence",
+   "path": [
+    [
+     -1229,
+     70,
+     4934
+    ],
+    [
+     -1229,
+     70,
+     4982
+    ],
+    [
+     -1215,
+     66,
+     4983
+    ],
+    [
+     -1215,
+     66,
+     5015
+    ],
+    [
+     -1173,
+     66,
+     5015
+    ]
+   ],
+   "width": 1,
+   "y": "ground"
+  },
+  {
+   "id": "FENCES",
+   "name": "Camp fence",
+   "phase": 2,
+   "kind": "fence",
+   "path": [
+    [
+     -1170,
+     66,
+     5015
+    ],
+    [
+     -1121,
+     70,
+     5015
+    ]
+   ],
+   "width": 1,
+   "y": "ground"
+  },
+  {
+   "id": "WOODP",
+   "name": "Path to the wood",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1171,
+     66,
+     4987
+    ],
+    [
+     -1171,
+     66,
+     5014
+    ]
+   ],
+   "width": 1
+  },
+  {
+   "id": "WOODO",
+   "name": "Path to the wood, outside",
+   "phase": 2,
+   "kind": "road",
+   "path": [
+    [
+     -1171,
+     65,
+     5015
+    ],
+    [
+     -1171,
+     65,
+     5022
+    ]
+   ],
+   "width": 1,
+   "y": "ground"
+  },
+  {
+   "id": "FENCEG",
+   "name": "Camp fence",
+   "phase": 2,
+   "kind": "fence",
+   "path": [
+    [
+     -1108,
+     70,
+     5010
+    ],
+    [
+     -1099,
+     70,
+     5010
+    ]
+   ],
+   "width": 1,
+   "y": "ground"
+  },
+  {
+   "id": "FENCEE",
+   "name": "Camp fence",
+   "phase": 2,
+   "kind": "fence",
+   "path": [
+    [
+     -1074,
+     70,
+     5013
+    ],
+    [
+     -1074,
+     70,
+     5015
+    ],
+    [
+     -1049,
+     70,
+     5015
+    ]
+   ],
+   "width": 1,
+   "y": "ground"
+  },
+  {
+   "id": "PLUG1",
+   "name": "Hole in the hilltop, filled",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1271,
+    92,
+    4962,
+    -1271,
+    92,
+    4964
+   ],
+   "y": 92
+  },
+  {
+   "id": "PLUG2",
+   "name": "Hole in the hilltop, filled",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1270,
+    92,
+    4963,
+    -1269,
+    92,
+    4965
+   ],
+   "y": 92
+  },
+  {
+   "id": "PLUG3",
+   "name": "Hole in the hilltop, filled",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1268,
+    92,
+    4964,
+    -1268,
+    92,
+    4967
+   ],
+   "y": 92
+  },
+  {
+   "id": "PLUG4",
+   "name": "Hole in the hilltop, filled",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1267,
+    92,
+    4965,
+    -1267,
+    92,
+    4966
+   ],
+   "y": 92
+  },
+  {
+   "id": "PLUG5",
+   "name": "Hole in the hilltop, filled",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1269,
+    92,
+    4966,
+    -1269,
+    92,
+    4966
+   ],
+   "y": 92
+  },
+  {
+   "id": "HPATH3",
+   "name": "Path from the stairs to the tower",
+   "phase": 3,
+   "kind": "road",
+   "path": [
+    [
+     -1247,
+     98,
+     4930
+    ],
+    [
+     -1247,
+     103,
+     4921
+    ]
+   ],
+   "width": 3,
+   "y": "ground"
+  },
+  {
+   "id": "Y2",
+   "name": "Mine ground",
+   "phase": 3,
+   "kind": "terrain",
+   "box": [
+    -1145,
+    69,
+    5016,
+    -1121,
+    69,
+    5034
+   ],
+   "y": 69
+  },
+  {
+   "id": "PITF1",
+   "name": "Solid floor of the natural pit",
+   "phase": 4,
+   "kind": "terrain",
+   "box": [
+    -1244,
+    85,
+    4768,
+    -1242,
+    85,
+    4770
+   ],
+   "y": 85
+  },
+  {
+   "id": "PITF2",
+   "name": "Solid floor of the natural pit",
+   "phase": 4,
+   "kind": "terrain",
+   "box": [
+    -1245,
+    85,
+    4769,
+    -1245,
+    85,
+    4769
+   ],
+   "y": 85
+  },
+  {
+   "id": "PITF3",
+   "name": "Solid floor of the natural pit",
+   "phase": 4,
+   "kind": "terrain",
+   "box": [
+    -1241,
+    85,
+    4769,
+    -1241,
+    85,
+    4770
+   ],
+   "y": 85
+  },
+  {
+   "id": "R1G",
+   "name": "Ridge tower ground",
+   "phase": 4,
+   "kind": "terrain",
+   "box": [
+    -1259,
+    102,
+    4825,
+    -1250,
+    102,
+    4835
+   ],
+   "y": 102
+  },
+  {
+   "id": "RIDGE",
+   "name": "Path to the ridge tower",
+   "phase": 4,
+   "kind": "road",
+   "path": [
+    [
+     -1253,
+     103,
+     4838
+    ],
+    [
+     -1254,
+     103,
+     4835
+    ]
+   ],
+   "width": 3,
+   "y": "ground"
+  },
+  {
+   "id": "G5A",
+   "name": "Garrison ground",
+   "phase": 5,
+   "kind": "terrain",
+   "box": [
+    -1107,
+    69,
+    4917,
+    -1050,
+    69,
+    4996
+   ],
+   "y": 69
+  },
+  {
+   "id": "BACK5",
+   "name": "Garrison street",
+   "phase": 5,
+   "kind": "road",
+   "path": [
+    [
+     -1109,
+     70,
+     4958
+    ],
+    [
+     -1051,
+     70,
+     4958
+    ]
+   ],
+   "width": 11
+  },
+  {
+   "id": "GATEW5",
+   "name": "Gate walk",
+   "phase": 5,
+   "kind": "road",
+   "path": [
+    [
+     -1077,
+     70,
+     4997.5
+    ],
+    [
+     -1057,
+     70,
+     4997.5
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "id": "G5B",
+   "name": "Garrison ground",
+   "phase": 5,
+   "kind": "terrain",
+   "box": [
+    -1073,
+    69,
+    4997,
+    -1056,
+    69,
+    5014
+   ],
+   "y": 69
+  },
+  {
+   "id": "G5C",
+   "name": "Pilots' quarters ground",
+   "phase": 5,
+   "kind": "terrain",
+   "box": [
+    -1150,
+    69,
+    4721,
+    -1133,
+    69,
+    4740
+   ],
+   "y": 69
+  },
+  {
+   "id": "HR1",
+   "name": "Hill road",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1319.0,
+     87.479,
+     4847.0
+    ],
+    [
+     -1319.0,
+     91.0,
+     4866.37
+    ],
+    [
+     -1319.0,
+     91.0,
+     4871.0
+    ]
+   ],
+   "width": 13
+  },
+  {
+   "id": "HR2",
+   "name": "Hill road, bend",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1319.0,
+     91.0,
+     4871.0
+    ],
+    [
+     -1318.56,
+     91.0,
+     4874.36
+    ],
+    [
+     -1317.26,
+     91.0,
+     4877.5
+    ],
+    [
+     -1315.19,
+     91.0,
+     4880.19
+    ],
+    [
+     -1312.5,
+     91.0,
+     4882.26
+    ],
+    [
+     -1309.36,
+     91.0,
+     4883.56
+    ],
+    [
+     -1306.0,
+     91.0,
+     4884.0
+    ],
+    [
+     -1302.64,
+     91.0,
+     4883.56
+    ],
+    [
+     -1299.5,
+     91.0,
+     4882.26
+    ],
+    [
+     -1296.81,
+     91.0,
+     4880.19
+    ],
+    [
+     -1294.74,
+     91.0,
+     4877.5
+    ],
+    [
+     -1293.44,
+     91.0,
+     4874.36
+    ],
+    [
+     -1293.0,
+     91.1,
+     4871.0
+    ]
+   ],
+   "width": 13
+  },
+  {
+   "id": "HR4",
+   "name": "Hill road, bend",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1293.0,
+     97.0,
+     4836.0
+    ],
+    [
+     -1292.56,
+     97.0,
+     4832.64
+    ],
+    [
+     -1291.26,
+     97.0,
+     4829.5
+    ],
+    [
+     -1289.19,
+     97.0,
+     4826.81
+    ],
+    [
+     -1286.5,
+     97.0,
+     4824.74
+    ],
+    [
+     -1283.36,
+     97.0,
+     4823.44
+    ],
+    [
+     -1280.0,
+     97.0,
+     4823.0
+    ],
+    [
+     -1276.64,
+     97.0,
+     4823.44
+    ],
+    [
+     -1273.5,
+     97.0,
+     4824.74
+    ],
+    [
+     -1270.81,
+     97.0,
+     4826.81
+    ],
+    [
+     -1268.74,
+     97.0,
+     4829.5
+    ],
+    [
+     -1267.44,
+     97.0,
+     4832.64
+    ],
+    [
+     -1267.0,
+     97.0,
+     4836.0
+    ]
+   ],
+   "width": 13
+  },
+  {
+   "id": "HR3",
+   "name": "Hill road",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1293,
+     91,
+     4872
+    ],
+    [
+     -1293,
+     91.5,
+     4867
+    ],
+    [
+     -1293,
+     97,
+     4837
+    ]
+   ],
+   "width": 13
+  },
+  {
+   "id": "HR5",
+   "name": "Hill road",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1267.0,
+     97.0,
+     4836.0
+    ],
+    [
+     -1267.0,
+     97.0,
+     4840.5
+    ],
+    [
+     -1267.0,
+     103.929,
+     4889.0
+    ]
+   ],
+   "width": 13
+  },
+  {
+   "id": "SQ0",
+   "name": "Landing square ground",
+   "phase": 6,
+   "kind": "pad",
+   "box": [
+    -1290,
+    103,
+    4890,
+    -1250,
+    103,
+    4930
+   ],
+   "y": 103
+  },
+  {
+   "id": "SQ1",
+   "name": "Landing square",
+   "phase": 6,
+   "kind": "road",
+   "box": [
+    -1290,
+    103,
+    4890,
+    -1250,
+    103,
+    4930
+   ],
+   "y": 103
+  },
+  {
+   "id": "HPATH2B",
+   "name": "Steps from the hill path to the landing square",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1251,
+     108,
+     4885
+    ],
+    [
+     -1251,
+     104,
+     4889
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "id": "G6A",
+   "name": "Radar ground",
+   "phase": 6,
+   "kind": "terrain",
+   "box": [
+    -1307,
+    100,
+    4931,
+    -1286,
+    100,
+    4948
+   ],
+   "y": 100
+  },
+  {
+   "id": "RPATH",
+   "name": "Path to the radar",
+   "phase": 6,
+   "kind": "road",
+   "path": [
+    [
+     -1288,
+     101,
+     4940
+    ],
+    [
+     -1288,
+     104,
+     4931
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "id": "G6B",
+   "name": "Memorial ground",
+   "phase": 6,
+   "kind": "terrain",
+   "box": [
+    -1285,
+    102,
+    4931,
+    -1260,
+    102,
+    4956
+   ],
+   "y": 102
+  }
+ ],
+ "stays": [
+  {
+   "what": "mega torches, rails and redstone torches in the tunnels",
+   "box": [
+    -1302,
+    69,
+    4679,
+    -1197,
+    78,
+    4869
+   ],
+   "how": "they stay where they are"
+  },
+  {
+   "what": "your parked truck and jeep in the parking bays of tunnel 1",
+   "box": [
+    -1236,
+    69,
+    4832,
+    -1226,
+    78,
+    4848
+   ],
+   "how": "nothing is built there in any phase"
+  },
+  {
+   "what": "everything on the terrace: the drill rig (200 mechanical drills, chests, deployers, planks) and what is left of the storage",
+   "box": [
+    -1206,
+    69,
+    4806,
+    -1172,
+    95,
+    4836
+   ],
+   "how": "stays as it is"
+  },
+  {
+   "what": "the old wooden house between the main gate and the headquarters (world-generated; 22 storage vault blocks of Create stand in it)",
+   "box": [
+    -1216,
+    66,
+    4880,
+    -1201,
+    100,
+    4898
+   ],
+   "how": "stays as it is; the ground of the bakery ends one row in front of it"
+  },
+  {
+   "what": "your pumpjack yard, tanks, pipes and the well",
+   "box": [
+    -1196,
+    60,
+    4843,
+    -1169,
+    90,
+    4874
+   ],
+   "how": "stays; no cut comes near the well"
+  },
+  {
+   "what": "your storage in the supply depot: controller (-1273 69 4876), disk drive, disk interface, grids, energy cube, cables",
+   "box": [
+    -1284,
+    66,
+    4873,
+    -1251,
+    86,
+    4913
+   ],
+   "how": "stays; couriers use it through the Grid for Colonist"
+  },
+  {
+   "what": "your fluid tank in the pump yard, one layer higher and wider since 24 December",
+   "box": [
+    -1186,
+    69,
+    4865,
+    -1174,
+    76,
+    4871
+   ],
+   "how": "stays"
+  },
+  {
+   "what": "your Humvee in the main gate",
+   "box": [
+    -1207,
+    69,
+    4852,
+    -1191,
+    78,
+    4863
+   ],
+   "how": "stays where it is"
+  }
+ ],
+ "phases": [
+  {
+   "n": 1,
+   "name": "Day one",
+   "lead_does": "finishes the three tunnels, cuts the drive to the east gate, hollows the supply hall, levels the ground of the headquarters, places 13 finished buildings, founds the colony",
+   "colony_does": "14 people move in; a healer, a cook, an engineer, two couriers and two guards start to work",
+   "owner_does": "types three commands one after the other, then walks through it (day-one.md)"
+  },
+  {
+   "n": 2,
+   "name": "The camp",
+   "lead_does": "levels the ground south of the headquarters to the height of the airbase; five streets with lamps in line, the closed front of the later south door, a fence, a south gate, stairs up the hill from the end of back street; 18 finished buildings",
+   "colony_does": "grows to 25 people; farm and bakery bring food, the forester cuts the wood south of the fence, the laboratory researches, a second engineer builds",
+   "owner_does": "types two commands; picks the first research and gives the farmer seeds"
+  },
+  {
+   "n": 3,
+   "name": "The Great Hall",
+   "lead_does": "cuts a street and a square under one high vault behind the supply depot, with a gallery; opens the south door to the camp street; the west road to tunnel 3, a stair tower to the hilltop, two magazines; 7 buildings",
+   "colony_does": "makes planks, ingots and concrete, digs stone and ore, reads and rests in the hall",
+   "owner_does": "types two commands; drives the big round: camp, Great Hall, supply depot, main gate"
+  },
+  {
+   "n": 4,
+   "name": "Works street",
+   "lead_does": "cuts the truck street north to a cross street, a machine hall of 24 x 46 blocks and 15 high, a motor pool and a fuel point; 5 buildings",
+   "colony_does": "cuts and crushes stone, forges tools and armour, makes redstone parts",
+   "owner_does": "types two commands; moves machines into the machine hall and trucks into the motor pool"
+  },
+  {
+   "n": 5,
+   "name": "The garrison",
+   "lead_does": "levels the ground between the camp and the airbase fence; barracks with four towers, training center, firing range, animals, two more crew quarters; 8 buildings",
+   "colony_does": "grows towards 50 people; soldiers patrol and train, two herders keep the animals",
+   "owner_does": "types two commands; switches attacks on when they want a fight"
+  },
+  {
+   "n": 6,
+   "name": "The hilltop",
+   "lead_does": "cuts a truck ramp inside the hill, a winding road over the top, a landing square of 41 x 41 blocks; radar station and memorial",
+   "colony_does": "guards look over the whole base, people visit the memorial",
+   "owner_does": "types two commands; drives or flies up"
+  }
+ ],
+ "loop": [
+  {
+   "name": "The drive through the hill",
+   "path": [
+    [
+     -1188,
+     69,
+     4858
+    ],
+    [
+     -1206,
+     69,
+     4858
+    ],
+    [
+     -1206,
+     69,
+     4786
+    ],
+    [
+     -1149,
+     69,
+     4786
+    ],
+    [
+     -1149,
+     69,
+     4842
+    ],
+    [
+     -1135,
+     70,
+     4842
+    ]
+   ],
+   "radius": 13,
+   "closed": false
+  },
+  {
+   "name": "Camp round (phase 2): camp street, south road, back street, center lane",
+   "closed": true,
+   "radius": 13,
+   "path": [
+    [
+     -1161,
+     70,
+     4921
+    ],
+    [
+     -1114,
+     70,
+     4921
+    ],
+    [
+     -1114,
+     70,
+     4957.5
+    ],
+    [
+     -1161,
+     70,
+     4957.5
+    ]
+   ]
+  },
+  {
+   "name": "The big round (phase 3): gate lane, camp street, Great Hall, west road, tunnel 3, main gate",
+   "closed": false,
+   "radius": 12.5,
+   "path": [
+    [
+     -1138,
+     70,
+     4876
+    ],
+    [
+     -1138,
+     70,
+     4921
+    ],
+    [
+     -1240,
+     69,
+     4921
+    ],
+    [
+     -1311,
+     69,
+     4921
+    ],
+    [
+     -1311,
+     69,
+     4839
+    ],
+    [
+     -1271.5,
+     69,
+     4839
+    ],
+    [
+     -1271.5,
+     69,
+     4864
+    ],
+    [
+     -1232,
+     69,
+     4864
+    ],
+    [
+     -1215,
+     69,
+     4860
+    ],
+    [
+     -1198,
+     69,
+     4860
+    ]
+   ]
+  },
+  {
+   "name": "Truck round (phase 4): main gate, works street, cross street, east gate",
+   "closed": false,
+   "radius": 13,
+   "path": [
+    [
+     -1198.5,
+     69,
+     4860
+    ],
+    [
+     -1215,
+     69,
+     4860
+    ],
+    [
+     -1232,
+     69,
+     4863.5
+    ],
+    [
+     -1271.5,
+     69,
+     4863.5
+    ],
+    [
+     -1271.5,
+     69,
+     4772.5
+    ],
+    [
+     -1206,
+     69,
+     4772.5
+    ],
+    [
+     -1206,
+     69,
+     4814
+    ]
+   ]
+  },
+  {
+   "name": "Hill road (phase 6): from the ramp mouth to the landing square",
+   "closed": false,
+   "radius": 13,
+   "path": [
+    [
+     -1319,
+     84.5,
+     4830
+    ],
+    [
+     -1319,
+     91,
+     4884
+    ],
+    [
+     -1293,
+     91,
+     4884
+    ],
+    [
+     -1293,
+     97,
+     4823
+    ],
+    [
+     -1267,
+     97,
+     4823
+    ],
+    [
+     -1267,
+     104,
+     4892
+    ]
+   ]
+  }
+ ],
+ "questions": [
+  "What comes after day one? I recommend the camp first (food, wood, research, more people), then the Great Hall. The Great Hall first also works: that order is checked too.",
+  "Shall every building stand finished at once? I recommend yes, but two crew quarters of the camp (20 and 22 on the map) start small, so you see your engineers build them up. The other way: your people build everything and you bring the materials. Only the towers and the south gate would still come finished: in the lab an engineer got stuck on the ladders of a tower.",
+  "Which of your machines move into the machine hall? I recommend the big Create and Mekanism lines; the storage controller and the terrace stay where they are. Your answer sets where cables, pipes and doors go.",
+  "When do attacks start? I recommend after phase 5, when soldiers stand in the barracks. If you want fights earlier, the garrison moves in front of the works street."
+ ],
+ "assumptions": [
+  "The land is the world the airbase command leaves behind (lab run 8 of 24 December). The newest copy of the real world (24 December, 7:39 AM Pacific) was compared with it: in the work area of the later phases not one of 963,923 blocks differs. It is compared again before every phase.",
+  "Phase 1 is taken over exactly as it was decided; no position in it was changed. The later phases were checked on the finished evening world of the release test: airbase, hill and 13 buildings. The newest hill pack (version 11) differs from it in 53 blocks, none of them where a later phase works.",
+  "Placing finished buildings by command is proven for the 13 buildings of phase 1. Not run yet: barracks with their four towers, gatehouse, field, parade ground, break areas, radar station.",
+  "Vehicles were simulated: 12 long, 7 wide, 6 high, turning radius 12.5, steps of half a block. Whether a Humvee climbs the ramp (1 block up every 5.4) is not tested. Nothing on the hill road is steeper.",
+  "Nobody measured the server with 40 to 50 colonists. After every phase the tick time is read before the next one starts.",
+  "More than 25 people need the research \"Outpost\" (laboratory level 2, homes, 64 cooked beef and 3 books).",
+  "No limit is known for the side tunnels of the mine. It stands outside the fence, 125 blocks from the nearest hall.",
+  "One lamp post of our own at the rear gate (-1141 4850) moves to -1133 4852 in phase 2. Where it stands now, a truck from the airbase cannot turn into the gate lane.",
+  "The light is planned like in phase 1 (level 8 or more on every floor block, counted by the builder); it is not computed here.",
+  "Colonists follow roads and stairs by their own path finder; the ways here were walked by our own search only.",
+  "The swap window under the terrace is dropped (24 December): the owner moved his storage into the supply depot, couriers use it through the Grid for Colonist. The storage part of the cable to the machine hall (phase 4) starts there now, not on the terrace.",
+  "The stairs up the hill start at the west end of back street since 24 December. The first place, in front of the terrace, is taken: the owner's drill rig looks north, straight onto it."
+ ],
+ "view": [
+  -1345,
+  4688,
+  -1040,
+  5046
+ ],
+ "section": {
+  "axis": "z",
+  "at": 4935
+ },
+ "megatorches": [
+  {
+   "id": "MT1",
+   "name": "Mega torch, camp east",
+   "phase": 2,
+   "x": -1120,
+   "y": 70,
+   "z": 4968
+  },
+  {
+   "id": "MT2",
+   "name": "Mega torch, camp west",
+   "phase": 2,
+   "x": -1228,
+   "y": 70,
+   "z": 4968
+  },
+  {
+   "id": "MT3",
+   "name": "Mega torch, Great Hall",
+   "phase": 3,
+   "x": -1262,
+   "y": 69,
+   "z": 4936
+  },
+  {
+   "id": "MT4",
+   "name": "Mega torch, hill road",
+   "phase": 6,
+   "x": -1280,
+   "y": 99,
+   "z": 4830
+  }
+ ],
+ "zones": [
+  {
+   "id": "WOOD",
+   "name": "Forester's wood",
+   "phase": 2,
+   "box": [
+    -1214,
+    58,
+    5017,
+    -1150,
+    105,
+    5070
+   ]
+  }
+ ],
+ "lamps": [
+  {
+   "street": "MAIN",
+   "x": -1217,
+   "y": 70,
+   "z": 4915,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "MAIN",
+   "x": -1204,
+   "y": 70,
+   "z": 4915,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "MAIN",
+   "x": -1217,
+   "y": 70,
+   "z": 4927,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "MAIN",
+   "x": -1204,
+   "y": 70,
+   "z": 4927,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "MAIN",
+   "x": -1191,
+   "y": 70,
+   "z": 4927,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "MAIN",
+   "x": -1178,
+   "y": 70,
+   "z": 4927,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "MAIN",
+   "x": -1161,
+   "y": 70,
+   "z": 4915,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "MAIN",
+   "x": -1114,
+   "y": 70,
+   "z": 4915,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "MAIN",
+   "x": -1138,
+   "y": 70,
+   "z": 4927,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "MAIN",
+   "x": -1108,
+   "y": 70,
+   "z": 4921,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "LANE",
+   "x": -1133,
+   "y": 70,
+   "z": 4852,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "LANE",
+   "x": -1133,
+   "y": 70,
+   "z": 4876,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "LANE",
+   "x": -1133,
+   "y": 70,
+   "z": 4888,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "LANE",
+   "x": -1133,
+   "y": 70,
+   "z": 4900,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1120,
+   "y": 70,
+   "z": 4940,
+   "phase": 2,
+   "looks": "e"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1120,
+   "y": 70,
+   "z": 4975,
+   "phase": 2,
+   "looks": "e"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1120,
+   "y": 70,
+   "z": 4988,
+   "phase": 2,
+   "looks": "e"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1120,
+   "y": 70,
+   "z": 5001,
+   "phase": 2,
+   "looks": "e"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1108,
+   "y": 70,
+   "z": 4940,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1108,
+   "y": 70,
+   "z": 4975,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1108,
+   "y": 70,
+   "z": 4988,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "SOUTH",
+   "x": -1108,
+   "y": 70,
+   "z": 5001,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "CENTRE",
+   "x": -1166,
+   "y": 70,
+   "z": 4940,
+   "phase": 2,
+   "looks": "e"
+  },
+  {
+   "street": "CENTRE",
+   "x": -1156,
+   "y": 70,
+   "z": 4940,
+   "phase": 2,
+   "looks": "w"
+  },
+  {
+   "street": "BACK",
+   "x": -1217,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1204,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1191,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1178,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1144,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1131,
+   "y": 70,
+   "z": 4952,
+   "phase": 2,
+   "looks": "s"
+  },
+  {
+   "street": "BACK",
+   "x": -1217,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1204,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1191,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1178,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1144,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1131,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK",
+   "x": -1161,
+   "y": 70,
+   "z": 4964,
+   "phase": 2,
+   "looks": "n"
+  },
+  {
+   "street": "BACK5",
+   "x": -1092,
+   "y": 70,
+   "z": 4952,
+   "phase": 5,
+   "looks": "s"
+  },
+  {
+   "street": "BACK5",
+   "x": -1079,
+   "y": 70,
+   "z": 4952,
+   "phase": 5,
+   "looks": "s"
+  },
+  {
+   "street": "BACK5",
+   "x": -1066,
+   "y": 70,
+   "z": 4952,
+   "phase": 5,
+   "looks": "s"
+  },
+  {
+   "street": "BACK5",
+   "x": -1053,
+   "y": 70,
+   "z": 4952,
+   "phase": 5,
+   "looks": "s"
+  },
+  {
+   "street": "BACK5",
+   "x": -1092,
+   "y": 70,
+   "z": 4964,
+   "phase": 5,
+   "looks": "n"
+  },
+  {
+   "street": "BACK5",
+   "x": -1079,
+   "y": 70,
+   "z": 4964,
+   "phase": 5,
+   "looks": "n"
+  },
+  {
+   "street": "BACK5",
+   "x": -1066,
+   "y": 70,
+   "z": 4964,
+   "phase": 5,
+   "looks": "n"
+  },
+  {
+   "street": "BACK5",
+   "x": -1053,
+   "y": 70,
+   "z": 4964,
+   "phase": 5,
+   "looks": "n"
+  }
+ ],
+ "trees": [
+  {
+   "x": -1168,
+   "z": 4932,
+   "kind": "oak",
+   "trunk": 9,
+   "crown": 3,
+   "crown_from": 7,
+   "phase": 2
+  },
+  {
+   "x": -1168,
+   "z": 4948,
+   "kind": "oak",
+   "trunk": 9,
+   "crown": 3,
+   "crown_from": 7,
+   "phase": 2
+  },
+  {
+   "x": -1155,
+   "z": 4913,
+   "kind": "oak",
+   "trunk": 9,
+   "crown": 3,
+   "crown_from": 7,
+   "phase": 2
+  },
+  {
+   "x": -1147,
+   "z": 4913,
+   "kind": "oak",
+   "trunk": 9,
+   "crown": 3,
+   "crown_from": 7,
+   "phase": 2
+  },
+  {
+   "x": -1185,
+   "z": 4977,
+   "kind": "oak",
+   "trunk": 8,
+   "crown": 3,
+   "crown_from": 6,
+   "phase": 2
+  },
+  {
+   "x": -1191,
+   "z": 4970,
+   "kind": "spruce",
+   "trunk": 8,
+   "crown": 2,
+   "crown_from": 3,
+   "phase": 2
+  },
+  {
+   "x": -1191,
+   "z": 4979,
+   "kind": "spruce",
+   "trunk": 8,
+   "crown": 2,
+   "crown_from": 3,
+   "phase": 2
+  },
+  {
+   "x": -1178,
+   "z": 4970,
+   "kind": "spruce",
+   "trunk": 8,
+   "crown": 2,
+   "crown_from": 3,
+   "phase": 2
+  },
+  {
+   "x": -1178,
+   "z": 4979,
+   "kind": "spruce",
+   "trunk": 8,
+   "crown": 2,
+   "crown_from": 3,
+   "phase": 2
+  }
+ ],
+ "banks": [
+  {
+   "phase": 2,
+   "line": "x -1230|-1229, z 4916..4933",
+   "length": 18,
+   "highest": 17,
+   "mean": 13.2,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "x -1229|-1228, z 4934..4981",
+   "length": 47,
+   "highest": 10,
+   "mean": 4.4,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "x -1215|-1214, z 4986..5014",
+   "length": 29,
+   "highest": 13,
+   "mean": 6.3,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "z 5014|5015, x -1214..-1195",
+   "length": 20,
+   "highest": 13,
+   "mean": 7.4,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "x -1151|-1150, z 4741..4753",
+   "length": 13,
+   "highest": 7,
+   "mean": 5.6,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "z 4809|4810, x -1191..-1175",
+   "length": 17,
+   "highest": 4,
+   "mean": 3.0,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4915|4916, x -1229..-1222",
+   "length": 8,
+   "highest": 12,
+   "mean": 6.1,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 5034|5035, x -1108..-1086",
+   "length": 23,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "x -1122|-1121, z 5015..5030",
+   "length": 16,
+   "highest": 3,
+   "mean": 2.5,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "z 4898|4899, x -1220..-1202",
+   "length": 19,
+   "highest": 3,
+   "mean": 2.1,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4806|4807, x -1171..-1159",
+   "length": 13,
+   "highest": 4,
+   "mean": 2.8,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 5014|5015, x -1187..-1174",
+   "length": 14,
+   "highest": 3,
+   "mean": 2.5,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4981|4982, x -1224..-1215",
+   "length": 10,
+   "highest": 4,
+   "mean": 3.1,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4996|4997, x -1107..-1099",
+   "length": 9,
+   "highest": 4,
+   "mean": 2.7,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "x -1108|-1107, z 4989..4996",
+   "length": 8,
+   "highest": 4,
+   "mean": 3.0,
+   "up": "east"
+  },
+  {
+   "phase": 2,
+   "line": "z 5014|5015, x -1153..-1148",
+   "length": 6,
+   "highest": 4,
+   "mean": 2.7,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "x -1221|-1220, z 4899..4906",
+   "length": 8,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "z 5014|5015, x -1127..-1122",
+   "length": 6,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "z 4753|4754, x -1150..-1148",
+   "length": 3,
+   "highest": 5,
+   "mean": 3.7,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "x -1240|-1239, z 4911..4915",
+   "length": 5,
+   "highest": 3,
+   "mean": 2.2,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "x -1109|-1108, z 5035..5039",
+   "length": 5,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "east"
+  },
+  {
+   "phase": 2,
+   "line": "z 4810|4811, x -1194..-1192",
+   "length": 3,
+   "highest": 4,
+   "mean": 3.0,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4933|4934, x -1229..-1229",
+   "length": 1,
+   "highest": 9,
+   "mean": 9.0,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "z 4806|4807, x -1191..-1188",
+   "length": 4,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4811|4812, x -1198..-1195",
+   "length": 4,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "x -1108|-1107, z 4934..4937",
+   "length": 4,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "east"
+  },
+  {
+   "phase": 2,
+   "line": "z 4810|4811, x -1204..-1202",
+   "length": 3,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "z 4812|4813, x -1201..-1199",
+   "length": 3,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "north"
+  },
+  {
+   "phase": 2,
+   "line": "z 4996|4997, x -1082..-1080",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "south"
+  },
+  {
+   "phase": 2,
+   "line": "x -1154|-1153, z 4807..4809",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "west"
+  },
+  {
+   "phase": 2,
+   "line": "x -1192|-1191, z 4810..4810",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 3,
+   "line": "z 5015|5016, x -1127..-1122",
+   "length": 6,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "north"
+  },
+  {
+   "phase": 3,
+   "line": "x -1272|-1271, z 4962..4964",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "west"
+  },
+  {
+   "phase": 4,
+   "line": "z 4770|4771, x -1244..-1241",
+   "length": 4,
+   "highest": 14,
+   "mean": 14.0,
+   "up": "south"
+  },
+  {
+   "phase": 4,
+   "line": "z 4769|4770, x -1245..-1245",
+   "length": 1,
+   "highest": 14,
+   "mean": 14.0,
+   "up": "south"
+  },
+  {
+   "phase": 4,
+   "line": "x -1246|-1245, z 4769..4769",
+   "length": 1,
+   "highest": 14,
+   "mean": 14.0,
+   "up": "west"
+  },
+  {
+   "phase": 4,
+   "line": "x -1245|-1244, z 4770..4770",
+   "length": 1,
+   "highest": 14,
+   "mean": 14.0,
+   "up": "west"
+  },
+  {
+   "phase": 4,
+   "line": "x -1260|-1259, z 4832..4835",
+   "length": 4,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "west"
+  },
+  {
+   "phase": 5,
+   "line": "x -1151|-1150, z 4721..4740",
+   "length": 20,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "west"
+  },
+  {
+   "phase": 5,
+   "line": "x -1133|-1132, z 4721..4726",
+   "length": 6,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1261|-1260, z 4841..4889",
+   "length": 49,
+   "highest": 11,
+   "mean": 6.8,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4956|4957, x -1285..-1260",
+   "length": 26,
+   "highest": 8,
+   "mean": 7.2,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "x -1300|-1299, z 4837..4872",
+   "length": 36,
+   "highest": 6,
+   "mean": 3.9,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4948|4949, x -1307..-1286",
+   "length": 22,
+   "highest": 6,
+   "mean": 5.1,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "x -1260|-1259, z 4938..4956",
+   "length": 19,
+   "highest": 8,
+   "mean": 5.1,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1291|-1290, z 4902..4930",
+   "length": 29,
+   "highest": 4,
+   "mean": 3.1,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1274|-1273, z 4840..4856",
+   "length": 17,
+   "highest": 6,
+   "mean": 4.8,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1250|-1249, z 4887..4909",
+   "length": 23,
+   "highest": 5,
+   "mean": 3.5,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1260|-1259, z 4832..4840",
+   "length": 9,
+   "highest": 8,
+   "mean": 7.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1308|-1307, z 4931..4948",
+   "length": 18,
+   "highest": 6,
+   "mean": 3.4,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1289|-1288, z 4880..4888",
+   "length": 8,
+   "highest": 8,
+   "mean": 6.6,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1286|-1285, z 4949..4956",
+   "length": 8,
+   "highest": 7,
+   "mean": 6.6,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4888|4889, x -1296..-1289",
+   "length": 8,
+   "highest": 9,
+   "mean": 6.5,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1287|-1286, z 4859..4872",
+   "length": 14,
+   "highest": 4,
+   "mean": 3.1,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4891|4892, x -1311..-1301",
+   "length": 10,
+   "highest": 5,
+   "mean": 4.3,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1326|-1325, z 4857..4868",
+   "length": 12,
+   "highest": 5,
+   "mean": 3.5,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1324|-1323, z 4881..4888",
+   "length": 8,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1313|-1312, z 4857..4868",
+   "length": 12,
+   "highest": 4,
+   "mean": 2.8,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1287|-1286, z 4839..4854",
+   "length": 15,
+   "highest": 3,
+   "mean": 2.3,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1272|-1271, z 4835..4839",
+   "length": 5,
+   "highest": 7,
+   "mean": 6.8,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1274|-1273, z 4873..4885",
+   "length": 13,
+   "highest": 3,
+   "mean": 2.5,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1263|-1262, z 4819..4827",
+   "length": 8,
+   "highest": 7,
+   "mean": 4.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4888|4889, x -1323..-1316",
+   "length": 8,
+   "highest": 5,
+   "mean": 3.9,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4889|4890, x -1290..-1282",
+   "length": 9,
+   "highest": 5,
+   "mean": 3.1,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4930|4931, x -1255..-1250",
+   "length": 6,
+   "highest": 5,
+   "mean": 4.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4818|4819, x -1270..-1263",
+   "length": 8,
+   "highest": 4,
+   "mean": 2.9,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "x -1250|-1249, z 4925..4930",
+   "length": 6,
+   "highest": 5,
+   "mean": 3.7,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1261|-1260, z 4829..4831",
+   "length": 3,
+   "highest": 7,
+   "mean": 7.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1327|-1326, z 4872..4875",
+   "length": 4,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4890|4891, x -1302..-1298",
+   "length": 4,
+   "highest": 5,
+   "mean": 4.8,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1273|-1272, z 4832..4834",
+   "length": 3,
+   "highest": 6,
+   "mean": 5.7,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "z 4930|4931, x -1307..-1302",
+   "length": 6,
+   "highest": 3,
+   "mean": 2.7,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1315|-1314, z 4869..4872",
+   "length": 4,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1326|-1325, z 4876..4878",
+   "length": 3,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1287|-1286, z 4876..4878",
+   "length": 3,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1286|-1285, z 4873..4875",
+   "length": 3,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4839|4840, x -1273..-1272",
+   "length": 2,
+   "highest": 7,
+   "mean": 6.5,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "x -1262|-1261, z 4826..4828",
+   "length": 2,
+   "highest": 7,
+   "mean": 6.5,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1314|-1313, z 4873..4875",
+   "length": 3,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1291|-1290, z 4890..4893",
+   "length": 4,
+   "highest": 4,
+   "mean": 2.8,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1288|-1287, z 4879..4881",
+   "length": 2,
+   "highest": 6,
+   "mean": 5.5,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4828|4829, x -1278..-1276",
+   "length": 3,
+   "highest": 4,
+   "mean": 3.3,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1325|-1324, z 4879..4880",
+   "length": 2,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4840|4841, x -1260..-1260",
+   "length": 1,
+   "highest": 9,
+   "mean": 9.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4868|4869, x -1325..-1324",
+   "length": 2,
+   "highest": 5,
+   "mean": 4.5,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4878|4879, x -1310..-1308",
+   "length": 3,
+   "highest": 3,
+   "mean": 3.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4868|4869, x -1314..-1313",
+   "length": 2,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4826|4827, x -1262..-1262",
+   "length": 1,
+   "highest": 7,
+   "mean": 7.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4827|4828, x -1262..-1262",
+   "length": 1,
+   "highest": 7,
+   "mean": 7.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4828|4829, x -1261..-1261",
+   "length": 1,
+   "highest": 7,
+   "mean": 7.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4831|4832, x -1260..-1260",
+   "length": 1,
+   "highest": 7,
+   "mean": 7.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4825|4826, x -1262..-1262",
+   "length": 1,
+   "highest": 6,
+   "mean": 6.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4834|4835, x -1272..-1272",
+   "length": 1,
+   "highest": 6,
+   "mean": 6.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4879|4880, x -1307..-1305",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4881|4882, x -1288..-1288",
+   "length": 1,
+   "highest": 6,
+   "mean": 6.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1300|-1299, z 4829..4831",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1298|-1297, z 4824..4826",
+   "length": 3,
+   "highest": 2,
+   "mean": 2.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "z 4830|4831, x -1274..-1274",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4831|4832, x -1273..-1273",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4870|4871, x -1325..-1325",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4871|4872, x -1326..-1326",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4875|4876, x -1326..-1326",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4875|4876, x -1286..-1286",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4878|4879, x -1325..-1325",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4878|4879, x -1287..-1287",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4879|4880, x -1288..-1288",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4880|4881, x -1324..-1324",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4880|4881, x -1288..-1288",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "x -1326|-1325, z 4871..4871",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1325|-1324, z 4870..4870",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1301|-1300, z 4891..4891",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1291|-1290, z 4897..4897",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1274|-1273, z 4831..4831",
+   "length": 1,
+   "highest": 5,
+   "mean": 5.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "z 4829|4830, x -1275..-1275",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4869|4870, x -1324..-1324",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4872|4873, x -1314..-1314",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4872|4873, x -1286..-1286",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "north"
+  },
+  {
+   "phase": 6,
+   "line": "z 4875|4876, x -1313..-1313",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4876|4877, x -1312..-1312",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "z 4889|4890, x -1297..-1297",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "south"
+  },
+  {
+   "phase": 6,
+   "line": "x -1324|-1323, z 4869..4869",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1313|-1312, z 4876..4876",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1303|-1302, z 4891..4891",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1302|-1301, z 4891..4891",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1298|-1297, z 4890..4890",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1297|-1296, z 4889..4889",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "east"
+  },
+  {
+   "phase": 6,
+   "line": "x -1276|-1275, z 4829..4829",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  },
+  {
+   "phase": 6,
+   "line": "x -1275|-1274, z 4830..4830",
+   "length": 1,
+   "highest": 4,
+   "mean": 4.0,
+   "up": "west"
+  }
+ ],
+ "fronts": [
+  {
+   "id": "SFRONT",
+   "name": "Gate front SOUTH",
+   "phase": 2,
+   "faces": "e",
+   "box": [
+    -1231,
+    69,
+    4909,
+    -1230,
+    86,
+    4933
+   ],
+   "opening": [
+    -1231,
+    69,
+    4916,
+    -1230,
+    77,
+    4926
+   ],
+   "closed_until_phase": 3,
+   "how": "like gate_east of base/build/d_gates.py: face at x -1230, second layer x -1231, cap on y 87. Built in phase 2 with two closed steel leaves in the opening, like the north gate of day one. Behind it earth up to its top, x -1235..-1232. Phase 3 only takes the leaves out."
+  }
+ ],
+ "slopes": {
+  "rule": "Where new ground is lower than the land beside it: a wall of at most 4 blocks at the edge, behind it earth that climbs 1 for every block. Where it is higher: earth that falls 1 for every block. Both end after 12 blocks; what is left of the old land there stays as it is, and filled earth that has not met it by then ends in a stone wall.",
+  "wall": 4,
+  "reach": 12,
+  "none_for": [
+   "PLUG",
+   "PITF"
+  ],
+  "never": "No slope into the airbase, its roads, a building or its lot, or into ground, streets, paths, fences, lamps, trees and mega torches of an earlier phase. There the wall stands upright.",
+  "keep": [
+   {
+    "box": [
+     -1250,
+     4906,
+     -1230,
+     4944
+    ],
+    "why": "the south door, the Great Hall and the stair tower of phase 3 lie under it"
+   },
+   {
+    "box": [
+     -1240,
+     4945,
+     -1234,
+     4949
+    ],
+    "why": "your mega torch at (-1237 85 4946)"
+   },
+   {
+    "box": [
+     -1262,
+     4788,
+     -1236,
+     4817
+    ],
+    "why": "the old building on the hilltop"
+   },
+   {
+    "box": [
+     -1216,
+     4872,
+     -1198,
+     4898
+    ],
+    "why": "the old wooden house"
+   },
+   {
+    "box": [
+     -1206,
+     4806,
+     -1160,
+     4884
+    ],
+    "why": "your yard, your terrace and the east tower"
+   }
+  ]
+ }
+}
