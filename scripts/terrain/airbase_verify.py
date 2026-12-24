@@ -49,6 +49,8 @@ DRIVE = ('full', 'slab_bottom', 'slab_top'); KINDS = DRIVE + ('shoulder', 'lamp'
 # property than the stored state rotated: bars, walls and fences that join a neighbour.  Read from four placements made by the game
 # itself in the lab (open air and on a floor, two server runs: identical every time), lifted to y 69.
 ORIG_SHA = 'ccf247c8b3866fd9d23e6b21a0995809d734b059647822a0f489cf7d7be861c8'
+# the pre-rotated copy the lead chose (rotation none at -1132 69 4600): same cells, same stored states as the original rotated (checked by T0 when the original is at hand)
+ROT_SHA, ROT_POS = '82369c7320d4395384ff26d72aba66d0f1354356a17f79b3fe0eaedf341def5d', (-1132, 69, 4600)
 _SETTLED = {
     'minecraft:iron_bars[east=false,north=false,south=true,waterlogged=false,west=false]':
         [(-1130, 71, 4849), (-1130, 72, 4849)],
@@ -1115,7 +1117,7 @@ def main(argv=None):
     if T is not None:
         placed = template_world(T, tpl['pos'], tpl['rotation'])
         exp_w = placed; T_exp = T; ref = 'the placed structure'
-        use_settled = sha(tbytes) == ORIG_SHA and (tuple(tpl['pos']), tpl['rotation']) == (ORIG_POS, ORIG_ROT)
+        use_settled = (sha(tbytes), tuple(tpl['pos']), tpl['rotation']) in ((ORIG_SHA, ORIG_POS, ORIG_ROT), (ROT_SHA, ROT_POS, 'none'))
         if f_orig:
             ob = open(f_orig, 'rb').read()
             if sha(ob) == sha(tbytes) and (tuple(tpl['pos']), tpl['rotation']) == (ORIG_POS, ORIG_ROT):
@@ -1133,7 +1135,9 @@ def main(argv=None):
                     same_note = 'the placed structure fills the same %d cells with the same ids as the owner\'s schematic; %d cells carry other stored properties %s' % (
                         len(ko), int(std.sum()), dict(collections.Counter('%s | %s' % q for q in zip(so[std].tolist(), sp[std].tolist())).most_common(6)) if std.any() else '')
                 exp_w = orig; T_exp = T_orig; ref = 'the owner\'s schematic rotated by the game\'s rule'; use_settled = sha(ob) == ORIG_SHA
-        else: same_note = 'owner\'s schematic not found: compared with the placed structure only'
+        else:
+            same_note = 'owner\'s schematic not found: compared with the placed structure only'
+            if not use_settled: prob.append('cannot prove that the placed structure is the owner\'s airbase: the schematic was not found and the file is neither it nor the chosen pre-rotated copy')
     check('T0', 'placement', bool(tpl) and T is not None and not prob, len(prob),
           ('%s at %s %s (%s); %s' % (tpl['id'], ' '.join(map(str, tpl['pos'])), tpl['rotation'], tpl['source'], same_note) if tpl else 'no template placement found')
           + (' PROBLEMS: ' + '; '.join(prob) if prob else ''), problems=prob, template=tpl)
