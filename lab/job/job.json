@@ -1,5 +1,5 @@
 {
- "name": "colony-real-5",
+ "name": "hilltop-2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,30 +8,35 @@
   "name": "phase1"
  },
  "commands": [
-  "stop 75 colony start => Make your base safe tonight|is not finished",
-  "colony",
-  "colony report",
-  "console tick query",
-  "restart",
-  "wait 150",
-  "colony",
-  "colony status => All 57|Not complete|not begun yet|not finished",
-  "day 12000",
-  "colony",
-  "colony report"
+  "function camp:start",
+  "function greathall:start",
+  "function works:start",
+  "function garrison:start",
+  "console setblock -1315 76 4783 minecraft:barrel",
+  "console setblock -1285 70 4772 minecraft:chest",
+  "console setblock -1270 100 4905 minecraft:stone_bricks",
+  "friend Friend -1270 99 4905",
+  "function hilltop:start => standing in the work area",
+  "console tp Friend -1184 70 4905",
+  "wait 6",
+  "console tp Friend -1293 80 4850",
+  "wait 3",
+  "console data get entity Friend Pos",
+  "wait 45",
+  "console data get entity Friend Pos",
+  "function hilltop:start",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 40,
  "save_world": true,
  "files": [
-  "colony_pack.zip",
-  "colony_base.js",
   "camp_pack.zip",
   "greathall_pack.zip",
   "works_pack.zip",
   "garrison_pack.zip",
   "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 23:03:27"
+ "sent": "2026-12-24 23:06:51"
 }
