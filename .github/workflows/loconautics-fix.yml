@@ -1,0 +1,69 @@
+# Stop the cannon-impact server crash (why: scripts/patch_loconautics.py). Server only; the client keeps its own jar.
+#   check    read-only: is the known jar on the server?
+#   install  swap in the patched jar      undo  put the original (Modrinth) back
+# install and undo need the server STOPPED: type STOPPED in confirm.
+name: Loconautics cannon crash fix
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, install, undo]
+        default: check
+      confirm:
+        description: type STOPPED once the server is stopped (install / undo)
+        required: false
+        default: ""
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+          JAR: mods/loconautics-0.1.4BETA.jar
+          ORIG: f0e9733e1fa5c95c2386ae9feadab75fc1765caf96d126f8db32f0a2c44f8e9e
+          URL: https://cdn.modrinth.com/data/VeDZqxHa/versions/UFlwCsft/loconautics-0.1.4BETA.jar
+        run: |
+          set -euo pipefail
+          if [ "$MODE" != check ] && [ "$CONFIRM" != STOPPED ]; then echo "::error::stop the server, then type STOPPED in confirm"; exit 1; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          ftp() {
+            lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
+          set cmd:fail-exit yes
+          set ftp:ssl-allow yes
+          set ftp:use-site-chmod no
+          set net:max-retries 5
+          set net:timeout 40
+          $1
+          bye
+          EOF
+          }
+          sha() { sha256sum "$1" | cut -d' ' -f1; }
+          curl -fsSL "$URL" -o orig.jar
+          [ "$(sha orig.jar)" = "$ORIG" ]
+          python3 scripts/patch_loconautics.py orig.jar patched.jar
+          ftp "get \"$JAR\" -o server.jar"
+          NOW=$(sha server.jar)
+          case "$NOW" in
+            "$ORIG") echo "server has the ORIGINAL jar";;
+            "$(sha patched.jar)") echo "server has the PATCHED jar";;
+            *) echo "::error::unknown jar on the server ($NOW), nothing changed"; exit 1;;
+          esac
+          [ "$MODE" = check ] && exit 0
+          if [ "$MODE" = install ]; then NEW=patched.jar; else NEW=orig.jar; fi
+          put() { ftp "put $1 -o \"$JAR\"" && rm -f back.jar && ftp "get \"$JAR\" -o back.jar" && [ "$(sha back.jar)" = "$(sha "$1")" ]; }
+          if put "$NEW" || put "$NEW"; then echo "$MODE done, read back and verified"
+          else echo "::error::upload not verified; putting the previous jar back"; put server.jar || echo "::error::previous jar NOT restored: do not start the server"; exit 1; fi
