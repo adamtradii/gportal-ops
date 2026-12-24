@@ -2,6 +2,10 @@
  "about": "What belongs to the base kit. Files are added with: python3 scripts/base_kit.py add ... ; values are written here by hand, then: python3 scripts/base_kit.py manifest. Rules: docs/airbase/BASE-KIT.md",
  "entries": [
   {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base", "destination": "blueprints/us-military-base"},
+  {"kind": "datapack", "source": "pack/datapacks/airbase_terrain.zip", "destination": "world4/datapacks/airbase_terrain.zip"},
+  {"kind": "datapack", "source": "pack/datapacks/hill_pack.zip", "destination": "world4/datapacks/hill_pack.zip"},
+  {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip"},
+  {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js"},
   {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
   {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
  ]

@@ -361,6 +361,10 @@
   {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base/walls/chain_link/fence_straight.blueprint", "destination": "blueprints/us-military-base/walls/chain_link/fence_straight.blueprint", "size": 616, "sha256": "5b55d388cf09dae86a7894ee636eb3b8c381fd913650acfd6e8f729e896a2458"},
   {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base/walls/chain_link/fence_tee.blueprint", "destination": "blueprints/us-military-base/walls/chain_link/fence_tee.blueprint", "size": 666, "sha256": "c1e2f783b34c40a296818da4acd096100be8d58edc7b49add3d4fe26a04c4dd8"},
   {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base/pack.json", "destination": "blueprints/us-military-base/pack.json", "size": 399, "sha256": "5797ab10b4e55db740372304370ca5ba4d48a0c636ab1188a032cece18362e87"},
+  {"kind": "datapack", "source": "pack/datapacks/airbase_terrain.zip", "destination": "world4/datapacks/airbase_terrain.zip", "size": 617727, "sha256": "9314c1857a75e4afc14d8045fb9104183fae0d3832ea4d587decb7f4262a6f74"},
+  {"kind": "datapack", "source": "pack/datapacks/hill_pack.zip", "destination": "world4/datapacks/hill_pack.zip", "size": 137895, "sha256": "946a20896d5f66db2da8ccb63956a404272a65286666680b380e079ba6cd55a6"},
+  {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip", "size": 103523, "sha256": "cfb7e64b5c72cc30fd22014988dafa39d98f6e295615dc385d3100718b4aa469"},
+  {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js", "size": 24491, "sha256": "eaed093a85ee564950108be2b37cdaaae5cb59d7f47d2be994ee740b509abbaa"},
   {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
   {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
  ]
