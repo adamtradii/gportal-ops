@@ -378,14 +378,20 @@ def complete(dst, spec_base):
 
 def tidy(keep=10, hours=8):
     """the land files of older results go: more than 10 newer ones, or 8 hours old (they can be brought again for 3 days with --fetch)"""
-    age = lambda d: time.time() - os.path.getmtime(d + 'farm.json' if os.path.exists(d + 'farm.json') else d)
+    def age(d):
+        for p in (d + 'farm.json', d):
+            try:
+                return time.time() - os.path.getmtime(p)
+            except OSError:
+                pass
+        return 0
     if shutil.disk_usage(H).free < 1.3e9:
         keep = 5
     for i, d in enumerate(sorted(glob.glob(H + '/results/*/'), key=age)):
         if i >= keep and age(d) > 1800 or age(d) > hours * 3600:
             for q in ['world', 'fullworld'] + [os.path.basename(p) for p in glob.glob(d + 'snap-*')]:
                 if os.path.isdir(d + q):
-                    shutil.rmtree(d + q)
+                    shutil.rmtree(d + q, ignore_errors=True)               # another test may be clearing up at the same moment
 
 
 def tell(dst):
@@ -561,7 +567,10 @@ def main(argv):
         spec['stand'] = [float(q) for q in re.split(r'[ ,]+', a.stand.strip())]
         assert len(spec['stand']) == 3, '--stand x,y,z'
     place = slot(a.name)                                                  # noqa: F841  held until this program ends
-    tidy()
+    try:
+        tidy()
+    except OSError as e:                                                  # clearing up never stops a test
+        say('clearing up: %s' % e)
     c = send(spec, a.files + a.file, a.style)
     say('sent: %s, commit %s' % (a.name, c[:10]))
     if a.no_wait:
