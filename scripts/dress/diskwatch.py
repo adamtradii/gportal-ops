@@ -15,6 +15,7 @@ WATCH = [(x, z) for z in CZ for x in CX]
 
 def content(path, cx, cz, pal, only=None):
     """(game time of the save, blocks of the chunk as small numbers) straight from one region file; None = not there, raises when it is being written"""
+    if not os.path.exists(path): return None
     with open(path, 'rb') as f:
         i = 4 * ((cx & 31) + 32 * (cz & 31)); f.seek(i); h = f.read(4); o = int.from_bytes(h[:3], 'big') * 4096
         if not o: return None

@@ -66,13 +66,15 @@ class M(R.Run):
     def air_mistakes(self):
         s = self.srv; self.safe(T)
         l, _ = self.see('function hill:start', r'\[Hill\] (STOPPED|Done|PROBLEM)', 120, note='(airbase not built yet)'); self.check('D1 hill before airbase', bool(l and 'STOPPED, nothing was changed' in l), tail(l)); self.forced('after D1')
-        l, _ = self.see('colony start', r'CHAT to %s: \[Base\]' % T, 30, note='(nothing built yet)'); time.sleep(8); st = self.colony_list('order0'); self.check('D2 buildings before the hill', bool(l and ('not finished' in l or 'Not ready' in l)) and not st, '%s; colonies: %d' % (tail(l), len(st))); self.forced('after D2')
+        m2 = s.size(); l, _ = self.see('colony start', r'CHAT to %s: \[Base\]' % T, 30, note='(nothing built yet)'); time.sleep(8); st = self.colony_list('order0'); q = [b for a, b, k in self.chat(m2) if '[Base]' in b]; self.check('D2 buildings before the hill', any('not finished yet' in b for b in q) and not any('Building 1' in b for b in q) and not st, '%d lines, the last: "%s"; colonies: %d' % (len(q), q[-1][:200] if q else 'none', len(st))); self.forced('after D2')
         self.goto(100, 70, 100, dim='minecraft:the_nether')
         for n, c, w in (('D3 airbase typed in the Nether', 'function terra:start', 'Airbase'), ('D4 hill typed in the Nether', 'function hill:start', 'Hill')):
             l, _ = self.see(c, r'\[%s\] (Not started|Started|STOPPED)' % w, 20, note='(in the Nether)'); self.check(n, bool(l and 'Not started' in l), tail(l))
+        W = 'Sleeper'; s.ask('lab join %s survival' % W, r'LAB joined', 60); self.goto(-1161.5, 71, 4761.5, W); time.sleep(2); w0 = self.alive_well(W); s.cmd('lab leave ' + W); time.sleep(3); self.log('a friend stood on the old grassland and has logged out there: health, place %s' % (w0,))
         self.goto(-1050.5, 72, 4800.5); l, c = self.see('function terra:start', r'standing in the work area|\[Airbase\] (Done|STOPPED|PROBLEM)', 150, note='(standing on the airfield)'); self.check('D5 standing on the airfield', bool(l and 'standing in the work area' in l), tail(l)); b = self.see('function terra:start', r'\[Airbase\] ', 15, note='(typed a second time)'); self.check('D6 airbase typed twice', bool(b[0] and 'lready running' in b[0]), tail(b[0]))
         time.sleep(3); m = s.size(); self.goto(*R.PAD); self.log('the player walks to the pad'); l = s.wait(r'\[Airbase\] Area loaded|\[Airbase\] The land is finished', 60, m); self.check('D5 goes on when he has left', bool(l), tail(l))
         time.sleep(6); s.ask('lab join %s survival' % U, r'LAB joined', 60); self.log('a second player joins in the middle of the work: health, place %s' % (self.alive_well(U),)); l = s.wait(r'\[Airbase\] (Done\. Self-check|PROBLEM|STOPPED)', 420, m); time.sleep(3); h = self.alive_well(U); self.check('D7 a second player joins during the airbase', bool(l and 'Done. Self-check' in l) and '20.0f' in h[0], '%s; the second player afterwards: health %s, place %s' % (tail(l), *h)); self.forced('after the airbase'); self.stuck(U)
+        s.ask('lab join %s survival' % W, r'LAB joined', 60); time.sleep(8); w1 = self.alive_well(W); self.stuck(W, 'D17 the friend who had logged out on the old grassland (finding F8)', '; health and place 8 s after he is back: %s, before %s' % (w1, w0)); s.cmd('lab leave ' + W)
         l, _ = self.see('function terra:start', r'\[Airbase\] ', 15, note='(typed again when finished)'); self.check('D8 airbase typed again when finished', bool(l and 'Already built' in l), tail(l))
 
     def hill_mistakes(self):
@@ -90,10 +92,10 @@ class M(R.Run):
         m = s.size(); self.goto(100, 70, 100, dim='minecraft:the_nether'); l = s.wait(r'come back to the overworld', 40, m); self.check('D15 owner in the Nether during the buildings', bool(l), tail(l)); self.goto(*R.PAD); l = s.wait(r'people live here now', 240, m); time.sleep(3); st = self.colony_list('order'); n = len(st[0]['buildings']) if st else 0; self.check('D15 goes on when he is back', bool(l) and n == 13, '%s; buildings %d' % (tail(l), n))
         l, _ = self.see('colony start', r'CHAT to %s: \[Base\]' % T, 20, note='(typed again when finished)'); time.sleep(12); st = self.colony_list('order'); self.check('D16 buildings typed again when finished', bool(st) and len(st[0]['buildings']) == 13 and len(st) == 1, '%s; colonies %d, buildings %d, people %d' % (tail(l), len(st), len(st[0]['buildings']) if st else 0, len(st[0]['citizens']) if st else 0)); self.forced('at the end')
 
-    def stuck(self, who):
+    def stuck(self, who, name='D7 the second player is not buried', more=''):
         """is somebody buried after the work? the game's own word: does his body touch a block"""
         f = self.r + '/ents_stuck.txt'; os.path.exists(f) and os.remove(f); self.srv.ask('dress ents -1320 -60 4560 -950 200 5130 ' + f, r'DRESS ents|failed', 30); q = [l.rstrip('\n').split('\t') for l in open(f)] if os.path.exists(f) else []; q = [k for k in q if len(k) > 7 and k[7] == who]
-        self.check('D7 the second player is not buried', bool(q) and q[0][6] != 'in_wall', 'the game says: %s' % (q[0][1:4] + [q[0][6]] if q else 'he is not in the area any more'))
+        self.check(name, bool(q) and q[0][6] != 'in_wall', 'the game says: %s%s' % (q[0][1:4] + [q[0][6]] if q else 'he is not in the area any more', more))
 
     def end(self, tag):
         s = self.srv

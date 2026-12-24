@@ -1,7 +1,7 @@
 # Your base, one session, about 45 minutes. Do one line at a time.
 When you are done you have: the airbase, a hill you can drive through, 13 buildings and 14 people who live there.
 
-1. Everybody leaves the game. Stop the server in the G-Portal panel.
+1. Everybody goes to your iron pad (place: see line 5) and leaves the game there. Stop the server in the G-Portal panel.
 2. Make a NEW backup in the panel. Wait until the panel shows it as finished.
 3. Write to Claude: "backup done". Do NOT start the server yet.
 4. Wait for Claude's "start now" (10 to 15 minutes). Press Start. Starting takes about 4 minutes.

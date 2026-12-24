@@ -17,7 +17,8 @@ need "${HUTS:-$(dirname "$colony")/huts.json}" "$p/colony/huts.json"
 ( cd "$p" && find . -type f ! -path './style/*' -exec sha256sum {} + ) | tee "$r/sha256.txt"
 opt=(--airbase "$p/airbase/airbase_terrain.zip" --hill "$p/hill/hill_pack.zip" --colony "$p/colony/colony_pack.zip" --script "$p/colony/colony_base.js" --world "$world" --walk "$@")
 [ "$style" = - ] || opt+=(--style "$p/style/US Military Base")
-python3 rehearse.py "$n" --stages prep,upload "${opt[@]}" || exit 1
+nice -n 15 python3 rehearse.py "$n" --stages prep,upload "${opt[@]}" || exit 1
+[ -z "${WAIT_GO:-}" ] || { echo "$(date -u +%T) ready; waiting for runs/$n/go"; until [ -e "$r/go" ]; do sleep 1; done; }          # everything is prepared, the lab is taken only after the word
 python3 rehearse.py "$n" --stages evening "${opt[@]}" || echo "the evening ended early: see runs/$n/rehearse.log"
 rm -rf "$r/world"; cp -r "$S/lab-dress/world4" "$r/world"                                      # the world right after the first clean stop, for all checkers
 nice -n 19 python3 checks.py "$n" --world "$r/world" > "$r/out_checks.txt" 2>&1 & c=$!

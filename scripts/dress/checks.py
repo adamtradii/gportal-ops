@@ -10,7 +10,7 @@ import anvil as A
 S = '/tmp/claude-0/s/964308353904/scratchpad'; H = S + '/dress'
 PLAN = json.load(open(S + '/base/joint/plan_phase1.json'))
 ap = argparse.ArgumentParser(); ap.add_argument('n'); ap.add_argument('parts', nargs='*'); ap.add_argument('--world'); ap.add_argument('--before', default=S + '/live/now0422'); ap.add_argument('--huts', default=S + '/colony-cmd/out3/huts.json')
-ap.add_argument('--hill', default=S + '/runs_hill/5'); ap.add_argument('--air', default=S + '/runs/6'); ap.add_argument('--suffix', default='', help='added to the names of the checks, for a second look at another moment'); ap.add_argument('--style', default='/home/user/wt-dress/pack/us-military-base/dist/US Military Base')
+ap.add_argument('--hill', default=S + '/runs_hill/5'); ap.add_argument('--air', default=S + '/runs/6'); ap.add_argument('--overlay', default='', help='folder of a hill pack: its planned blocks are laid over the world and the building boxes are filled, for a look before any lab run (no light, no doors)'); ap.add_argument('--suffix', default='', help='added to the names of the checks, for a second look at another moment'); ap.add_argument('--style', default='/home/user/wt-dress/pack/us-military-base/dist/US Military Base')
 OUT = []; SUF = ''; AIR0 = (-1232, 4570)          # north-west corner of the airbase plan's grid
 
 
@@ -165,6 +165,11 @@ class Look:
     """the hill side of the finished world with everything the checks need"""
     def __init__(self, a, X=(-1330, -1080), Y=(55, 112), Z=(4672, 4960)):
         self.a = a; self.pal = A.Palette(); w = a.world or '%s/runs/%s/world' % (H, a.n); self.reg = A.Regions(w + '/region'); t = time.time(); self.b = A.Box(self.reg, self.pal, *X, *Y, *Z)
+        if a.overlay:
+            q = np.load(a.overlay + '/target.npz'); ids = np.array([self.pal.get(s) for s in json.loads(bytes(q['states']).decode())], np.int32); o = [int(v) for v in q['origin']]; T = ids[q['T']]; ch = q['changed'] | (T != 0) & q['changed']; n = ch.shape; b = self.b
+            y0, z0, x0 = max(o[1], b.y0), max(o[2], b.z0), max(o[0], b.x0); y1, z1, x1 = min(o[1] + n[0] - 1, b.y1), min(o[2] + n[1] - 1, b.z1), min(o[0] + n[2] - 1, b.x1); src = (slice(y0 - o[1], y1 - o[1] + 1), slice(z0 - o[2], z1 - o[2] + 1), slice(x0 - o[0], x1 - o[0] + 1)); v = b.ids[b.cut(x0, x1, y0, y1, z0, z1)]; v[ch[src]] = T[src][ch[src]]
+            for h_ in json.load(open(a.huts))['buildings']: x = h_['box']; k = b.cut(min(x[0], x[3]), max(x[0], x[3]), max(69, min(x[1], x[4])), max(x[1], x[4]), min(x[2], x[5]), max(x[2], x[5])); b.ids[k] = self.pal.get('minecraft:stone')
+            print('planned blocks of %s laid over the world: %d cells' % (a.overlay, int(ch.sum())))
         f = '%s/runs/%s/a_shapes.txt' % (H, a.n); f = f if os.path.exists(f) else H + '/a_shapes.txt'; self.sh = Shapes(f); self.lo, self.hi = self.sh.arrays(self.pal)
         tape = 'constructiontape'               # the tape round a building site stops nobody
         self.door = self.pal.mask(lambda s: bool(DOOR.search(A.base(s))) and 'iron_door' not in s or tape in s); self.V, self.VC = tops(self.b, self.lo, self.hi); self.W, self.WC = tops(self.b, self.lo, self.hi, self.door)
@@ -473,10 +478,27 @@ def game(a, L):
     r = '%s/runs/%s/' % (H, a.n)
     if os.path.exists(r + 'a_sweep.txt'):
         t = [l.rstrip('\n').split('\t') for l in open(r + 'a_sweep.txt')]; bad = [q for q in t if q[1] != '0']; res('a5 the same way asked in the game', not bad, "the game's own collision shapes: %d columns of the way from the floor to 5.9 above, blocked: %d %s" % (len(t), len(bad), [q[2][:80] for q in bad[:5]]))
+    huts = json.load(open(a.huts))['buildings']; SP = spaces(); pal = A.Palette(); w = a.world or r + 'world'; N = A.Box(A.Regions(w + '/region'), pal, -1330, -960, 55, 112, 4590, 5135, False, False); O = A.Box(A.Regions(a.before + '/region'), pal, -1330, -960, 55, 112, 4590, 5135, False, False)
+    nat = re.compile(r'grass_block|dirt|podzol|mud$|sand$|gravel|stone$|granite$|andesite$|diorite$|tuff|coarse|rooted|moss_block|leaves|_log|clay|deepslate$|snow|ice|calcite|ore$|water|pumpkin')
+    def where(x, y, z):
+        for q in huts:
+            k = q['box']
+            if min(k[0], k[3]) <= x <= max(k[0], k[3]) and min(k[1], k[4]) - 1 <= y <= max(k[1], k[4]) and min(k[2], k[5]) <= z <= max(k[2], k[5]): return 'building ' + q['name']
+        for n, k in SP:
+            if k[0] <= x <= k[3] and k[1] - 1 <= y <= k[4] and k[2] <= z <= k[5]: return 'hall or tunnel ' + n
+        f = N.at(x, y, z) if N.at(x, y, z) != 'minecraft:air' and not PLANT.search(A.base(N.at(x, y, z))) and 'air' not in A.base(N.at(x, y, z)) else N.at(x, y - 1, z)
+        if nat.search(A.base(f)): return 'natural ground, dark at night like before'
+        return 'old place, untouched tonight' if O.at(x, y - 1, z) == N.at(x, y - 1, z) and O.at(x, y, z) == N.at(x, y, z) else 'built or paved tonight'
     for k, name in (('spawn', 'g2 no monster can appear on the roads, in the halls and buildings'), ('spawn_airbase', 'g3 no monster can appear on the airbase')):
         if os.path.exists(r + 'a_%s.txt' % k):
-            t = [l.rstrip('\n').split('\t') for l in open(r + 'a_%s.txt' % k)]; said = [q[0] for q in t if q[0].startswith('#')]; t = [q for q in t if not q[0].startswith('#')]; n = sum(1 for _ in open(r + 'q_%s.txt' % k)); bad = [q for q in t if q[1].startswith('SPAWN')]; c = collections.Counter((int(q[0].split()[0]) // 8 * 8, int(q[0].split()[1]), int(q[0].split()[2]) // 8 * 8) for q in bad)
-            res(name, not bad, 'asked the game for %d places: %d are dark enough by the light rule, the mega torches stop %d of them, a monster could really appear at %d; where (8 x 8 fields, north-west corner): %s; %s' % (n, len(t), len(t) - len(bad), len(bad), c.most_common(8), (said or [''])[0][:700]))
+            t = [l.rstrip('\n').split('\t') for l in open(r + 'a_%s.txt' % k)]; said = [q[0] for q in t if q[0].startswith('#')]; t = [q for q in t if not q[0].startswith('#')]; n = sum(1 for _ in open(r + 'q_%s.txt' % k)); bad = [tuple(int(v) for v in q[0].split()) for q in t if q[1].startswith('SPAWN')]; c = collections.defaultdict(list)
+            for q in bad: c[where(*q)].append(q)
+            own = [q for q in ((-1236, 69, 4738), (-1234, 69, 4857), (-1237, 85, 4946)) if 'megatorch' in N.at(*q)]; near = lambda q: any(all(abs(q[i] - m[i]) <= 64 for i in range(3)) for m in own)      # torchmaster.toml megaTorchRadius = 64, a cube
+            v = c.pop('built or paved tonight', []); far, cov = [q for q in v if not near(q)], [q for q in v if near(q)]
+            if far: c['built or paved tonight'] = far
+            if cov: c["built tonight, but inside the reach of one of the owner's %d mega torches" % len(own)] = cov
+            hot = {w: v for w, v in c.items() if not w.startswith(('natural', 'old place', 'built tonight, but'))}
+            res(name, not hot, 'asked the game at midnight for %d places: %d are dark enough by the light rule; a monster could really appear at %d, sorted: %s; in halls, buildings, on roads and floors of tonight: %d %s; %s (the lab copy has no record of the owner\'s own mega torches, so they do nothing here; on the real server they help as well)' % (n, len(t), len(bad), '; '.join('%s %d (for example %s)' % (w, len(v), v[0]) for w, v in sorted(c.items(), key=lambda q: -len(q[1]))) or 'none', sum(map(len, hot.values())), {w: v[:3] for w, v in list(hot.items())[:5]} or '', (said or [''])[0][:420]))
     for k in ('after', 'morning'):                                           # monsters that stand there already
         if os.path.exists(r + 'ents_%s.txt' % k):
             box = [q for _, q in spaces()] + [q['box'] for q in json.load(open(a.huts))['buildings']] + [(-1200, 67, 4843, -1133, 76, 4883), (-1163, 67, 4776, -1133, 76, 4862), (-1132, 69, 4600, -969, 101, 5056)]; e = [l.rstrip('\n').split('\t') for l in open(r + 'ents_%s.txt' % k)]

@@ -22,7 +22,7 @@ class Lock:
     """the shared lab lock: a directory; released only when it still carries our name"""
     def __init__(self, who='dress'): self.who, self.mine = who, False
 
-    def take(self, wait_s=3600, log=print, idle_s=60):
+    def take(self, wait_s=3600, log=print, idle_s=float(os.environ.get('DRESS_IDLE', '60'))):
         """the lead's order (24 Dec, 13:53): everybody else goes first; I take the lab only when it has been free for a whole minute (the others look every 5 s, so then nobody waits)"""
         t0 = time.time(); said = 0; free = None
         while True:
