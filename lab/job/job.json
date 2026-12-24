@@ -1,5 +1,5 @@
 {
- "name": "works-7",
+ "name": "hilltop-6",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -10,10 +10,21 @@
  "commands": [
   "function camp:start",
   "function greathall:start",
-  "console save-all flush",
-  "wait 10",
-  "stop 7 function works:start",
   "function works:start",
+  "function garrison:start",
+  "console setblock -1315 76 4783 minecraft:barrel",
+  "console setblock -1285 70 4772 minecraft:chest",
+  "console setblock -1270 100 4905 minecraft:stone_bricks",
+  "friend Friend -1270 99 4905",
+  "function hilltop:start => standing in the work area",
+  "console tp Friend -1184 70 4905",
+  "wait 6",
+  "console tp Friend -1293 80 4850",
+  "wait 3",
+  "console data get entity Friend Pos",
+  "wait 45",
+  "console data get entity Friend Pos",
+  "function hilltop:start",
   "colony"
  ],
  "checks": [],
@@ -23,7 +34,9 @@
  "files": [
   "camp_pack.zip",
   "greathall_pack.zip",
-  "works_pack.zip"
+  "works_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 23:18:44"
+ "sent": "2026-12-24 23:19:07"
 }
