@@ -20,8 +20,8 @@ Land it started from ("before" for your checker): `S/base/phases/labfarm/base/ph
 | any other command | typed, 4 seconds for the answer; `expect <regex>` after it checks the answer |
 | `console <command>` | typed into the server console (also with ` => <regex>`) |
 | `wait 60`, `day 24000` | play on for 60 seconds; 24000 ticks as fast as possible while the colony lives (food, sleep, deaths are written down) |
-| `restart`, `crash` | clean stop / power cut, then start again |
-| `crash 6 function x:start`, `stop 6 function x:start` | cut off 6 seconds after typing, start again, wait until the work has finished by itself |
+| `restart`, `crash` | clean stop / power cut, then start again. A power cut loses what the game has not saved yet (minutes, also the records of packs that are finished): put `console save-all flush => Saved the game` before it when that has to stay |
+| `crash 6 function x:start`, `stop 6 function x:start` | cut off 6 seconds after typing, start again, wait until the work has finished by itself (after a power cut that lost the record of the work the command is typed again) |
 | `tp x y z`, `friend Friend x y z`, `colony` | the player goes there; a second player joins; are all people and buildings of the start still there |
 | `snap one`, `dress sweep q.txt a.txt`, `run my.py`, `sh <line>` | keep the land as it is now; questions of the lab mod (sweep, cells, spawn, shapes, ents); your own driver (it gets `farm`); a shell line |
 **Options**: `--base phase1` (default: finished phase 1, living colony of 20) or `real` (land of the REAL server 1:37 PM with the owner's changes, colony alive on it; tests sent before 22:23 UTC had two chunks of the pump yard, x -1200..-1169 z 4864..4879, in a wrong place: repeat those), `before`, `land`, or the name of an earlier test (start phase 3 from your finished phase 2); `--stand x,y,z`; `--check "<shell line>"` after the stop (`$WORLD` `$BEFORE` `$OUT`, exit 0 = PASS, numpy is there); `--file <file or folder>`; `--style <folder>`; `--minutes 40`; `--no-wait`.
