@@ -37,6 +37,7 @@ HIDDEN = '<address>'
 COLOUR = re.compile('\x1b\\[[0-9;]*m')              # a lab console holds colour codes, the log file does not
 LOG_RE = re.compile(r'latest\.log|[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{1,2}\.log\.gz')
 WANTED = re.compile('|'.join((
+    r'resource-pack|resource pack',                      # does the server offer the uniforms (server.properties)
     r'Starting minecraft server version', r'Preparing level "', r'Done \([0-9]',                    # the start
     r'(Found new|Missing) data pack', r'Missing metadata in pack', r'Failed to load (function|datapacks)',
     r"Couldn't (load (tag|function)|read tag list)", r'Not all defined tags', r'Whilst parsing command',
