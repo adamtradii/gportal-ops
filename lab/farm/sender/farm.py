@@ -131,6 +131,31 @@ def look_all(paths):
     return bad
 
 
+def lint(path):
+    """faults of a data pack that this farm has already paid for with a test; seen in a second, before anything is sent"""
+    bad = []
+    try:
+        z = zipfile.ZipFile(path)
+    except zipfile.BadZipFile:
+        return ['%s is no readable zip' % path]
+    for i in z.namelist():
+        if i.endswith('.json') and '/tags/' in i:
+            t = z.read(i).decode('utf-8', 'replace')
+            d = sorted(set(re.findall(r'"(diagonal[a-z]*:[^"]+)"', t)))
+            if d:
+                bad.append('%s names %s: with a block of the Diagonal mods in any block tag THE SERVER DOES NOT START AT ALL ("Target block tags ... not empty", colony-real-3)' % (i, ', '.join(d[:3])))
+            try:
+                json.loads(t)
+            except ValueError as e:
+                bad.append('%s is no valid json: %s' % (i, e))
+        elif i.endswith('.mcfunction'):
+            for n, l in enumerate(z.read(i).decode('utf-8', 'replace').split('\n'), 1):
+                for a, b in re.findall(r'(?:matches |\bdistance=|=)(-?\d+(?:\.\d+)?)\.\.(-?\d+(?:\.\d+)?)(?![\d.])', l):
+                    if float(a) > float(b):
+                        bad.append('%s line %d: the range %s..%s goes backwards: the game does not load this function' % (i, n, a, b))
+    return bad
+
+
 # ---------------------------------------------------------------- the world to start from
 def bases(): return json.load(open(BASES)) if os.path.exists(BASES) else {}
 
@@ -517,6 +542,7 @@ def main(argv):
     p.add_argument('--no-world', action='store_true')
     p.add_argument('--world', action='store_true')
     p.add_argument('--no-wait', action='store_true')
+    p.add_argument('--anyway', action='store_true')
     a = p.parse_intermixed_args(head)
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', a.name):
         raise SystemExit('the name of a test has small letters, digits and - only (at most 40)')
@@ -525,6 +551,11 @@ def main(argv):
             raise SystemExit('there is no file ' + f)
     if not cmds:
         raise SystemExit('no command after --')
+    bad = ['%s: %s' % (os.path.basename(f), q) for f in a.files + a.file if f.endswith('.zip') for q in lint(f)]
+    if bad:
+        print('NOT SENT, the game would refuse this (send it all the same with --anyway):\n  ' + '\n  '.join(bad[:20]))
+        if not a.anyway:
+            return 5
     spec = {'name': a.name, 'base': base(a.base), 'commands': cmds, 'checks': a.check, 'heap': a.heap, 'minutes': max(5, min(65, a.minutes)), 'save_world': not a.no_world}
     if a.stand:
         spec['stand'] = [float(q) for q in re.split(r'[ ,]+', a.stand.strip())]
