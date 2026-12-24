@@ -59,7 +59,31 @@ def road_ramp(b):                                                        # climb
 def parking(b):                                                          # north half is a piece of road, bays are three wide
     surface(b, 2, 24, 16, lambda x, z: z in (0, 15) or z == 7 and x in (0, 23)); paint(b, 2, [(z+k, x) for k in (0, 8, 16) for x, z in DASH])
     for x in range(0, 24, 4): b.box(x, x, 0, 0, 8, 14, 'white_concrete')
-    jeep(b, 1, 9); truck(b, 17, 8); street_lamp(b, 12, 15, 2); b.deco(0, 1, 15, 'down')
+    jeep(b, 1, 9); truck(b, 17, 8); [street_lamp(b, x, z, 2) for x, z in ((12, 15), (4, 15), (20, 15), (4, 0), (20, 0))]; b.deco(0, 1, 15, 'down')
+# ================= MAIN ROAD: 11 wide (9 of polished deepslate, smooth stone kerbs, yellow centre marks 3 on / 3 off) =================
+DASH3 = lambda s: s % 6 in (1, 2, 3)                                      # s = distance along the road; six-long rhythm carries over the joins
+def mainway(b, w, d, kerb, clear=4):
+    for x in range(w):
+        for z in range(d): b.put(x, 0, z, 'smooth_stone' if kerb(x, z) else 'polished_deepslate'); b.box(x, x, 1, clear, z, z, AIR)
+MSIDES = lambda x, z: x in (0, 10)
+@deco(R+'main_straight', 11, 12, 5, None, 1)
+def main_straight(b):
+    mainway(b, 11, 12, MSIDES); paint(b, 2, [(5, z) for z in range(12) if DASH3(z)]); street_lamp(b, 0, 3, 2); street_lamp(b, 10, 9, 2); b.deco(0, 1, 0, 'down')
+@deco(R+'main_step', 11, 6, 6, None, 1)
+def main_step(b):                                                         # one block up towards the back: flat with a whole mark, a row of half slabs, full
+    mainway(b, 11, 6, MSIDES, 5)
+    for x in range(11):
+        full, half = ('smooth_stone', 'smooth_stone_slab') if MSIDES(x, 0) else ('polished_deepslate', 'polished_deepslate_slab')
+        b.box(x, x, 0, 0, 4, 5, 'stone_bricks'); b.put(x, 1, 4, half); b.put(x, 1, 5, full)
+    paint(b, 2, [(5, z) for z in range(6) if DASH3(z)]); b.deco(0, 1, 0, 'down')
+@deco(R+'main_corner', 11, 11, 5, None, 1)
+def main_corner(b):                                                       # joins the back and the high x side, like the small corner
+    mainway(b, 11, 11, lambda x, z: x == 0 or z == 0 or (x, z) == (10, 10))
+    line = [(5, z) for z in range(10, 4, -1)]+[(x, 5) for x in range(6, 11)]
+    paint(b, 2, [c for s, c in enumerate(line) if DASH3(s)]); b.deco(0, 1, 0, 'down')
+@deco(R+'main_junction', 11, 8, 5, None, 1)
+def main_junction(b):                                                     # the 8-wide asphalt road runs through, the main road ends on it from the front
+    surface(b, 2, 11, 8, lambda x, z: z == 7 or z == 0 and x in (0, 10)); paint(b, 2, [(x, 0) for x in (1, 2, 3, 4)], 'white_concrete'); b.deco(0, 1, 7, 'down')
 R = 'infrastructure/bridge/'
 def span(b, d, y=4):
     """deck level with the top of the ramp; panel sides with a post every four blocks, girders below"""
@@ -73,7 +97,7 @@ def span(b, d, y=4):
 def bspan(b): span(b, 16); [b.put(x, 7, z, 'lantern') for x, z in ((0, 4), (7, 12))]
 @deco(R+'bridge_pier', 8, 8, 8, None, 4)
 def bpier(b):                                                            # legs run four blocks below ground so the pier also stands in water
-    span(b, 8); b.box(1, 6, 3, 3, 3, 4, 'stone_bricks')
+    span(b, 8); b.put(0, 7, 4, 'lantern'); b.box(1, 6, 3, 3, 3, 4, 'stone_bricks')
     for x in (1, 6): b.box(x, x, -4, 2, 3, 4, 'stone_bricks')
 
 # ================= FENCES AND BLAST WALLS =================
@@ -160,6 +184,8 @@ def fuel(b):
     """four tanks inside a spill wall, joined by a pipe with red valves"""
     b.pad(0, 23, 0, 23, 'smooth_stone'); b.shell(0, 23, 1, 1, 0, 23, 'polished_deepslate'); b.box(10, 13, 1, 1, 0, 0, AIR); hazard(b, 10, 13, 0)
     b.box(11, 12, 1, 1, 5, 20, 'polished_andesite')
+    for x in (6, 17):
+        for z in (12, 17): b.put(x, 0, z, 'glowstone')                     # floor lights between the tanks
     for cz in (7, 17):
         b.box(9, 14, 1, 1, cz, cz, 'polished_andesite'); b.box(11, 12, 2, 2, cz, cz, 'red_wool')
         for cx in (6, 17):
@@ -180,7 +206,7 @@ def garage(b):
         vent(b, x0+4, 10, 14)
         for k, t in enumerate(('barrel[facing=north]', 'crafting_table', 'smithing_table', 'barrel[facing=up]', 'grindstone[face=floor,facing=north]')): b.put(x0+2+k, 1, 21, t)
         for z in (10, 14, 18): b.box(1 if x0 == 2 else 22, 1 if x0 == 2 else 22, 5, 6, z, z+1, 'gray_stained_glass')
-    truck(b, 5, 9); jeep(b, 16, 9); b.deco(0, 1, 0, 'down')
+    truck(b, 5, 9); jeep(b, 16, 9); [lamp_post(b, x, z) for x, z in ((2, 0), (11, 0), (21, 0), (0, 14), (23, 14))]; b.deco(0, 1, 0, 'down')
 def helipad(b, w, d, r):
     """yellow border with lights every eight blocks, H in a ring"""
     b.pad(0, w-1, 0, d-1, 'gray_concrete'); b.box(0, w-1, 1, 5, 0, d-1, AIR); cx, cz = (w-1)/2, (d-1)/2; X, Z = int(cx), int(cz); s, t = int(r/3), int(r/2)
@@ -190,6 +216,10 @@ def helipad(b, w, d, r):
             elif r <= ((x-cx)**2+(z-cz)**2)**.5 < r+1.15: b.put(x, 0, z, 'white_concrete')
     for a, c in ((X-s-1, X-s), (X+1+s, X+2+s)): b.box(a, c, 0, 0, Z-t, Z+1+t, 'white_concrete')
     b.box(X-s, X+1+s, 0, 0, Z, Z+1, 'white_concrete'); b.deco(0, 1, 0, 'down')
+    for x in range(w):                                                   # touchdown lights set into the ring, or the middle stays pitch dark
+        for z in range(d):
+            u, v = abs(x-cx), abs(z-cz)
+            if r <= (u*u+v*v)**.5 < r+1.15 and (min(u, v) < 1 or abs(u-v) < 1): b.put(x, 0, z, 'glowstone')
 @deco(A+'helipad', 24, 24, 6, None, 1)
 def hp(b): helipad(b, 24, 24, 8.6)
 @deco(A+'helipad_large', 56, 32, 6, None, 1)
@@ -202,10 +232,10 @@ def strip(b):
         for z in (4, 12, 20): b.put(x, 0, z, 'glowstone')
     b.deco(0, 1, 0, 'down')
 @deco(A+'runway_middle', 24, 24, 6, None, 1)
-def rw1(b): strip(b); b.box(11, 12, 0, 0, 3, 9, 'white_concrete'); b.box(11, 12, 0, 0, 15, 21, 'white_concrete')
+def rw1(b): strip(b); b.box(11, 12, 0, 0, 3, 9, 'white_concrete'); b.box(11, 12, 0, 0, 15, 21, 'white_concrete'); b.box(11, 12, 0, 0, 0, 0, 'glowstone'); b.box(11, 12, 0, 0, 12, 12, 'glowstone')
 @deco(A+'runway_end', 24, 24, 6, None, 1)
 def rw2(b):
-    strip(b); b.box(11, 12, 0, 0, 15, 21, 'white_concrete')
+    strip(b); b.box(11, 12, 0, 0, 15, 21, 'white_concrete'); b.box(11, 12, 0, 0, 12, 12, 'glowstone')
     for x in (3, 6, 9, 13, 16, 19): b.box(x, x+1, 0, 0, 2, 10, 'white_concrete')
     for x in range(2, 22, 3): b.put(x, 0, 0, 'glowstone')
 def taxi(b, cells):
@@ -216,9 +246,9 @@ MID = (7, 8)
 @deco(A+'taxiway_straight', 16, 16, 6, None, 1)
 def tx1(b): taxi(b, [(x, z) for x in MID for z in range(16)]); [b.put(x, 0, z, 'glowstone') for x in (0, 15) for z in (4, 12)]
 @deco(A+'taxiway_corner', 16, 16, 6, None, 1)
-def tx2(b): taxi(b, [(x, z) for x in MID for z in range(7, 16)]+[(x, z) for z in MID for x in range(7, 16)]); [b.put(x, 0, z, 'glowstone') for x, z in ((0, 4), (0, 12), (4, 0), (12, 0))]
+def tx2(b): taxi(b, [(x, z) for x in MID for z in range(7, 16)]+[(x, z) for z in MID for x in range(7, 16)]); [b.put(x, 0, z, 'glowstone') for x, z in ((0, 4), (0, 12), (4, 0), (12, 0), (15, 15))]
 @deco(A+'taxiway_tee', 16, 16, 6, None, 1)
-def tx3(b): taxi(b, [(x, z) for z in MID for x in range(16)]+[(x, z) for x in MID for z in range(9, 16)]); [b.put(x, 0, 0, 'glowstone') for x in (4, 12)]
+def tx3(b): taxi(b, [(x, z) for z in MID for x in range(16)]+[(x, z) for x in MID for z in range(9, 16)]); [b.put(x, 0, z, 'glowstone') for x, z in ((4, 0), (12, 0), (0, 12), (15, 12))]
 @deco(A+'windsock', 7, 3, 9)
 def sock(b):
     b.put(1, 0, 1, 'stone_bricks'); b.box(1, 1, 1, 7, 1, 1, 'spruce_fence')
@@ -228,7 +258,7 @@ def sock(b):
 # ================= SMALL BASE PIECES =================
 A = 'decorations/base/'
 @deco(A+'flagpole', 13, 5, 16)
-def d1(b): b.pad(8, 12, 0, 4, 'smooth_stone'); flagpole(b, 10, 2, 14); plaque(b, 8, 0)
+def d1(b): b.pad(8, 12, 0, 4, 'smooth_stone'); flagpole(b, 10, 2, 14); b.put(9, 0, 2, 'glowstone'); plaque(b, 8, 0)
 @deco(A+'floodlight', 3, 4, 11)
 def d2(b): flood(b, 1, 2, 9, 'north'); plaque(b, 1, 3)
 @deco(A+'lamp_post', 1, 2, 6)
@@ -237,7 +267,7 @@ def d3(b): lamp_post(b, 0, 0); plaque(b, 0, 1)
 def d4(b):
     b.pad(0, 5, 0, 4, 'smooth_stone'); crates(b, 0, 1, 6); crates(b, 3, 2, 5, 1); b.put(3, 1, 1, 'barrel[facing=north]'); b.put(5, 1, 4, 'lantern'); plaque(b, 0, 4)
 def bay(b, d):
-    b.pad(0, 4, 0, d-1, 'gray_concrete'); [b.box(x, x, 0, 0, 0, d-1, 'white_concrete') for x in (0, 4)]; b.deco(0, 1, d-1, 'down')
+    b.pad(0, 4, 0, d-1, 'gray_concrete'); [b.box(x, x, 0, 0, 0, d-1, 'white_concrete') for x in (0, 4)]; [b.put(2, 0, z, 'glowstone') for z in (0, d-1)]; b.deco(0, 1, d-1, 'down')
 @deco(A+'parked_truck', 5, 9, 6)
 def d5(b): bay(b, 9); truck(b, 1, 1)
 @deco(A+'parked_jeep', 5, 7, 6)
@@ -253,7 +283,7 @@ def d7(b):
     b.box(9, 11, 1, 7, 9, 11, 'light_gray_concrete'); b.box(8, 12, 8, 8, 8, 12, 'polished_deepslate')
     for x, z in ((8, 8), (12, 8), (8, 12), (12, 12)): b.put(x, 9, z, 'lantern')
     for y in range(1, 9): b.put(10, y, 8, 'ladder[facing=north]')
-    radar(b, 10, 9, 11, 4); b.deco(5, 1, 1, 'north')
+    radar(b, 10, 9, 11, 4); b.put(8, 0, 2, 'glowstone'); b.deco(5, 1, 1, 'north')
 @deco(A+'water_tower', 11, 11, 17)
 def d8(b):
     """tank on four legs; the ladder climbs a leg to a railed walkway"""
@@ -279,6 +309,7 @@ def d9(b):
 @deco(A+'parade_ground', 32, 24, 6, None, 1)
 def d10(b):
     b.pad(0, 31, 0, 23, 'smooth_stone'); b.box(0, 31, 1, 5, 0, 23, AIR); [b.put(x, 0, z, 'yellow_concrete') for x in range(5, 27, 3) for z in range(3, 16, 3)]
+    [b.put(x, 0, z, 'glowstone') for x in (11, 20) for z in (6, 12)]                    # four of the marks are lit: the corner posts cannot reach the middle
     b.box(11, 20, 1, 1, 20, 23, 'polished_andesite'); [b.put(x, 1, 19, 'polished_andesite_stairs[facing=south]') for x in range(11, 21)]; b.box(11, 20, 2, 2, 23, 23, 'polished_deepslate_wall'); b.put(15, 2, 21, 'lectern[facing=north]')
     [b.put(x, 3, 23, 'lantern') for x in (11, 20)]; [lamp_post(b, x, z) for x in (0, 31) for z in (0, 23)]; b.deco(1, 1, 0, 'down')
 @deco(A+'break_area', 8, 8, 7, None, 1)
@@ -322,7 +353,7 @@ def e4(b):
         b.box(x, x, 1, 4, 0, 0, 'polished_deepslate'); b.put(x, 5, 0, 'polished_deepslate_slab'); b.put(x, 1, 3, 'polished_deepslate')
         for y in range(2, 7): b.put(x, y, 3, 'red_concrete' if y % 2 else 'white_concrete')
     b.pad(8, 15, 1, 7, 'smooth_stone'); flat(b, 9, 13, 2, 6, m5, 3, win=False, lights=False); b.box(9, 9, 2, 2, 3, 5, m5.glass); b.box(10, 12, 2, 2, 2, 2, m5.glass); door(b, 13, 4, 'west')
-    b.put(11, 3, 4, 'lantern[hanging=true]'); b.put(10, 1, 3, 'dark_oak_slab[type=top]'); b.put(10, 1, 4, 'dark_oak_slab[type=top]'); b.put(11, 1, 3, 'dark_oak_stairs[facing=east]'); b.put(10, 1, 5, 'barrel[facing=up]'); b.deco(15, 1, 1, 'north')
+    b.put(11, 3, 4, 'lantern[hanging=true]'); b.put(10, 1, 3, 'dark_oak_slab[type=top]'); b.put(10, 1, 4, 'dark_oak_slab[type=top]'); b.put(11, 1, 3, 'dark_oak_stairs[facing=east]'); b.put(10, 1, 5, 'barrel[facing=up]'); [b.put(0, 0, z, 'glowstone') for z in (2, 6)]; b.deco(15, 1, 1, 'north')
 
 # ================= FARM FIELDS =================
 # One scarecrow works five blocks each way (the mod caps the four sides at 20 together), so soil comes in plots of 11 x 11.
@@ -405,10 +436,10 @@ def pool(b, depth, floor):
 @plot('kelp_field', 5, 7)
 def kelp(b): pool(b, 6, 'dirt'); bed(b, [(x, z) for x in range(3, 13) for z in (2, 5)], 'dirt', 'kelp', -6)
 @plot('seagrass_field', 5, 3)
-def seagrass(b): pool(b, 2, 'dirt'); bed(b, GROUND, 'dirt', 'seagrass', -2)
+def seagrass(b): pool(b, 2, 'dirt'); bed(b, GROUND, 'dirt', 'seagrass', -2); lamp_post(b, 8, 0); lamp_post(b, 7, 7)
 @plot('seapickle_field', 5, 3)
 def sea_pickles(b):                                                      # live coral under two blocks of water, no two side by side
-    pool(b, 2, 'sand'); bed(b, [(x, z) for i, x in enumerate(range(3, 13)) for z in ((2, 4)[i % 2],)], 'brain_coral_block', 'seapickle', -2)
+    pool(b, 2, 'sand'); bed(b, [(x, z) for i, x in enumerate(range(3, 13)) for z in ((2, 4)[i % 2],)], 'brain_coral_block', 'seapickle', -2); lamp_post(b, 8, 0); lamp_post(b, 7, 7)
 
 # ================= MINE TUNNELS =================
 # 7 x 7 x 5 with a 3 x 3 bore, floor on the anchor layer; the miner turns each piece so its west side meets the piece before it.
