@@ -221,7 +221,9 @@ class Job:
         ns = sorted({q for v in self.space.values() for q in v})
         ours = re.compile(r'(?i)(%s)' % '|'.join([re.escape(z[:-4]) for z in self.space] + [re.escape(n) + r':' for n in ns] + ['US Military Base', 'us-military-base', 'server_scripts:colony_base']))
         bad = [l.strip()[:300] for l in t if re.search(r'ERROR|WARN|Failed|Couldn.t|Exception|rror in|Unknown', l) and ours.search(l) and 'Missing data pack' not in l]
-        js = next((l.strip()[-90:] for l in t if re.search(r'KubeJS server scripts', l)), 'NO LINE ABOUT KUBEJS')
+        why = {l.strip()[:300]: next((q.split('Exception: ')[-1].strip() for q in t[i + 1:i + 6] if 'parsing' in q or 'Exception' in q), '') for i, l in enumerate(t) if 'Failed to load function' in l}
+        bad = [b + (': ' + why[b][:400] if why.get(b) else '') for b in bad]          # the game's reason stands in the next line
+        js = next((l.strip()[-90:].split(']: ')[-1] for l in t if re.search(r'KubeJS server scripts', l)), 'NO LINE ABOUT KUBEJS')
         style = any('Registered structure pack: US Military Base' in l for l in t)
         self.check('start %d: our files load' % self.srv.n, not bad and style and 'with 0 errors' in js,
                    'after %d s; building pack %s; %s; lines of trouble about our files: %d%s' % (self.srv.boot_s, 'registered' if style else 'NOT registered', js, len(bad), ''.join('\n      ' + b for b in bad[:8])))
