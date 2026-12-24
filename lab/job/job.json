@@ -1,23 +1,28 @@
 {
- "name": "base-real",
+ "name": "hall-b1",
  "base": {
-  "name": "real-new",
   "world": 17804282442,
-  "land": [
-   17802808486,
-   17801918785
-  ]
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "function terra:start",
-  "function hill:start",
-  "wait 30",
+  "function camp:start",
+  "function greathall:start",
+  "function greathall:start",
+  "colony",
+  "day 6000",
+  "restart",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 40,
  "save_world": true,
- "files": [],
- "sent": "2026-12-24 22:38:27"
+ "files": [
+  "camp_pack.zip",
+  "greathall_pack.zip"
+ ],
+ "sent": "2026-12-24 22:39:39"
 }
