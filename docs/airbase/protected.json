@@ -1,0 +1,211 @@
+[
+ {
+  "x0": -1194,
+  "y0": -61,
+  "z0": 4845,
+  "x1": -1165,
+  "y1": 74,
+  "z1": 4872,
+  "what": "factory / pumpjack machine (Create, TFMG, diesel)",
+  "kind": "owner",
+  "evidence": "1187 blocks, 178 changed since old copy; create:industrial_iron_block 481, create:fluid_tank 144, createcasing:andesite_fluid_pipe 131, tfmg:heavy_casing_encased_shaft 83, createdieselgenerators:distillation_tank 54, copycats:copycat_slope_layer 25"
+ },
+ {
+  "x0": -1196,
+  "y0": 75,
+  "z0": 4817,
+  "x1": -1186,
+  "y1": 92,
+  "z1": 4828,
+  "what": "Mekanism power / storage / machine setup",
+  "kind": "owner",
+  "evidence": "110 blocks, 0 changed since old copy; cobblestone 38, mekanism:bounding_block 28, mekanism:elite_universal_cable 23, chest 2, furnace 2, dirt_path 2"
+ },
+ {
+  "x0": -1207,
+  "y0": 67,
+  "z0": 4802,
+  "x1": -1199,
+  "y1": 68,
+  "z1": 4804,
+  "what": "placed blocks: cobblestone 16",
+  "kind": "possibly_owner",
+  "evidence": "16 blocks, 0 changed since old copy; cobblestone 16"
+ },
+ {
+  "x0": -1240,
+  "y0": 80,
+  "z0": 4765,
+  "x1": -1234,
+  "y1": 80,
+  "z1": 4772,
+  "what": "placed blocks: cobblestone 12",
+  "kind": "possibly_owner",
+  "evidence": "12 blocks, 0 changed since old copy; cobblestone 12"
+ },
+ {
+  "x0": -1230,
+  "y0": 81,
+  "z0": 4768,
+  "x1": -1227,
+  "y1": 82,
+  "z1": 4771,
+  "what": "placed blocks: cobblestone 12",
+  "kind": "possibly_owner",
+  "evidence": "12 blocks, 0 changed since old copy; cobblestone 12"
+ },
+ {
+  "x0": -1233,
+  "y0": 67,
+  "z0": 4801,
+  "x1": -1228,
+  "y1": 68,
+  "z1": 4802,
+  "what": "placed blocks: cobblestone 10",
+  "kind": "possibly_owner",
+  "evidence": "10 blocks, 0 changed since old copy; cobblestone 10"
+ },
+ {
+  "x0": -1208,
+  "y0": 68,
+  "z0": 4766,
+  "x1": -1206,
+  "y1": 69,
+  "z1": 4770,
+  "what": "placed blocks: powered_rail 5, cobblestone 2",
+  "kind": "possibly_owner",
+  "evidence": "7 blocks, 0 changed since old copy; powered_rail 5, cobblestone 2"
+ },
+ {
+  "x0": -1236,
+  "y0": 69,
+  "z0": 4738,
+  "x1": -1236,
+  "y1": 69,
+  "z1": 4738,
+  "what": "megatorch",
+  "kind": "owner",
+  "evidence": "1 blocks, 1 changed since old copy; torchmaster:megatorch 1"
+ },
+ {
+  "x0": -1238,
+  "y0": 69,
+  "z0": 4785,
+  "x1": -1238,
+  "y1": 69,
+  "z1": 4785,
+  "what": "placed blocks: cobblestone 1",
+  "kind": "possibly_owner",
+  "evidence": "1 blocks, 0 changed since old copy; cobblestone 1"
+ },
+ {
+  "x0": -1184,
+  "y0": 70,
+  "z0": 4852,
+  "x1": -1173,
+  "y1": 74,
+  "z1": 4858,
+  "what": "vehicle standing as blocks (Humvee parts)",
+  "kind": "owner",
+  "evidence": "copycats:copycat_slope_layer 25, copycats:copycat_byte_panel 19, copycats:copycat_slab 13, copycats:copycat_stacked_half_layer 13, copycats:copycat_shaft 8, copycats:copycat_sliding_door 8"
+ },
+ {
+  "x0": -1219,
+  "y0": 101,
+  "z0": 4794,
+  "x1": -1217,
+  "y1": 103,
+  "z1": 4796,
+  "what": "1 x ars_nouveau:starbuncle (entity)",
+  "kind": "possibly_owner",
+  "evidence": "entity positions x -1217.2..-1217.2 y 102.0..102.0 z 4795.6..4795.6"
+ },
+ {
+  "x0": -1228,
+  "y0": 68,
+  "z0": 4783,
+  "x1": -1225,
+  "y1": 72,
+  "z1": 4794,
+  "what": "3 x create:super_glue (entity)",
+  "kind": "possibly_owner",
+  "evidence": "entity positions x -1227.0..-1225.5 y 69.0..71.0 z 4784.5..4793.5"
+ },
+ {
+  "x0": -1187,
+  "y0": 75,
+  "z0": 4816,
+  "x1": -1185,
+  "y1": 77,
+  "z1": 4818,
+  "what": "1 x minecraft:minecart (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1185.5..-1185.5 y 76.1..76.1 z 4817.4..4817.4"
+ },
+ {
+  "x0": -1190,
+  "y0": 72,
+  "z0": 4813,
+  "x1": -1182,
+  "y1": 80,
+  "z1": 4821,
+  "what": "1 x create:contraption (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1185.5..-1185.5 y 76.1..76.1 z 4817.4..4817.4"
+ },
+ {
+  "x0": -1200,
+  "y0": 68,
+  "z0": 4843,
+  "x1": -1192,
+  "y1": 102,
+  "z1": 4873,
+  "what": "48 x offroad:borehead_contraption_entity (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1195.6..-1195.6 y 72.8..98.8 z 4847.7..4869.7"
+ },
+ {
+  "x0": -1164,
+  "y0": 68,
+  "z0": 4841,
+  "x1": -1156,
+  "y1": 103,
+  "z1": 4871,
+  "what": "48 x offroad:borehead_contraption_entity (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1159.3..-1159.0 y 72.9..99.1 z 4845.5..4867.7"
+ },
+ {
+  "x0": -1192,
+  "y0": 67,
+  "z0": 4862,
+  "x1": -1184,
+  "y1": 75,
+  "z1": 4870,
+  "what": "1 x create:stationary_contraption (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1188.0..-1188.0 y 71.0..71.0 z 4866.0..4866.0"
+ },
+ {
+  "x0": -1184,
+  "y0": 69,
+  "z0": 4852,
+  "x1": -1172,
+  "y1": 75,
+  "z1": 4859,
+  "what": "1 x simulated:honey_glue (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1178.0..-1178.0 y 70.0..70.0 z 4855.5..4855.5"
+ },
+ {
+  "x0": -1182,
+  "y0": 68,
+  "z0": 4852,
+  "x1": -1174,
+  "y1": 76,
+  "z1": 4860,
+  "what": "1 x simulated:contraption_diagram (entity)",
+  "kind": "owner",
+  "evidence": "entity positions x -1177.5..-1177.5 y 72.5..72.5 z 4856.0..4856.0"
+ }
+]
