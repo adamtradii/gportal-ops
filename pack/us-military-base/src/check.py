@@ -109,7 +109,7 @@ def check(s):
     isanchor = hk.startswith('blockhut') or hk.endswith('quarry') or hk in ('decorationcontroller', 'blocktagsubstitution')
     if not isanchor and 'mineshafts' not in s.path and 'fields/field' not in s.path: bad('anchor is '+hut)
     if isanchor and not s.tags.get('groundlevel') and 'quarryshaft' not in s.path: bad('no groundlevel tag')
-    for c in s.find(lambda k, p: 'minecolonies:'+k in BE or 'minecraft:'+k in BE and k not in ('spruce_planks', 'air')):
+    for c in s.find(lambda k, p: ('minecolonies:'+k in BE or 'minecraft:'+k in BE and k not in ('spruce_planks', 'air')) and not (k == 'blockhutfield' and p.get('half') == 'upper')):
         k = s.k(c)
         if k in ('blockminecoloniesrack', 'barrel', 'furnace', 'chest', 'lectern', 'decorationcontroller') or k.startswith('blockhut') or k.endswith(('_bed', 'quarry')):
             if c not in s.te: bad(f'{k} at {c} has no data')

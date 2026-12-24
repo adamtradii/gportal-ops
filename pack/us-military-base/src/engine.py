@@ -122,7 +122,8 @@ class BP:
         for (x, y, z), b in sorted(s.b.items(), key=lambda t: (t[0][1], t[0][2], t[0][0])):
             nm, p = parse(b); k = nm.split(':')[1]; t = None
             if k == 'blockminecoloniesrack': t = {'id': String('minecolonies:rack'), 'inventory': empty(27), 'tagSIze': Int(0), 'inWarehouse': Byte(0), 'pos': P(0, 0, 0), 'version': Byte(0)}
-            elif k == 'blockhutfield': t = {'id': String('minecolonies:scarecrow')}
+            elif k == 'blockhutfield':
+                if p.get('half') == 'lower': t = {'id': String('minecolonies:scarecrow')}      # the upper half has none
             elif k == 'blockhutplantationfield' or k == 'decorationcontroller':
                 t = {'id': String(BE[nm]), 'path': String(file), 'pack': String(PACK), 'name': String(name), 'rotation': Int(0), 'mirror': Byte(0)}
                 if (x, y, z) == s.anchor: t['blueprintDataProvider'] = me
