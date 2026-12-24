@@ -14,6 +14,10 @@ def lamp(b, x, y, z, n=0):
     """lantern under the block at y+1, lowered on n links of chain"""
     for k in range(n): b.put(x, y-k, z, 'chain[axis=y]')
     b.put(x, y-n, z, 'lantern[hanging=true]')
+def post(b, x, z, m):
+    """yard light: the timber lamp post, in deepslate on the permanent base"""
+    if m.l < 3: lamp_post(b, x, z); return
+    b.put(x, 0, z, 'stone_bricks'); b.box(x, x, 1, 3, z, z, 'polished_deepslate_wall'); b.put(x, 4, z, 'lantern')
 def seat(b, x, z, back, m):
     """chair with its back to the given side"""
     b.put(x, 1, z, f'{m.chair}_stairs[facing={back}]'); b.tag(x, 1, z, 'sit')
@@ -118,6 +122,7 @@ def belt(b, x, z, y, m):
         b.put(x, y-k, z+k, top)
         if k < y-1: b.put(x, y-k-1, z+k, beam)
         if k < y-2 and k % 3 == 1: b.box(x, x, 1, y-k-2, z+k, z+k, m.post)
+        if y-k <= 4: b.put(x, y-k+1, z+k, 'cobblestone_wall')       # rock riding up: nobody can climb the belt and fall off
 def kiln(b, cx, cz, q, vent_q):
     """domed kiln 5 across with a fire behind bars, open to the north"""
     for dx in range(-2, 3):
@@ -132,7 +137,7 @@ def kiln(b, cx, cz, q, vent_q):
 # ---------- storage
 @hut('craftsmanship/storage/warehouse', 32, 40, 18)
 def warehouse(b, l, m):
-    low = l < 3; x0, x1 = (7, 24) if low else (2, 29); z1 = 9+5*l; d0 = 14-l; d1 = 31-d0; dh = l+3      # hall, then front doorway
+    low = l < 3; x0, x1 = (7, 24) if low else (2, 29); z1 = 9+5*l; d0 = max(11, 14-l); d1 = 31-d0; dh = l+3      # hall, then front doorway
     b.pad(*pick(l, (12, 19), (8, 23), (2, 29)), 0, 3, m.road)
     pr = quonset(b, x0, x1, 4, z1, m, 4 if low else 5, pick(l, 4, 5, 6), 5, win=False, lights=False, floor=pick(l, 'gravel', 'spruce_planks', m.floor))
     skin = lambda x: pr[min(x-x0, x1-x)]
@@ -164,6 +169,7 @@ def warehouse(b, l, m):
         for x, zs in ((8, (7, 8, 14, 18, 19, 24, 25)), (23, (6, 10, 11, 23, 27))):
             for z in zs: b.put(x, 3, z, GOODS[(x+z) % 9])
         forklift(b, 10, 22); pallet(b, 20, 24, 2, 2)
+    if l == 3: racks(b, 8, 22, 23, 2); racks(b, 23, 22, 23, 2)        # the next level's first pair, already in place
     if l == 2: pallet(b, 10, 16); pallet(b, 20, 7, 1, 3)
     if l >= 3: pallet(b, 10, 8, 2, 1); pallet(b, 10, 16, 2, 4)
     if l in (3, 4): pallet(b, 20, 15, 2, 5)
@@ -180,6 +186,14 @@ def warehouse(b, l, m):
     if l >= 4: hazard(b, 2, 29, 0)
     if low: crates(b, 4, 6, 2+2*l); pile(b, 26, 29, 6, 9+2*l, 'spruce_log[axis=z]', 2)
     if l == 2: crates(b, 4, 10, 4, 1); pallet(b, 26, 16)
+    # network link bay: a free cell by the hut block for a storage link put down by hand, cable route to the wall
+    b.pad(10, 10, 4, 5, 'yellow_concrete'); b.box(10, 10, 1, 2, 5, 5, AIR)
+    # yard lights
+    for x in (10, 21): post(b, x, 1, m)
+    if l <= 3: post(b, 13, z1+1, m)                                  # beside the back door
+    if l == 4: post(b, 7, 32, m); post(b, 24, 32, m)
+    if l >= 4: post(b, 10, 37, m); post(b, 21, 37, m)
+    if l >= 5: post(b, 29, 35, m)
     # back wall, ridge and rear yard
     if l < 5: fdoor(b, 15, z1, m, 'north', 2); b.pad(14, 17, z1+1, z1+1, m.pad)
     else: portal(b, 14, 17, 4, z1, m)
@@ -227,7 +241,7 @@ def deliveryman(b, l, m):
         b.frame(0, 0, 0, 16, 16, 4); flat(b, 9, 14, 8, z1, m, 3, step=4, lights=False); b.shell(9, 14, 0, 0, 8, z1, m.top); b.box(10, 13, 2, 2, 8, 8, m.glass)
         lamp(b, 11, 3, 10); Row(b, 'F', 10, 13, 9, z1-1, m).add('O E K c', l); b.put(11, 1, 10, 'dark_oak_stairs[facing=south]'); b.pop()
         b.box(13, 13, 1, 4, z1-1, z1-1, 'ladder[facing=north]'); mast(b, 13, 12, 9, 2)
-        b.pad(2, 14, 14, 15, m.pad); crates(b, 3, 14, 5); crates(b, 6, 14, 3, 1)
+        b.pad(2, 14, 14, 15, m.pad); crates(b, 3, 14, 5); crates(b, 6, 14, 3, 1); b.put(4, 2, 14, 'lantern')
 
 # ---------- metallurgy
 @hut('craftsmanship/metallurgy/blacksmith', 16, 24, 12)
@@ -297,6 +311,10 @@ def mechanic(b, l, m):
         vent(b, 4, 8, 10); vent(b, 18, 8, 10)
     else: lamp_post(b, 13, 3); crates(b, 13, 7, 2+2*l)
     # yard and roof
+    if l >= 3: post(b, 11, 1, m)
+    if l >= 4: post(b, 10, 21, m); post(b, 20, 19, m)
+    if l >= 5: post(b, 23, 1, m)
+    if l < 3: post(b, 2, 2, m)
     if l == 2: tyres(b, 13, 11, (2, 1))
     if l >= 4:
         b.pad(11, 11, 0, 4, m.road); b.pad(2, 20, z1+1, 22, m.pad)
@@ -330,7 +348,8 @@ def smeltery(b, l, m):
         if l >= n: sawtooth(b, 4, 12, z, 8, m)
     b.pad(1, 14, 19, 23, 'coarse_dirt' if low else m.pad); bins(b, 20, ('granite', 'cobbled_deepslate', 'gravel')[:l], 'spruce_planks' if low else 'smooth_stone')
     if l == 1: crates(b, 10, 20, 4)
-    if l >= 4: lamp_post(b, 14, 19)
+    if l >= 4: post(b, 14, 19, m); post(b, 14, 1, m)
+    post(b, 9, 19, m)
 
 # ---------- masonry
 @hut('craftsmanship/masonry/stonesmeltery', 16, 24, 16)
@@ -350,6 +369,8 @@ def stonesmeltery(b, l, m):
     if l >= 5: b.box(5, 6, 1, 1, 15, 16, 'bricks'); b.put(6, 2, 15, 'bricks')
     # kiln yard with fired stone set out to cool
     b.pad(1, 14, 19, 23, 'coarse_dirt' if low else m.pad)
+    post(b, 9, 20, m)
+    if l >= 4: post(b, 1, 1, m); post(b, 13, 1, m)
     if l >= 2: kiln(b, 3, 21, q, 'cobblestone_wall' if low else 'brick_wall')
     if l >= 4: kiln(b, 12, 21, q, 'brick_wall')
     else: pile(b, 10, 14, 19, 23, 'cobblestone', 2)
@@ -375,6 +396,8 @@ def stonemason(b, l, m):
     if l >= 3: b.box(12, 14, 1, 1, 13, 15, 'polished_andesite'); b.box(12, 13, 2, 2, 14, 15, 'polished_andesite'); b.box(14, 14, 2, 2, 13, 15, 'polished_andesite_slab')
     if l >= 4: b.box(12, 14, 1, 1, 17, 19, 'smooth_stone'); b.box(12, 14, 2, 2, 17, 17, 'smooth_stone'); b.box(12, 13, 2, 2, 18, 18, 'smooth_stone_slab'); flood(b, 13, 22, 8, 'north')
     else: lamp_post(b, 10, 2)
+    post(b, 10, 12, m); post(b, 10, 21, m)
+    if l >= 4: post(b, 13, 1, m)
     if l >= 5:
         for x in (11, 13, 15): b.box(x, x, 1, 3, 21, 21, 'stone_brick_wall')
 
@@ -400,12 +423,13 @@ def crusher(b, l, m):
     if l >= 2: bins(b, 20, ('gravel', 'sand')[:l-1], 'spruce_planks' if low else 'smooth_stone')
     if l < 4: lamp_post(b, 9, 3)
     else: flood(b, 15, 13, 9, 'west')
+    for x, z in ((15, 4), (9, 16), (15, 18)): post(b, x, z, m)
 
 @hut('craftsmanship/masonry/sifter', 16, 16, 12)
 def sifter(b, l, m):
     z1 = 8+l; quonset(b, 1, 9, 3, z1, m); fdoor(b, 5, 3, m); sign(b, 6, 2, 2); apron(b, l, m, 1, 15, 2, 4, 6)
     b.box(9, 9, 1, 2, 5, 7, m.rib); door(b, 9, 6, 'west')           # side door to the yard
-    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@sifter C _ R2 r4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('M r _ R3 _ R4 r5', l); seat(b, 2, 6, 'west', m); b.tag(10, 1, 7, 'stand_out')
+    Row(b, 'W', 2, 8, 4, z1-1, m).add('H@sifter C _ R r4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('M r _ R3 _ R4 r5', l); seat(b, 2, 6, 'west', m); b.tag(10, 1, 7, 'stand_out')
     b.pad(10, 15, 2, 14, 'coarse_dirt' if l < 3 else m.pad)
     if l < 3:                                                       # upright screens to throw sand through
         for z in (4, 8)[:l]:
@@ -420,4 +444,6 @@ def sifter(b, l, m):
     if l >= 4: b.box(11, 15, 6, 6, 3, 5, m.top); b.shell(11, 15, 7, 8, 3, 5, 'yellow_concrete'); b.box(12, 14, 7, 7, 4, 4, 'sand')       # feed hopper, filled so nobody gets stuck inside
     if l >= 5: b.put(15, 8, 5, AIR); belt(b, 15, 6, 8, m); flood(b, 10, 14, 8, 'north')
     else: lamp_post(b, 10, 14)
+    post(b, 15, 2, m)
+    if l >= 5: b.put(14, 0, 7, 'glowstone')                         # light under the drum
     pile(b, 11, 14, 12 if l < 5 else 13, 14, 'gravel', 1)
