@@ -293,9 +293,10 @@ class Job:
         q = re.search(r'ticks (\d+) in ([\d.]+) s, mean ([\d.]+) ms, max ([\d.]+) ms, over 50 ms (\d+), over 250 ms (\d+)', self.srv.ask('lab tick', r'LAB ticks', 90) or '')
         return dict(ticks=int(q[1]), seconds=float(q[2]), mean_ms=float(q[3]), longest_ms=float(q[4]), over_50=int(q[5]), over_250=int(q[6])) if q else {}
 
-    def type(self, text, done=None, fail=FAIL, seconds=900, who=PLAYER):
-        """the player types it and waits for the line that says it is finished"""
+    def type(self, text, done=None, fail=FAIL, seconds=900, who=PLAYER, quiet=300):
+        """the player types it and waits for the line that says it is finished; a pack that says nothing at all for 5 minutes hangs (not looked at when the job has its own end words)"""
         s, text = self.srv, text.lstrip('/')
+        quiet = 10 ** 6 if done and done not in (DONE, COLONY_DONE) else quiet
         done = done or (COLONY_DONE if text.startswith('colony') else DONE)
         self.ticks()
         self.mark = m = s.size()
@@ -303,13 +304,22 @@ class Job:
         say('PLAYER TYPES  /' + text)
         s.cmd('lab as %s %s' % (who, text))
         l, r, heap = None, r'(?:CHAT to \w+[^:]*: |\[Not Secure\] \[|LAB ).*?(?:%s|%s)' % (done, fail), 0
+        said, heard = t, 0
         while time.time() - t < self.left(seconds) and time.time() < self.end:
             l = s.wait(r, 2, m)
             if l or not s.alive():
                 break
             heap = max(heap, s.heap_used() or 0)
+            n = self.lines_of_packs(m)
+            if n != heard:
+                said, heard = time.time(), n
+            elif time.time() - said > quiet:
+                say('      nothing was said for %d s: it hangs' % quiet)
+                break
         dt = time.time() - t
         return self._typed(text, l, done, fail, dt, m, heap)
+
+    def lines_of_packs(self, since): return len(re.findall(r'(?:CHAT to \w+[^:\n]*: |\[Not Secure\] )[^\n]*\[[A-Z][A-Za-z ]{1,20}\] ', self.srv.text(since)))
 
     def _typed(self, text, l, done, fail, dt, m, heap=0):
         s = self.srv
@@ -342,12 +352,22 @@ class Job:
         if early:                                                         # nothing was interrupted: the player asks again what the pack says now
             self.check('%s %d s after /%s' % (how, after, cmd.lstrip('/')), None, 'it had finished already before the %s: choose a shorter time. It said: %s' % (how, early.strip()[-160:]))
             return self.type(cmd, done)
-        t, l, ns = time.time(), None, re.match(r'/?function ([a-z0-9_.-]+):', cmd)
+        t, l, ns, hangs = time.time(), None, re.match(r'/?function ([a-z0-9_.-]+):', cmd), False
+        said, heard = t, 0
         while time.time() - t < self.left(900) and s.alive():
             l = s.wait(r, 5, 0)
             if l or ns and not self.record(ns[1], 'run'):                 # finished, or the pack knows of no work any more
                 break
+            n = self.lines_of_packs(0)
+            if n != heard:
+                said, heard = time.time(), n
+            elif ns and time.time() - said > 150:
+                hangs = True
+                break
         l = l or s.wait(r, 3, 0)
+        if hangs and not l:                                               # level.dat holds the booked functions, and a stop does not always write it (fault G1)
+            self.check('%s %d s after /%s: the work goes on by itself' % (how, after, cmd.lstrip('/')), False, 'the pack still says that it is running (storage %s:base run), but nothing happened for 150 s after the start' % ns[1])
+            return self.type(cmd, done)
         if not l and ns:
             text = 'after the %s the pack knew of no unfinished work (storage %s:base has no run)' % (how, ns[1])
             self.check('%s %d s after /%s' % (how, after, cmd.lstrip('/')), None if how == 'crash' else False,
@@ -541,6 +561,9 @@ class Job:
                 if self.first:
                     self.judge_colony('at the end: the colony lives', self.first, self.colony('end'))
                 self.facts['heap_after_gc_mb'] = s.heap_used(gc=True)
+                if self.spec.get('save_world', True):                     # a stop alone does not always write level.dat (fault G1): the kept world gets the right clock and booked functions
+                    s.ask('save-all flush', 'Saved the game', 200)
+                    time.sleep(10)
             except Gone as e:
                 self.check('the end', False, e)
             x = s.stop()
