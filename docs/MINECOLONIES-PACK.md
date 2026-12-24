@@ -64,6 +64,13 @@ the pack, the addon check). **The split is right.**
    Guard Tower 4 to 5 is one of the faults version 3 cures. The same `/structurize paste` command laid a whole town of version 3 (231 pieces, level 5) on my servers.
    **Short of time, and version 2 is the one you rehearsed?** For today's 13 buildings it makes no difference: they are placed at their top level, no builder works on them.
    `main` before my commit is d20bcca. But exchange the folder at the next stop, before the owner orders a Gatehouse, Guard Tower, Barracks or Fuel Depot from a builder.
+   *(Settled: your kit of 19:28 UTC, commit 831fe59, holds version 3.)*
+8. **The two storage add-on mods: the owner said "Today, with the base" (popup, 11:25 AM Pacific).** Proposal: at your SECOND stop, because your start was rehearsed without them. The upload is
+   ready and separate from the base kit: workflow **Colony add-on mods** (`colony-addons.yml`; `check` | `upload` | `undo`), page for the owner and all players: `docs/minecolonies/ADDONS.md`. Its
+   `check` ran against the real server at 11:39 AM Pacific: MineColonies is the tested version, neither mod is there, an upload would be accepted. Order at that stop: server stopped, new backup,
+   your kit run, then `upload` (never two runs waiting at once: GitHub drops the older one), then start, then look for `Done (` and for errors with `minecolonies_compatibility` or
+   `minecolonies_tweaks`. All players need both files on their PC before they join again. Your Warehouse 5 stands by then, so once `/minecolonies colony requestsystem-reset 1`.
+   Either of us can start the run; whoever does it tells the other through this file.
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
@@ -71,7 +78,7 @@ the pack, the addon check). **The split is right.**
   cell, link block on top. Tested at work on the full server pack with 151 colonists and Refined Storage: couriers fetch from the network, the network
   crafts what is missing, the colony stores into it (`docs/minecolonies/R3-compat-addons.md` section 11). A Warehouse that stood before the addons came can do all
   of it too, for the crafting after one command. The newest files do NOT load on this
-  server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision: pending. The base kit does not contain them.
+  server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision 2026-12-24: **yes, "Today, with the base"**. They have an upload of their own, `docs/minecolonies/ADDONS.md`.
 - **A living base.** Seats, signs, patrol points and work spots per building are what makes colonists use the rooms; the review checks them per level.
 
 ## Test tools (`scripts/minecolonies/`), used on top of the pack's own checks
@@ -102,4 +109,7 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [x] the two addons at work on the complete server pack: couriers fetch from a Refined Storage network through the hatch of the Warehouse, the network crafts what
       is missing, the colony stores into it, the link block stays through an upgrade (`docs/minecolonies/R3-compat-addons.md` section 11)
 - [ ] in-game test with the owner in a creative copy of the world, `logs/latest.log` read after each step (`docs/minecolonies/INGAME-TEST.md`)
-- [ ] owner decisions: the two addons; go/no-go for the real server
+- [x] owner decision on the two addons: yes, "Today, with the base" (2026-12-24, 11:25 AM Pacific); upload tool on `main`, read-only check against the real server passed
+- [ ] the two addons on the server and on every PC (second stop)
+- [ ] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening
+- [ ] go/no-go for the real server: the base kit of today carries version 3, its start is run by the base session
