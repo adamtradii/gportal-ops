@@ -58,8 +58,15 @@ class Basics(unittest.TestCase):
         self.assertEqual(av.top_offset(SLAB), 0.5); self.assertEqual(av.top_offset(PD), 1.0)
         self.assertEqual(av.top_offset('minecraft:smooth_stone_slab[type=top,waterlogged=false]'), 1.0)
         self.assertTrue(av.is_support(STONE)); self.assertTrue(av.is_support('create:industrial_iron_block'))
-        for s in (AIR, 'minecraft:water[level=0]', 'minecraft:short_grass', SLAB, WALL, 'minecraft:oak_leaves[distance=1,persistent=false,waterlogged=false]'):
+        for s in (AIR, 'minecraft:water[level=0]', 'minecraft:short_grass', SLAB, WALL, 'minecraft:oak_leaves[distance=1,persistent=false,waterlogged=false]', 'biomesoplenty:sprout'):
             self.assertFalse(av.is_support(s), s)
+        for n in ('biomesoplenty:sprout', 'biomesoplenty:reed', 'biomesoplenty:yellow_maple_leaf_pile', 'farmersdelight:wild_onions', 'minecraft:amethyst_block',
+                  'minecraft:amethyst_cluster', 'molten_vents:dormant_molten_ochrum', 'mekanism:tin_ore', 'minecraft:grass_block', 'minecraft:water'):
+            self.assertTrue(av.is_natural(n), n)
+        for n in ('minecraft:cobblestone', 'create:industrial_iron_block', 'create:cut_crimsite', 'minecraft:carved_pumpkin', 'minecraft:spruce_stairs', 'torchmaster:megatorch',
+                  'minecraft:polished_deepslate', 'minecraft:farmland', 'minecraft:stripped_oak_wood'):
+            self.assertFalse(av.is_natural(n), n)
+        self.assertTrue(av.is_passable('biomesoplenty:sprout')); self.assertFalse(av.is_passable('minecraft:pumpkin')); self.assertFalse(av.is_passable('minecraft:grass_block'))
 
     def test_vol(self):
         v = mkvol({(5, 10, 7): STONE, (6, 10, 7): MT})

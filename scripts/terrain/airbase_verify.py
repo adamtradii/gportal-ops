@@ -240,21 +240,30 @@ PLANT = names_re('short_grass tall_grass fern large_fern dead_bush seagrass tall
     'brown_mushroom red_mushroom brown_mushroom_block red_mushroom_block mushroom_stem moss_carpet snow dandelion poppy blue_orchid allium '
     'azure_bluet red_tulip orange_tulip white_tulip pink_tulip oxeye_daisy cornflower lily_of_the_valley sunflower lilac rose_bush peony '
     'sweet_berry_bush bamboo cactus azalea flowering_azalea pumpkin melon bee_nest pointed_dripstone hanging_roots cocoa pink_petals') | {
-    'biomesoplenty:barley', 'biomesoplenty:toadstool', 'garnished:vermilion_kelp', 'garnished:vermilion_kelp_plant', 'garnished:voltaic_sea_grass'}
+    'biomesoplenty:barley', 'biomesoplenty:toadstool', 'garnished:vermilion_kelp', 'garnished:vermilion_kelp_plant', 'garnished:voltaic_sea_grass',
+    # world-generated plants of this pack, read from the mod jars' worldgen features (BOP patch_sprouts / patch_reed) and from the
+    # seed-regenerated terrain, which holds 1,615 sprouts where the copy has 1,184
+    'biomesoplenty:sprout', 'biomesoplenty:reed'}
+# a geode is natural ground (budding amethyst cannot be placed by a player); its crystals are natural too
+GROUND |= names_re('amethyst_block budding_amethyst')
+NATURAL_OTHER = names_re('amethyst_cluster small_amethyst_bud medium_amethyst_bud large_amethyst_bud')
 BULKY = names_re('brown_mushroom_block red_mushroom_block mushroom_stem bamboo cactus azalea flowering_azalea pumpkin melon bee_nest pointed_dripstone')
 THIN = ('_carpet', 'torch', '_button', 'lever', '_sign', '_banner', 'ladder', '_pressure_plate', 'redstone_wire', 'tripwire', 'rail', 'fire', '_sapling')
 PARTIAL = ('_stairs', '_fence', '_wall', '_pane', 'iron_bars', '_door', '_trapdoor', '_fence_gate', 'chain', 'lantern', 'scaffolding')
 def is_ore(n): return n.endswith('_ore')
 def is_log(n): return n.endswith(('_log', '_wood')) and 'stripped' not in n
 def is_leaf(n): return n.endswith('_leaves')
-def is_veg(n): return n in PLANT or is_log(n) or is_leaf(n) or n.endswith('_sapling')
-def is_ground(n): return n in GROUND or is_ore(n)
-def is_natural(n): return is_ground(n) or n in FLUIDAIR or is_veg(n)
+def is_plant(n):
+    """small natural plants; leaf piles (BOP *_maple_leaf_piles features) and Farmer's Delight wild crops (patch_wild_* features) are world-generated"""
+    return n in PLANT or n.endswith('_leaf_pile') or n.startswith('farmersdelight:wild_')
+def is_veg(n): return is_plant(n) or is_log(n) or is_leaf(n) or n.endswith('_sapling')
+def is_ground(n): return n in GROUND or is_ore(n) or n.startswith('molten_vents:dormant_molten_')
+def is_natural(n): return is_ground(n) or n in FLUIDAIR or is_veg(n) or n in NATURAL_OTHER
 WET = names_re('water bubble_column kelp kelp_plant seagrass tall_seagrass')
 AIRS = names_re('air cave_air void_air')
 def is_passable(n):
     """nothing a wheel stands on: air, fluids, small plants, thin fittings"""
-    return n in FLUIDAIR or (n in PLANT and n not in BULKY) or n.endswith(THIN)
+    return n in FLUIDAIR or (is_plant(n) and n not in BULKY) or n.endswith(THIN)
 
 def parse_state(s):
     """'id[k=v,...]' -> (id, {k: v})"""
@@ -1331,7 +1340,7 @@ def main(argv=None):
     gi, gj = zz - GZ, x - GX
     ingrid = (gi >= 0) & (gi < NZ) & (gj >= 0) & (gj < NX)
     inm = np.zeros(len(x), bool); inm[ingrid] = edit[gi[ingrid], gj[ingrid]]
-    b_air, b_wet, b_leaf, b_log, b_plant = Lb(lambda n: n in AIRS), Lb(lambda n: n in WET), Lb(is_leaf), Lb(is_log), Lb(lambda n: n in PLANT)
+    b_air, b_wet, b_leaf, b_log, b_plant = Lb(lambda n: n in AIRS), Lb(lambda n: n in WET), Lb(is_leaf), Lb(is_log), Lb(is_plant)
     b_gd = Lb(lambda n: n in ('minecraft:grass_block', 'minecraft:dirt'))
     b_fluid = Lb(lambda n: n in FLUIDAIR)
     out = ~inm
