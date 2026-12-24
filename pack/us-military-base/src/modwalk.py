@@ -107,6 +107,7 @@ class W:
             if s.q(x, y-i, z)[0] not in ('air', 'blocksubstitution'): return None
         return None
     def walk(s, maxdrop=3):
+        """{cell: the cell before it} for every place people get to from outside"""
         b = s.s; g = b.g+1; Q = collections.deque(); seen = {}
         for x in range(-1, b.w+1):
             for z in range(-1, b.d+1):
@@ -123,6 +124,8 @@ class W:
                 if not (-1 <= a <= b.w and -1 <= c <= b.d): continue
                 h = s.ground(P, a, y+dy, c)
                 if h is None: continue
+                e = (x, h, z) if h > y+dy else (a, y+dy, c)                # on a step up or down the search passes this cell as well. A rung there is a way onto the ladder
+                if h != y+dy and (dx or dz) and s.q(*e)[0] == 'ladder' and e not in seen: seen[e] = P; Q.append(e)
                 if y-h > maxdrop and not lad: s.falls.add((P, (a, h, c))); continue
                 t = (a, h, c)
                 if t not in seen: seen[t] = P; Q.append(t)
@@ -187,21 +190,23 @@ def ladders(w, seen):
     if 'mineshaft' in w.s.path: return out
     for (x, z), Y in columns(w.s).items():
         F = lambda sn, v: [y for y in range(Y[0]-1, Y[-1]+2) if any((x+i, y, z+j) in sn and v.surf(x+i, y-1, z+j) == 'W' and not furn.search(v.q(x+i, y-1, z+j)[0]) for i, j in N)]
+        foot = (x, Y[0]-1, z) in seen and w.surf(x, Y[0]-2, z) == 'W'
         if not any((x, y, z) in seen for y in Y):
-            if (x, Y[0]-1, z) not in seen or w.surf(x, Y[0]-2, z) != 'W': out.append(((x, Y[0], z), 'nobody gets on: the lowest rung has to be one block above a floor in the open'))
+            if not foot: out.append(((x, Y[0], z), 'nobody gets on: the lowest rung has to be one block above a floor in the open'))
             continue
+        if foot: out.append(((x, Y[0], z), 'without its lowest rung, but people get on all the same: from something one block high beside its foot, or from above'))
         v = NoLadder(w.s); v.col = (x, z); base = F(v.walk(), v); L = F(seen, w)
         out += [((x, z), f'{b-a} blocks from the floor at {a} up to the next one at {b}: at most 4, set a landing beside the ladder') for a, b in zip(L, L[1:]) if b-a > 4 and b not in base]
     return out
 def upgrade(A, B):
-    """[(ladder, what is wrong)] while level A becomes level B. The builder takes a wall block of another kind away first and the rung on it drops. If the
-    lowest rung drops first, nobody gets on until the new ladder stands. A stump in the middle, or a new floor one step above the old ladder, is a trap"""
+    """[(ladder, what is wrong)] while level A becomes level B. The builder takes a wall block of another kind away first and the rung on it drops, from the
+    lowest up. If they all drop, nobody gets on until the new ladder stands. A piece that stays, or a new floor one step above the old ladder, is a trap"""
     w = W(A); seen = w.walk(); out = []; N = ((1, 0), (-1, 0), (0, 1), (0, -1)); D = {'north': (0, 1), 'south': (0, -1), 'west': (1, 0), 'east': (-1, 0)}
     v = W(B)
     for (x, z), Y in columns(A).items():
         if not any((x, y, z) in seen for y in Y): continue
         dx, dz = D[A.at(x, Y[0], z)[1]['facing']]; ch = [y for y in Y if A.at(x+dx, y, z+dz) != B.at(x+dx, y, z+dz)]; t = Y[-1]
-        if ch and Y[0] not in ch: out.append(((x, z), f'the wall behind the rungs {ch[0]} to {ch[-1]} changes, the ladder below stays and ends in the air. Change the block behind the lowest rung as well'))
+        if 0 < len(ch) < len(Y): out.append(((x, z), f'the wall changes behind {len(ch)} of its {len(Y)} rungs, so a piece of it stays and ends in the air. Change the block behind every rung or behind none'))
         if not ch and v.q(x, t+1, z)[0] != 'ladder' and any(v.surf(x+i, t+1, z+j) == 'W' and v.passable(x+i, t+2, z+j) for i, j in N): out.append(((x, z), f'the new floor is one step above the old ladder that ends at {t}'))
     return out
 def beside(seen, c, dy=(0, -1, 1)):

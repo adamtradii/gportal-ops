@@ -430,8 +430,9 @@ def check_walk(v):
         return False
 
     for pos, what in need:
-        if what == 'bed':
-            if not near(pos):
+        if what == 'bed':                               # from a cell beside either half, the mod is content with 12 blocks
+            dx, dz = {'north': (0, 1), 'south': (0, -1), 'west': (1, 0), 'east': (-1, 0)}[bpio.at(b, *pos)[1]['facing']]
+            if not near(pos) and not near((pos[0] + dx, pos[1], pos[2] + dz)):
                 v.err('walk', 'bed cannot be reached on foot', pos)
         elif not in_reach(pos):
             (v.warn if what in ('barrel', 'chest') else v.err)('walk', '%s cannot be reached on foot' % what, pos)

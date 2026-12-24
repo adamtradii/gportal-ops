@@ -99,6 +99,11 @@ colony stops working** (seen in the test town).
 | Quarry | hire a *Quarrier* in the Mine and assign them to the Quarry |
 
 ## Tips for the real base
+- **Somebody hangs or stands still for good?** Right-click their hut block, *Recall Worker* (or Town Hall, citizens page, *Recall Citizen*). That puts them
+  back beside the hut and they start again. Then tell Claude where it was.
+- **Ladders that start one block up** are for you, colonists stay off them on purpose: jump on. They are at the Fuel Depot, Radar Station, Water Tower, Control
+  Tower and Supply Ship, at the helipad of Hospital 5, the tower of the Archery and the training wall of the Combat Academy.
+- **Gatehouse:** if a gate stands open after building, or its top row looks different, right-click it once.
 - **Couriers:** one Courier's Hut for every 8 to 10 huts, and the Warehouse in the middle. In the test town 2 couriers for 76 huts left everybody waiting; a
   Warehouse can use up to 10 at level 5.
 - **Warehouse:** the square with the yellow and black frame on the floor is the hatch for a network cable or link block. Until you use it, it simply

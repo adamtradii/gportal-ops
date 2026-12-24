@@ -337,10 +337,10 @@ def control_tower(b, m):
     b.box(15, 16, 7, 8, 27, 27, m.wall); b.box(15, 16, 10, 10, 27, 27, m.glass)
     b.box(14, 14, 6, 6, 25, 26, 'stone_bricks'); b.box(15, 15, 6, 7, 26, 26, 'stone_bricks'); flight(b, 9, 18, 6)
     [b.put(x, y, z, 'glowstone') for x, y, z in ((15, 3, 24), (16, 4, 25), (15, 8, 24), (16, 9, 25), (15, 13, 25), (16, 14, 24), (15, 18, 24), (16, 18, 25))]
-    # glass cab, reached by a short ladder from the last landing
+    # glass cab, the stairs go on up into it
     b.box(11, 20, 21, 21, 20, 29, D); b.box(12, 19, 21, 21, 21, 28, 'gray_concrete'); b.shell(11, 20, 22, 22, 20, 29, W); b.shell(11, 20, 23, 25, 20, 29, 'light_blue_stained_glass'); b.box(10, 21, 26, 26, 19, 30, D)
     for x in (11, 20): [b.box(x, x, 22, 25, z, z, D) for z in (20, 29)]
-    b.put(17, 17, 25, 'stone_bricks'); b.box(17, 17, 17, 20, 24, 24, 'stone_bricks'); b.put(18, 22, 25, D); b.box(17, 17, 18, 22, 25, 25, 'ladder[facing=west]')
+    b.box(17, 17, 21, 21, 23, 25, AIR); b.put(16, 21, 23, AIR); flight(b, 3, 5, 18)
     for x in range(12, 20): b.put(x, 22, 21, 'lectern[facing=south]' if x in (15, 16) else 'polished_deepslate_stairs[facing=north,half=top]')
     for z in range(22, 27): b.put(12, 22, z, 'polished_deepslate_stairs[facing=west,half=top]'); b.put(19, 22, z, 'polished_deepslate_stairs[facing=east,half=top]')
     for x in (13, 15, 18): chair(b, x, 22, 'south', m, y=22)

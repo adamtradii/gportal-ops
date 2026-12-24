@@ -272,6 +272,15 @@ def fence_line(b, pts, q='spruce_fence', y=1):
         for x in range(min(x0, x1), max(x0, x1)+1):
             for z in range(min(z0, z1), max(z0, z1)+1): b.put(x, y, z, q)
 def gate(b, x, z, face='south', y=1): b.put(x, y, z, f'spruce_fence_gate[facing={face}]')
+def winding(b, cells, y1, wood):
+    """winding stair in a shaft of 2x2, one turn for every four blocks. cells: the four corners in the order people walk them, the first step stands at
+    cells[0], the step at height y1 is level with the upper floor. Three blocks stay free above every step, which also opens the floors on the way.
+    Colonists go up here instead of on a ladder (rule 11 in CLAUDE.md)"""
+    face = {v: k for k, v in STEP.items()}
+    for y in range(1, y1+1):
+        (x, z), (u, v) = cells[(y-1) % 4], cells[(y-2) % 4]
+        b.put(x, y, z, f'{wood}_stairs[facing={face[(x-u, z-v)]}]')
+        for k in range(y+1, min(y+3, y1)+1): b.put(x, k, z, AIR)
 def jumpladder(b, x, z, y1, f, y=2):
     """ladder for players only, where nobody from the colony has to go: the lowest rung is missing. The mod sends people up a ladder only from a
     spot that has a rung in it, a player jumps on. So no colonist and no builder ever hangs at its upper end (rule 11 in CLAUDE.md)"""

@@ -41,13 +41,13 @@ def flatroof(b, x0, x1, z0, z1, y, m): b.box(x0, x1, y, y, z0, z1, m.roof); b.sh
 
 @hut('military/guardtower', 8, 8, 24)
 def guardtower(b, l, m):
-    """bunk room below, lookout above; the ladder keeps its place at 3,4 on every level"""
+    """bunk room below, lookout above. Levels 1 and 2 have a ladder at 3,4; from level 3 on a winding stair in the shaft, the same on every level"""
     P = pick(l, 4, 8, 10, 12, 14)                                        # deck height
     b.pad(0, 7, 0, 7, m.pad); b.pad(1, 6, 1, 6, m.floor)
     b.shell(1, 6, 1, 3, 1, 6, m.wall); b.shell(1, 6, 1, 1, 1, 6, m.base); posts(b, (1, 6), (1, 6), 1, 3, m.rib); b.box(1, 6, 4, 4, 1, 6, m.top)
     for z in (3, 4): b.put(1, 2, z, m.glass); b.put(6, 2, z, m.glass)
     fdoor(b, 3, 1, m); sign(b, 4, 2, 0); b.box(3, 3, 1, 3, 5, 5, m.rib)
-    b.hut(5, 2, 'guardtower', 'west'); bed(b, 5, 5, 'south'); b.put(4, 1, 5, 'crafting_table'); b.put(2, 1, 5, 'barrel[facing=up]'); lamp(b, 4, 3, 3)
+    b.hut(5, 2, 'guardtower', 'west'); bed(b, 5, 5, 'south'); b.put(4, 1, 5, 'crafting_table'); b.put(2, 1, 5, 'barrel[facing=up]'); lamp(b, *((4, 3, 3) if l < 3 else (5, 3, 3)))
     if l >= 3: rack(b, 2, 1, 3, 'east'); b.put(2, 1, 4, 'barrel[facing=up]')     # fills the dead corner beside the ladder
     # ---- legs or shaft
     if l == 2:
@@ -56,14 +56,16 @@ def guardtower(b, l, m):
     if l >= 3:
         for y in range(5, P): b.shell(2, 5, y, y, 2, 5, GRAY if l == 3 else RED if (y-5) % 4 > 1 else WHITE)
         for y in range(6, P-1, 3): b.put(2, y, 3, m.glass); b.put(5, y, 3, m.glass)
-        for y in pick(l, (), (), (7,), (8,), (7, 10)): b.box(3, 4, y, y, 3, 4, m.top)      # landings beside the ladder, never more than 4 up to the next floor (rule 11)
-    if l == 4: b.put(3, 1, 5, 'deepslate_bricks')                         # another block than on levels 3 and 5, or the upgrade leaves the lower half of the ladder standing (rule 11)
     # ---- lookout
-    b.box(0, 7, P, P, 0, 7, m.top); climb(b, 3, 4, P, 'north', m.rib)
+    b.box(0, 7, P, P, 0, 7, m.top)
+    if l < 3: climb(b, 3, 4, P, 'north', m.rib); lamp(b, 4, P-1, 3)
+    else:
+        b.box(4, 4, 1, 3, 5, 5, m.rib); b.put(4, 1, 4, 'crafting_table'); winding(b, ((3, 4), (4, 4), (4, 3), (3, 3)), P, 'polished_deepslate')
+        for y in range(8, P, 4): b.put(3, y, 4, 'wall_torch[facing=east]')
     if l == 1:
         b.shell(0, 7, 5, 5, 0, 7, 'spruce_fence'); posts(b, (0, 7), (0, 7), 5, 6, m.rib); b.put(0, 7, 0, 'lantern'); b.put(7, 7, 7, 'lantern'); b.put(6, 5, 6, 'barrel[facing=up]')
         return
-    lamp(b, 4, P-1, 3); lamp(b, 4, P+3, 3); b.put(6, P+1, 6, 'barrel[facing=up]')
+    lamp(b, 4, P+3, 3); b.put(6, P+1, 6, 'barrel[facing=up]')
     b.shell(0, 7, P+1, P+1, 0, 7, pick(l, None, 'spruce_planks', GRAY, m.rib)); flatroof(b, 0, 7, 0, 7, P+4, m)
     if l >= 4: b.shell(0, 7, P+2, P+3, 0, 7, m.glass)
     posts(b, (0, 7), (0, 7), P+1, P+3, m.rib)
@@ -87,7 +89,8 @@ def corner_tower(b, l, m):
         if y == 0: b.shell(0, 7, 1, 1, 0, 7, m.base)
         posts(b, (0, 7), (0, 7), y+1, y+3, m.rib); b.box(0, 7, y+4, y+4, 0, 7, m.top); lamp(b, 3, y+3, 4)
         for a in (3, 4): b.put(a, y+2, 0, m.glass); b.put(0, y+2, a, m.glass); b.put(7, y+2, a, m.glass); b.put(a, y+2, 7, m.glass)
-    fdoor(b, 4, 7, m, 'north'); climb(b, 6, 1, top, 'west', wall if l > 1 else None)
+    fdoor(b, 4, 7, m, 'north'); b.put(6, 1, 1, m.base)
+    winding(b, ((6, 2), (6, 1), (5, 1), (5, 2)), top, pick(l, 'spruce', 'dark_oak', 'polished_deepslate'))
     # ---- ground floor: hut, two bunks, stores
     b.hut(4, 1, 'barrackstower', 'south'); b.put(2, 1, 1, 'crafting_table'); b.put(3, 1, 1, 'barrel[facing=up]'); bed(b, 1, 1, 'north')
     rack(b, 6, 1, 6, 'west')
