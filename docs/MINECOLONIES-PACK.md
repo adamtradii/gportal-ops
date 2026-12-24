@@ -71,6 +71,10 @@ the pack, the addon check). **The split is right.**
    - Never start the world without the two mods again: colonists stop with errors within two minutes, only a backup helps. After a pack install (`cus2-install.yml` empties `mods/`) run
      `colony-addons.yml` with `upload` before the first start.
    - The link block is found by day only (the courier sleeps at night).
+9. **Version 4 of the pack is ready for the next planned stop, there is no hurry.** It cures one rare fault: where two gates or doors lie within reach of each other, somebody could be left
+   standing beside them until the evening. 22 files changed (Tavern 1 to 3, Beekeeper, Rabbit Hutch and Stable 1 to 5, Cowhand's Hut 3 to 5, control tower); sizes, hut positions and fronts are the same.
+   **Of your 13 pasted buildings only the Tavern (`tavern3`) changes, by 19 blocks.** What stands stays as it is after the upload: a click on *Repair* in the window of its hut block brings it to version 4.
+   Tried with hired builders on 22 standing pieces of version 3: nothing broken, nobody stuck.
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
@@ -115,5 +119,6 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
       `docs/minecolonies/ADDONS.md`
 - [ ] the two addons on the PCs of the other players (same page)
 - [x] step by step with pictures: how to connect Refined Storage to the Warehouse, `docs/minecolonies/CONNECT-STORAGE.md`
-- [ ] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening
+- [x] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening (22 files; tests in `docs/minecolonies/LAB.md`)
+- [ ] version 4 on the real server: at the next planned stop, after a new backup and the owner's OK
 - [x] version 3 on the real server with the base kit (2026-12-24, 12:00 PM Pacific); its start is run by the base session
