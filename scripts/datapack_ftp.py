@@ -329,8 +329,10 @@ def do_remove(plan, before):
                        % (name, cur['size'], cur['sha256'], note)], after,
                       'Owner: nothing. If the server had loaded this pack, its next start logs '
                       '`Missing data pack file/%s` once; that is expected.' % name, 0)
-    gha('error', '%s could not be deleted, or its absence could not be proven (%s).' % (name, result))
-    return finish('Remove FAILED', ['`%s` could NOT be deleted (%s).' % (name, result)], after, NEXT_UNSURE, 1)
+    why = {'removed': 'the server answered that it is gone, but the last read of the folder does not confirm it',
+           'still-there': 'the file is still there', 'unknown': 'its absence could not be proven'}[result]
+    gha('error', '%s: the delete is not confirmed (%s).' % (name, why))
+    return finish('Remove FAILED', ['The delete of `%s` is not confirmed: %s.' % (name, why)], after, NEXT_UNSURE, 1)
 
 
 def do_upload(plan, before):
@@ -462,8 +464,9 @@ def main():
     if world_problem:
         gha('error', 'REFUSED: %s Nothing was changed.' % world_problem)
         return finish('Upload refused, nothing was changed', [world_problem], before,
-                      'Lead: find out why the world folder is not %s (a restore? a panel change?) before anything is '
-                      'uploaded.' % WORLD, 1)
+                      NEXT_RERUN if lst == 'error' else
+                      'Lead: find out why the game does not load %s (a restore? a change in the panel?) before '
+                      'anything is uploaded.' % WORLD, 1)
     return do_upload(plan, before)
 
 

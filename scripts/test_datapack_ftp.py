@@ -459,6 +459,7 @@ class T(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
         self.assertIn('Remove FAILED', self.e.summary_text())
+        self.assertIn('is not confirmed: the file is still there', out)
 
     def test_remove_with_unreadable_state_changes_nothing(self):
         self.e.server(DIR + '/' + OLD, GRASS)
