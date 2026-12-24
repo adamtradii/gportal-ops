@@ -1,14 +1,19 @@
 # Pull the server's logs from G-Portal over FTP and print them in the job
 # output, so crash triage can happen without touching the panel.
 # Uses the same secrets as the deploy workflow. Run from the Actions tab.
+# This repository is public: every network address in the logs is hidden before anything is printed.
 name: Fetch server logs
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 
 jobs:
   logs:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
@@ -32,10 +37,10 @@ jobs:
       - name: Show latest.log tail
         run: |
           echo '================= latest.log (last 400 lines) ================='
-          tail -n 400 /tmp/srv/latest.log 2>/dev/null || echo '(latest.log not found - check the ls output above for the real paths)'
+          if [ -s /tmp/srv/latest.log ]; then tail -n 400 /tmp/srv/latest.log | python3 scripts/server_log.py --mask; else echo '(latest.log not found - check the ls output above for the real paths)'; fi
 
       - name: Show newest crash report
         run: |
           echo '================= newest crash report ================='
           new=$(ls -t /tmp/srv/crash/*.txt 2>/dev/null | head -1)
-          if [ -n "$new" ]; then head -n 250 "$new"; else echo '(no crash reports found)'; fi
+          if [ -n "$new" ]; then head -n 250 "$new" | python3 scripts/server_log.py --mask; else echo '(no crash reports found)'; fi

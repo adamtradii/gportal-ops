@@ -35,12 +35,13 @@ Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1
 5. Static checks of this pair against the server's real jars found no missing class, member or mixin target (section 4).
    Round 2 then **boot-tested** it: the full 13.9.0 pack plus this pair starts, runs at 20 TPS and stops cleanly (section 10).
    Round 3 **tested it at work** with Refined Storage: couriers fetch goods for a builder out of the network, the network crafts what is
-   missing, and what the colony makes ends up in the network (section 11). Still untested: a real client (the screens), AE2 and Create.
+   missing, and what the colony makes ends up in the network (section 11). The screens were then looked at in a real client with the colony mods and Refined Storage
+   (what players have to know is in `ADDONS.md`). Still untested: AE2 and Create at work.
 6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki, in code and in a test**, with
    three corrections: it is *network crafting* (RS, AE2 and Create alike); plain item access through the link block works for
    existing Warehouses too; and one command gives an existing Warehouse the crafting as well (tested, section 11). **So the Warehouse may be built first.**
-7. Known issue that hits this pack on 3.60: with Polymorph installed (it is in the pack), opening the Chef's Farmer's Delight
-   cutting-board teaching screen crashes the client (issue #208, fixed only in 3.61 which needs MineColonies >= 1.1.1411).
+7. The crash of the Chef's cutting-board teaching screen (issue #208, fixed only in 3.61 which needs MineColonies >= 1.1.1411) does **not** hit this pack: tried in a
+   real client with the pack's own versions (Polymorph 1.1.0, Farmer's Delight 1.3.4), the screen opens and teaches. It needs "Polymorph+", another mod.
 
 ## 1. Do the mods exist on Modrinth? No.
 
@@ -504,7 +505,7 @@ Affecting the recommended 3.60 / 3.33 on this pack:
 
 | issue | what | status for 3.60 / 3.33 |
 |---|---|---|
-| Compatibility #208 (2026-10-31) | "Trying to Teach the Chef Cutting Board Recipes Crashes the Game", reported on 3.60 ("It also happens on release version 1.21.1-3.42") | **Present in 3.60.** Fix commit 430882b "Fixed crash with polymorph+ #208" is in 3.61. 3.60's `PolymorphModule` does `menu.getResultSlots().get(0)` on a list that is empty until a recipe is set. The pack has both Polymorph 1.1.0 and Farmer's Delight 1.3.4. Client-side screen code. |
+| Compatibility #208 (2026-10-31) | "Trying to Teach the Chef Cutting Board Recipes Crashes the Game", reported on 3.60 ("It also happens on release version 1.21.1-3.42") | **Present in 3.60.** Fix commit 430882b "Fixed crash with polymorph+ #208" is in 3.61. 3.60's `PolymorphModule` does `menu.getResultSlots().get(0)` on a list that is empty until a recipe is set. Client-side screen code. **Tried in a real client on 2026-12-24 with the pack's own Polymorph 1.1.0 and Farmer's Delight 1.3.4: no crash**; the original Polymorph never calls that line, only the fork "Polymorph+" does, as the title of the fix says. |
 | Compatibility #207 (2026-10-28) | "Multiplayer Server BUG. NeoForge 1.21.1 - CAFM 3.60": Grid for Colonist stops working while the colony owner is offline, even with officers online | Closed the next day, 1 comment, not readable. No commit references it. The 3.60 RS code has no owner-online check (it passes the owner's UUID to RS security). Cause unverified; worth testing on a multiplayer server. |
 | Tweaks #102 (2026-11-01) | "MineColonies 1.1.1410 crashes with MineColonies Tweaks 3.33" (`TreeMixin ... Invalid descriptor`); the reporter's 1.1.1405 worked | Not a problem on 1.1.1368, but it means: **if the pack later updates MineColonies, both addons must be re-picked in the same step.** |
 | Tweaks #97 (2026-08-26) | Tweaks 3.30 crashes on MineColonies 1.1.1368 | Avoided by using 3.33 (section 4.4). |
@@ -605,7 +606,8 @@ storage with a chest, for the second row an Autocrafter beside the controller. T
 | **Does the network craft what is missing?** | **yes.** The same order, but bars, glowstone and deepslate only as patterns in the Autocrafter: the network made 16 bars from 6 ingots, 1 glowstone and 4 deepslate by itself, a courier took them, the flagpole was complete after 7,045 ticks. The Warehouse stood after the addon was installed, as the wiki asks |
 | **Does the colony store into the network?** | **yes.** Within half a day the couriers put in 171 planks, 219 cobblestone, iron, gold, copper and coal ore, wool, mutton, beef, milk, inferium essence and flowers, everything they brought back to the Warehouse |
 | **What if the Warehouse stood before the addons came?** | **fetching works at once, crafting after one command.** Small server (5 colony mods + Refined Storage), town at level 5 set up without the addons, stop, both jars in, start: the link connected after 675 ticks, a courier took the 12 blue and 19 red wool out of the network, but bars, glowstone and deepslate were not crafted in 16,000 ticks. After `/minecolonies colony requestsystem-reset 1` the network made them within 1,200 ticks, and the flagpole was complete 4,668 ticks after the command |
-| Does the link block survive an upgrade of the Warehouse? | yes from level 1 to 2, built by the town's own builder: link block and both cables in place, still connected. Levels 3 to 5 are being built while this is written |
+| **Do colonists still take breaks?** | **only with two settings changed.** By its own defaults Tweaks sets `disableLeisure = true` (nobody with a job gets free time) and `decideDelay = 0` (a craftsman without an order sits down for 0 instead of 400 ticks, so he hops from seat to seat). Same town by day (small server, level 5, 151 people): own defaults: free time 0 %, the 15 craftsmen sit 0.6 % of the time and walk 817 blocks per 1,000 looks; with `disableLeisure = false`: 9 % and 2.8 %; with `decideDelay = 400` as well: 10.5 % and 20.8 %, 304 blocks; plain MineColonies: craftsmen sit 20.4 %, 573 blocks. A settings file with only these two lines is enough: NeoForge keeps the values and adds the rest at the start. The upload of the two mods brings it along (`ADDONS.md`). Every other default of the two mods was read against the code: more work done or no difference, nothing that is missing in the town |
+| Does the link block survive an upgrade of the Warehouse? | yes, at every level from 1 to 5, each built by the town's own builders (25,855, about 60,000, 30,367 and 28,195 ticks): link block and both cables in place, still connected |
 
 How to connect it to the "US Military Base" Warehouse: the framed square in the floor, 2 blocks in front of the hut block, is free at every level. Cable
 straight down through that floor cell and the block below it, sideways only from the layer below that: the builder fills the layer right under the floor

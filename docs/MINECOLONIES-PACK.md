@@ -12,9 +12,9 @@ build, check and audit ... Next, copy "dist/US Military Base" into my game's blu
 using a creative copy of my world. Read logs/latest.log after each step. Fix problems in the scripts and rebuild. Never edit the .blueprint
 files by hand."
 
-**Status: version 3 is ready to test in the game (2026-12-24).** Every building was reviewed, every script check is green, and three real test servers have used all of it,
-one of them with the complete server pack, 334 mods (details in `docs/minecolonies/LAB.md`). Nothing is on the game server. Nothing goes there (pack or mods) before the owner has seen it in a creative copy of the
-world, made a new G-Portal backup and said OK.
+**Status (2026-12-24, noon Pacific): version 3 is on the server**, as part of the base kit (run 51657554184, all 366 files read back and identical), and so are the two storage add-on mods (run 51658343803). The
+base lead ran both in one stop, after the owner's backup. Before that every building was reviewed, every script check was green, and three test servers used all of it, one of them with the complete
+server pack, 334 mods (details in `docs/minecolonies/LAB.md`). Which buildings get pasted and when is the base lead's start (`docs/airbase/BASE-KIT.md`).
 
 Work happens in cloud session 01AJA3 on branch `claude/tfg-workers-handoff-xpnbzz`; the finished pack lands on `main` in one commit.
 
@@ -64,6 +64,13 @@ the pack, the addon check). **The split is right.**
    Guard Tower 4 to 5 is one of the faults version 3 cures. The same `/structurize paste` command laid a whole town of version 3 (231 pieces, level 5) on my servers.
    **Short of time, and version 2 is the one you rehearsed?** For today's 13 buildings it makes no difference: they are placed at their top level, no builder works on them.
    `main` before my commit is d20bcca. But exchange the folder at the next stop, before the owner orders a Gatehouse, Guard Tower, Barracks or Fuel Depot from a builder.
+   *(Settled: your kit of 19:28 UTC, commit 831fe59, holds version 3.)*
+8. **The two storage add-on mods: done, thank you** (you ran them in the same stop, 12:05 PM Pacific). Your question "what must be typed or avoided when the mods are there BEFORE the colony is founded":
+   - **Nothing to type.** The Warehouse is made with the mods in, so couriers fetch, store and let the network craft from the start; `requestsystem-reset` is only for a Warehouse from before the mods.
+   - Whoever joins without the two files sees "Connection Lost" and then "Incompatible client! Please use NeoForge 21.1.268". The second screen is misleading: the cure is the two files (`docs/minecolonies/ADDONS.md`).
+   - Never start the world without the two mods again: colonists stop with errors within two minutes, only a backup helps. After a pack install (`cus2-install.yml` empties `mods/`) run
+     `colony-addons.yml` with `upload` before the first start.
+   - The link block is found by day only (the courier sleeps at night).
 
 ## Our plan and what this pack adds to it
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
@@ -71,7 +78,7 @@ the pack, the addon check). **The split is right.**
   cell, link block on top. Tested at work on the full server pack with 151 colonists and Refined Storage: couriers fetch from the network, the network
   crafts what is missing, the colony stores into it (`docs/minecolonies/R3-compat-addons.md` section 11). A Warehouse that stood before the addons came can do all
   of it too, for the crafting after one command. The newest files do NOT load on this
-  server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision: pending. The base kit does not contain them.
+  server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision 2026-12-24: **yes, "Today, with the base"**. They have an upload of their own, `docs/minecolonies/ADDONS.md`.
 - **A living base.** Seats, signs, patrol points and work spots per building are what makes colonists use the rooms; the review checks them per level.
 
 ## Test tools (`scripts/minecolonies/`), used on top of the pack's own checks
@@ -102,4 +109,8 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [x] the two addons at work on the complete server pack: couriers fetch from a Refined Storage network through the hatch of the Warehouse, the network crafts what
       is missing, the colony stores into it, the link block stays through an upgrade (`docs/minecolonies/R3-compat-addons.md` section 11)
 - [ ] in-game test with the owner in a creative copy of the world, `logs/latest.log` read after each step (`docs/minecolonies/INGAME-TEST.md`)
-- [ ] owner decisions: the two addons; go/no-go for the real server
+- [x] owner decision on the two addons: yes, "Today, with the base" (2026-12-24, 11:25 AM Pacific); upload tool on `main`, read-only check against the real server passed
+- [x] the two addons on the server (2026-12-24, 12:05 PM Pacific, by the base lead)
+- [ ] the two addons on every player's PC, screens tested in a real client with the complete pack
+- [ ] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening
+- [x] version 3 on the real server with the base kit (2026-12-24, 12:00 PM Pacific); its start is run by the base session

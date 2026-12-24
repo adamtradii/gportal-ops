@@ -4,14 +4,18 @@
   python3 network.py fetch      a builder is asked for a flagpole; half of its goods lie only in the network
   python3 network.py craft      the same, but three of them exist only as patterns in an Autocrafter, the raw goods lie in the network
   python3 network.py store      half a day with an empty chest behind the network: what do the couriers put into it?
-  python3 network.py upgrade    the Warehouse again from level 1, built up to 5 by the town's builders: does the network stay in the hatch?
+  python3 network.py upgrade [n]   the Warehouse again from level 1, built up to 5 by the town's builders: does the network stay in the hatch?
+                                n = go on with level n, after a stop
                                 (the last one to run: the racks of the town are empty after it)
+  python3 network.py late <folder> a new town WITHOUT the two addons, then the jars of that folder go into mods/: does the Warehouse that already stood
+                                fetch and craft from the network? Then the same after the command that starts the request system again.
 
-Needs a lab with a town in it (`town.py up 5`) whose server has Refined Storage 2, the Compatibility and the Tweaks addon for MineColonies.
+Needs a lab with a town in it (`town.py up 5`) whose server has Refined Storage 2, the Compatibility and the Tweaks addon for MineColonies (`late`: without
+the two addons; it makes its own town and deletes the lab's world).
 The link block stands ON the hatch, the cable comes up through the hatch in the floor: chest, external storage, creative controller, two cables.
 Time is read from the game clock. Do not count with `lab ticks` here: the answer to an older one that still waits looks the same.
 """
-import collections, json, os, re, sys, time
+import collections, json, os, re, shutil, sys, time
 import town as T
 from town import lab, load
 import testtown as t
@@ -19,7 +23,10 @@ from mats import mats
 
 PACK, PIECE = 'US Military Base', 'decorations/base/flagpole'
 CRAFT = {'iron_bars': ('iron_ingot', 3, 2), 'glowstone': ('glowstone_dust', 2, 2), 'polished_deepslate': ('cobbled_deepslate', 2, 2)}  # made from, wide, high
-P = load('plots'); W = next(q for q in P if '/warehouse' in q['path'])
+def town():
+    global P, W, RUNS
+    P = load('plots'); W = next(q for q in P if '/warehouse' in q['path'])
+    RUNS = json.load(open(T.RUN+'/network.json')) if os.path.exists(T.RUN+'/network.json') else {}
 
 
 def raw(cmd, wait=.4): return ' '.join(str(x) for x in (T.raw(cmd, wait) or []))
@@ -82,25 +89,38 @@ def free_site(piece):
     sys.exit('no free ground')
 
 
-def order(piece, limit=60000):
-    pos = free_site(piece); lab('build "%s" "%s" %d %d %d NONE' % (PACK, piece, *pos)); a = clock(); seen = None
-    while clock()-a < limit:
-        wait(1000); lab(f'status 1 {T.RUN}/net_status.json'); st = load('net_status'); mine = [o for o in st['work_orders'] if o['location'] == list(pos)]
+def order(piece):
+    pos = free_site(piece); lab('build "%s" "%s" %d %d %d NONE' % (PACK, piece, *pos)); return pos
+def follow(piece, pos, limit=60000):
+    a = clock(); seen = None; mine = True
+    while mine and clock()-a < limit:
+        raw('time set 1000'); wait(1000); lab(f'status 1 {T.RUN}/net_status.json'); st = load('net_status'); mine = [o for o in st['work_orders'] if o['location'] == list(pos)]
         b = mine[0]['claimed_by'] if mine else None; has = {q['item'].split(':')[1]: f'{q["available"]}/{q["amount"]}' for q in st['needed'] if b and q['builder'] == b}
         now = (chest(), has)
         if now != seen: print(f'{clock()-a:6} ticks | network {now[0]} | builder has/needs {has}', flush=True); seen = now
-        if not mine: break
     r = lab('match "%s" "%s" %d %d %d NONE %s/net_match.json' % (PACK, piece, *pos, T.RUN))
-    print('ORDER', 'DONE' if not mine else 'NOT DONE', 'after', clock()-a, 'ticks; cells that differ:', re.search(r'not_matching=(\d+)', r)[1])
+    print('ORDER', 'NOT DONE' if mine else 'DONE', 'after', clock()-a, 'ticks; cells that differ:', re.search(r'not_matching=(\d+)', r)[1], flush=True); return not mine
 
 
-def upgrade(limit=60000):
+def late(folder):
+    jars = [j for j in os.listdir(folder) if j.endswith('.jar')]; mods = T.labctl.SRV+'/mods/'
+    assert jars and not set(jars) & set(os.listdir(mods)), 'the addons belong into the folder, not into mods/ yet'
+    T.up('5'); T.step(4000, 100, 'before'); T.labctl.stop(); [shutil.copy(os.path.join(folder, j), mods) for j in jars]
+    print('town stands; start with', jars, round(T.labctl.start()), 's', flush=True)
+    town(); RUNS.clear(); network(goods(CRAFT), list(CRAFT)); pos = order(PIECE)
+    if follow(PIECE, pos, 16000): return print('fetches AND crafts without any help')
+    print(raw('minecolonies colony requestsystem-reset 1', 3)); follow(PIECE, pos, 16000)
+
+
+def upgrade(first=2, limit=150000):
     hut, turn, base = '%d %d %d' % tuple(W['hut']), ('NONE', 'R90', 'R180', 'R270')[W['rot']], W['path'].rstrip('0123456789')
-    box = [W['min'], W['max']]; lab('clear %d %d %d %d %d %d' % (*box[0], *box[1])); lab('flat %d %d %d %d' % (box[0][0], box[0][2], box[1][0], box[1][2]))
-    lab(f'place "{PACK}" "{base}1" {hut} {turn} 1 Commander'); lab('town supply on'); lab('wait'); network({'stone': 1})
-    for level in range(2, 6):
+    if first == 2:
+        box = [W['min'], W['max']]; lab('clear %d %d %d %d %d %d' % (*box[0], *box[1])); lab('flat %d %d %d %d' % (box[0][0], box[0][2], box[1][0], box[1][2]))
+        lab(f'place "{PACK}" "{base}1" {hut} {turn} 1 Commander'); lab('town supply on'); lab('wait'); network({'stone': 1})
+    for level in range(first, 6):
         a = clock(); lab(f'upgrade {hut}'); now = 0
-        while now < level and clock()-a < limit:
+        while now < level:
+            if clock()-a > limit: sys.exit(f'level {level} NOT DONE after {limit} ticks')
             raw('time set 1000'); wait(500, 200)                                       # always day: builders sleep at night
             lab(f'building {hut} {T.RUN}/net_building.json'); now = load('net_building')['level']
         stands = [re.search(r'id: "([\w:]+)"', raw(f'data get block {at(dy)}')) for dy in (-2, -1, 0)]
@@ -116,11 +136,13 @@ def goods(crafted=()):
 
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else ''
-    if what not in ('fetch', 'craft', 'store', 'upgrade'): sys.exit(__doc__)
-    os.chdir(T.PACK); RUNS = json.load(open(T.RUN+'/network.json')) if os.path.exists(T.RUN+'/network.json') else {}
-    if what == 'fetch': network(goods()); order(PIECE)
-    if what == 'craft': network(goods(CRAFT), list(CRAFT)); order(PIECE)
-    if what == 'upgrade': upgrade()
+    if what not in ('fetch', 'craft', 'store', 'upgrade', 'late') or (what == 'late' and len(sys.argv) < 3): sys.exit(__doc__)
+    folder = os.path.abspath(sys.argv[2]) if what == 'late' else ''; os.chdir(T.PACK)
+    if what == 'late': late(folder); sys.exit()
+    town()
+    if what == 'fetch': network(goods()); follow(PIECE, order(PIECE))
+    if what == 'craft': network(goods(CRAFT), list(CRAFT)); follow(PIECE, order(PIECE))
+    if what == 'upgrade': upgrade(int((sys.argv+[2])[2]))
     if what == 'store':
         network({}); a, seen = clock(), None
         while clock()-a < 12000:

@@ -1,5 +1,8 @@
 # gportal-ops
 
+**This repository is public.** Any signed-in GitHub account can read every job log, step summary and artifact here.
+Never type a password into an input, and never print a server file that may hold one, or an address.
+
 Operations for the G-Portal Minecraft server (Actions tab -> pick workflow -> Run workflow).
 
 - **tfg-update.yml** - pack update: installs the "TFG Crownfall" pack (TerraFirmaGreg + the Crownfall mods)
@@ -8,7 +11,13 @@ Operations for the G-Portal Minecraft server (Actions tab -> pick workflow -> Ru
   update requires a fresh world), version_match (pin the TFG release), refresh_mods (look for newer mod files first; a changed list is pushed to a `pack-refresh/*` branch
   for lab testing and the run stops, it is never installed by that run). The daily schedule is frozen.
 - **pack-release.yml** - builds the player download (the TFG Crownfall client zip) and attaches it to a release here.
-- **server-file.yml** - get/append/put/delete one server file over FTP.
+- **server-file.yml** - get/append/put/delete one server file over FTP (never prints `server.properties`).
+- **server-settings.yml** - read-only: fourteen harmless keys of `server.properties`, nothing else of that file.
+- **server-log.yml** ("Server log (safe read)") - read-only: the lines of the server's log that matter, no network addresses.
+- **grassland-datapack.yml** ("World datapack") - check / upload / remove one datapack zip in `world4/datapacks`;
+  the sequence for the airbase terrain run is in docs/airbase/RUNBOOK.md.
+- **base-kit.yml** ("Base kit") - check / upload / undo everything one stop of the server needs (style pack, data packs, server
+  script, settings), every file read back; step by step in docs/airbase/BASE-KIT.md.
 - **fetch-logs.yml** - print the server's latest.log tail + newest crash report.
 
 Secrets (Settings -> Secrets and variables -> Actions -> Repository secrets):
@@ -20,7 +29,7 @@ retries, put -c resume). The Star Wars pack restore lives in the
 star-wars-galaxy-rpg repo (deploy-server.yml there).
 
 ## Players: joining the TFG Crownfall server
-1. Open this repo's **Releases** page (GitHub login needed, the repo is private) and download
+1. Open this repo's **Releases** page and download
    `TFG-Crownfall-<version>-client.zip` from the newest `crownfall-...` release. Do not unzip it.
 2. CurseForge app -> Minecraft -> **Create Custom Profile** -> **Import** -> pick the zip.
    Let it download all mods, then Play. The profile is named "TFG Crownfall"; its version must match the server's.

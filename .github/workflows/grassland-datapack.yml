@@ -1,18 +1,41 @@
-# The owner's airport -> grassland datapack and its natural-terrain follow-up (pack/datapacks/*.zip) on the G-Portal server.
-#   check   read-only: list world4/datapacks    upload  add the zip    remove  delete that one zip
-# It does nothing by itself: an op runs /function grassland:start or /function terra:start in game. Back up the world first.
-name: Grassland datapack
+# One datapack zip of pack/datapacks/ in world4/datapacks on the G-Portal server. Run book: docs/airbase/RUNBOOK.md
+#   check   read-only: what is in the folder (names, sizes) and whether each known zip equals this repo's file
+#   upload  add the zip and read it back; only then delete the one OLD zip named in also_remove
+#   remove  delete that one zip
+# upload and remove need the server STOPPED: type STOPPED in confirm. "Re-run jobs" is refused for them: start a new run.
+# A pack does nothing by itself: an op types /function <pack>:start in the game. Make a new world backup in the G-Portal
+# panel before that.
+# All decisions are in scripts/datapack_guard.py (the inputs, no server contact) and scripts/datapack_ftp.py (FTP).
+# The script ends by itself within about 25 minutes even when the FTP server stops answering, and says what it knows;
+# the job limit below is only the last resort.
+name: World datapack
+run-name: "Datapack ${{ inputs.mode }}: ${{ inputs.zip }}"
 on:
   workflow_dispatch:
     inputs:
       mode:
+        description: "check = only look. upload and remove change the server."
         type: choice
         options: [check, upload, remove]
         default: check
       zip:
+        description: "the zip (a file of pack/datapacks/ in this repo)"
         type: choice
-        options: [airport_to_grassland.zip, natural_terrain.zip]
-        default: natural_terrain.zip
+        options: [airbase_terrain.zip, airport_to_grassland.zip, natural_terrain.zip]
+        default: airbase_terrain.zip
+      expected_sha256:
+        description: "upload: sha256 of the build that passed the lab (needed for airbase_terrain.zip)"
+        required: false
+        default: ""
+      also_remove:
+        description: "upload only: delete this OLD zip once the new one is up and read back"
+        type: choice
+        options: [none, airport_to_grassland.zip, natural_terrain.zip]
+        default: none
+      confirm:
+        description: "upload / remove: type STOPPED once the server is stopped"
+        required: false
+        default: ""
 concurrency:
   group: tfg-update
   cancel-in-progress: false
@@ -21,44 +44,31 @@ permissions:
 jobs:
   datapack:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
+    env:
+      MODE: ${{ inputs.mode }}
+      ZIP: ${{ inputs.zip }}
+      EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+      ALSO_REMOVE: ${{ inputs.also_remove }}
+      CONFIRM: ${{ inputs.confirm }}
     steps:
       - uses: actions/checkout@v4
-      - name: Run
+      - name: Check the request (no server contact, no FTP secrets in this step)
+        run: python3 scripts/datapack_guard.py
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Run on the server
         env:
           HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
           PORT: ${{ secrets.GPORTAL_FTP_PORT }}
           FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
-          MODE: ${{ inputs.mode }}
-          DIR: world4/datapacks
-          ZIP: ${{ inputs.zip }}
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          ftp() {
-            lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
-          set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:use-site-chmod no
-          set net:max-retries 5
-          set net:timeout 40
-          $1
-          bye
-          EOF
-          }
-          ftp "cd $DIR
-          ls"
-          case "$MODE" in
-            upload)
-              ftp "put pack/datapacks/$ZIP -o $DIR/$ZIP"
-              ftp "get $DIR/$ZIP -o back.zip"
-              cmp back.zip "pack/datapacks/$ZIP"
-              echo "upload done, read back and verified";;
-            remove)
-              ftp "rm $DIR/$ZIP"
-              ftp "cd $DIR
-          ls" | tee after.txt
-              if grep -qF "$ZIP" after.txt; then echo "::error::still there"; exit 1; fi
-              echo "remove done";;
-          esac
+        run: python3 scripts/datapack_ftp.py
+      - name: Keep a deleted or replaced server file that this repo does not hold
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: removed-datapacks
+          path: removed
+          if-no-files-found: ignore
+          retention-days: 14

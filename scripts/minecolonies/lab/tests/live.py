@@ -25,8 +25,8 @@ def parse_item(i):
 
 def compare(town, *what):
     """labtest's comparison with the blueprint, without the traces of people: a gate that somebody has walked through (the hinge of its top
-    row says whether it is open, AbstractBlockGate.toggleGate, so it stays changed for good), and a door or a rack of a tower that the
-    barracks leave alone (placeholder cells) while its guards go in and out"""
+    row says whether it is open, AbstractBlockGate.toggleGate, so it stays changed for good), a door or a rack of a tower that the
+    barracks leave alone (placeholder cells) while its guards go in and out, and a furnace that burns"""
     n0 = len(town.out.items)
     T.check_placed(town.ctx, town.out, town.site, *what)
     bare = lambda state: re.sub(r"(hinge|open)=\w+", "", str(state))
@@ -38,7 +38,11 @@ def compare(town, *what):
              and same(i["found"]) == same(str(i["note"]).partition("stood there before: ")[2])]
     if lived:
         town.out.notes["doors and racks of a tower in use"] += len(lived)
-    town.out.items[n0:] = [i for i in town.out.items[n0:] if i not in used and i not in lived]
+    cold = lambda state: re.sub(r"lit=\w+", "", str(state))
+    burns = [i for i in town.out.items[n0:] if i["kind"] == "STATE" and re.search(r"(furnace|smoker)\[", str(i["expected"])) and cold(i["expected"]) == cold(i["found"])]
+    if burns:
+        town.out.notes["furnaces a worker has lit"] += len(burns)
+    town.out.items[n0:] = [i for i in town.out.items[n0:] if i not in used and i not in lived and i not in burns]
 
 
 def gates(town, file, rotmir, pos, bp):

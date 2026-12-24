@@ -1,6 +1,6 @@
 # Build the TFG Crownfall CLIENT zip and attach it to a release of THIS repo.
 #
-# Players: download the zip from the release page (the repo is private, so the link needs a GitHub login), then in the CurseForge app:
+# Players: download the zip from the release page (this repository is public: anybody with the link can), then in the CurseForge app:
 # Create Custom Profile -> Import -> pick the zip. It is TFG's own CurseForge zip with manifest.json renamed "TFG Crownfall"
 # (version "<tfg>+cf<n>"), the Crownfall mods added (CurseForge ids in the manifest; Modrinth-only mods as jars in overrides/mods)
 # and pack/crownfall/overrides/ laid over TFG's overrides. Built by scripts/build_pack.py (tests: scripts/test_build_pack.py).
@@ -68,7 +68,7 @@ jobs:
           {
             echo "## Client zip published: TFG Crownfall $VER"
             echo "- Release: $URL"
-            echo "- Players: download the zip (GitHub login needed, the repo is private), CurseForge app -> Create Custom Profile -> Import."
+            echo "- Players: download the zip, CurseForge app -> Create Custom Profile -> Import."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dry run result
