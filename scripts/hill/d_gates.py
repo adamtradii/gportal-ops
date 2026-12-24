@@ -51,6 +51,7 @@ class Gates:
                 if not (z0 - p <= z_ <= z1 + p): d.Fb(xf, 72, z_, xf, 75, z_, ST['rib'])
         for z in range(z0 + (z1 - z0) % 4 // 2 + 0, z1 + 1, 4): d.S_(xf - 1, y1 + 1, z, ST['lamp'])                       # lamps in the lintel, shining down on the threshold
         d.sign(xf - 1, 71, z1, 'oak_wall_sign[facing=north,waterlogged=false]', g['sign'])
+        if g['door'] == LAY.BOARD_END['door']: d.Fb(xf - 1, LAY.BOARD_END['y0'], LAY.BOARD_END['z'], xf - 1, LAY.BOARD_END['y1'], LAY.BOARD_END['z'], ST['rib'])
         if g['door'] == 'D2': d.man_door_straight(xf, g['man'], deep)
         else: d.man_door_room(xf, g['man'], z1)
 
@@ -99,6 +100,42 @@ class Gates:
         for x in (m0 - 3, m1 + 3):
             for y in (73, 74): d.S_(x, y, z, ST['lamp']); d.S_(x, y, z - 1, ST['lamp'])
         d.sign(-1218, 71, z + 1, 'oak_wall_sign[facing=south,waterlogged=false]', ['NORTH GATE', 'closed for now', 'more rooms later'])
+        # the small steel door like the ones beside the other two gates: a recess outside (row z - 1) with a button, the door in row z, a button on the inner face. Outside is north
+        X = LAY.NORTH_DOOR['x']
+        for y in (69, 70): d.S_(X, y, z - 1, 'air'); d.S_(X, y, z, 'iron_door[facing=south,half=%s,hinge=left,open=false,powered=false]' % ('lower' if y == 69 else 'upper')); d.HOLE += [(X, y, z - 1), (X, y, z)]
+        d.S_(X, 70, z - 1, 'stone_button[face=wall,facing=west,powered=false]'); d.S_(X - 1, 70, z + 1, 'stone_button[face=wall,facing=south,powered=false]')
+        fx, fy, fz = LAY.NORTH_DOOR['floor']
+        if klass(v.was(fx, fy, fz)) == C_AIR: d.S_(fx, fy, fz, 'stone')
+        lx, a, b, lz = LAY.NORTH_LADDER
+        for y in range(a, b + 1):
+            if klass(v.was(lx, y, lz - 1)) == C_GROUND and klass(v.was(lx, y, lz)) == C_AIR: d.S_(lx, y, lz, 'ladder[facing=south,waterlogged=false]')
+            else: d.notes.append('CHECK no ladder at %d %d %d: %s in front of %s' % (lx, y, lz, v.was(lx, y, lz), v.was(lx, y, lz - 1)))
+        n = 0
+        for x0_, y0_, z0_, x1_, y1_, z1_ in LAY.FILLS:
+            for x in range(x0_, x1_ + 1):
+                for y in range(y0_, y1_ + 1):
+                    for zz in range(z0_, z1_ + 1):
+                        if klass(v.was(x, y, zz)) == C_AIR and v.get(x, y, zz) == v.was(x, y, zz): n += d.S_(x, y, zz, 'stone')
+        d.notes.append('slit over the roof of tunnel 2 filled with stone: %d cells' % n)
+
+    def crevices(d):
+        """a lid of earth with grass over the deep openings in LAY.CREVICES, level with the ground round them; the caves below stay as they are"""
+        if not LAY.CREVICES: return
+        v = d.v; T = v.T; k = v.cls()[T]; sol = np.isin(k, [C_GROUND, C_GRAV, C_BUILT]); top = np.where(sol.any(0), v.ny - 1 - np.argmax(sol[::-1], 0), 0)
+        def mx(a, r):
+            for _ in range(r): p = np.pad(a, 1, mode='edge'); a = np.max([p[1 + i:p.shape[0] - 1 + i, 1 + j:p.shape[1] - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0)
+            return a
+        c = -mx(-mx(top, 4), 4); zone = np.zeros(top.shape, bool)
+        for x0, z0, x1, z1 in LAY.CREVICES: zone[z0 - v.z0:z1 - v.z0 + 1, x0 - v.x0:x1 - v.x0 + 1] = True
+        need = zone & (c - top >= 3) & ~d.F0 & ~d.ROAD0; h = np.where(need, c, top); d.fell(need); n = 0; grass, dirt = v.id(STYLE['grass']), v.id(STYLE['fill'])
+        for z, x in np.argwhere(need).tolist():
+            low = min(int(h[z + a, x + b]) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))) - 1
+            for y in range(int(h[z, x]), min(int(h[z, x]) - 2, low) - 1, -1):
+                if d.PROT[y, z, x] or klass(v.states[T[y, z, x]]) not in (C_AIR, C_PLANT, C_LEAF, C_LOG): continue
+                T[y, z, x] = grass if y == h[z, x] else dirt; n += 1
+            for y in range(int(h[z, x]) + 1, int(h[z, x]) + 3):
+                if klass(v.states[T[y, z, x]]) == C_PLANT and not d.PROT[y, z, x]: T[y, z, x] = 0
+        d.notes.append('crevices on top of the hill closed: %d columns, %d blocks' % (need.sum(), n))
 
     # ------------------------------------------------------------------ earth over the built roofs
     def cover(d):

@@ -36,4 +36,11 @@ YARD_PATH = dict(x0=-1192, x1=-1190, z_step=4873, z=(4874, 4875), y=69)      # a
 CORNER = (-1195, 4867, -1193, 4872)                              # in front of the south end of the main gate: a wild shrub on a step of earth goes, the ground becomes level with the paving (x0, z0, x1, z1)
 HANGING = [(-1171, 71, 4872)]                                    # one block of natural grass that hangs in the air where the ridge was dug away: goes with the ridge
 GATE_PARK = (-1201, 4857, -1199, 4859)                         # the middle of the Humvee that stands in the main gate opening (copy of 04:22: -1199.4, 4858.8) and one block round it: nothing is built into it there
+NORTH_DOOR = dict(x=-1217, floor=(-1217, 68, 4690))             # a small steel door beside the leaves of the closed north gate, under the lamp, at the end of the quarters lane; the one cell of the ground in front of it is open to a small cave 4 deep: closed
+NORTH_LADDER = (-1218, 69, 74, 4679)                           # x, y, y, z: the way up out of the cutting north of the gate (bare rock 6 to 20 high all round), on the rock of row 4678, up to the rim at 75
+FILLS = [(-1226, 81, 4777, -1226, 98, 4777)]                     # a natural slit open to the sky ends right on the roof tiles of tunnel 2: filled with stone (only where air is)
+# three natural crevices on top of the hill (and one single hole) that end in caves without a way out since the halls closed the old one (release tester, dress/trap-openings.json).
+# NOT part of version 11: only with HILL_12=1 in the environment (x0, z0, x1, z1)
+CREVICES = [(-1230, 4773, -1218, 4784), (-1247, 4762, -1236, 4772), (-1235, 4831, -1229, 4836), (-1180, 4773, -1178, 4775)] if __import__('os').environ.get('HILL_12') else []
+BOARD_END = dict(door='D2', z=4873, y0=77, y1=86)                # the end of the MAIN board that is seen from the headquarters street: its back layer in the stone of the front
 STRIP = dict(x0=-1195, x1=-1189, z0=4853, z1=4866)               # between the main gate and the plates of the yard: natural ground becomes paving as wide as the gate; placed blocks stay

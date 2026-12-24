@@ -17,6 +17,6 @@ except ImportError:
 class Design(Core, Inside, Gates, Outside, Life):
     def build(d):
         d.spaces(); d.sweep(); d.roads = [d.along(dict(r)) for r in LAY.ROADS]; d.linings(); d.floors(); d.details()
-        for step in ('gates', 'cover', 'outside', 'life', 'lotmarks', 'lamps', 'seals', 'finish'):
+        for step in ('gates', 'cover', 'outside', 'life', 'lotmarks', 'lamps', 'crevices', 'seals', 'finish'):
             if hasattr(d, step): getattr(d, step)()
         d.v.T[d.PROT] = d.v.B[d.PROT]; return d

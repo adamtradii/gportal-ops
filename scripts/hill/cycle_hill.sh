@@ -5,6 +5,8 @@
 #   crash  = the server is stopped in the middle of the work, started again: the run must finish by itself; then a second break, reset typed in the Nether, start again
 #   veh    = an assembled test vehicle stands in tunnel 1: must stop and say so
 #   hard   = the server is killed two seconds after the Done line (the chunks are written to the disk only minutes later), started again; reset + start must give the finished hill
+#   player = a logged-in test player (lab mod colonylab.jar of the colony helper, taken out again at the end) stands in the tunnel when the work is started: he is asked to leave every 15 seconds,
+#            the line about the vehicle in the gate comes once, the work starts by itself when he is on the pad
 #   second = start again after the run (must refuse), reset + start (checks and repairs)
 S=/tmp/claude-0/s/964308353904/scratchpad; D=$S/lab-hill; N=$1; MODE=${2:-second}; P=${3:-$S/base/build/out}
 [ -n "$N" ] || { echo "usage: cycle_hill.sh <n> [modes] [folder]"; exit 2; }
@@ -49,6 +51,7 @@ rm -rf $D/world; mkdir -p $D/world/region $D/world/entities $D/world/sublevels $
 W=${WORLD:-$S/runs/6/world}; cp $W/region/*.mca $D/world/region/; cp $W/entities/*.mca $D/world/entities/; cp $W/sublevels/* $D/world/sublevels/ 2>/dev/null; cp -r $W/data/. $D/world/data/; rm -f $D/world/data/chunks.dat
 cp $S/fresh/level.dat $D/world/; cp $P/hill_pack.zip $D/world/datapacks/; cp ${AIRZIP:-$S/runs/6/airbase_terrain.zip} $D/world/datapacks/airbase_terrain.zip
 sed -i 's/^max-tick-time=.*/max-tick-time=60000/; s/^server-port=.*/server-port=25597/' $D/server.properties
+rm -f $D/mods/colonylab.jar; if echo ",$MODE," | grep -q ",player,"; then cp $S/colony-cmd/labmod/colonylab.jar $D/mods/ && say "lab mod with the test player is in"; fi
 say "world = $W (after the airbase run); zip sha256 $(sha256sum $R/hill_pack.zip | cut -c1-64)"
 boot
 say "datapack / function load problems in the boot log:"
@@ -114,7 +117,13 @@ if has hard; then
   expect "reset after the power cut" 15 '\] Reset\.' 'function hill:reset'; expect "start again after the power cut" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   q "$PAD" 2; noforce "after the power cut"
 elif has crash; then
-  expect "start (to be interrupted)" 120 'Area loaded. Building' 'function hill:start'; sleep 4; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'; stopserver
+  if has player; then
+    run "a player joins" 60 'LAB joined|LAB command failed' 'lab join Tester survival'; sleep 4; q 'effect give Tester minecraft:resistance 120 4 true'; q 'tp Tester -1206.5 69 4820.5' 2; run "where he stands" 10 'entity data' 'data get entity Tester Pos'
+    MP=$(stat -c %s $D/out.txt); expect "he is asked to leave and nothing starts" 60 'Tester is standing in the work area' 'function hill:start'; sleep 38
+    NP=$(tail -c +$((MP+1)) $D/out.txt | grep -a '\[Hill\]' | grep -ac 'Tester is standing in the work area'); NV=$(tail -c +$((MP+1)) $D/out.txt | grep -a '\[Hill\]' | grep -ac 'A vehicle stands in the opening'); NB=$(tail -c +$((MP+1)) $D/out.txt | grep -ac 'Area loaded. Building')
+    say "in about 40 s: asked to leave $NP times, the vehicle line $NV times, started $NB times"; [ "$NP" -ge 3 ] && [ "$NP" -le 4 ] && [ "$NV" -le 1 ] && [ "$NB" = 0 ] && say "PASS: he is asked again every 15 s, the vehicle line does not repeat, nothing starts" || { say "TEST FAILED: the lines while somebody stands there"; RES=FAILED; }
+    expect "start (to be interrupted): he walks onto the pad, the work starts by itself" 30 'Area loaded. Building' 'tp Tester -1180.5 69 4862.5'
+  else expect "start (to be interrupted)" 120 'Area loaded. Building' 'function hill:start'; fi; sleep 4; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'; stopserver
   say "--- the server is started again and left alone"; boot 1; expect "the interrupted run finishes by itself" 300 'Done\. Self-check passed|PROBLEM' ''; grep -aq 'Done\. Self-check passed' $D/out.txt || RES=FAILED
   sleep 2; noforce "after the interrupted run"
 else
@@ -144,6 +153,9 @@ door(){ local n="$1" x=$2 z=$3 bx=$4 bz=$5 f=$6 top=$7
   run "door $n closed again?" 20 'Test passed|Test failed' "execute if block $x 69 $z minecraft:iron_door[open=false]"; echo "$OUT" | grep -aq 'Test passed' && say "PASS: and it closes again ($n)" || { say "TEST FAILED: the door stays open ($n)"; RES=FAILED; }
 }
 door "east, outside" -1164 4795 -1163 4795 north polished_deepslate; door "east, inside" -1164 4795 -1165 4796 west polished_deepslate; door "main, outside" -1197 4849 -1196 4849 north sea_lantern; door "main, inside" -1197 4849 -1198 4850 west sea_lantern
+if [ "$(python3 -c "import json;r=json.load(open('$P/report.json'));print(any(p[0]==[-1218,70,4679] for p in r['probes']))")" = True ]; then door "north, outside" -1217 4692 -1217 4691 west polished_deepslate; door "north, inside" -1217 4692 -1218 4693 south polished_deepslate
+  run "the whole ladder is there" 20 'Test passed|Test failed' 'execute if blocks -1218 69 4679 -1218 74 4679 -1218 69 4679 all if block -1218 69 4679 minecraft:ladder[facing=south] if block -1218 74 4679 minecraft:ladder[facing=south]'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: ladder" || { say "TEST FAILED: ladder"; RES=FAILED; }
+fi
 unall "forceload remove look"; vehicles after; [ "$VEH" = "$V0" ] && say "PASS: $VEH vehicles as before" || { say "TEST FAILED: vehicles $V0 before, $VEH after"; RES=FAILED; }
 run "storage" 20 'storage|Storage' 'data get storage hill:base'
 if has second; then
@@ -160,7 +172,7 @@ if has second; then
   run "finished flag after the refusal" 20 'Test passed|Test failed' 'execute if data storage hill:state {done:1b}'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: the hill still counts as finished" || { say "TEST FAILED: the finished flag is gone"; RES=FAILED; }
   run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:yellow_concrete' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; sleep 2; noforce "after the refused repair"
 fi
-stopserver; RESULT=$RES
+stopserver; rm -f $D/mods/colonylab.jar; RESULT=$RES
 rm -rf $S/lab.lock.d; MINE=0; say "lock released"
 rm -rf $R/world; mkdir -p $R/world/region $R/world/entities; cp $D/world/region/r.-3.9.mca $R/world/region/; cp $D/world/entities/r.-3.9.mca $R/world/entities/ 2>/dev/null; cp $D/world/level.dat $R/world/; cp -r $D/world/data $R/world/; cp -r $D/world/sublevels $R/world/ 2>/dev/null
 say "snapshot in $R ($(du -sh $R | cut -f1))"; say "driver end (result: $RESULT)"

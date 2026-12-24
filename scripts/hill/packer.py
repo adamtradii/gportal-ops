@@ -192,22 +192,30 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     fn['again'] = ['scoreboard players set gone %s 0' % OBJ] + ['execute unless block %d %d %d minecraft:yellow_concrete unless block %d %d %d #%s run scoreboard players add gone %s 1' % (*m_, *m_, F('nat'), OBJ) for m_ in marks] + [
         'execute if score gone %s matches 1.. run return run function %s' % (OBJ, F('houses')), sayl('Area loaded. Everything is built already; checking and repairing.')]
     fn['houses'] = ['data modify storage %s done set value 1b' % STO, 'data modify storage %s done set value 1b' % FLAG, sayl('STOPPED, nothing was changed: houses stand on the building places already, a repair run would damage them. The hill still counts as finished.'), 'function ' + F('stop')]
+    # the same look without a record (a crash can lose it): only with HILL_12=1 in the environment, not part of version 11
+    houses12 = (['scoreboard players set gone %s 0' % OBJ] + ['execute unless block %d %d %d minecraft:yellow_concrete unless block %d %d %d #%s run scoreboard players add gone %s 1' % (*m_, *m_, F('nat'), OBJ) for m_ in marks] + [
+        'execute if score gone %s matches 1.. run return run function %s' % (OBJ, F('houses2'))]) if os.environ.get('HILL_12') else []
+    if houses12: fn['houses2'] = [sayl('STOPPED, nothing was changed: something built stands on the building places already, this run would damage it.' + LEAD), 'function ' + F('stop')]
     fn['guard'] = ['execute if data storage %s {built:1b} run return run function %s' % (STO, F('again'))] + [
         'execute unless block %d %d %d %s run return run function %s' % (*p_, n, F('noair')) for p_, n, _ in pre] + [
         'execute unless block %d %d %d #%s unless block %d %d %d %s run return run function %s' % (*nat_probe[0], F('nat'), *nat_probe[0], v.get(*nat_probe[0]), F('nolist')),
-        'scoreboard players set own %s 0' % OBJ] + ['execute as @e[type=#%s,%s] run function %s' % (F('animals'), b, F('own')) for b in sel] + ['execute as @e[type=#%s,%s] run function %s' % (F('keep'), b, F('keepat')) for b in sel] + [
+        *houses12, 'scoreboard players set own %s 0' % OBJ] + ['execute as @e[type=#%s,%s] run function %s' % (F('animals'), b, F('own')) for b in sel] + ['execute as @e[type=#%s,%s] run function %s' % (F('keep'), b, F('keepat')) for b in sel] + [
         'execute if score own %s matches 1.. run return run function %s' % (OBJ, F('ownstop')),
         'scoreboard players set veh %s -1' % OBJ, 'function ' + F('veh'), 'execute if score veh %s matches -1 run return run function %s' % (OBJ, F('noveh')),
         'execute if score veh %s matches 1.. run return run function %s' % (OBJ, F('vehstop')),
-        'execute if score vok %s matches 1.. run %s' % (OBJ, sayl('A vehicle stands in the opening of the main gate. Nothing is built into it there; leave it where it is until the Done line.')), 'function ' + F('people')]
+        # once in a run: the guard looks again every second while somebody stands in the work area, and this line must not push "please step away" out of the chat
+        'execute if score vok %s matches 1.. unless score vsaid %s matches 1 run %s' % (OBJ, OBJ, sayl('A vehicle stands in the opening of the main gate. Nothing is built into it there; leave it where it is until the Done line.')),
+        'execute if score vok %s matches 1.. run scoreboard players set vsaid %s 1' % (OBJ, OBJ), 'function ' + F('people')]
     fn['noveh'] = [sayl('STOPPED, nothing was changed: the check for assembled vehicles did not run.' + LEAD), 'function ' + F('stop')]
     # an assembled vehicle is no entity but a "sub-level" of the mod Sable; its own part of /execute finds it by the place of its middle (read in the Sable jar by the airbase engineer and me: x, y, z are ranges).
     # a function of its own: if the line cannot be read, only this function is missing, and the guard stops the run
     fn['veh'] = ['scoreboard players set veh %s 0' % OBJ, 'scoreboard players set vok %s 0' % OBJ, 'execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add vok %s 1' % (may_park[0], may_park[2] + 1, may_park[1], may_park[3] + 1, OBJ)] + ['execute centered_in_sub_level @e[x=%d..%d,y=64..86,z=%d..%d] run scoreboard players add veh %s 1' % (q_[0], q_[2] + 1, q_[1], q_[3] + 1, OBJ) for q_ in parked]
     fn['vehstop'] = [sayl('STOPPED, nothing was changed: an assembled vehicle (Humvee, aircraft) is parked where pillars, walls or barrels will be built. Drive it onto the yard or to the airbase, then run /function hill:start again.'), 'function ' + F('stop')]
     PL_ = ['@a[gamemode=!creative,gamemode=!spectator,%s]' % b for b in sel]
+    # said at the first look and then at every 15th (about 15 seconds)
     fn['people'] = ['execute %s run return run function %s' % (' '.join('unless entity ' + p_ for p_ in PL_), F('go'))] + [
-        'execute if score ptries %s matches 0 as %s run say %s @s is standing in the work area. Please step onto your iron pad or go to the airbase; the work starts by itself when the area is empty.' % (OBJ, p_, SAY) for p_ in PL_] + [
+        'scoreboard players set c15 %s 15' % OBJ, 'scoreboard players operation pmod %s = ptries %s' % (OBJ, OBJ), 'scoreboard players operation pmod %s %%= c15 %s' % (OBJ, OBJ)] + [
+        'execute if score pmod %s matches 0 as %s run say %s @s is standing in the work area. Please step onto your iron pad or go to the airbase; the work starts by itself when the area is empty.' % (OBJ, p_, SAY) for p_ in PL_] + [
         'scoreboard players add ptries %s 1' % OBJ, 'execute if score ptries %s matches 120.. run return run function %s' % (OBJ, F('peoplestop')), AGAIN, 'schedule function %s 20t replace' % F('tick')]
     fn['peoplestop'] = [sayl('STOPPED, nothing was changed: somebody stood in the work area for 2 minutes. Leave it, then run /function hill:start again.'), 'function ' + F('stop')]
     fn['go'] = ['scoreboard players set full %s 1' % OBJ, sayl('Area loaded. Building; this takes a minute or two.')] + ['function ' + F('mobs')] + ['function ' + F('move')] * 4
