@@ -2,7 +2,7 @@
 """watch.py: the farm's own look-out; one line for everything the LAB FARM team should act on (every 45 s)"""
 import glob, json, os, shutil, subprocess, sys, time
 H = '/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm'
-seen, size = set(), {}
+seen, size = set(), {}; LOUD = '--all' in sys.argv          # without --all only what the LAB FARM team has to act on
 def out(*a): print(time.strftime('%H:%M:%S', time.gmtime()), *a, flush=True)
 def grown(f):
     p = H + '/' + f; n = os.path.getsize(p) if os.path.exists(p) else 0; o = size.get(f, n); size[f] = n
@@ -22,7 +22,7 @@ while True:
             if not os.path.exists(d + 'result.json'): out('%s: NO RESULT, conclusion %s, steps %s' % (n, j['conclusion'], {a: b for a, b in j['steps'].items() if b not in ('success', 'skipped')})); continue
             r = json.load(open(d + 'result.json')); bad = [c for c in r['checks'] if c[1] == 'FAIL' and (c[0] in ('the server', 'the test program', 'the end of the test program', 'time', 'the end', 'the land', 'the copy of the land is whole') or 'clean stop' in c[0])]
             if bad: out('%s: %s' % (n, ' / '.join('%s: %s' % (c[0], c[2][:260].replace('\n', ' ')) for c in bad)))
-            else: out('%s: %s, %s min, %d FAIL' % (n, r['verdict'], r['minutes'], sum(c[1] == 'FAIL' for c in r['checks'])))
+            elif LOUD: out('%s: %s, %s min, %d FAIL' % (n, r['verdict'], r['minutes'], sum(c[1] == 'FAIL' for c in r['checks'])))
         except (OSError, ValueError, KeyError) as e: pass
     if time.time() - main > 300:
         main = time.time()
