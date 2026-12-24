@@ -17,7 +17,9 @@ the line was written for 12.0.0; where it differs, this part is right.
 2. Actions -> "Install Create Ultimate Selection 2" -> mode `check` (read-only). Green = ready. Red = the summary says what to do.
 3. Same workflow, mode `install`, confirm `INSTALL`, wipe_world `true` (first install only: the empty first start made a world without
    the pack's mods).
-4. Owner: Start. Then run "Fetch server logs" and look for `Done (`.
+4. Only when the world already has the two storage add-on mods (`docs/minecolonies/ADDONS.md`): the install emptied `mods/`, so run "Colony add-on mods",
+   mode `upload`, now. A start without them deletes their blocks.
+5. Owner: Start. Then run "Fetch server logs" and look for `Done (`.
 
 Modes, inputs and what is refused: the header of `.github/workflows/cus2-install.yml`. The proof that the server is switched is the
 `ModLauncher running: args [... --fml.neoForgeVersion, 21.1.x ... --fml.mcVersion, 1.21.1 ...]` line in `logs/latest.log`

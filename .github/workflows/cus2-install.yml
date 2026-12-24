@@ -14,6 +14,8 @@
 #   wipe_world=true  also delete the world folders. Wanted for the first install: the empty first start made a world without
 #                    the pack's mods. Never set by default.
 #   server_stopped=true  only when the server IS stopped but its log does not show it.
+#
+# mods/ is emptied: the two storage add-on mods (colony-addons.yml, docs/minecolonies/ADDONS.md) have to go up again BEFORE the first start.
 name: Install Create Ultimate Selection 2
 on:
   workflow_dispatch:
@@ -181,7 +183,8 @@ jobs:
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
         run: |
           LATEST=$(python3 -c "import json;print(json.load(open('cus2-build.json'))['version'])") python3 scripts/tfg_ftp.py marker
-          echo "**Now press Start in the G-Portal panel.** The first start takes several minutes. Then run \"Fetch server logs\"." >> "$GITHUB_STEP_SUMMARY"
+          { echo "**BEFORE you press Start:** this install emptied mods/. If the world has the two storage add-on mods, run \"Colony add-on mods\" with mode upload now; a start without them deletes their blocks."
+            echo "Then press Start in the G-Portal panel. The first start takes several minutes. Then run \"Fetch server logs\"."; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Say what state the server is in
         if: failure() && inputs.mode == 'install'

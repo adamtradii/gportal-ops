@@ -1,0 +1,39 @@
+# The two storage add-on mods: colonists use Refined Storage
+
+With these two mods the couriers of a MineColonies colony fetch what builders and craftsmen ask for out of a Refined Storage network, the network crafts what is missing, and
+what the colony makes is stored in it.
+Owner decision 2026-12-24: **yes, "Today, with the base"**. Research, tests and known problems: `R3-compat-addons.md`.
+
+| file (exactly this one) | bytes | page |
+|---|---|---|
+| `MineColonies_Compatibility-1.21.1-3.60.jar` | 1,511,130 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-compatibility/files/9255068 |
+| `MineColonies_Tweaks-1.21.1-3.33.jar` | 793,271 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-tweaks/files/8600087 |
+
+**Do not take the newest files.** They need a newer MineColonies than the one in this pack and stop the game while it starts.
+
+## Every player, once, before the next join
+1. Open both pages above and press **Download** on each.
+2. CurseForge app: the pack's profile, the three dots, **Open Folder**, then the folder `mods`.
+3. Put both files in there, as they are (do not unpack them). Start the game.
+4. In the CurseForge app never press **Update** on these two.
+
+Without both files nobody gets into the server any more, and with other versions neither.
+
+## The server (lead)
+Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three modes:
+- `check` only looks. Red means: an upload would be refused, and it says why.
+- `upload`, with the server stopped, after a new backup, `STOPPED` typed into the confirm box: downloads both files, compares size and checksum, puts them into `mods/`,
+  reads them back. Both or none.
+- `undo`, with the server stopped: takes both away again. If the world was already started with them, their blocks and items are lost then; only the backup brings back
+  exactly the old state.
+
+One run at a time with everything else that writes to the server (group `tfg-update`; GitHub drops a waiting run when a second one starts to wait: never start this one
+while another is waiting). **After a pack install (`cus2-install.yml` empties `mods/`) run `upload` again BEFORE the first start**, and check first that MineColonies is
+still the version the two were tested with; the tool refuses otherwise.
+
+After the start the log must show `Done (` and no error that names `minecolonies_compatibility` or `minecolonies_tweaks`.
+
+## Known problems
+- Do not teach recipes to the **Chef's cutting board**: with the mod Polymorph in the pack that screen crashes the game (addon issue #208).
+- A line in the game says that MineColonies gives no support while these addons are installed. That is normal.
+- Taking the mods out later loses their blocks. Way back: the backup from before.

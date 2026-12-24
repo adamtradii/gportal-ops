@@ -1,0 +1,49 @@
+# The two storage add-on mods for MineColonies (the colony's couriers use Refined Storage). What they do, what was tested, what every
+# player has to do: docs/minecolonies/ADDONS.md
+#   check    read-only: are the two files in mods/, is MineColonies the version they were tested with. Red = an upload would be refused.
+#   upload   downloads both, checks size and checksum, puts them into mods/ and reads them back. Both or none.
+#   undo     takes both away again
+# upload and undo need the server STOPPED: type STOPPED in confirm. Make a new backup in the G-Portal panel first. Nobody can join the server
+# afterwards without the same two files on the own PC.
+# After a pack install (cus2-install.yml empties mods/) run the upload again BEFORE the first start.
+# A run that failed or was cut off: start a NEW run with the same inputs ("Re-run jobs" is refused).
+# All rules are in scripts/colony_addons.py (tests: scripts/test_colony_addons.py). THIS REPOSITORY IS PUBLIC: everybody can read the log.
+name: Colony add-on mods
+run-name: "Colony add-on mods: ${{ inputs.mode }}"
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = only look. upload and undo change the server."
+        type: choice
+        options: [check, upload, undo]
+        default: check
+      confirm:
+        description: "upload / undo: type STOPPED once the server is stopped"
+        required: false
+        default: ""
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  addons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MODE: ${{ inputs.mode }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the request and download both files (no server contact, no FTP secrets in this step)
+        run: python3 scripts/colony_addons.py guard
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Run on the server
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/colony_addons.py run

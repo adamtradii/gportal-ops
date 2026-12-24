@@ -21,6 +21,13 @@ merge a PR for an ops change - this repo is pushed to `main` directly.
    real cause was never read out of the log.
 4. Never put the FTP password anywhere but repository secrets. Never publish
    the Star Wars repo (it carries third-party jars).
+5. **THIS REPOSITORY IS PUBLIC** (read from the GitHub API 2026-12-24: private=false;
+   tfgworkers is private). Any signed-in GitHub account can read every job log, step
+   summary and artifact, and GitHub prints typed inputs into the log. So never print or
+   upload a server file as it is when it may hold a password, a token or a network address
+   (`server.properties`, configs, the raw `latest.log`: it holds players' addresses), and
+   never type a secret into an input. Read the log with `server-log.yml`, settings with
+   `server-settings.yml`. A region copy is public too for the day its artifact lives.
 
 ## Create Ultimate Selection 2 (2026-12-23): the installer is built, the server is not switched yet
 The owner is replacing TFG with this pack (NeoForge 21.1.268, Minecraft 1.21.1). Read **docs/CUS2-PLAN.md**. Workflow `cus2-install.yml`
@@ -29,6 +36,42 @@ switched?), `scripts/tfg_ftp.py` (FTP half, set per pack by env: WIPE_DIRS, FIXE
 Tests: `test_build_cus2.py`, `test_cus2_gate.py`. **All FTP tests need `lftp` installed** (`apt-get install lftp`): without it
 test_tfg_ftp.py shows 7 failures that say nothing about the code. While `.cus2-version` is on the server, `tfg-update.yml` refuses
 unless `replace_cus2=true`.
+
+## World datapacks and the safe server tools (2026-12-24, airbase terrain; run book: docs/airbase/RUNBOOK.md)
+- `grassland-datapack.yml` ("World datapack"): modes check | upload | remove for ONE zip of `pack/datapacks/` in `world4/datapacks`.
+  Inputs: `zip`, `expected_sha256` (must equal the repo file for `airbase_terrain.zip`), `also_remove` (one OLD zip, deleted only after the
+  new one is read back), `confirm` = STOPPED for every writing mode ("Re-run jobs" is refused for them: start a new run). Code:
+  `scripts/datapack_guard.py` (inputs, no server contact; a pack may hold only functions, structures and tags of its own namespace, so
+  nothing can run before the typed command; `airport_to_grassland.zip` can be removed but not uploaded again) and
+  `scripts/datapack_ftp.py` (decisions from `get` of the exact name, never from a listing; no folder created; no `put -c`; an upload is
+  refused when level-name is not world4 or another known pack defines the same function names).
+- `scripts/ftp_exact.py` is the one way these small tools touch the server: "not on the server" only for this server's own words about
+  exactly that path (`550 path does not exists (<path>)`), every upload read back and compared, every session and every run with a time
+  limit (a silent FTP server kept one lftp `cd` busy for ten minutes). `tfg_ftp.py` (pack updaters) keeps its older, looser test.
+- **Never print `server.properties`** (the panel writes rcon.password into it). `server-settings.yml` ("Server settings (safe read)",
+  `scripts/props_keys.py`) prints fourteen allowlisted keys and nothing else. `server-file.yml` (`scripts/server_file.py`) refuses get, put
+  and delete for that file; `append` sets a key without printing the file, reads it back, and puts the old one back when that fails.
+- **Read the server's log with `server-log.yml`** ("Server log (safe read)", `scripts/server_log.py`): the lines that matter, no network
+  addresses, plus the names of the older logs. The game begins a new `latest.log` at every start and at midnight: look at the first time
+  stamp before concluding that something did not happen.
+- A new zip in `world4/datapacks` is enabled by the game at the next server start (log: `Found new data pack file/<zip>, loading it
+  automatically`); it does nothing until an op types its `/function ...:start`. Sources and the full sequence: the run book.
+- **`base-kit.yml` ("Base kit", `scripts/base_kit.py`, docs/airbase/BASE-KIT.md)**: check | upload | undo for a whole kit in one run: a style
+  pack folder, data packs, one KubeJS script, single values in TOML files and the resource pack keys of `server.properties`. It obeys
+  `pack/basekit/manifest.json` and nothing else. Files come in with `python3 scripts/base_kit.py add ...`; after a change by hand in
+  `pack/basekit/kit.json` or in a file of the kit: `python3 scripts/base_kit.py manifest` (`test_base_kit.py` notices when that was forgotten).
+- Tests: `test_ftp_exact.py`, `test_datapack_guard.py`, `test_datapack_ftp.py`, `test_props_keys.py`, `test_server_log.py`,
+  `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
+  until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
+
+## MineColonies style pack "US Military Base" (2026-12-24): version 3, tested, not on the server yet
+The owner's own design, 340 blueprints. Source `pack/us-military-base/` (read its `CLAUDE.md` before any change: scripts only, never a
+`.blueprint` by hand), plan and status `docs/MINECOLONIES-PACK.md`, what was tested `docs/minecolonies/LAB.md`. It goes up with the base kit
+(`docs/airbase/BASE-KIT.md`). **Whoever changes the pack:** raise `VERSION` in `src/pack.py`, run `src/pack.py`, then
+`python3 scripts/base_kit.py manifest`, all in one commit; otherwise the kit refuses to run.
+**The two storage add-on mods** (couriers use Refined Storage; owner 2026-12-24: yes, "Today, with the base"): `docs/minecolonies/ADDONS.md`. Workflow
+**`colony-addons.yml`** (`check` | `upload` | `undo`, server STOPPED for the last two; rules in `scripts/colony_addons.py`, tests `test_colony_addons.py`). Exactly
+Compatibility 3.60 and Tweaks 3.33, on the server AND on every player's PC. `cus2-install.yml` empties `mods/`: upload them again before the first start.
 
 ## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
 All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,
@@ -91,7 +134,7 @@ Running notes (what is verified, what is next, exact commands): **docs/CROWNFALL
   run except `wipe_world=true`, which now prints that warning.
 - **Client:** workflow `pack-release.yml` (manual; `tfg_version` latest|tag, `dry_run`) builds TFG's `-curseforge.zip` with manifest name
   "TFG Crownfall", version `<tfg>+cf<n>`, the CurseForge ids of the added mods (Modrinth-only mods as jars in `overrides/mods`) and the overrides,
-  and attaches `TFG-Crownfall-<tfg>-cf<n>-client.zip` to release `crownfall-<tfg>+cf<n>` of THIS (private) repo.
+  and attaches `TFG-Crownfall-<tfg>-cf<n>-client.zip` to release `crownfall-<tfg>+cf<n>` of this repo (public, so the download is public).
 - **Verified TFG assets (0.13.17):** `TerraFirmaGreg-Modern-<ver>-serverpack.zip` (no root folder: mods/ config/ kubejs/ defaultconfigs/
   tacz/ ...) and `TerraFirmaGreg-Modern-<ver>-curseforge.zip` (manifest.json + overrides/). The release API 403s from the cloud sandbox;
   tags (`git ls-remote`) and `releases/download/...` URLs work.
@@ -164,8 +207,13 @@ CurseForge, Modrinth or modrepo.de directly - GitHub Actions is the only plane)
 - `server-file.yml` - `get` / `append` / `put` / `delete` one file.
   `append` is a SET: a `key=value` line replaces an existing line with that
   key; other lines are appended once. Use `\n` in `content` for several lines.
+  Only `append` works for `server.properties` (RCON password): read it with `server-settings.yml`.
+- `server-settings.yml` - read-only: fourteen harmless keys of `server.properties`.
+- `server-log.yml` - read-only: the lines of `logs/latest.log` (or an older log) that matter, addresses hidden.
+- `grassland-datapack.yml` - check / upload / remove one datapack zip in `world4/datapacks`.
+- `base-kit.yml` - check / upload / undo the base kit (style pack, data packs, script, settings): docs/airbase/BASE-KIT.md.
 - `fetch-logs.yml` - prints `logs/latest.log` tail (400 lines), newest crash
-  report, and a root `ls`. Job logs over ~70 KB come back as a file from the
+  report (addresses hidden), and a root `ls`. Job logs over ~70 KB come back as a file from the
   MCP tool; parse `logs_content` with python and grep for
   `ERROR|Exception|Stopping server|Done \(`.
 

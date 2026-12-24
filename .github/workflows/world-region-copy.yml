@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           mkdir -p out/region out/entities
-          G="get world4/level.dat -o out/level.dat"
+          G="set net:timeout 40"
           for r in $REGIONS; do
             [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
             G="$G
@@ -70,6 +70,7 @@ jobs:
           bye
           EOF
           T() { lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" -e "set ftp:ssl-allow yes; set net:max-retries 3; set net:timeout 40; get $1 -o $2; bye" || true; [ -s "$2" ] || { rm -f "$2"; echo "not copied: $1"; }; }
+          T world4/level.dat out/level.dat; T world4/level.dat_old out/level.dat_old   # one of the two is missing for a moment after a stop
           for r in $OPTIONAL; do
             [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
             T "world4/region/r.$r.mca" "out/region/r.$r.mca"
