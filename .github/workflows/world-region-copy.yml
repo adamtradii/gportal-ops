@@ -1,0 +1,49 @@
+# Read-only: copy named overworld region files (r.X.Z.mca) from the server to a 1-day artifact, to plan and test terrain work.
+name: Copy world regions
+on:
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: space separated, e.g. "-3.8 -2.8 -3.9 -2.9"
+        required: true
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+          REGIONS: ${{ inputs.regions }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          mkdir -p out/region out/entities
+          G="get world4/level.dat -o out/level.dat"
+          for r in $REGIONS; do
+            [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
+            G="$G
+          get world4/region/r.$r.mca -o out/region/r.$r.mca"
+          done
+          lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
+          set cmd:fail-exit yes
+          set ftp:ssl-allow yes
+          set net:max-retries 5
+          set net:timeout 40
+          $G
+          bye
+          EOF
+          ls -lR out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regions
+          path: out
+          retention-days: 1
