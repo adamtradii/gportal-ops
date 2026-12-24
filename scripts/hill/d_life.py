@@ -88,6 +88,28 @@ class Life:
             for i in c:
                 if not d.PROT[yy[i], zz[i], xx[i]]: v.T[yy[i], zz[i], xx[i]] = lamp; d.floorlamps.append((int(xx[i]) + v.x0, int(yy[i]) + v.y0, int(zz[i]) + v.z0)); n += 1
             L = level()
+        # the same once more with the thirteen houses standing: they cover the lamps under them and leave narrow lanes along the walls
+        inlot = np.zeros((v.nz, v.nx), bool); house = v.zeros()
+        for q in d.lots:
+            r = q['rect']; v.box(house, [r[0], q['floor'] - 1, r[1], r[2], q['y1'], r[3]])
+            if q['e']['where'] == 'underground': inlot[r[1] - v.z0:r[3] - v.z0 + 1, r[0] - v.x0:r[2] - v.x0 + 1] = True
+        ins = d.A | d.REC; k_ = v.cls()[v.T]; air = np.isin(k_, [C_AIR, C_PLANT]); st_ = ins & air & sh(air, 1) & sh(~np.isin(k_, [C_AIR, C_PLANT, C_WATER, C_LAVA]), -1) & ~inlot[None]; sy, sz, sx = np.nonzero(st_); m = 0
+        for rnd in range(8):
+            keep = v.T.copy(); v.T[house] = v.id('stone'); Lh = R.light_levels(crop)[sy, sz, sx]; v.T[:] = keep; bad = Lh < 8
+            if not bad.any(): break
+            left = {(int(a), int(b), int(c)) for a, b, c in zip(sz[bad], sx[bad], sy[bad])}; c = []
+            while left and len(c) < 60:
+                best = None
+                for q in {(z + a, x + b) for z, x, _ in left for a in range(-3, 4) for b in range(-3 + abs(a), 4 - abs(a))}:
+                    i = pos.get(q)
+                    if i is None or not free[i] or inlot[q] or d.PROT[yy[i], q[0], q[1]] or v.T[yy[i], q[0], q[1]] == lamp: continue
+                    g = sum(1 for t in left if abs(t[0] - q[0]) + abs(t[1] - q[1]) <= 4) - (3 if road[i] else 0)
+                    if best is None or (g, -q[0], -q[1]) > best[0]: best = ((g, -q[0], -q[1]), q)
+                if best is None: break
+                q = best[1]; c.append(pos[q]); left = {t for t in left if abs(t[0] - q[0]) + abs(t[1] - q[1]) > 4}
+            if not c: break
+            for i in c: v.T[yy[i], zz[i], xx[i]] = lamp; d.floorlamps.append((int(xx[i]) + v.x0, int(yy[i]) + v.y0, int(zz[i]) + v.z0)); m += 1
+        d.notes.append('lamps added for the lanes beside the houses: %d; standing places under light 8 with all houses standing: %d of %d %s' % (m, bad.sum(), len(bad), [(int(c) + v.x0, int(a) + v.y0, int(b) + v.z0, int(l)) for a, b, c, l in zip(sy[bad], sz[bad], sx[bad], Lh[bad])][:8])); L = level()
         dark = free & (L < 8); d.dark = [(int(xx[i]) + v.x0, int(yy[i]) + 1 + v.y0, int(zz[i]) + v.z0, int(L[i])) for i in np.nonzero(dark)[0]]
         d.notes.append('floor cells %d, lamps added in the floor %d, cells still under light 8: %d %s' % (free.sum(), n, len(d.dark), d.dark[:6]))
 

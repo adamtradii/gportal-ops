@@ -110,6 +110,14 @@ run "items after" 20 'Test passed|Test failed' 'execute if entity @e[type=minecr
 run "test animals alive" 20 'Test passed|Test failed' 'execute if entity @e[tag=hizoo]'; [ "$(count)" = 2 ] && say "PASS: both test animals are alive" || { say "TEST FAILED: test animals $(count)"; RES=FAILED; }
 run "test monsters gone" 20 'Test passed|Test failed' 'execute if entity @e[tag=himon]'; [ -z "$(count)" ] && say "PASS: the test monsters are gone" || say "note: test monsters left: $(count)"
 q 'execute as @e[tag=hizoo] run data get entity @s Pos' 1; tail -6 $D/out.txt | grep -a 'entity data' | cut -c60-200
+# the two small steel doors: each button must open its door (a pressed button is set by hand here; the block over the door is changed and put back so that the door looks at its neighbours, as a real press makes it do)
+door(){ local n="$1" x=$2 z=$3 bx=$4 bz=$5 f=$6 top=$7
+  q "setblock $bx 70 $bz minecraft:stone_button[face=wall,facing=$f,powered=true]" 0.4; q "setblock $x 71 $z minecraft:stone" 0.4; q "setblock $x 71 $z minecraft:$top" 0.4
+  run "door $n open?" 20 'Test passed|Test failed' "execute if block $x 69 $z minecraft:iron_door[open=true]"; echo "$OUT" | grep -aq 'Test passed' && say "PASS: the button opens the door ($n)" || { say "TEST FAILED: the button does not open the door ($n)"; RES=FAILED; }
+  q "setblock $bx 70 $bz minecraft:stone_button[face=wall,facing=$f,powered=false]" 0.4; q "setblock $x 71 $z minecraft:stone" 0.4; q "setblock $x 71 $z minecraft:$top" 0.4
+  run "door $n closed again?" 20 'Test passed|Test failed' "execute if block $x 69 $z minecraft:iron_door[open=false]"; echo "$OUT" | grep -aq 'Test passed' && say "PASS: and it closes again ($n)" || { say "TEST FAILED: the door stays open ($n)"; RES=FAILED; }
+}
+door "east, outside" -1164 4795 -1163 4795 north polished_deepslate; door "east, inside" -1164 4795 -1165 4796 west polished_deepslate; door "main, outside" -1197 4849 -1196 4849 north sea_lantern; door "main, inside" -1197 4849 -1198 4850 west sea_lantern
 run "forceload remove look" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
 run "storage" 20 'storage|Storage' 'data get storage hill:base'
 if has second; then

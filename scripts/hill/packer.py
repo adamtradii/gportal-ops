@@ -4,7 +4,8 @@
 
 Order of the commands: 0 the plants that stand in changed cells (a plant whose ground goes first would pop off and lie about as seeds), 1 everything that becomes solid where air, water, lava, sand, gravel or plants are today (so nothing can flow or fall later), 2 the digging from the top
 down, 3 stone into finished blocks (floor, walls, roof), 4 the small things that need a neighbour (slabs, stairs, chains, lamps, doors, signs).
-Every cell is written by exactly one final block (only plants are cleared before) and every fill only replaces an explicit list of blocks (`replace #hill:nat` = natural blocks that stand in the changed cells,
+Sand, gravel, water and lava that become a small thing (4, 5) are turned into stone in phase 1 already, or they would fall or flow as soon as the rock beside them is dug away.
+Every cell is written by exactly one final block (only plants are cleared before, and these soft cells filled) and every fill only replaces an explicit list of blocks (`replace #hill:nat` = natural blocks that stand in the changed cells,
 `replace #hill:rub` = the cobblestone plugs and the ruined cellar), so a second pass over a half finished world gives the same result and nothing else is ever overwritten."""
 from hilllib import *
 
@@ -57,6 +58,14 @@ def compile_commands(v, rubble, log=print):
         for a in boxes_for(need[sl], may[sl]):
             c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = int(need[sl][a[0]:a[3] + 1, a[1]:a[4] + 1, a[2]:a[5] + 1].sum())
             out.append((0, 'fill %d %d %d %d %d %d %s replace #%s' % (*c, air, F('pla')), n, (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1), c))
+    # sand, gravel, water, lava whose final block comes late: stone until then
+    need = ch & np.isin(k[B], [C_GRAV, C_WATER, C_LAVA, C_OTHERFLUID]) & np.isin(ph, [4, 5]); C_soft = int(need.sum())
+    if need.any():
+        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1))
+        for a in boxes_for(need[sl], need[sl]):
+            c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1)
+            out.append((1, 'fill %d %d %d %d %d %d minecraft:stone replace #%s' % (*c, F('nat')), n, n, c))
+    log('loose or wet cells that become small things, held by stone until then: %d' % C_soft)
     for p_ in (1, 2, 3, 4, 5):
         for f_ in (0, 1):
             m = ch & (ph == p_) & (flt == f_) & ~single
@@ -198,6 +207,10 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         'execute if score miss %s matches 0 run return 0' % OBJ, 'scoreboard players add fix %s 1' % OBJ, 'execute if score fix %s matches 3.. run return run function %s' % (OBJ, F('steplist')), AGAIN]
     fn['steplist'] = ['execute unless score m_%s %s matches 1 run %s' % (nm, OBJ, sayl('step %s did not finish' % nm)) for nm, _, _, _ in steps] + [sayl('PROBLEM: the work is not complete (steps above). Put the backup back and tell the admin.'), 'function ' + F('stop')]
     seq.append(('tdone', 10)); fn['settle'] = ['return 0']; seq.append(('settle', 100))
+    # the digging once more: whatever fell or flowed into the finished halls while the work ran (also when the server was stopped in the middle) goes; everything else is right already
+    for nm, _, _, _ in steps:
+        if nm.startswith('b'): seq.append(('s_' + nm, GAP))
+    fn['settle2'] = ['return 0']; seq.append(('settle2', 40)); last = len(seq)
     # ---- the self-check
     chk = lambda k, n, what: ['execute unless block %d %d %d %s run scoreboard players add bad %s 1' % (*k, n, OBJ), 'execute unless block %d %d %d %s if score bad %s matches ..12 run %s' % (*k, n, OBJ, sayl('check failed: %s at %d %d %d' % (what, *k)))]
     fn['fin'] = ['scoreboard players set bad %s 0' % OBJ] + [q for k, n, what in probes for q in chk(k, n, what)] + [

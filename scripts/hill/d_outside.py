@@ -63,6 +63,7 @@ class Outside:
         b = d.padbox['L4']; y = 69
         for Z in range(b[2], b[5] + 1):
             if Z <= 4819: d.S_(b[3], y, Z, SLAB('polished_deepslate_slab')); d.S_(b[3], y - 1, Z, 'polished_deepslate')
+        for q in LAY.FLUSH_LAMPS: d.S_(*q, STYLE['lamp'])
         fy = np.where(PADK == 3, H, -1); d.paint_roads(d.oroads, fy, PADK == 3, half)
         for zi, xi in np.argwhere(half & (PADK == 3)).tolist():       # a slab needs a whole block under it
             y = int(H[zi, xi]) - 1

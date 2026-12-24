@@ -20,6 +20,7 @@ OUT_ROADS = [  # outside, in the owner's pack style. h = height of the wheels al
 ]
 PADS = {'L1': 'grass', 'L2': 'grass', 'L3': 'stone', 'L4': 'stone'}
 LAMP_POSTS = [(-1162, 4866), (-1162, 4874), (-1153, 4873), (-1194, 4875), (-1182, 4875), (-1168, 4875), (-1149, 4875), (-1155, 4811), (-1155, 4824)]     # beside the new roads, like the ones on the yard road
+FLUSH_LAMPS = [(-1156, 69, 4815), (-1156, 69, 4820)]           # in the rim of the stone place of the east tower, on both sides of its door
 APRON_WALLS = [(4777, 4776, -1162, -1150), (4798, 4799, -1162, -1150)]    # row of the wall, row of the bank behind it, columns
 TREES = [(-1204, 4905), (-1205, 4914), (-1197, 4921), (-1186, 4922), (-1175, 4921), (-1164, 4916), (-1152, 4915), (-1144, 4919)]
 HEDGES = [(-1168, 4886, -1167, 4909), (-1201, 4901, -1201, 4915), (-1199, 4917, -1171, 4917), (-1165, 4911, -1144, 4911)]
