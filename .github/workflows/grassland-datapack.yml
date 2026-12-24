@@ -1,6 +1,6 @@
-# The owner's airport -> grassland datapack (pack/datapacks/airport_to_grassland.zip) on the G-Portal server.
+# The owner's airport -> grassland datapack and its natural-terrain follow-up (pack/datapacks/*.zip) on the G-Portal server.
 #   check   read-only: list world4/datapacks    upload  add the zip    remove  delete that one zip
-# It does nothing by itself: an op runs /function grassland:start in game. Back up the world first.
+# It does nothing by itself: an op runs /function grassland:start or /function terra:start in game. Back up the world first.
 name: Grassland datapack
 on:
   workflow_dispatch:
@@ -9,6 +9,10 @@ on:
         type: choice
         options: [check, upload, remove]
         default: check
+      zip:
+        type: choice
+        options: [airport_to_grassland.zip, natural_terrain.zip]
+        default: natural_terrain.zip
 concurrency:
   group: tfg-update
   cancel-in-progress: false
@@ -28,7 +32,7 @@ jobs:
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
           MODE: ${{ inputs.mode }}
           DIR: world4/datapacks
-          ZIP: airport_to_grassland.zip
+          ZIP: ${{ inputs.zip }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
