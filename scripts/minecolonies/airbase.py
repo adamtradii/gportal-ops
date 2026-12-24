@@ -28,7 +28,12 @@ def load():
 NATURAL = ('minecraft:grass_block', 'minecraft:dirt')
 
 
-def crop(x0, x1, z0, z1, y0=0, y1=34, keep_natural=True, clear_above_paved=True, foundation=2):
+# froglights need frogs and magma cubes; the airbase's own sea lanterns stand in for them in colony blueprints
+SURVIVAL_SWAP = {'minecraft:ochre_froglight': 'minecraft:sea_lantern', 'minecraft:verdant_froglight': 'minecraft:sea_lantern',
+                 'minecraft:pearlescent_froglight': 'minecraft:sea_lantern'}
+
+
+def crop(x0, x1, z0, z1, y0=0, y1=34, keep_natural=True, clear_above_paved=True, foundation=2, swap=SURVIVAL_SWAP):
     """Cut a box out of the template.
 
     keep_natural: grass/dirt of the surface layer becomes KEEP (the builder leaves the terrain alone there).
@@ -54,6 +59,8 @@ def crop(x0, x1, z0, z1, y0=0, y1=34, keep_natural=True, clear_above_paved=True,
                         if col_has_block:
                             c.blocks[p] = c.reg.norm(SOLID)
                         continue
+                    if swap and st.split('[', 1)[0] in swap:
+                        st = swap[st.split('[', 1)[0]]
                     c.blocks[p] = c.reg.norm(st)
                 elif y > 0 and clear_above_paved and (not natural or col_has_block):
                     c.blocks[p] = AIR

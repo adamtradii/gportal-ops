@@ -10,16 +10,18 @@ from kit import P, B
 
 # name, title, template box (x0, x1, z0, z1), anchor in crop coordinates (x, y, z) on the ground layer
 CROPS = [
-    ('airbase_hangar', 'Aircraft hangar (37 x 48, arched roof)', (148, 188, 100, 151), (20, 0, 2)),
-    ('airbase_controltower', 'Control tower with radar', (230, 248, 100, 118), (9, 0, 18)),
-    ('airbase_hq', 'Headquarters block (flat roof)', (231, 255, 129, 150), (12, 0, 21)),
-    ('airbase_barracks', 'Barracks hut (27 x 9, 15 beds)', (249, 281, 110, 124), (16, 0, 14)),
-    ('airbase_fueltank', 'Fuel tank', (285, 293, 113, 121), (0, 0, 4)),
-    ('airbase_fuelfarm', 'Fuel farm (4 tanks)', (282, 307, 112, 132), (0, 0, 10)),
-    ('airbase_bunker', 'Ammunition bunker', (283, 293, 137, 150), (5, 0, 13)),
-    ('airbase_guardtower', 'Guard tower (decoration, no guard)', (141, 149, 76, 84), (4, 0, 8)),
-    ('airbase_helipad', 'Helipad with lights', (254, 305, 78, 109), (26, 0, 31)),
-    ('airbase_gate', 'Rear gate with guard hut', (236, 252, 154, 163), (8, 0, 9)),
+    ('airbase_hangar', 'Aircraft hangar (37 x 49, arched roof, open front)', (149, 187, 101, 151), (19, 0, 1)),
+    ('airbase_controltower', 'Control tower', (232, 246, 102, 116), (7, 0, 2)),
+    ('airbase_opshut', 'Operations hut (17 x 10)', (231, 249, 119, 130), (9, 0, 1)),
+    ('airbase_motorpool', 'Motor pool (two open bays)', (230, 250, 131, 149), (10, 0, 16)),
+    ('airbase_barracks', 'Barracks hut (27 x 9, 15 beds)', (251, 279, 112, 122), (14, 0, 1)),
+    ('airbase_fueltank', 'Fuel tank', (286, 293, 114, 120), (0, 0, 3)),
+    ('airbase_fuelfarm', 'Fuel farm (four tanks)', (282, 306, 113, 131), (0, 0, 9)),
+    ('airbase_bunker', 'Ammunition bunker', (282, 294, 134, 148), (6, 0, 14)),
+    ('airbase_bunkers', 'Ammunition bunkers (pair)', (282, 307, 134, 148), (13, 0, 14)),
+    ('airbase_guardtower', 'Guard tower (decoration, no guard)', (142, 148, 77, 83), (3, 0, 6)),
+    ('airbase_helipad', 'Helipad with lights', (254, 304, 78, 108), (25, 0, 30)),
+    ('airbase_gate', 'Gate with guard hut', (232, 258, 156, 162), (11, 0, 5)),
 ]
 
 

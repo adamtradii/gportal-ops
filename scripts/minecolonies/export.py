@@ -13,14 +13,18 @@ from nbtio import Byte, Int, String, Compound, List
 from canvas import Canvas, AIR, KEEP, SOLID, FLUID, parse
 
 PLACEHOLDERS = (KEEP, SOLID, FLUID, 'structurize:blocktagsubstitution')
+# Block-entity type per hut block (minecolonies TileEntityInitializer): every hut is "colonybuilding" except these two.
+HUT_TE_ID = {'minecolonies:blockhutwarehouse': 'minecolonies:warehouse',
+             'minecolonies:blockhutenchanter': 'minecolonies:enchanter'}
 
 
-def hut_block_entity(building_type, pack_name, rel_path, schematic_name, corner1, corner2, tags):
+def hut_block_entity(building_type, pack_name, rel_path, schematic_name, corner1, corner2, tags,
+                     te_id='minecolonies:colonybuilding'):
     """Block-entity NBT of the hut block at the anchor, as the official blueprints carry it.
 
     corner1/corner2: box corners relative to the anchor. tags: {(dx, dy, dz) relative to the anchor: [names]}."""
     te = Compound()
-    te['id'] = String('minecolonies:colonybuilding')
+    te['id'] = String(te_id)
     te['type'] = String(building_type)
     te['pack'] = String(pack_name)
     te['path'] = String(rel_path)
@@ -112,7 +116,11 @@ def write_building(pack_dir, pack_name, rel_dir, base_name, levels, building_typ
             q = (p[0] - lo[0], p[1] - lo[1], p[2] - lo[2])
             if q != anchor:
                 tes.append((q, nbt))
-        tes.append((anchor, hut_block_entity(building_type, pack_name, rel_path, '%s%d' % (base_name, n), corner1, corner2, tags)))
+        hut_name = cells[anchor].split('[', 1)[0]
+        if not (hut_name.startswith('minecolonies:blockhut') or hut_name.endswith('quarry')):
+            raise ValueError('%s: the hut position holds %s, not a hut block' % (fname, hut_name))
+        tes.append((anchor, hut_block_entity(building_type, pack_name, rel_path, '%s%d' % (base_name, n), corner1, corner2,
+                                             tags, HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'))))
         root = bpio.build(size, cells, tes, anchor, fname, required_mods, architects, fill=KEEP)
         path = os.path.join(pack_dir, rel_dir, fname)
         bpio.write(path, root)
