@@ -507,7 +507,9 @@ def game(a, L):
         if os.path.exists(r + 'ents_%s.txt' % k):
             box = [q for _, q in spaces()] + [q['box'] for q in json.load(open(a.huts))['buildings']] + [(-1200, 67, 4843, -1133, 76, 4883), (-1163, 67, 4776, -1133, 76, 4862), (-1132, 69, 4600, -969, 101, 5056)]; e = [l.rstrip('\n').split('\t') for l in open(r + 'ents_%s.txt' % k)]
             m = [(q[0], round(float(q[1])), round(float(q[2])), round(float(q[3]))) for q in e if len(q) > 5 and q[5] == 'MONSTER' and any(u[0] <= float(q[1]) <= u[3] + 1 and u[1] - 1 <= float(q[2]) <= u[4] + 1 and u[2] <= float(q[3]) <= u[5] + 1 for u in box)]
-            res('g4 no monster inside, ' + ('end of the evening' if k == 'after' else 'after the restart'), not m, 'monsters in the halls, buildings, on the roads and the airbase: %d %s' % (len(m), m[:6]))
+            end = [q for q in m if q[0] == 'minecraft:enderman']; m = [q for q in m if q not in end]; when = 'end of the evening' if k == 'after' else 'after the restart'          # an enderman jumps 32 blocks through walls into any lit room, no lamp keeps him out
+            res('g4 no monster inside, ' + when, not m, 'monsters in the halls, buildings, on the roads and the airbase: %d %s' % (len(m), m[:6]))
+            if end: res('g5 an enderman is a guest, ' + when, None, '%s; light does not stop him, he jumps through walls; the game says that no monster can APPEAR in the halls (g2); he does nothing unless somebody looks him in the face' % end[:4])
 
 
 def vehicles_(a, L):

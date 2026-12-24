@@ -160,7 +160,9 @@ class M(R.Run):
                 if not (l and 'Done. Self-check' in l): self.check('E0 the work before the crash', False, tail(l)); return
             time.sleep(2); s.kill(); self.event('killed'); self.recorder(False); self.log('THE SERVER IS KILLED two seconds after the Done line of the hill, nothing was typed to save'); shutil.copy(s.out, self.r + '/console_killdone_a.txt'); shutil.rmtree(self.r + '/world_killed', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_killed')
             s.start(self.a.need); s.boot(900); time.sleep(8); self.join(); self.goto(*R.PAD); told = []; ok = False
+            car = 0
             for n in range(3):
+                if n and not car: car = self.car(True)
                 m = s.size(); s.cmd('lab as %s colony start' % T); self.log('%s TYPES  /colony start   (%s)' % (T, 'the next line of the card' if not n else 'again, as the game said')); l = s.wait(r'CHAT to %s: \[Base\] (Building 1 of|\+ Base headq|.*type /colony start again|.*Send this line|I cannot look|Nothing was built)' % T, 60, m); time.sleep(2); q = [b for a, b, k in self.chat(m) if '[Base]' in b]; [self.log('      %s' % b[:250]) for b in q[:20]]
                 if any('Building 1 of' in b or b.startswith('[Base] + Base') for b in q): ok = True; break
                 told.append(q[-1] if q else 'nothing')
@@ -168,10 +170,24 @@ class M(R.Run):
                 elif any('Send this line' in b for b in q): break
                 else: time.sleep(10)
             self.check('E1 the game tells him the way out', ok, 'what he read before the houses came: %s' % (told or 'nothing, they came at once'))
+            if ok and car: self.car_story(m)
             if ok: l = s.wait(r'CHAT to %s.*people live here now' % T, 300, m); time.sleep(3)
             st = self.colony_list('killdone'); self.check('E3 the buildings after the crash', ok and bool(l) and bool(st) and len(st[0]['buildings']) == 13, '%s; buildings %d' % (tail(l), len(st[0]['buildings']) if st else 0)); l, _ = self.see('function terra:start', r'\[Airbase\] (Done\. Self-check|PROBLEM|STOPPED|Already built)', 300, note='(does he break something with it?)'); self.log('airbase command afterwards: ' + tail(l)); self.forced('after the crash')
         finally:
             self.end('killdone2'); shutil.rmtree(self.r + '/world_repaired', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_repaired')
+
+    PADCAR, LOT = '@e[x=-1190..-1165,z=4845..4870]', '@e[x=-1240..-1210,z=4778..4808]'
+
+    def car(self, there):
+        """the real Humvee from the pad stands on the lot of the tavern (true) or back on the pad (false); the vehicle mod's own teleport does it"""
+        s = self.srv; m = s.size(); l = s.ask('sable teleport %s %s' % (self.PADCAR if there else self.LOT, '-1225.5 71.7 4792.5' if there else '-1178.17 71.65 4856.51'), r'eleport|rror|ncorrect|nknown|No sub|not found', 20); time.sleep(4); i = s.ask('sable info %s' % (self.LOT if there else self.PADCAR), r'Position|No sub|not found|rror', 20)
+        self.log('the Humvee from the pad now stands %s: %s | %s' % ('on the lot of the tavern' if there else 'on the pad again', str(l)[-90:], str(i)[-90:])); return 'Position' in str(i)
+
+    def car_story(self, m):
+        """what the player reads while his Humvee stands where the tavern goes, and whether the tavern comes when it is gone"""
+        s = self.srv; a = s.wait(r'CHAT to %s: \[Base\] A vehicle is parked where the tavern goes' % T, 150, m); b = s.wait(r'CHAT to %s: \[Base\] The tavern has to wait' % T, 60, m); time.sleep(3); back = self.car(False); c = s.wait(r'CHAT to %s: \[Base\] \+ Tavern' % T, 200, m); time.sleep(1); q = [k for w, k, _ in self.chat(m) if '[Base]' in k and re.search('vehicle|avern', k)]; [self.log('      %s reads %s' % (T, k[:220])) for k in q[:12]]
+        n = s.text(m); self.check('E5 the script can ask the vehicle mod', 'cannot ask for vehicles' not in n, 'lines about it in the log: %s' % [x[-200:] for x in n.split('\n') if 'cannot ask for vehicles' in x][:2])
+        self.check('E4 a Humvee on the lot of the tavern', bool(a and b and c and back), 'message about the vehicle: %s; the others go on: %s; the tavern comes after he has driven away: %s' % (tail(a), tail(b), tail(c)))
 
     def kill1(self): self.stop1(True)
 

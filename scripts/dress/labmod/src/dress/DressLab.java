@@ -33,7 +33,7 @@ public class DressLab {
     static void commands(RegisterCommandsEvent e) {
         var root = Commands.literal("dress").requires(q -> q.hasPermission(4));
         Map<String, Do> m = new LinkedHashMap<>();
-        m.put("shapes", DressLab::shapes); m.put("sweep", DressLab::sweep); m.put("ents", DressLab::ents); m.put("spawn", DressLab::spawn); m.put("cells", DressLab::cells);
+        m.put("shapes", DressLab::shapes); m.put("sweep", DressLab::sweep); m.put("ents", DressLab::ents); m.put("spawn", DressLab::spawn); m.put("cells", DressLab::cells); m.put("hunger", DressLab::hunger);
         m.forEach((k, d) -> root.then(Commands.literal(k).then(Commands.argument("a", StringArgumentType.greedyString()).executes(c -> {
             try { return d.run(c, StringArgumentType.getString(c, "a").trim().split("\\s+")); } catch (Throwable t) { LOG.error("DRESS " + k + " failed", t); return 0; } }))));
         e.getDispatcher().register(root);
@@ -126,5 +126,12 @@ public class DressLab {
         }
         out.add("# time " + l.getDayTime() % 24000 + " difficulty " + l.getDifficulty() + " asked kinds " + asked + " really appear " + kinds + " stopped " + stopped);
         Files.write(Path.of(a[1]), out); LOG.info("DRESS spawn {} places, {} kinds asked, dark enough {}, a monster really appears at {} -> {}", n, asked.size(), rule, open, a[1]); return n;
+    }
+
+    /** hunger <points>: every colonist has this much food in the body now (60 = full; they go and eat at 2.5 or less) */
+    static int hunger(CommandContext<CommandSourceStack> c, String[] a) throws Exception {
+        double v = Double.parseDouble(a[0]); int n = 0;
+        for (var col : com.minecolonies.api.IMinecoloniesAPI.getInstance().getColonyManager().getAllColonies()) for (var q : col.getCitizenManager().getCitizens()) { q.setSaturation(v); n++; }
+        LOG.info("DRESS hunger {} people have {} points of food now", n, v); return n;
     }
 }
