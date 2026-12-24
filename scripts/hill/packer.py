@@ -50,12 +50,12 @@ def compile_commands(v, rubble, log=print):
     for (x, y, z), nb in sorted(be.items()):                 # signs: one command each, with the text
         q = (y - v.y0, z - v.z0, x - v.x0)
         if ch[q]: single[q] = True; out.append((5, 'fill %d %d %d %d %d %d %s%s replace #%s' % (x, y, z, x, y, z, v.states[T[q]], nb, F('rub' if flt[q] else 'nat')), 1, 1, [x, y, z, x, y, z]))
-    # plants first. The box may hold other cells, but no plant that stays and no plant of the finished world
+    # plants first
     solidpl = np.isin(np.array([n.split(':')[1] for n in names]), ['pumpkin', 'carved_pumpkin', 'jack_o_lantern', 'melon'])      # whole blocks: nothing pops there
     plb, plt_ = (k[B] == C_PLANT) & ~solidpl[B], (k[T] == C_PLANT) & ~solidpl[T]; need = ch & plb; pla = sorted({names[i] for i in np.unique(B[need])}); air = v.states[v.id(AIR)]
     if need.any():
-        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1)); may = need | (~plb & ~plt_)
-        for a in boxes_for(need[sl], may[sl]):
+        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1))
+        for a in boxes_for(need[sl], need[sl]):
             c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = int(need[sl][a[0]:a[3] + 1, a[1]:a[4] + 1, a[2]:a[5] + 1].sum())
             out.append((0, 'fill %d %d %d %d %d %d %s replace #%s' % (*c, air, F('pla')), n, (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1), c))
     # sand, gravel, water, lava whose final block comes late: stone until then
@@ -73,9 +73,8 @@ def compile_commands(v, rubble, log=print):
             yy, zz, xx = np.nonzero(m); sts = T[yy, zz, xx]
             for st in np.unique(sts):
                 q = sts == st; y0, z0, x0 = yy[q].min(), zz[q].min(), xx[q].min(); y1, z1, x1 = yy[q].max(), zz[q].max(), xx[q].max(); sl = (slice(y0, y1 + 1), slice(z0, z1 + 1), slice(x0, x1 + 1))
-                need = m[sl] & (T[sl] == st); may = T[sl] == st; stn = v.states[st]
-                if p_ == 5 or stn in getattr(v, 'exact_states', ()): may = need.copy()
-                for a in boxes_for(need, may):
+                need = m[sl] & (T[sl] == st); stn = v.states[st]
+                for a in boxes_for(need, need):                              # only cells of the mask: a fill never even covers a cell that is not ours
                     c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = int(need[a[0]:a[3] + 1, a[1]:a[4] + 1, a[2]:a[5] + 1].sum())
                     vol = (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1); nb = ''
                     out.append((p_, 'fill %d %d %d %d %d %d %s%s replace #%s' % (*c, stn, nb, F('rub' if f_ else 'nat')), n, vol, c))
@@ -122,7 +121,10 @@ KEEP = ['minecraft:' + k_ for k_ in ('villager iron_golem snow_golem armor_stand
         'railways:benchcart', 'railways:jukeboxcart', 'sophisticatedstorageinmotion:storage_boat', 'sophisticatedstorageinmotion:storage_minecart',
         'sophisticatedstorageinmotion:storage_raft', 'sophisticatedstorageinmotion:chested_horse_with_storage', 'ad_astra:lander', 'ad_astra:tier_1_rover', 'ad_astra:tier_1_rocket',
         'ad_astra:tier_2_rocket', 'ad_astra:tier_3_rocket', 'ad_astra:tier_4_rocket', 'creatingspace:rocket_contraption', 'create_sa:brass_drone', 'offroad:borehead_contraption_entity']
-MONSTERS = ['minecraft:' + k_ for k_ in 'zombie zombie_villager husk drowned skeleton stray bogged creeper spider cave_spider witch slime silverfish enderman pillager vindicator phantom'.split()]
+MONSTERS = ['minecraft:' + k_ for k_ in 'zombie zombie_villager husk drowned skeleton stray bogged creeper spider cave_spider witch slime silverfish enderman pillager vindicator phantom'.split()] + [
+    'zombie_variants:%s_zombie' % k_ for k_ in 'badlands bamboo cave cherry deep_dark desert dripstone frozen jungle lush mangrove pale_garden savanna swamp mushroom'.split()] + [
+    'creeperoverhaul:%s_creeper' % k_ for k_ in 'jungle bamboo desert badlands hills savannah mushroom swamp dripstone cave dark_oak spruce beach snowy ocean birch'.split()] + [
+    'irons_spellbooks:' + k_ for k_ in 'necromancer catacombs_zombie cultist ice_spider'.split()]          # a necromancer stood in tunnel 3 in the release tester's world
 
 
 def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print):

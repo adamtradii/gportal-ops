@@ -3,6 +3,7 @@
 #   bash cycle_hill.sh <n> [modes] [folder with hill_pack.zip, report.json, target.npz]      modes, comma separated:
 #   dims   = start from the Nether must refuse          owner = a named cow and a villager in the tunnel, a chest cart: must stop and list them, nothing changed
 #   crash  = the server is stopped in the middle of the work, started again: the run must finish by itself; then a second break, reset typed in the Nether, start again
+#   hard   = the server is killed (power cut) in the middle, started again; whatever it does by itself, reset + start must give the finished hill
 #   second = start again after the run (must refuse), reset + start (checks and repairs)
 S=/tmp/claude-0/s/964308353904/scratchpad; D=$S/lab-hill; N=$1; MODE=${2:-second}; P=${3:-$S/base/build/out}
 [ -n "$N" ] || { echo "usage: cycle_hill.sh <n> [modes] [folder]"; exit 2; }
@@ -87,7 +88,14 @@ q 'summon minecraft:cow -1210.5 70 4800.5 {Tags:["hizoo"],PersistenceRequired:1b
 run "items before" 20 'Test passed|Test failed' 'execute if entity @e[type=minecraft:item]'; I0=$(count); I0=${I0:-0}
 q 'data modify storage hilltest m set value 1b'; run "forceload remove zoo" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 3
 M0=$(stat -c %s $D/out.txt); T0=$(date +%s.%N)
-if has crash; then
+if has hard; then
+  expect "start (the server will be killed)" 120 'Area loaded. Building' 'function hill:start'; sleep 3; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'
+  say "--- the server is killed in the middle, as in a power cut"; for p in $(mypids); do kill -9 $p; done; kill $(cat $D/hold.pid) 2>/dev/null; cat $D/out.txt >> $R/console.txt; sleep 5
+  boot 1; m0=$(stat -c %s $D/out.txt); for i in $(seq 1 90); do sleep 1; tail -c +$((m0+1)) $D/out.txt | grep -a '\[Hill\]' | grep -aqE 'Done\. Self-check passed|PROBLEM|STOPPED' && break; done
+  say "what the pack says by itself after the restart (within $i s):"; grep -a '\[Hill\]' $D/out.txt | sed 's/.*\[Not Secure\] //' | cut -c1-300 | sed 's/^/    SAY: /' | head -20
+  expect "reset after the power cut" 15 '\] Reset\.' 'function hill:reset'; expect "start again after the power cut" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
+  sleep 2; noforce "after the power cut"
+elif has crash; then
   expect "start (to be interrupted)" 120 'Area loaded. Building' 'function hill:start'; sleep 4; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'; stopserver
   say "--- the server is started again and left alone"; boot 1; expect "the interrupted run finishes by itself" 300 'Done\. Self-check passed|PROBLEM' ''; grep -aq 'Done\. Self-check passed' $D/out.txt || RES=FAILED
   sleep 2; noforce "after the interrupted run"

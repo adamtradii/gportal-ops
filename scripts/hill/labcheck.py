@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""labcheck.py <run folder> [before region]: the independent look at the lab world after the run. Reads only the saved world, target.npz and report.json.
+"""labcheck.py <run folder> [before region, default: the one the pack was made from]: the independent look at the lab world after the run. Reads only the saved world, target.npz and report.json.
 1 every cell of the mask equals the target   2 no cell outside the mask changed (leaf 'distance' ignored)   3 no new flowing water or lava   4 block light 8 or more (as the game stored it) on every floor
 cell of the finished spaces   5 no item and no falling block within 10 blocks of the work that was not there before   6 signs carry their text"""
 import json, sys
 import numpy as np
 from hilllib import *
-run = sys.argv[1]; before = sys.argv[2] if len(sys.argv) > 2 else S + 'runs/6/world/region'
+run = sys.argv[1]; before = sys.argv[2] if len(sys.argv) > 2 else json.load(open(run + '/report.json')).get('before') or S + 'runs/6/world/region'      # the world the pack was made from
+print('compared with the world before:', before)
 if not os.path.exists(run + '/world/region/r.-3.9.mca'): sys.exit('RESULT: no saved world in %s, nothing was checked' % run)
 t = np.load(run + '/target.npz'); states = json.loads(bytes(t['states']).decode()); x0, y0, z0 = (int(q) for q in t['origin']); T = t['T']; ch = t['changed']; ny, nz, nx = T.shape; box = (x0, x0 + nx - 1, y0, y0 + ny - 1, z0, z0 + nz - 1)
 w = R.load_world(run + '/world/region', *box); b = R.load_world(before, *box); rep = json.load(open(run + '/report.json')); fails = []

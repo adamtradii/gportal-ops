@@ -27,7 +27,7 @@ DIGIT = {c: [[q == '#' for q in r] for r in rows.split('/')] for c, rows in {
     'Z': '###/..#/.#./#../###', '-': '.../.../###/.../...', ' ': '.../.../.../.../...'}.items()}
 # wider letters for the names over the gates (3 x 5 is too narrow for M and N)
 WIDE = {c: [[q == '#' for q in r] for r in rows.split('/')] for c, rows in {'M': '#...#/##.##/#.#.#/#...#/#...#', 'N': '#...#/##..#/#.#.#/#..##/#...#', 'A': '.##./#..#/####/#..#/#..#', 'E': '####/#.../###./#.../####',
-        'S': '.###/#.../.##./...#/###.', 'T': '#####/..#../..#../..#../..#..'}.items()}
+        'S': '.###/#.../.##./...#/###.'}.items()}
 STAIR = lambda b, f, half='bottom': '%s[facing=%s,half=%s,shape=straight,waterlogged=false]' % (b, f, half)
 SLAB = lambda b, t='bottom': '%s[type=%s,waterlogged=false]' % (b, t)
 LOOSE = [C_AIR, C_WATER, C_LAVA, C_OTHERFLUID, C_PLANT, C_LEAF]
