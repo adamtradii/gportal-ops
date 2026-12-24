@@ -35,12 +35,13 @@ Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1
 5. Static checks of this pair against the server's real jars found no missing class, member or mixin target (section 4).
    Round 2 then **boot-tested** it: the full 13.9.0 pack plus this pair starts, runs at 20 TPS and stops cleanly (section 10).
    Round 3 **tested it at work** with Refined Storage: couriers fetch goods for a builder out of the network, the network crafts what is
-   missing, and what the colony makes ends up in the network (section 11). Still untested: a real client (the screens), AE2 and Create.
+   missing, and what the colony makes ends up in the network (section 11). The screens were then looked at in a real client with the colony mods and Refined Storage
+   (what players have to know is in `ADDONS.md`). Still untested: AE2 and Create at work.
 6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki, in code and in a test**, with
    three corrections: it is *network crafting* (RS, AE2 and Create alike); plain item access through the link block works for
    existing Warehouses too; and one command gives an existing Warehouse the crafting as well (tested, section 11). **So the Warehouse may be built first.**
-7. Known issue that hits this pack on 3.60: with Polymorph installed (it is in the pack), opening the Chef's Farmer's Delight
-   cutting-board teaching screen crashes the client (issue #208, fixed only in 3.61 which needs MineColonies >= 1.1.1411).
+7. The crash of the Chef's cutting-board teaching screen (issue #208, fixed only in 3.61 which needs MineColonies >= 1.1.1411) does **not** hit this pack: tried in a
+   real client with the pack's own versions (Polymorph 1.1.0, Farmer's Delight 1.3.4), the screen opens and teaches. It needs "Polymorph+", another mod.
 
 ## 1. Do the mods exist on Modrinth? No.
 
@@ -504,7 +505,7 @@ Affecting the recommended 3.60 / 3.33 on this pack:
 
 | issue | what | status for 3.60 / 3.33 |
 |---|---|---|
-| Compatibility #208 (2026-10-31) | "Trying to Teach the Chef Cutting Board Recipes Crashes the Game", reported on 3.60 ("It also happens on release version 1.21.1-3.42") | **Present in 3.60.** Fix commit 430882b "Fixed crash with polymorph+ #208" is in 3.61. 3.60's `PolymorphModule` does `menu.getResultSlots().get(0)` on a list that is empty until a recipe is set. The pack has both Polymorph 1.1.0 and Farmer's Delight 1.3.4. Client-side screen code. |
+| Compatibility #208 (2026-10-31) | "Trying to Teach the Chef Cutting Board Recipes Crashes the Game", reported on 3.60 ("It also happens on release version 1.21.1-3.42") | **Present in 3.60.** Fix commit 430882b "Fixed crash with polymorph+ #208" is in 3.61. 3.60's `PolymorphModule` does `menu.getResultSlots().get(0)` on a list that is empty until a recipe is set. Client-side screen code. **Tried in a real client on 2026-12-24 with the pack's own Polymorph 1.1.0 and Farmer's Delight 1.3.4: no crash**; the original Polymorph never calls that line, only the fork "Polymorph+" does, as the title of the fix says. |
 | Compatibility #207 (2026-10-28) | "Multiplayer Server BUG. NeoForge 1.21.1 - CAFM 3.60": Grid for Colonist stops working while the colony owner is offline, even with officers online | Closed the next day, 1 comment, not readable. No commit references it. The 3.60 RS code has no owner-online check (it passes the owner's UUID to RS security). Cause unverified; worth testing on a multiplayer server. |
 | Tweaks #102 (2026-11-01) | "MineColonies 1.1.1410 crashes with MineColonies Tweaks 3.33" (`TreeMixin ... Invalid descriptor`); the reporter's 1.1.1405 worked | Not a problem on 1.1.1368, but it means: **if the pack later updates MineColonies, both addons must be re-picked in the same step.** |
 | Tweaks #97 (2026-08-26) | Tweaks 3.30 crashes on MineColonies 1.1.1368 | Avoided by using 3.33 (section 4.4). |
@@ -619,3 +620,22 @@ server console).
 
 What that means in practice: whatever couriers bring to the Warehouse goes into the network first, and only into the racks if the network does not take it. So the
 network needs room (or a whitelist on its storages), and food for the colony then lies in the network too, where only couriers get at it.
+
+## 12. The pair in a real game client (round 4, 2026-12-24)
+
+NeoForge client on a virtual screen, software drawing. First the 5 colony mods + Refined Storage, then with Polymorph 1.1.0, Farmer's Delight 1.3.4 and JEI, at the end the complete player pack
+(366 jars + both files). What a player has to do and reads on the screen: `ADDONS.md`, `CONNECT-STORAGE.md`.
+
+| question | what happened |
+|---|---|
+| Does the complete pack start with both files? | yes, title screen after 216 s (194 s without them). 19 new log lines, all harmless: 4 "Reference map", 6 "Error loading class" for mods that are not installed, 7 of the "no support" banner, 2 "Cristel Lib" |
+| Windows in the complete pack | Warehouse with 7 tabs, "Network Storage" with the link in it, *Refresh*, the link block ("Linked with: ..."), "Teach Recipe" on the cutting tab: no crash, no error of the two mods |
+| Windows with the smaller sets | Town Hall (7 pages), Town Map, "Repair Buildings" and "Upgrade Buildings" (new, from Tweaks), Builder's Hut, Courier's Hut (new tabs "Bucket Filling Recipes" and "Lava Cauldron"), Chef's Kitchen, Mess Hall, Residence, build options, clipboard, build tool with this building pack |
+| Link by day / at night | by itself in 2 to 3 minutes, with *Refresh* in about 1 second / nothing is found |
+| A courier's trip | 64 white wool that lay only in the network reached the Builder's Hut about 2 minutes after the order |
+| World left and loaded again | the link stands |
+| Issue #208 | does not happen: cutting, cooking, plating, crafting and bucket recipes taught with Polymorph 1.1.0. It belongs to the other mod "Polymorph+" |
+| **Memory** | with 4 GB for the game the very first start loaded its textures twice and the second round ended in "OutOfMemoryError: Java heap space"; three later starts were fine; a single player world got no picture within 2 minutes. With **6 GB** everything worked, the whole process then takes 9.6 GB |
+| On the owner's PC (32 GB) | with an older pair (3.42 + 3.30) a crash at every start, with 3.60 + 3.33 started and on the real server at 12:37 PM Pacific |
+
+Not tested: a network with a Security Manager (read in the code only), the block "Common Network Storage", the scrolls in use, a real graphics card with shaders.

@@ -13,10 +13,16 @@ def front(b, l, m, x0, x1, z1, c0, c1):
     """walkway to the door, from level 4 a hazard-striped apron across the whole front"""
     if l >= 4: b.pad(x0, x1, 0, z1, m.road); hazard(b, x0, x1, 0)
     b.pad(c0, c1, 0, z1, m.pad)
-def ring(b, pts, gates=(), lamps=()):
-    """fence run through the points, then gates (x, z, facing) and lantern posts (x, z) set into it"""
-    fence_line(b, pts)
-    for x, z, f in gates: gate(b, x, z, f)
+def gateway(b, gates, post):
+    """fence gates (x, z, facing) set into a fence. A full block at both ends of every opening keeps people who wait in front of the shut gate from sliding off
+    beside it (rule 18), the fence on top of it keeps the animals in"""
+    at = {(x, z) for x, z, f in gates}
+    for x, z, f in gates:
+        dx, dz = STEP[f]; gate(b, x, z, f)
+        for i, k in {(x-dz, z-dx), (x+dz, z+dx)}-at: b.put(i, 1, k, post); b.put(i, 2, k, 'spruce_fence')
+def ring(b, pts, gates=(), lamps=(), post=None):
+    """fence run through the points, then gates (x, z, facing) between blocks of `post` and lantern posts (x, z) set into it"""
+    fence_line(b, pts); gateway(b, gates, post)
     for x, z in lamps: b.put(x, 2, z, 'spruce_fence'); b.put(x, 3, z, 'lantern')
 def bracket(b, x, y, z): b.put(x, y, z, 'spruce_fence'); b.put(x, y-1, z, 'lantern[hanging=true]')
 def folded(b, xs, z, m, h=2, f='north'):
@@ -29,7 +35,7 @@ def racks(b, x, z, along, y=1):
     dx, dz = STEP[along]
     b.put(x, y, z, f'blockminecoloniesrack[facing={along},variant=blockrackempty]'); b.put(x+dx, y, z+dz, f'blockminecoloniesrack[facing={OPP[along]},variant=blockrackair]')
 def backgate(b, x, z, m):
-    """pair of fence gates framed into a back wall"""
+    """pair of fence gates framed into a back wall, between two full blocks (rule 18)"""
     b.box(x, x+1, 1, 2, z, z, AIR); b.box(x-1, x+2, 3, 3, z, z, m.top); gate(b, x, z); gate(b, x+1, z)
     for i in (x-1, x+2): b.box(i, i, 1, 2, z, z, m.rib)
 def each(b, y, q, *cells):
@@ -58,7 +64,7 @@ def cowboy(b, l, m):
     if big:
         fence_line(b, [(2, 8), (9, 8)]); b.pad(2, 9, 9, 11, 'coarse_dirt'); b.box(3, 8, 1, 3, 12, 12, AIR); b.box(2, 9, 4, 4, 12, 12, m.top)
         each(b, 1, 'hay_block', (2, 11), (9, 11)); trough(b, 4, 7, 10, 10)
-        gate(b, 5, 8); gate(b, 6, 8)
+        gateway(b, [(5, 8, 'south'), (6, 8, 'south')], m.post)
     else: backgate(b, 5, 8, m)
     b.hut(2, 4, 'cowboy', 'east'); each(b, 1, 'composter[level=8]', (2, 5)); each(b, 1, 'barrel[facing=up]', (2, 6)); each(b, 1, 'hay_block', (2, 7)); rack(b, 9, 4, 'west')
     if l >= 2:                                                                        # hay loft over the door, seen from the road
@@ -164,8 +170,8 @@ def rabbithutch(b, l, m):
     """hut at the back, two runs either side of a fenced path that acts as an airlock"""
     zs = pick(l, 8, 6, 4, 2, 2); x0, x1 = pick(l, (4, 11), (4, 11), (3, 12), (3, 12), (2, 13))
     b.pad(1, 14, zs, 14, 'grass_block'); front(b, l, m, 1, 14, 1, 7, 8); b.pad(7, 8, 0, 14, m.pad)
-    ring(b, [(6, 14), (6, zs), (1, zs), (1, 13), (6, 13)], [(6, 11, 'east')], [(6, zs), (1, 13)])
-    ring(b, [(9, 14), (9, zs), (14, zs), (14, 13), (9, 13)], [(7, zs, 'south'), (8, zs, 'south'), (9, 11, 'east')], [(9, zs), (14, 13)])
+    ring(b, [(6, 14), (6, zs), (1, zs), (1, 13), (6, 13)], [(6, 11, 'east')], [(6, zs), (1, 13)], m.post)
+    ring(b, [(9, 14), (9, zs), (14, zs), (14, 13), (9, 13)], [(7, zs, 'south'), (8, zs, 'south'), (9, 11, 'east')], [(9, zs), (14, 13)], m.post)
     for x, z, f in ((2, 10, 'east'), (12, 10, 'west'), (2, 6, 'east'), (12, 6, 'west'), (2, 3, 'east'), (12, 3, 'west'))[:pick(l, 1, 2, 3, 4, 6)]: hutch(b, x, z, m, f)
     for x, z in ((4, 12), (11, 12), (5, 9), (10, 9), (4, 7), (11, 7), (5, 5), (10, 5), (4, 3), (11, 3)):                   # clover and flowers in the runs
         if z > zs: b.put(x, 0, z, 'moss_block'); b.put(x, 1, z, 'short_grass' if (x+z) % 3 else 'dandelion')
@@ -190,7 +196,7 @@ def stable(b, l, m):
     Mounts never open gates on their own, so road, aisle, stalls and paddock are joined by open gaps. The gap to the paddock is one block
     wide between full posts: a trained mount fits through, an untrained horse does not."""
     x1 = pick(l, 10, 13, 16, 19, 22); X, Z = pick(l, 16, 18, 20, 22, 22), pick(l, 18, 19, 20, 21, 22); zb = pick(l, 15, 15, 18, 18, 21)
-    b.pad(5, X, 12, Z, 'grass_block'); ring(b, [(x1, 11), (X, 11), (X, Z), (5, Z), (5, 12)], [(12, Z, 'south'), (13, Z, 'south')], [(X, 15), (9, Z)]+[(5, Z), (X, Z), (17, Z)]*(l >= 3))
+    b.pad(5, X, 12, Z, 'grass_block'); ring(b, [(x1, 11), (X, 11), (X, Z), (5, Z), (5, 12)], [(12, Z, 'south'), (13, Z, 'south')], [(X, 15), (9, Z)]+[(5, Z), (X, Z), (17, Z)]*(l >= 3), m.post)
     b.pad(7, X-2, 14, Z-2, 'coarse_dirt' if l < 3 else 'sand'); trough(b, 9, 10, 12, 12)
     top = gable(b, 1, x1, 4, 11, m, hw=4, win=False)
     quonset(b, 1, 5, 12, zb, m, 3, 1, 3, front='open', lights=False); door(b, 3, 11)    # bunkhouse, its lamps between the lockers: beside a bed they stop the builder (rule 14)
@@ -278,7 +284,7 @@ def fisherman(b, l, m):
 def beekeeper(b, l, m):
     """honey house with a side door to a fenced flower meadow, one hive per level on stands along the far fence"""
     z1 = pick(l, 9, 9, 12, 12, 12); quonset(b, 1, 7, 3, z1, m, 3, 2, 3); front(b, l, m, 1, 7, 2, 3, 5); fdoor(b, 4, 3, m); sign(b, 4, 3, 2); door(b, 7, 5, 'east'); b.pad(8, 8, 3, 7, m.pad)
-    b.pad(9, 15, 1, 14, 'grass_block'); ring(b, [(9, 1), (15, 1), (15, 14), (9, 14), (9, 1)], [(9, 5, 'west')], [(9, 1), (15, 14)]+[(15, 1), (9, 14)]*(l >= 3))
+    b.pad(9, 15, 1, 14, 'grass_block'); ring(b, [(9, 1), (15, 1), (15, 14), (9, 14), (9, 1)], [(9, 5, 'west')], [(9, 1), (15, 14)]+[(15, 1), (9, 14)]*(l >= 3), m.post)
     for k in range(l):                                                                # bees leave by the front, so the block west of each hive stays open
         z = 3+2*k; b.put(13, 1, z, 'stripped_spruce_log[axis=y]'); b.put(13, 2, z, 'beehive[facing=west]')
         if l < 3: b.put(13, 3, z, m.edge)

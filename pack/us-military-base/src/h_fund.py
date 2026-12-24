@@ -417,11 +417,11 @@ def tavern(b, l, m):
     # guest wing: corridor in the middle, a room on either side
     flat(b, 15, 22, 6, 16, m, 4, win=False, lights=False); b.box(14, 15, 1, 2, 11, 11, AIR); b.box(14, 15, 3, 3, 11, 11, m.top); [b.put(14, 2, z, m.wall) for z in (6, 10, 14)]
     panes(b, m.glass, 2, 3, xs=(18, 19), Z=(6, 16)); panes(b, m.glass, 2, 3, zs=(8, 11, 14), X=(22,)); hang(b, 18, 4, 11); b.put(21, 1, 11, D)
-    for z, h, s in ((8, 'north', -1), (14, 'south', 1)):
-        b.box(16, 21, 1, 4, z-2*s, z-2*s, m.wall); door(b, 18, z-2*s, h); hang(b, 18, 4, z)
+    for z, h, s, d in ((8, 'north', -1, 17), (14, 'south', 1, 20)):    # one room is the other one turned round, so their doors do not face each other (rule 18)
+        b.box(16, 21, 1, 4, z-2*s, z-2*s, m.wall); door(b, d, z-2*s, h); hang(b, 18, 4, z)
         for x in (16, 21): bed(b, x, z, h)
         for x in (17, 20): b.put(x, 1, z+s, 'barrel[facing=up]')
-        b.put(19, 1, z+s, D); chair(b, 19, z, OPP[h], m, None); b.box(18, 18, 1, 1, min(z, z-s), max(z, z-s), 'green_carpet')
+        b.put(d-2*s, 1, z+s, D); chair(b, d-2*s, z, OPP[h], m, None); b.box(d, d, 1, 1, min(z, z-s), max(z, z-s), 'green_carpet')
     # outside
     lamp_post(b, 5, 1); lamp_post(b, 11, 1)
     if l >= 2: b.pad(15, 21, 2, 5, m.pad); table(b, 18, 3, m, ('east', 'west'), 'sit_out')

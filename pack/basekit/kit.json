@@ -1,7 +1,7 @@
 {
  "about": "What belongs to the base kit. Files are added with: python3 scripts/base_kit.py add ... ; values are written here by hand, then: python3 scripts/base_kit.py manifest. Rules: docs/airbase/BASE-KIT.md",
  "entries": [
-  {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base", "destination": "blueprints/us-military-base"},
+  {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base", "destination": "blueprints/us-military-base", "replace": true},
   {"kind": "datapack", "source": "pack/datapacks/airbase_terrain.zip", "destination": "world4/datapacks/airbase_terrain.zip"},
   {"kind": "datapack", "source": "pack/datapacks/hill_pack.zip", "destination": "world4/datapacks/hill_pack.zip"},
   {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip"},

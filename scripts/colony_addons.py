@@ -15,7 +15,7 @@ What the mods do, what was tested and what every player has to do: docs/minecolo
     of the two lies in mods/.
   * Nobody can join without the same two files on the own PC. So they go up only at a stop the owner made for it (type STOPPED).
   * A pack install (cus2-install.yml) empties mods/. After one, run the upload again BEFORE the first start: a world that is started
-    without the two mods loses their blocks.
+    without the two mods loses their blocks, and some of its colonists stop with errors (10 of 151 on a test server).
 Every word with the server goes through base_kit.py and ftp_exact.py: short sessions that end, plain put, everything read back, "not
 there" only in the server's own words, nothing secret in the public log.   Tests: python3 scripts/test_colony_addons.py"""
 import os
@@ -231,8 +231,10 @@ def undo(st, log):
     st['writing'] = True
     if take_away(st, [n for n, s in st['now'].items() if s != 'missing']):
         return finish(st, 'Undo: both mods are gone from the server', [log],
-                      'Owner: when the world was already started with the two mods, their blocks and items are lost at the next start, everything else '
-                      'stays; only a backup from before them brings back exactly the old state. All players take the two files out again too.', 0)
+                      'Owner: was the world already started with the two mods? Then do NOT start it without them: their blocks are lost and some '
+                      'colonists stop with errors within minutes (seen on a test server). Put the backup from before the mods back first, or run '
+                      'upload again. '
+                      'All players take the two files out again too.', 0)
     return finish(st, 'Undo FAILED: a file may still be there', [log],
                   'Owner: do NOT start the server yet. Lead: %s; when that fails too, delete %s in mods/ by hand in the G-Portal file browser.'
                   % (AGAIN, NAMES), 1)

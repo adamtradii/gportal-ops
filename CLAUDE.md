@@ -64,14 +64,14 @@ unless `replace_cus2=true`.
   `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
   until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
 
-## MineColonies style pack "US Military Base" (2026-12-24): version 3, tested, not on the server yet
+## MineColonies style pack "US Military Base" (2026-12-24): version 3 on the server since 12:00 PM Pacific, version 4 ready in this repo (it goes up at a later stop)
 The owner's own design, 340 blueprints. Source `pack/us-military-base/` (read its `CLAUDE.md` before any change: scripts only, never a
 `.blueprint` by hand), plan and status `docs/MINECOLONIES-PACK.md`, what was tested `docs/minecolonies/LAB.md`. It goes up with the base kit
 (`docs/airbase/BASE-KIT.md`). **Whoever changes the pack:** raise `VERSION` in `src/pack.py`, run `src/pack.py`, then
 `python3 scripts/base_kit.py manifest`, all in one commit; otherwise the kit refuses to run.
 **The two storage add-on mods** (couriers use Refined Storage; owner 2026-12-24: yes, "Today, with the base"): `docs/minecolonies/ADDONS.md`. Workflow
 **`colony-addons.yml`** (`check` | `upload` | `undo`, server STOPPED for the last two; rules in `scripts/colony_addons.py`, tests `test_colony_addons.py`). Exactly
-Compatibility 3.60 and Tweaks 3.33, on the server AND on every player's PC. `cus2-install.yml` empties `mods/`: upload them again before the first start.
+Compatibility 3.60 and Tweaks 3.33, on the server (since 2026-12-24, 12:05 PM Pacific) AND on every player's PC. `cus2-install.yml` empties `mods/`: upload them again before the first start.
 
 ## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
 All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,

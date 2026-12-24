@@ -11,7 +11,7 @@ section 7. Times are Pacific, UTC in brackets.
 
 | part | goes to | entry in `pack/basekit/kit.json` |
 |---|---|---|
-| style pack "US Military Base", version 3, 360 files, 0.6 MB **[V: S1]**. Version 2, which was here first, had faults: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 7 | `blueprints/us-military-base/` | there |
+| style pack "US Military Base", version 4, 360 files, 0.6 MB **[V: S1]**. Version 3 is on the server since 2026-12-24, so this entry says `"replace": true`. What is new: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 9 | `blueprints/us-military-base/` | there |
 | `hill_pack.zip`, `colony_pack.zip` | `world4/datapacks/` | to be added, section 2 |
 | `colony_base.js` (KubeJS) | `kubejs/server_scripts/` | to be added, section 2 |
 | `maxOperationsPerTick` 1000 -> 50 in `config/structurize-server.toml` | one value, no other byte | there, a proposal: take the line out if it is not wanted |
