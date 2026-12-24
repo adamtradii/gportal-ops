@@ -8,6 +8,9 @@ What the mods do, what was tested and what every player has to do: docs/minecolo
   * Exactly the two files in FILES, by name, size and checksum. The newest files of both mods do not load with the MineColonies of this
     server pack. They belong to somebody else, so every run downloads them; they are never kept in this public repo.
   * Both or none: Compatibility does not load without Tweaks. When an upload cannot be finished, both are taken away again.
+  * One setting goes with them. By its own default Tweaks takes away the free time MineColonies gives to everybody who has a job (measured in the
+    test town: 0 % of the time instead of 9 %), and a living base needs it. The game adds all the other lines of that file at its first start.
+    Only when no such file is there yet: a file that is there is never changed, only told.
   * An upload is refused when MineColonies or Structurize is another file than the one the two were tested with, and when another version
     of the two lies in mods/.
   * Nobody can join without the same two files on the own PC. So they go up only at a stop the owner made for it (type STOPPED).
@@ -20,6 +23,7 @@ import re
 import shutil
 import sys
 import tempfile
+import tomllib
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +31,7 @@ import base_kit as K     # noqa: E402  the sessions, the read-back, the public l
 import build_cus2 as C   # noqa: E402  download with size and checksum
 
 MODS, JARS = 'mods', 'addon-jars'           # the folder on the server; where the downloaded files lie on the runner
+SETTINGS, OURS = 'config/minecolonies_tweaks-server.toml', b'[jobs]\n\tdisableLeisure = false\n'
 CDN = 'https://mediafilez.forgecdn.net/files/%d/%d/%s'     # CurseForge's own download host; 'id' = the number of the file's page there
 FILES = [                                   # the first one works without the second, the second needs the first
     {'name': 'MineColonies_Tweaks-1.21.1-3.33.jar', 'id': 8600087, 'size': 793271,
@@ -74,15 +79,62 @@ def download():
         K.say('%s: downloaded, %d bytes, sha256 %s, the tested file' % (e['name'], e['size'], K.X.sha256(e['source'])))
 
 
+def settings():
+    """The settings file as an entry like the two mods."""
+    source = os.path.join(JARS, os.path.basename(SETTINGS))
+    os.makedirs(JARS, exist_ok=True)
+    with open(source, 'wb') as f:
+        f.write(OURS)
+    return {'kind': 'settings', 'source': source, 'destination': SETTINGS, 'size': len(OURS), 'sha256': K.X.sha256(source)}
+
+
+def free_time(data):
+    """What a settings file that is there says: 'on', 'off', or 'unclear'."""
+    try:
+        value = tomllib.loads(data.decode('utf-8'))['jobs']['disableLeisure']
+    except (ValueError, KeyError, TypeError):
+        return 'unclear'
+    return {False: 'on', True: 'off'}.get(value, 'unclear')
+
+
 def look():
     """st['mods'] = [(kind, name, size)] of mods/ on the server or None, st['now'] = {file: same | cut off | missing | unknown}. The version is
-    part of the name, so other bytes under one of our two names are a transfer that was cut off."""
-    got, now = K.read_many({e['destination']: e['sha256'] for e in entries()}, 'look'), {}
-    for e in entries():
+    part of the name, so other bytes under one of our two names are a transfer that was cut off. st['set'] = {SETTINGS: the same words, or
+    'theirs' for a file that is not ours}, st['free'] = what that file says about free time."""
+    ours = settings()
+    got, now = K.read_many({e['destination']: e['sha256'] for e in entries() + [ours]}, 'look'), {}
+    for e in entries() + [ours]:
         how, local = got[e['destination']]
         now[e['destination']] = {'absent': 'missing', 'unknown': 'unknown'}.get(how) or (
             'same' if K.X.sha256(local) == e['sha256'] else 'cut off')
-    return {'mods': K.inside(MODS), 'now': now}
+    how, local = got[SETTINGS]
+    data = K.read(local) if how == 'ok' else b''
+    if now[SETTINGS] == 'cut off' and not OURS.startswith(data):
+        now[SETTINGS] = 'theirs'
+    return {'mods': K.inside(MODS), 'set': {SETTINGS: now.pop(SETTINGS)}, 'free': free_time(data) if data else '', 'now': now}
+
+
+def to_send(st):
+    """The settings file goes first: alone it does nothing, and it is in place whenever the mods are."""
+    return ([] if st['set'][SETTINGS] in ('same', 'theirs') else [settings()]) + entries()
+
+
+def put_there(st):
+    """Send what is missing and read it back. True when all is as it should be."""
+    now = {**st['now'], **st['set']}
+    good = K.transfer(to_send(st), now)
+    st['set'][SETTINGS] = now.pop(SETTINGS)
+    st['now'].update(now)
+    return good
+
+
+def take_away(st, paths):
+    """Delete the mods, and our settings file as long as the game has not made its own out of it. True when all of it is gone."""
+    now = {**st['now'], **st['set']}
+    good = K.delete(paths + [p for p, s in st['set'].items() if s in ('same', 'cut off')], now)
+    st['set'][SETTINGS] = now.pop(SETTINGS)
+    st['now'].update(now)
+    return good
 
 
 def doubts(st):
@@ -98,14 +150,17 @@ def doubts(st):
     other = sorted(n for _, n, _ in st['mods'] if RELATED.search(n) and n not in ours)
     if other:
         out.append('mods/ holds another version of one of them: %s. Two versions of one mod stop the server at its start' % K.few(other))
-    if 'unknown' in st['now'].values():
-        out.append('one of the two files could not be read')
+    if 'unknown' in [*st['now'].values(), *st['set'].values()]:
+        out.append('one of the files could not be read')
     return out
 
 
 def finish(st, title, lines, nxt, rc):
     """The outcome in plain words, last in the log and in the step summary."""
     lines = lines + ['ON THE SERVER NOW: %s: %s' % (n.split('/')[1], s) for n, s in st['now'].items()]
+    if st['free']:
+        lines.append('The settings file of the Tweaks mod is there already and stays as it is. In it the free time of the colonists is ' + {
+            'on': 'on', 'off': 'OFF (disableLeisure = true): whoever has a job never takes a break'}.get(st['free'], 'not readable'))
     K.say('=== ' + title)
     for l in lines:
         K.say('  ' + l)
@@ -147,15 +202,16 @@ def upload(st, log):
             K.F.gha('error', 'nothing was changed: ' + a)
         return finish(st, 'Upload refused, nothing was changed', against + [log],
                       'Lead: the server is as it was before this run. Read the reason above, then %s.' % AGAIN, 1)
-    if set(st['now'].values()) == {'same'}:
+    if set(st['now'].values()) == {'same'} and st['set'][SETTINGS] in ('same', 'theirs'):
         return finish(st, 'Upload: both mods were there already, identical. Nothing was changed', [log], AFTER_UPLOAD, 0)
     K.say('=== ' + CUT_OFF)
     K.tell(CUT_OFF + '\n')
     st['writing'] = True
-    if K.transfer(entries(), st['now']):
-        return finish(st, 'Upload: both mods are on the server, read back and identical', [log], AFTER_UPLOAD, 0)
+    if put_there(st):
+        return finish(st, 'Upload: both mods are on the server, read back and identical', [log] + (
+            [] if st['free'] else ['With them went their setting that colonists keep their free time (%s)' % SETTINGS]), AFTER_UPLOAD, 0)
     K.F.gha('error', 'the upload could not be finished; both files are taken away again')
-    if K.delete(list(st['now']), st['now']):
+    if take_away(st, list(st['now'])):
         return finish(st, 'Upload FAILED, both files were taken away again', ['mods/ is as it was without the two mods', log],
                       'Owner: the server can be started as before, without the two mods. Lead: %s.' % AGAIN, 1)
     return finish(st, 'Upload FAILED, and a file may be left on the server', [log],
@@ -164,12 +220,12 @@ def upload(st, log):
 
 
 def undo(st, log):
-    if set(st['now'].values()) == {'missing'}:
+    if set(st['now'].values()) == {'missing'} and st['set'][SETTINGS] in ('missing', 'theirs'):
         return finish(st, 'Undo: none of the two mods is on the server. Nothing was changed', [log], 'Nothing to do.', 0)
     K.say('=== ' + CUT_OFF)
     K.tell(CUT_OFF + '\n')
     st['writing'] = True
-    if K.delete([n for n, s in st['now'].items() if s != 'missing'], st['now']):
+    if take_away(st, [n for n, s in st['now'].items() if s != 'missing']):
         return finish(st, 'Undo: both mods are gone from the server', [log],
                       'Owner: when the world was already started with the two mods, their blocks and items are lost at the next start, everything else '
                       'stays; only a backup from before them brings back exactly the old state. All players take the two files out again too.', 0)
