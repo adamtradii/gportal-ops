@@ -825,8 +825,10 @@ for tz0 in range((GZ // TILE) * TILE, GZ1 + 1, TILE):
         ra, rb_ = max(tz0, GZ) - GZ, min(tz0 + TILE - 1, GZ1) - GZ; ca, cb = max(tx0, GX) - GX, min(tx0 + TILE - 1, GX1) - GX
         if ra > rb_ or ca > cb or not edit[ra:rb_ + 1, ca:cb + 1].any(): continue
         tiles.append((ra, rb_, ca, cb))
+TAGP = 'ab_'                                          # tag names of this pack: terra:ab_old ... (the game MERGES tags of all enabled packs
+                                                      # by name; the earlier terrain pack also has terra:old and terra:junk)
 def cmd_fill(y0, y1, r, c, r2, c2, block, flt):
-    return 'fill %d %d %d %d %d %d minecraft:%s replace #terra:%s' % (GX + c, y0 + ylo, GZ + r, GX + c2, y1 + ylo, GZ + r2, block, flt)
+    return 'fill %d %d %d %d %d %d minecraft:%s replace #terra:%s%s' % (GX + c, y0 + ylo, GZ + r, GX + c2, y1 + ylo, GZ + r2, block, TAGP, flt)
 stat = {}; units = {'pre': [], 'solid': [], 'shape': []}      # units: (commands, changed cells, volume) of one tile
 def emit(codes, phase, topdown=()):
     for (ra, rb_, ca, cb) in tiles:
@@ -861,7 +863,7 @@ for (cy_, cz_, blk), xs in sorted(by.items(), key=lambda q: (q[0][0], q[0][1], q
     xs = sorted(xs); a = xs[0]; prev = a
     for v in xs[1:] + [None]:
         if v is None or v != prev + 1:
-            road_cmds.append('fill %d %d %d %d %d %d %s replace #terra:old' % (a, cy_, cz_, prev, cy_, cz_, blk)); a = v
+            road_cmds.append('fill %d %d %d %d %d %d %s replace #terra:%sold' % (a, cy_, cz_, prev, cy_, cz_, blk, TAGP)); a = v
         prev = v
 stat['road cells'] = len(road_cmds)
 # 4. biomes: whole 4 x 4 x 4 cells that lie completely inside edited slab columns
@@ -890,7 +892,7 @@ for q in allfill:                                     # hard limits of fill / fi
     assert 0 < v <= 32768, (v, q)
     assert xw <= a[0] <= a[3] <= GX1 and GZ <= a[2] <= a[5] <= GZ1, q
     if p[0] == 'fill':
-        assert p[8] == 'replace' and p[9].startswith('#terra:'), q
+        assert p[8] == 'replace' and p[9].startswith('#terra:' + TAGP), q
         assert edit[a[2] - GZ:a[5] - GZ + 1, a[0] - GX:a[3] - GX + 1].all(), ('a fill box covers a column outside the mask', q)
     else: assert (edit & box)[a[2] - GZ:a[5] - GZ + 1, a[0] - GX:a[3] - GX + 1].all(), ('a biome box covers a column outside the mask', q)
 say('fill commands by kind:', stat)
@@ -993,81 +995,98 @@ def pack(us):                                         # whole tiles per function
         cur_ = cur_ + cmds_; nch += n_; vol += v_
     if cur_: parts.append((cur_, nch, vol))
     return parts
-steps = []                                            # (name, commands, changed cells)
+FP = 'ab_'                                            # every function but the entry points start / reset carries this prefix (the earlier
+                                                      # terrain pack has terra:wait and terra:p0..: none of this pack's steps may share a name with it)
+OBJ, OBJ_RUN, OBJ_FL = 'abt', 'abt_run', 'abt_fl'     # scoreboard objectives of this pack
+steps = []                                            # (name, commands, changed cells, volume)
 for ph, tag_ in (('pre', 'a'), ('solid', 'b'), ('shape', 'c')):
-    for i, (cmds_, n_, v_) in enumerate(pack(units[ph])): steps.append(('%s%d' % (tag_, i), cmds_, n_, v_))
-if road_cmds: steps.append(('road', road_cmds, len(ROAD), len(ROAD)))
-for i in range(0, len(bio_cmds), 400): steps.append(('bio%d' % (i // 400), bio_cmds[i:i + 400], 0, 0))
+    for i, (cmds_, n_, v_) in enumerate(pack(units[ph])): steps.append(('%s%s%d' % (FP, tag_, i), cmds_, n_, v_))
+if road_cmds: steps.append((FP + 'road', road_cmds, len(ROAD), len(ROAD)))
+for i in range(0, len(bio_cmds), 400): steps.append(('%sbio%d' % (FP, i // 400), bio_cmds[i:i + 400], 0, 0))
 chunks = sorted({(cx_, cz_) for cx_ in range(xw >> 4, (GX1 >> 4) + 1) for cz_ in range(GZ >> 4, (GZ1 >> 4) + 1)} |
                 {(cx_, cz_) for (x0, z0, x1, z1) in tpl['forceload'] for cx_ in range(x0 >> 4, (x1 >> 4) + 1) for cz_ in range(z0 >> 4, (z1 >> 4) + 1)})
 holder = lambda c: 'c_%d_%d' % c
 VER = hashlib.sha1(('\n'.join(allfill + [place_cmd] + torch_cmds + plants)).encode()).hexdigest()[:10]
 fn = {}
-T = lambda s_, c_='yellow': 'tellraw @a {"text":"[Airbase] %s","color":"%s"}' % (s_, c_)
-# forceload: chunk by chunk, remembering which ones this run marked, so that only those are released afterwards
-load = ['execute store success score %s terra_fl run forceload add %d %d' % (holder(c), c[0] * 16, c[1] * 16) for c in chunks]
-LOAD_BATCH = 70                                       # chunks marked per step (525 at once froze the lab server for 5.5 s)
+# forceload: chunk by chunk, remembering which ones this run marked, so that only those are released afterwards; marked in small
+# batches growing outward from the gate (525 chunks at once froze the lab server for 5.5 s, 70 at once for 2.7 s)
+seed_c = ((WE - 8) >> 4, 4843 >> 4)
+order = sorted(chunks, key=lambda c: (max(abs(c[0] - seed_c[0]), abs(c[1] - seed_c[1])), c))
+load = ['execute store success score %s %s run forceload add %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in order]
+LOAD_BATCH = 24
 lparts = [load[i:i + LOAD_BATCH] for i in range(0, len(load), LOAD_BATCH)]
-unload = ['execute if score %s terra_fl matches 1 run forceload remove %d %d' % (holder(c), c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove terra_fl']
+unload = ['execute if score %s %s matches 1 run forceload remove %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove ' + OBJ_FL]
 fn['start'] = [
     'execute if data storage terra:airbase {done:1b} run return run say [Airbase] Already built. Nothing to do.',
-    'execute if score busy terra_run matches 1 run return run say [Airbase] Already running. Wait for the Done message.',
-    'scoreboard objectives add terra_run dummy', 'scoreboard players set busy terra_run 1',
-    'scoreboard objectives add terra dummy', 'scoreboard objectives add terra_fl dummy',
-    'scoreboard players set tries terra 0', 'scoreboard players set tplok terra 0', 'scoreboard players set tpltry terra 0',
-    'say [Airbase] Started (pack %s). Loading the area; this can take a minute.' % VER, 'function terra:l0']
+    'execute if score busy %s matches 1 run return run say [Airbase] Already running. Wait for the Done message.' % OBJ_RUN,
+    'scoreboard objectives add %s dummy' % OBJ_RUN, 'scoreboard players set busy %s 1' % OBJ_RUN,
+    'scoreboard objectives add %s dummy' % OBJ, 'scoreboard objectives add %s dummy' % OBJ_FL,
+    'scoreboard players set tries %s 0' % OBJ, 'scoreboard players set tplok %s 0' % OBJ, 'scoreboard players set tpltry %s 0' % OBJ,
+    'say [Airbase] Started (pack %s). Loading the area; this can take a minute.' % VER, 'function terra:%sl0' % FP]
 for i, lp_ in enumerate(lparts):
-    fn['l%d' % i] = lp_ + ['schedule function terra:%s %dt replace' % (('l%d' % (i + 1), 10) if i + 1 < len(lparts) else ('wait', 40))]
-fn['reset'] = ['data remove storage terra:airbase done', 'scoreboard objectives remove terra', 'scoreboard objectives remove terra_run',
-               'say [Airbase] Reset. /function terra:start builds again (trees and grass are not planted twice).']
-fn['wait'] = ['scoreboard players set miss terra 0', 'scoreboard players add tries terra 1'] + \
-             ['execute unless loaded %d 70 %d run scoreboard players add miss terra 1' % (a * 16, b * 16) for a, b in chunks] + [
-    'execute if score miss terra matches 1.. if score tries terra matches ..180 run schedule function terra:wait 20t replace',
-    'execute if score miss terra matches 1.. if score tries terra matches 181.. run function terra:giveup',
-    'execute if score miss terra matches 0 run say [Airbase] Area loaded. Building; this takes a minute or two.',
-    'execute if score miss terra matches 0 run function terra:%s' % steps[0][0]]
-fn['giveup'] = unload + ['say [Airbase] PROBLEM: the area did not finish loading after 3 minutes. Nothing was built. Run /function terra:start again.',
-                         'scoreboard objectives remove terra', 'scoreboard objectives remove terra_run']
+    fn['%sl%d' % (FP, i)] = lp_ + ['schedule function terra:%s %dt replace' % (('%sl%d' % (FP, i + 1), 8) if i + 1 < len(lparts) else (FP + 'wait', 40))]
+fn['reset'] = ['data remove storage terra:airbase done', 'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN,
+               'say [Airbase] Reset. /function terra:start checks everything again; terrain that is finished and the trees and grass are not laid twice.']
+fn[FP + 'wait'] = ['scoreboard players set miss %s 0' % OBJ, 'scoreboard players add tries %s 1' % OBJ] + \
+             ['execute unless loaded %d 70 %d run scoreboard players add miss %s 1' % (a * 16, b * 16, OBJ) for a, b in chunks] + [
+    'execute if score miss %s matches 1.. if score tries %s matches ..180 run schedule function terra:%swait 20t replace' % (OBJ, OBJ, FP),
+    'execute if score miss %s matches 1.. if score tries %s matches 181.. run function terra:%sgiveup' % (OBJ, OBJ, FP),
+    'execute if score miss %s matches 0 run function terra:%sgo' % (OBJ, FP)]
+# the floating rock-cutting wheels must be gone before anything is built (they hang over the road line; the owner removes them first)
+WHEEL = 'offroad:borehead_contraption_entity'
+WBOX = (BX - 2, 60, 4835, 24, 50, 45)                 # x, y, z, dx, dy, dz: the part of the mask under the wheel wall at x -1159
+fn[FP + 'go'] = [
+    'execute if entity @e[type=%s,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d] run return run function terra:%swheels' % ((WHEEL,) + WBOX + (FP,)),
+    'execute if data storage terra:airbase {terrain:1b} run say [Airbase] Area loaded. The terrain is already finished; checking the airbase.',
+    'execute if data storage terra:airbase {terrain:1b} run return run function terra:%stpl' % FP,
+    'say [Airbase] Area loaded. Building; this takes a minute or two.',
+    'function terra:%s' % steps[0][0]]
+fn[FP + 'wheels'] = unload + ['say [Airbase] STOPPED, nothing was changed: the floating rock-cutting wheels still hang over the road line (near x -1159, z 4845 to 4868). Remove them first, then run /function terra:start again.',
+                         'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
+fn[FP + 'giveup'] = unload + ['say [Airbase] PROBLEM: the area did not finish loading after 3 minutes. Nothing was built. Run /function terra:start again.',
+                         'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
 for i, (nm_, cmds_, n_, v_) in enumerate(steps):
-    fn[nm_] = cmds_ + ['schedule function terra:%s 3t replace' % (steps[i + 1][0] if i + 1 < len(steps) else 'tpl')]
+    fn[nm_] = cmds_ + ['schedule function terra:%s 3t replace' % (steps[i + 1][0] if i + 1 < len(steps) else FP + 'tdone')]
+fn[FP + 'tdone'] = ['data modify storage terra:airbase terrain set value 1b', 'schedule function terra:%stpl 3t replace' % FP]
 # the airbase: placed once; the command fails silently inside a function when its area is not loaded, so check a block and retry
 (px_, py_, pz_), pn_ = probes[0]
-fn['tpl'] = ['scoreboard players add tpltry terra 1',
-             'execute if block %d %d %d %s run scoreboard players set tplok terra 1' % (px_, py_, pz_, pn_),
-             'execute unless score tplok terra matches 1 run ' + place_cmd,
-             'execute if block %d %d %d %s run scoreboard players set tplok terra 1' % (px_, py_, pz_, pn_),
-             'execute if score tplok terra matches 1 run schedule function terra:post 3t replace',
-             'execute unless score tplok terra matches 1 if score tpltry terra matches ..14 run schedule function terra:tpl 40t replace',
-             'execute unless score tplok terra matches 1 if score tpltry terra matches 15.. run function terra:fail']
-fn['fail'] = unload + ['say [Airbase] PROBLEM: the airbase structure could not be placed (the terrain is done). Run /function terra:start again or tell the admin.',
-                       'scoreboard objectives remove terra_run']
-PER = 300
+fn[FP + 'tpl'] = ['scoreboard players add tpltry %s 1' % OBJ,
+             'execute if block %d %d %d %s run scoreboard players set tplok %s 1' % (px_, py_, pz_, pn_, OBJ),
+             'execute unless score tplok %s matches 1 run %s' % (OBJ, place_cmd),
+             'execute if block %d %d %d %s run scoreboard players set tplok %s 1' % (px_, py_, pz_, pn_, OBJ),
+             'execute if score tplok %s matches 1 run schedule function terra:%spost 3t replace' % (OBJ, FP),
+             'execute unless score tplok %s matches 1 if score tpltry %s matches ..14 run schedule function terra:%stpl 40t replace' % (OBJ, OBJ, FP),
+             'execute unless score tplok %s matches 1 if score tpltry %s matches 15.. run function terra:%sfail' % (OBJ, OBJ, FP)]
+fn[FP + 'fail'] = unload + ['say [Airbase] PROBLEM: the airbase structure could not be placed (the terrain is done). Run /function terra:start again or tell the admin.',
+                       'scoreboard objectives remove ' + OBJ, 'scoreboard objectives remove ' + OBJ_RUN]
+PER = 100
 pparts = [plants[i:i + PER] for i in range(0, len(plants), PER)]
-fn['post'] = torch_cmds + ['schedule function terra:%s 3t replace' % ('v0' if pparts else 'fin')]
-for i, p in enumerate(pparts):                        # each plant part runs once per world (marker in command storage)
-    fn['v%d' % i] = ['schedule function terra:%s 3t replace' % ('v%d' % (i + 1) if i + 1 < len(pparts) else 'fin'),
+fn[FP + 'post'] = torch_cmds + ['schedule function terra:%s 3t replace' % (FP + 'v0' if pparts else FP + 'fin')]
+for i, p in enumerate(pparts):                        # each plant step runs once per world (marker in command storage)
+    fn['%sv%d' % (FP, i)] = ['schedule function terra:%s 3t replace' % ('%sv%d' % (FP, i + 1) if i + 1 < len(pparts) else FP + 'fin'),
                      'execute if data storage terra:airbase {plants%d:1b} run return 0' % i] + p + ['data modify storage terra:airbase plants%d set value 1b' % i]
 nchk = len(probes) + len(TORCH)
-fn['fin'] = ['scoreboard players set ok terra 0'] + \
-            ['execute if block %d %d %d %s run scoreboard players add ok terra 1' % (*p_, n_) for p_, n_ in probes] + \
-            ['execute if block %d %d %d %s run scoreboard players add ok terra 1' % (q + (TORCH_STATE,)) for q in TORCH] + unload + [
-    'execute if score ok terra matches %d run data modify storage terra:airbase done set value 1b' % nchk,
-    'execute if score ok terra matches %d run data modify storage terra:airbase version set value "%s"' % (nchk, VER),
-    'execute if score ok terra matches %d run say [Airbase] Done. Self-check passed: %d of %d airbase blocks and %d of %d mega torches are in place.' % (nchk, len(probes), len(probes), len(TORCH), len(TORCH)),
-    'execute unless score ok terra matches %d run say [Airbase] PROBLEM: the self-check failed (%d checks expected; see /scoreboard players get ok terra). Tell the admin.' % (nchk, nchk),
-    'execute if score ok terra matches %d run tellraw @a {"text":"[Airbase] Done.","color":"green"}' % nchk,
-    'execute if score ok terra matches %d run scoreboard objectives remove terra' % nchk,
-    'scoreboard objectives remove terra_run']
+fn[FP + 'fin'] = ['scoreboard players set ok %s 0' % OBJ] + \
+            ['execute if block %d %d %d %s run scoreboard players add ok %s 1' % (*p_, n_, OBJ) for p_, n_ in probes] + \
+            ['execute if block %d %d %d %s run scoreboard players add ok %s 1' % (q + (TORCH_STATE, OBJ)) for q in TORCH] + unload + [
+    'execute if score ok %s matches %d run data modify storage terra:airbase done set value 1b' % (OBJ, nchk),
+    'execute if score ok %s matches %d run data modify storage terra:airbase version set value "%s"' % (OBJ, nchk, VER),
+    'execute if score ok %s matches %d run say [Airbase] Done. Self-check passed: %d of %d airbase blocks and %d of %d mega torches are in place.' % (OBJ, nchk, len(probes), len(probes), len(TORCH), len(TORCH)),
+    'execute unless score ok %s matches %d run say [Airbase] PROBLEM: the self-check failed (%d checks expected; see /scoreboard players get ok %s). Tell the admin.' % (OBJ, nchk, nchk, OBJ),
+    'execute if score ok %s matches %d run tellraw @a {"text":"[Airbase] Done.","color":"green"}' % (OBJ, nchk),
+    'execute if score ok %s matches %d run scoreboard objectives remove %s' % (OBJ, nchk, OBJ),
+    'scoreboard objectives remove ' + OBJ_RUN]
 ncmd = sum(len(v) for v in fn.values())
 assert max(len(v) for v in fn.values()) < 60000
 os.makedirs(args.out, exist_ok=True)
 zp = os.path.join(args.out, 'airbase_terrain.zip')
 z_ = zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED)
-tagj = lambda v: json.dumps({'values': [{'id': k_, 'required': False} for k_ in v]})
+tagj = lambda v: json.dumps({'replace': True, 'values': [{'id': k_, 'required': False} for k_ in v]})
 def w(nm, data):
     zi = zipfile.ZipInfo(nm, (2026, 12, 24, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; zi.external_attr = 0o644 << 16; z_.writestr(zi, data)
 w('pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Airbase in natural terrain with the yard road (%s)' % VER}}))
-for nm, v in (('old', tag_old), ('open', tag_open), ('lplant', tag_lplant), ('loose', tag_loose), ('junk', junk_ids)): w('data/terra/tags/block/%s.json' % nm, tagj(v))
+for nm, v in (('old', tag_old), ('open', tag_open), ('lplant', tag_lplant), ('loose', tag_loose), ('junk', junk_ids)): w('data/terra/tags/block/%s%s.json' % (TAGP, nm), tagj(v))
+w('data/terra/tags/block/junk.json', tagj(junk_ids))   # the same list under the old name: read by the verify suite, used by no command of this pack
 ns, nm = tpl['id'].split(':')
 w('data/%s/structure/%s.nbt' % (ns, nm), open(tpl['file'], 'rb').read())
 for k_, v in fn.items(): w('data/terra/function/%s.mcfunction' % k_, '\n'.join(v) + '\n')

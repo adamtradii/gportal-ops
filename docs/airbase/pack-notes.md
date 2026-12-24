@@ -98,3 +98,32 @@ Started 2026-12-24 08:00 UTC. Brief: harden + prove $S/terra/airbase_terrain.zip
   road cells (y + 1, or y + 0.5 on a bottom slab; 0 elsewhere); dr = 0 on road cells, > 4 elsewhere (the old centre-line meaning is gone).
 - Junk tag ids are only changed at exact cells (51): ruin pieces at y >= 69 inside the footprint and 3 carved pumpkins.
 - Embedded sea plants / pumpkins below the surface inside the old slab are left as they are (below N0, not hollows of this pack).
+
+## Lab cycles (newest last)
+- CYCLE 1 (09:42..09:46 UTC, pack 20fca65628, route "yard", pre-rotated template): run 29 s start -> "Done. Self-check passed"; verify suite
+  FAIL: 32 pass / 3 fail (P8, E2, G2) / 1 skipped (R9). Longest tick 5.5 s (the start function marking 525 chunks at once); building
+  ticks 0.3..0.65 s; template placement about 1.3 s. Template from a FUNCTION at y 69 on the prepared ground: 69,762 of 69,762, states
+  right, 26 joining cells = the game's own, 127 block entities. Snapshot $S/runs/1 (world, zip, plan, placement, routes, verify, console).
+  * G2: 13 footprint columns at the gate (x -1132, z 4837..4849) were marked "verge" (H 69) in plan2.npz; world right. FIXED: verge excludes F.
+  * P8: 5 farmland blocks of the buried ruin (y 64) turned to dirt: the pack had filled the air pocket above them (dirt under the
+    airbase). FIXED: under the footprint only cells above the highest solid run of 3 (at or below y 68) are filled; pockets stay.
+  * E2: 16 items from the pack: natural gravel hanging over water in the old sea strip fell when a NEIGHBOURING TILE changed (it is
+    woken 2 ticks after the neighbour's fill, its own tile comes 3+ ticks later), kelp on it broke. FIXED: every sand / gravel block
+    that hangs over nothing today (also stacked on one) and is changed or touches a changed cell is turned to stone in step a0
+    (222 cells). 4 items are NOT the pack: porkchop = a pig that sits inside the slab's dirt at y 67 with Health 2 in the copy
+    (buried by the earlier pack; it dies as soon as its chunk loads); 2 glow ink + 1 essence = 2 glow squid at y -45 that die in
+    every lab load (wheels helper saw the same with no pack).
+  * Own comparison (x/cmp_pred.py: lab world against the generator's predicted block of every cell of the plan volume, 10.7 M cells):
+    450 cells differed outside airbase and new plants: 256 grass -> dirt under new tree trunks (the tree feature does that), 176
+    buried kelp stems -> kelp tips (the block above them changed), 8 water cells of a flooded buried cave drained (flowing water
+    whose source was filled; under 4+ solid blocks), 5 farmland, 4 buried barley, 1 gravel. Fixed: kelp (whole buried stem replaced
+    by stone when the block above it changes, 1,118 cells), barley (buried plant under a new block is filled), farmland, gravel.
+  * torchmaster torchdump prints nothing in this version (pictures helper: FilteredLightManager.getEntries() is empty); the
+    registry is world/data/torchmaster_lights_minecraft_overworld.dat.
+- 09:55 route switched to option "combined" (routes.json version 3, door rows 4778..4797): 1,448 cells in 1,420 columns, 31 keep-clear
+  boxes, 7 lamp posts, 1 jack o lantern to remove first (-1149 72 4828: junk by exact cell). Generator: verge flush with the
+  kerbs, behind it the land may rise 3:1 (was 1:1) so the hill stands as a face round the apron notch; where two limits cross, heights go
+  from one fixed side to the other in proportion to the distances; columns whose step to a neighbour is 3 or more get bare stone
+  (47 columns). Asserts: every keep-clear box lies over edited columns, ground below it, nothing non-natural inside.
+- Other changes for cycle 2: forceload in batches of 70 chunks (functions l0..l7, 10 ticks apart); 25,000 changed cells per step;
+  placement.json carries route.option / route.version / route.file_sha256; routes.json is copied beside the zip.
