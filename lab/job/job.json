@@ -1,18 +1,19 @@
 {
- "name": "camp-c2",
+ "name": "camp-c3",
  "base": {
-  "world": 17804974936,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:42:03Z",
-  "about": "the REAL land as copied 2026-12-24T21:39:23Z UTC (region copy ['17802808486', '17801918785']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
   "function camp:start",
+  "console fill -1180 69 4921 -1170 69 4923 minecraft:air",
+  "console fill -1161 70 4914 -1140 74 4914 minecraft:air",
+  "console setblock -1190 70 4940 minecraft:chest",
+  "function camp:reset => Reset",
   "function camp:start",
-  "colony",
-  "day 6000",
-  "restart",
   "colony"
  ],
  "checks": [],
@@ -22,5 +23,5 @@
  "files": [
   "camp_pack.zip"
  ],
- "sent": "2026-12-24 22:43:06"
+ "sent": "2026-12-24 22:43:22"
 }
