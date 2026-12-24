@@ -1,0 +1,61 @@
+# Lab farm: tests our own data packs on a real server start with the real mods, on GitHub's free machines. Only on the branch lab-farm; every push that changes lab/job/ is one test.
+# No secret, no FTP, no contact with the real server. Everything this job prints or uploads is PUBLIC: no player files, no mod files, no network addresses (lab/farm/README.md).
+name: Lab farm
+on:
+  push:
+    branches: [lab-farm]
+    paths: ['lab/job/**']
+permissions:
+  contents: read               # the checkout and the server pack (a release file of this repository)
+  actions: read                # a region copy or the world of an earlier job (artifacts of this repository)
+concurrency:
+  group: lab-farm-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          nproc; grep -m1 'model name' /proc/cpuinfo; free -m; df -h / | tail -1
+          "$JAVA_HOME_21_X64/bin/java" -version
+          python3 -c "import json;print('RESULT_NAME='+json.load(open('lab/job/job.json'))['name'])" >> "$GITHUB_ENV"
+      - name: Server folder from the cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: server
+          key: farm-server-${{ hashFiles('lab/farm/build_server.py', 'scripts/build_cus2.py', 'scripts/colony_addons.py', 'scripts/patch_loconautics.py') }}
+      - name: Build the server folder (only when the cache has none)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 lab/farm/build_server.py server
+      - name: Keep the server folder in the cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: server
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: The programs a check may need
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy pillow || echo "no numpy"
+      - name: The test
+        run: cat server/.farm-server.json; echo; python3 lab/farm/run_job.py server result world-out
+      - name: The result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ env.RESULT_NAME }}
+          path: result
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: The finished world (a later job can start from it)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-${{ env.RESULT_NAME }}
+          path: world-out
+          retention-days: 3
+          if-no-files-found: ignore
