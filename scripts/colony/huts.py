@@ -220,7 +220,7 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
         'tag @a remove colony_owner', 'tag @s add colony_owner', 'scoreboard players set #owned colony 1', 'scoreboard players set #busy colony 1',
         'scoreboard players set #stop colony 0', 'scoreboard players set #step colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0',
         'scoreboard players set #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #told colony 0',
-        tell('%d buildings are coming, one every %d seconds. Stay online, in the overworld, and off the building sites.' % (n, seconds), who='@s', more=[{'text': ' '}, click('[Stop]', '/function colony:stop', 'red')]),
+        tell('Your base is coming: %d buildings, one every %d seconds. What stands already stays. Please stay online, in the overworld, and off the building sites.' % (n, seconds), who='@s', more=[{'text': ' '}, click('[Stop]', '/function colony:stop', 'red')]),
         'schedule function colony:loop 1s replace']
     F['zz/running'] = ['schedule function colony:loop 1s replace', tell('It is running already. The next building comes in a moment.', 'gold', '@s')]
     F['reset'] = ['# forgets who started the base and where the chain was. Buildings and colony stay.', 'function colony:stop', 'tag @a remove colony_owner', 'scoreboard objectives remove colony', tell('Forgotten. /function colony:start begins again; what stands is skipped.', who='@s')]
@@ -289,13 +289,17 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
     F['zz/again'] = ['scoreboard players add #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #step colony 1', say('Trying the missing ones again.', 'gold')]
     F['zz/firstday'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony firstday %d%s' % (owner, people, ' noraids' if noraids else '')]
     F['zz/firstday_byhand'] = [say('Now by hand: 1. mess hall: put food into its racks and tick it on the page "Menu". 2. Colonists come by themselves (four), more with /minecolonies citizens spawnNew 1.', 'yellow')]
-    S = ['# the list of all buildings, true to what stands in the world', 'scoreboard objectives add colony dummy', 'scoreboard players set #sum colony 0']
+    ask = lambda t, c='green', **k: tell(t, c, '@a[tag=colony_ask]', **k)          # the one who types it gets the answer; run by the chain itself: the owner
+    S = ['# the list of all buildings, true to what stands in the world', 'execute if entity @s[type=minecraft:player] unless entity @a[tag=colony_owner] run return run ' + tell('Nothing was started yet. /function colony:start begins.', 'gold', '@s'),
+         'tag @a remove colony_ask', 'execute if entity @s[type=minecraft:player] run tag @s add colony_ask', 'execute unless entity @s[type=minecraft:player] run tag %s add colony_ask' % who,
+         'scoreboard objectives add colony dummy', 'scoreboard players set #sum colony 0']
     for i, b in enumerate(B, 1):
         ok = 'if loaded %s if block %s %s unless data block %s {colony:0}' % (P(b), P(b), b['block'], P(b)); at = ' (%d %d %d)' % b['hut']
         S += ['scoreboard players set #is colony 0', 'execute %s run scoreboard players set #is colony 1' % ok, 'execute unless loaded %s run scoreboard players set #is colony 2' % P(b),
-              'execute if score #is colony matches 1 run ' + say('+ %s, level %d' % (b['name'], b['level'])), 'execute if score #is colony matches 1 run scoreboard players add #sum colony 1',
-              'execute if score #is colony matches 0 run ' + say('- missing: %s%s' % (b['name'], at), 'red'), 'execute if score #is colony matches 2 run ' + say('? too far away to look: %s%s' % (b['name'], at), 'gray')]
-    S += ['execute if score #sum colony matches %d run ' % n + say('All %d buildings stand.' % n, bold=True), 'execute unless score #sum colony matches %d run ' % n + say('Not complete yet. ', 'gold', more=[click('[Try the missing ones again]', '/function colony:start')])]
+              'execute if score #is colony matches 1 run ' + ask('+ %s, level %d' % (b['name'], b['level'])), 'execute if score #is colony matches 1 run scoreboard players add #sum colony 1',
+              'execute if score #is colony matches 0 run ' + ask('- missing: %s%s' % (b['name'], at), 'red'), 'execute if score #is colony matches 2 run ' + ask('? too far away to look: %s%s' % (b['name'], at), 'gray')]
+    S += ['execute if score #sum colony matches %d run ' % n + ask('All %d buildings stand.' % n, bold=True), 'execute unless score #sum colony matches %d run ' % n + ask('Not complete yet. ', 'gold', more=[click('[Try the missing ones again]', '/function colony:start')])]
+    S.append('tag @a remove colony_ask')
     F['status'] = S
     return F
 

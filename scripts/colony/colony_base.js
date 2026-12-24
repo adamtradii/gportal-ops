@@ -116,6 +116,7 @@ ServerEvents.commandRegistry(event => {
   let people = (player, level, want) => {
     let c = mine(level, player); if (!c) { warn(player, 'No colony found.'); return 0 }
     let m = c.getCitizenManager(), n = 0; m.calculateMaxCitizens()
+    if (!(want > 0)) { say(player, m.getCurrentCitizenCount() + ' people live here, there are beds for ' + m.getMaxCitizens() + '. With a number behind it (/colony people 18) new ones come until so many live here.'); return 1 }
     want = Math.min(want, 25)
     let List = cls('java.util.ArrayList')
     while (m.getCurrentCitizenCount() < want && n < 25) { m.spawnOrCreateCivilian(null, level, new List(), true); n++ }      // the same call as /minecolonies citizens spawnNew
@@ -162,6 +163,8 @@ ServerEvents.commandRegistry(event => {
     people(player, level, parseInt(v[0]) || 14)
     if (done.length) say(player, 'Ready: ' + done.join('; ') + '.')
     say(player, 'Jobs and homes are given out by themselves within a minute. The couriers bring the gear from the depot.')
+    let hour = Number(level.getDayTime()) % 24000
+    if (hour > 12000 && hour < 23500) say(player, 'It is night in the game: your people go to bed first and start work in the morning. The guards are on duty.')
     return 1
   }
 
@@ -211,10 +214,10 @@ ServerEvents.commandRegistry(event => {
   }
 
   let named = (name, job) => Commands.literal(name).executes(ctx => run(ctx, name, (p, l) => job(p, l, '')))
-  let withText = (name, job) => Commands.literal(name).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
+  let withText = (name, job, bare) => (bare ? named(name, job) : Commands.literal(name)).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday)).then(withText('round', round)).then(named('supply', supply)).then(withText('raids', raids)).then(withText('people', (p, l, t) => people(p, l, parseInt(t))))
+  root.then(withText('found', found)).then(withText('look', look)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })
