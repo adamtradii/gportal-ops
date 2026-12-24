@@ -1,0 +1,60 @@
+# The owner's airport -> grassland datapack (pack/datapacks/airport_to_grassland.zip) on the G-Portal server.
+#   check   read-only: list world4/datapacks    upload  add the zip    remove  delete that one zip
+# It does nothing by itself: an op runs /function grassland:start in game. Back up the world first.
+name: Grassland datapack
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, upload, remove]
+        default: check
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  datapack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+          MODE: ${{ inputs.mode }}
+          DIR: world4/datapacks
+          ZIP: airport_to_grassland.zip
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          ftp() {
+            lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
+          set cmd:fail-exit yes
+          set ftp:ssl-allow yes
+          set ftp:use-site-chmod no
+          set net:max-retries 5
+          set net:timeout 40
+          $1
+          bye
+          EOF
+          }
+          ftp "cd $DIR
+          ls"
+          case "$MODE" in
+            upload)
+              ftp "put pack/datapacks/$ZIP -o $DIR/$ZIP"
+              ftp "get $DIR/$ZIP -o back.zip"
+              cmp back.zip "pack/datapacks/$ZIP"
+              echo "upload done, read back and verified";;
+            remove)
+              ftp "rm $DIR/$ZIP"
+              ftp "cd $DIR
+          ls" | tee after.txt
+              if grep -qF "$ZIP" after.txt; then echo "::error::still there"; exit 1; fi
+              echo "remove done";;
+          esac
