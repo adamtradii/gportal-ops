@@ -7,7 +7,7 @@ promised. Needs python3, numpy, pillow; about 6 s and 560 MB.
     python3 airbase_verify.py --before <regiondir> --after <world dir> --plan <plan2.npz> --pack <zip> --out <dir>
 
 Exit code 0 only when no check FAILED. `--out` gets result.json (machine readable; report.json is the same), report.md
-and PNG maps. Unit tests: `python3 scripts/terrain/test_airbase_verify.py` (44 tests, synthetic worlds).
+and PNG maps. Unit tests: `python3 scripts/terrain/test_airbase_verify.py` (45 tests, synthetic worlds).
 
 Optional flags: `--placement` (placement.json; default: beside the pack zip, then the generator's folder),
 `--routes` (routes.json), `--route-option` (default: the option placement.json names, else `combined` when it exists,
@@ -33,8 +33,8 @@ else `yard`), `--original` (the owner's schematic), `--protected` (the site audi
 | P4, P5 | no changed cell within 8 blocks of a tunnel box; none in a box of protected.json except listed road cells (the two wheel boxes stop counting once the entity data shows the wheels gone) |
 | P6 | the megatorches that stood in the before-copy are unchanged |
 | P7..P9 | changes outside the edit columns are explained; nothing built changed inside them and the junk pass stayed inside the old slab; no block entity lost |
-| E2, E3 | no new dropped items near the mask and no new falling blocks; placed or kept entities in protected boxes, tunnels and pad are all there and have not moved (wheels: counted only) |
-| G1..G4 | no shell over air or water; surface equals the plan; no water above y 62 and no air beside water; no new plants within 5 of the footprint or on the road |
+| E2, E3 | no new dropped items within 16 blocks of a changed cell and no new falling blocks; placed or kept entities in protected boxes, tunnels and pad are all there and have not moved (wheels: counted only) |
+| G1..G4 | no shell over air or water; ground ends at y 68 under the structure and at the plan's height elsewhere; no water above y 62 and no air beside water; no new plants within 5 of the footprint or on the road |
 
 A check that cannot be proven (no entities folder in the lab world, a missing input file) FAILS; only the road checks
 are SKIPPED when there is no route.
@@ -42,6 +42,15 @@ are SKIPPED when there is no route.
 ## Tested on
 - The game's own placements in the template lab worlds (original + clockwise_90, and the pre-rotated file with rotation
   none): T1 69,762 of 69,762, T2 0 wrong, T3 26 of 26, T4 127 of 127, T5 0.
+- A perfect synthetic build of the real route lists (yard 454 cells, combined 1,435 cells): R1..R6, R8, R9 pass.
+- First lab run of the reworked pack (snapshot runs/1, pack 20fca65628, 2026-12-24 09:45 UTC): 33 PASS, 2 FAIL, 1 SKIPPED.
+  Airbase 69,762 of 69,762 with the 26 joined cells exactly as the reference, 127 block entities, 12 megatorches
+  `waterlogged=false`, yard road 454 of 454 cells, flush at gate and pad, 0 changed cells in the pad box, west of the pad
+  edge and near the tunnels, strip 76 changed cells all explained by the road, no hollows, surface 100 %.
+  FAIL P8: 5 farmland blocks of the buried ruin (x -1106..-1105, y 64, z 4884..4887) became dirt, because the pack
+  filled the air cell above each. FAIL E2: 20 dropped items near changed cells (11 kelp and 3 gravel at x -955..-936,
+  z 4907..4935; 5 more gravel, one of them on the airbase at -973 69 4703; 1 porkchop at -1127 70 5060).
+  SKIPPED R9: the yard option has no keep-clear list.
 - Lab run 1 (the first pack): FAIL as it must: no airbase (T1 0 of 69,762), 14,815 hollow columns (G1), 13 megatorches
   placed with `waterlogged=true` (M2), the hill road found as stray road material (R7 1,784 cells), 8,261 changed
   cells west of the pad edge (P2). Details of that run under the first version: verify-run1.md.

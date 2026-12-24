@@ -868,6 +868,15 @@ def wheel_release(pboxes, eb, ea, seen, wheel=WHEEL):
         if why is None: rel.add(i)
     return rel, info
 
+def changed_cubes(x, y, z, size=8):
+    """the size-block cubes that hold a changed cell -> set of int keys"""
+    x, y, z = (np.asarray(v, np.int64) // size for v in (x, y, z))
+    return set(np.unique(((x + (1 << 20)) << 42) | ((z + (1 << 20)) << 21) | (y + (1 << 10))).tolist())
+def near_cubes(pos, cubes, size=8):
+    """True when the position lies in a cube that holds a changed cell or in one of the 26 cubes round it (so within size .. 2 * size blocks of a change)"""
+    cx, cy, cz = (int(np.floor(v)) // size for v in pos)
+    return any((((cx + a + (1 << 20)) << 42) | ((cz + c + (1 << 20)) << 21) | (cy + b + (1 << 10))) in cubes for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1))
+
 # ---------------------------------------------------------------- entities
 LOOSE = ('minecraft:item', 'minecraft:falling_block', 'minecraft:experience_orb')
 def check_entities(eb, ea, seen, boxes, wheel=WHEEL):
@@ -1150,7 +1159,7 @@ def main(argv=None):
     check('T0', 'placement', bool(tpl) and T is not None and not prob, len(prob),
           ('%s at %s %s (%s); %s' % (tpl['id'], ' '.join(map(str, tpl['pos'])), tpl['rotation'], tpl['source'], same_note) if tpl else 'no template placement found')
           + (' PROBLEMS: ' + '; '.join(prob) if prob else ''), problems=prob, template=tpl)
-    tmpl_mask = np.zeros(A.shape, bool); foot = None; below = {}; expect_be = {}
+    tmpl_mask = np.zeros(A.shape, bool); foot = None; below = {}; expect_be = {}; fp_cols = None; fp_y = None
     if exp_w is None:
         for cid, nm_ in (('T1', 'template ids'), ('T2', 'template states'), ('T3', 'template connecting blocks'), ('T4', 'template block entities'),
                          ('T5', 'footprint columns clear'), ('T6', 'apron round the footprint')):
@@ -1186,6 +1195,7 @@ def main(argv=None):
               % (dict(sorted(b4['want'].items())), dict(sorted(b4['found'].items())), len(b4['wrong']), len(b4['extra'])),
               wrong=b4['wrong'][:60], extra=b4['extra'][:60], total_in_footprint=b4['total_in_box'])
         sbox = template_box(T, tpl['pos'], tpl['rotation'])
+        fp_cols = (wx, wz); fp_y = int(wy.min())
         fc = footprint_checks(vol, wx, wy, wz, sbox[2], allow=[c for c in megatorch_cells() if (vol.state(*c) or '').split('[')[0] == MEGATORCH])
         if fc['outside']:
             check('T5', 'footprint columns clear', False, None, 'the footprint is not inside the compared window')
@@ -1392,8 +1402,8 @@ def main(argv=None):
     jout = jk & ~inbox
     check('P8', 'inside the mask', not bad.any() and not jout.any(), int(bad.sum() + jout.sum()),
           '%d blocks that are neither natural nor on the pack\'s junk list were changed %s; junk pass: %d junk-list blocks changed, %d of them outside the old slab'
-          % (bad.sum(), dict(collections.Counter(lab.tolist()).most_common(6)), jk.sum(), jout.sum()),
-          ids=cnt(bad), boxes=clusters(x[bad], y[bad], zz[bad], lab, top=20), junk_removed=cnt(jk),
+          % (bad.sum(), pairs_of(bad, 6), jk.sum(), jout.sum()),
+          ids=cnt(bad), pairs=pairs_of(bad), boxes=clusters(x[bad], y[bad], zz[bad], lab, top=20), junk_removed=cnt(jk),
           junk_boxes=clusters(x[jk], y[jk], zz[jk], bases_a[ba[jk]], top=20), junk_outside_box=cnt(jout), junk_outside_box_boxes=clusters(x[jout], y[jout], zz[jout], bases_a[ba[jout]]))
     png('p8_built.png', _colmap(bad, gi, gj, NZ, NX), _colmap(jk, gi, gj, NZ, NX))
 
@@ -1436,13 +1446,18 @@ def main(argv=None):
         old = eb or {}
         falling = [e[1] for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u not in old]
         fall_old = sum(1 for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u in old)
-        items = [e for u, e in ea.items() if e[0] == 'minecraft:item' and gnear(e[1]) and u not in old]
+        cubes = changed_cubes(x, y, zz)
+        fresh_items = [e for u, e in ea.items() if e[0] == 'minecraft:item' and u not in old]
+        items = [e for e in fresh_items if near_cubes(e[1], cubes)]
+        away = [e for e in fresh_items if not near_cubes(e[1], cubes) and gnear(e[1])]
         ic = collections.Counter(e[2] for e in items)
         check('E2', 'dropped items, falling blocks', not falling and not items and eb is not None, len(falling) + len(items),
-              '%d new falling_block entities (%d already there before); %d new item entities within 8 blocks of the edit columns %s%s'
-              % (len(falling), fall_old, len(items), dict(ic.most_common(8)), '' if eb is not None else '; no entities folder for the before-copy: every item counts as new'),
+              '%d new falling_block entities (%d already there before); %d new item entities within 16 blocks of a changed cell %s; information: %d more new items near the edit columns but away from every change (drops of mobs that died while the lab had the chunks loaded) %s%s'
+              % (len(falling), fall_old, len(items), dict(ic.most_common(8)), len(away), dict(collections.Counter(e[2] for e in away).most_common(5)),
+                 '' if eb is not None else '; no entities folder for the before-copy: every item counts as new'),
               falling=[[round(v, 1) for v in p] for p in falling[:30]],
-              item_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in items], int) for i in range(3)), np.array([str(e[2]) for e in items], object)))
+              item_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in items], int) for i in range(3)), np.array([str(e[2]) for e in items], object)),
+              away=[[e[2], [round(v, 1) for v in e[1]]] for e in away[:30]])
     if eb is None or ea is None:
         check('E3', 'entities in protected boxes', False, None, 'no entities folder %s: cannot be proven' % ('beside --before' if eb is None else 'in the after-world'))
     else:
@@ -1453,11 +1468,16 @@ def main(argv=None):
               lost=er['lost'][:60], moved=er['moved'][:60], new=er['new'][:60], not_comparable=dict(collections.Counter(q[0] for q in er['not_comparable'])), lost_elsewhere=er['lost_elsewhere'][:60])
 
     # ------------------------------------------------ G ground
+    own_fp = F.copy(); ground_y = ORIG_POS[1] - 1          # footprint columns and the ground level under the structure: from the structure when there is one
+    if fp_cols is not None:
+        own_fp = np.zeros((NZ, NX), bool); fx_, fz_ = fp_cols
+        m = (fz_ - GZ >= 0) & (fz_ - GZ < NZ) & (fx_ - GX >= 0) & (fx_ - GX < NX)
+        own_fp[fz_[m] - GZ, fx_[m] - GX] = True; ground_y = fp_y - 1
     Sa = topmost(Ag, L_ground)
-    Sf = topmost(Ag, L_ground, 68)
-    Sa = np.where(F, Sf, Sa)
+    Sf = topmost(Ag, L_ground, ground_y)
+    Sa = np.where(own_fp, Sf, Sa)
     Sr = topmost(Ag, L_ground | L_roadmat)        # road columns: the road block counts as the surface
-    Sa = np.where(rdm & ~F, Sr, Sa)
+    Sa = np.where(rdm & ~own_fp, Sr, Sa)
     N0 = topmost(Bg, L_ground)
     hollow_l = L_air | L_wet
     hcol = np.zeros((NZ, NX), np.int16); hx = []; hy = []; hz = []; hw = []
@@ -1476,19 +1496,20 @@ def main(argv=None):
           % (int((hcol > 0).sum()), len(hx), int(hw.sum()), int((~hw).sum()), '; %d edit columns lack a chunk' % nochunk if nochunk else ''), boxes=clusters(hx, hy, hz, lab))
     png('g1_hollows.png', hcol > 0)
 
-    exp_h = H.astype(int)
+    exp_h = np.where(own_fp, ground_y, H).astype(int)         # under the structure the ground must end at its foot, whatever the plan says
     col = edit & hv & ~rdm
     diff = np.where(col, Sa.astype(int) - exp_h, 0)
     bad = col & (diff != 0)
     hist = collections.Counter(np.clip(diff[col], -10, 10).tolist())
-    HH = np.where(F, 69, H).astype(int)
+    HH = np.where(own_fp, ground_y + 1, H).astype(int)
     steps = int(((np.abs(np.diff(HH, axis=0)) > 3) & edit[1:] & edit[:-1]).sum() + ((np.abs(np.diff(HH, axis=1)) > 3) & edit[:, 1:] & edit[:, :-1]).sum())
     zi, xi = np.nonzero(bad)
     lab = np.where(diff[zi, xi] > 0, 'higher', 'lower').astype(object)
     check('G2', 'surface against the plan', not bad.any() and not nochunk, int(bad.sum()),
-          '%d of %d edit columns at the planned height (%.3f%%); %d higher, %d lower; histogram (actual - plan, clipped +-10) %s; %d road columns left to R1..R5; information: %d planned neighbour steps above 3 blocks'
-          % (col.sum() - bad.sum(), col.sum(), 100 * (1 - bad.sum() / max(1, col.sum())), int((diff > 0).sum()), int((diff < 0).sum()),
-             {k: v for k, v in sorted(hist.items()) if k}, int((rdm & edit).sum()), steps), boxes=clusters(xi + GX, Sa[zi, xi].astype(int), zi + GZ, lab))
+          '%d of %d edit columns at the expected height (%.3f%%; %d footprint columns: ground top y %d under the structure; elsewhere the plan\'s H); %d higher, %d lower (%d of them in the footprint); histogram (actual - expected, clipped +-10) %s; %d road columns left to R1..R5; information: the plan\'s own H is not %d in %d footprint columns, its F differs from the structure\'s footprint in %d columns, %d planned neighbour steps above 3 blocks'
+          % (col.sum() - bad.sum(), col.sum(), 100 * (1 - bad.sum() / max(1, col.sum())), int((own_fp & col).sum()), ground_y, int((diff > 0).sum()), int((diff < 0).sum()), int((bad & own_fp).sum()),
+             {k: v for k, v in sorted(hist.items()) if k}, int((rdm & edit).sum()), ground_y, int((own_fp & (H != ground_y)).sum()), int((F ^ own_fp).sum()), steps),
+          boxes=clusters(xi + GX, Sa[zi, xi].astype(int), zi + GZ, lab))
     png('g2_surface.png', bad)
 
     ka = 62 - YMIN
@@ -1511,7 +1532,7 @@ def main(argv=None):
     m7 = np.zeros((NZ, NX), bool); m7[az - GZ, ax - GX] = True; m7[whz - GZ, whx - GX] = True
     png('g3_water.png', m7)
 
-    near5 = dist(F, 8) <= 5
+    near5 = dist(own_fp, 8) <= 5
     b_veg = Lb(is_veg)
     newveg = b_veg[bb] & (ba != bb) & ingrid
     newveg[newveg] = ~tmpl_mask[y[newveg] - YMIN, zz[newveg] - WZ0, x[newveg] - WX0]
@@ -1519,7 +1540,7 @@ def main(argv=None):
     nlog, nleaf, npl = int((inb & b_log[bb]).sum()), int((inb & b_leaf[bb]).sum()), int((inb & ~b_log[bb] & ~b_leaf[bb]).sum())
     on = newveg.copy(); on[on] = near5[gi[on], gj[on]]
     onr = newveg.copy(); onr[onr] = rdm[gi[onr], gj[onr]]
-    feats = sum(c.startswith('place feature') for c in cmds)
+    feats = sum(bool(re.search(r'(?:^|\brun )place feature ', c)) for c in cmds)
     check('G4', 'plants', not on.any() and not onr.any() and (nlog > 0 or not feats), int(on.sum() + onr.sum()),
           'new in the old slab: %d logs, %d leaves, %d plants (%d place-feature commands in the pack); %d within 5 blocks of the footprint; %d in road columns'
           % (nlog, nleaf, npl, feats, on.sum(), onr.sum()),

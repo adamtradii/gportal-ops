@@ -539,6 +539,14 @@ class Entities(unittest.TestCase):
         r = av.check_entities(eb, None, set(), self.BOXES)
         self.assertIsNone(r['wheels_after']); self.assertEqual(r['compared'], 0)
 
+    def test_items_count_only_near_a_changed_cell(self):
+        cubes = av.changed_cubes([-950, -950], [60, 61], [4910, 4910])
+        self.assertTrue(av.near_cubes((-948.3, 62.0, 4912.5), cubes))                # kelp dropped beside the change
+        self.assertTrue(av.near_cubes((-960.0, 70.0, 4900.0), cubes))                # the cube next door
+        self.assertFalse(av.near_cubes((-950.0, -45.0, 4910.0), cubes))              # a squid that died 100 blocks below
+        self.assertFalse(av.near_cubes((-1150.0, 60.0, 4910.0), cubes))
+        self.assertEqual(av.changed_cubes([], [], []), set())
+
     def test_new_item_or_wild_mob_in_a_box_is_not_this_checks_business(self):
         eb = self.base(); ea = dict(eb)
         ea[(10,)] = ('minecraft:item', (-1180.0, 69.0, 4850.0), 'minecraft:wheat_seeds', 0); ea[(11,)] = ('minecraft:zombie', (-1180.0, 69.0, 4851.0), None, av.LIVING)
