@@ -19,13 +19,13 @@ Proven on 24 Dec in the big lab: 364 mods, the finished halls of the hill pack, 
 - Harmless lines in the log: `Error loading blueprint: US Military Base:./blueprints/...` (two per building, the game looks once without the file ending).
 
 ## B. What you do (you are operator; survival or creative, both work)
-1. Join, stay in the overworld, stand on the yard road in front of the headquarters lawn, for example at -1180 70 4878. Do not stand on a building site.
+1. Join and stay in the overworld. A good place to stand and watch is the iron pad beside the pump (-1180 69 4862): it is on no building site.
 2. Type `/colony start`
 3. Watch the chat: "Building 1 of 13: base headquarters" up to "Building 13 of 13: crew quarters 3", one every 5 seconds. The game adds lines like "All land within 2 chunks of ... has been claimed": that is your border growing.
 4. At the end you see 13 plus signs, "All 13 buildings stand." and "14 people live here now".
 5. That is all. Nothing to click. If you leave or the server restarts in the middle, it goes on by itself when you are back (proven).
 
-All commands of the evening together: hill pack about 30 seconds, this one about 2 minutes, no waiting between them.
+All commands of the evening together: airbase about 1 minute, hill about 30 seconds, this one about 2 minutes. Always wait for the Done line of the one before.
 
 ## Your first evening
 1. After about one minute the seven jobs are taken (healer, cook, engineer, two couriers, two guards) and everybody has a bed. The other seven people are your reserve for later buildings. `/colony report` shows who does what.
