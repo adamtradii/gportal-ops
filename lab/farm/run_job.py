@@ -574,13 +574,13 @@ class Job:
         s, bad = self.srv, [c for c in self.checks if c[1] == 'FAIL']
         verdict = 'PASS' if self.checks and not bad else 'FAIL'
         self.facts.update(name=self.spec['name'], verdict=verdict, base=self.spec['base'], commands=self.spec['commands'], files={f: sha(os.path.join(FILES, f)) for f in self.spec.get('files', []) if os.path.isfile(os.path.join(FILES, f))},
-                          checks=self.checks, typed=self.typed, memory_max_mb=s.rss_max, heap_max_mb=s.heap_max, minutes=round((time.time() - self.t0) / 60, 1), machine='%d processors' % os.cpu_count(),
+                          checks=self.checks, typed=self.typed, memory_max_mb=s.rss_max, heap_max_mb=s.heap_max, minutes=round((time.time() - self.t0) / 60, 1), machine='%d x %s' % (os.cpu_count(), next((l.split(':')[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')), '?')),
                           commit=os.environ.get('GITHUB_SHA', ''), run=os.environ.get('GITHUB_RUN_ID', ''))
         json.dump(self.facts, open(os.path.join(self.r, 'result.json'), 'w'), indent=1)
         with open(os.path.join(self.r, 'console.txt'), 'w') as f:
             f.write('\n'.join(self.console))
-        md = ['# %s: %s' % (self.spec['name'], verdict), '', '%s minutes, %d server start(s) (%s s), memory at most %d MB, base "%s", files %s' % (
-            self.facts['minutes'], s.n, ', '.join(map(str, self.facts.get('boots_s', []))), s.rss_max, self.spec['base'].get('name'), ', '.join('%s %s' % (k, v[:12]) for k, v in self.facts['files'].items()) or 'none'), '']
+        md = ['# %s: %s' % (self.spec['name'], verdict), '', '%s minutes, %d server start(s) (%s s), memory at most %d MB, machine %s, base "%s", files %s' % (
+            self.facts['minutes'], s.n, ', '.join(map(str, self.facts.get('boots_s', []))), s.rss_max, self.facts['machine'], self.spec['base'].get('name'), ', '.join('%s %s' % (k, v[:12]) for k, v in self.facts['files'].items()) or 'none'), '']
         md += ['- **%s** %s: %s' % (w, n, t.replace('\n', '\n  ')) for n, w, t in self.checks]
         for t in self.typed:
             md += ['', '### %s' % t['command'], '```'] + ['%s  %s' % (a, b[:500]) for a, b in t['chat'][:200]] + ['```']
