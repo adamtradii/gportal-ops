@@ -265,6 +265,9 @@ LIVE SETTINGS read at 04:20 PT: max-tick-time 600000, view and simulation distan
 - In git the same files are scripts/terrain/airbase_terrain_gen.py (gen2.py), airbase_veg_source.py, airbase_world_array.py and scripts/terrain/airbase_lab/ (rebuild.sh, lab_cycle.sh = cycle7.sh,
   post_cycle.sh = post7.sh, precheck.py, sim/, data/routes.json, data/tunnels.json).
 - `--pad-strip no` = the strip beside the pad stays exactly as it is (then the old 5-high wall stays there).
+- If the suite then fails P2, P4 and P5 with ONE changed cell each, look at the cell: -1191 81 4827 is the owner's solar panel, which switches itself on by day and off by night. Not the pack (see cycle 8);
+  modes `second,night` instead of `second` keep it off when the copy has it off.
+- With the scratchpad gone: precheck.py takes its two lists from airbase_lab/data/ beside it; the generator needs --copy, --sch, --schematic, --protected, --tunnels, --route, --template and --veglib.
 ## What changed in the pack
 - BUILT FROM $S/live/now0422 (lead note 04:25 PT). 0 rock-cutting wheels in that copy, so there is NO kill line in the pack any more; a wheel in the work area is now one of the things that stop the start.
 - CELLS THAT MUST BE THERE ARE SET (O1): the last 4 blocks of every finished column (3 under roads, y 65..68 under the airbase) are filled where they are open (`replace #terra:ab_open`; about 4,900

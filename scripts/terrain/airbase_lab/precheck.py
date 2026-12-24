@@ -27,6 +27,8 @@ WHEEL = 'offroad:borehead_contraption_entity'
 KILL = ((-1197, 70, 4843, -1194, 103, 4873), (-1161, 70, 4843, -1158, 103, 4873))      # the two kill boxes of the pack
 RING = 16
 LISTS = '/tmp/claude-0/s/964308353904/scratchpad'
+def _list(name, there):                               # the copy of the list beside this script (in git: airbase_lab/data/), else the one in the scratchpad
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', name); return here if os.path.exists(here) else LISTS + there
 
 
 # ------------------------------------------------------------------ NBT / region files
@@ -298,8 +300,8 @@ def uuid(e): return ''.join('%08x' % (int(v) & 0xffffffff) for v in e['UUID']) i
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for k in ('old', 'new', 'pack', 'sha256', 'out'): ap.add_argument('--' + k, required=True)
-    ap.add_argument('--routes', default=LISTS + '/road/routes.json', help='the list of the road cells allowed in the strip x -1168..-1163')
-    ap.add_argument('--tunnels', default=LISTS + '/tunnels/tunnels.json', help='the boxes of the owner\'s tunnels')
+    ap.add_argument('--routes', default=_list('routes.json', '/road/routes.json'), help='the list of the road cells allowed in the strip x -1168..-1163')
+    ap.add_argument('--tunnels', default=_list('tunnels.json', '/tunnels/tunnels.json'), help='the boxes of the owner\'s tunnels')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     R = {'FAIL': 0, 'LOOK': 0}; lines = []
 
