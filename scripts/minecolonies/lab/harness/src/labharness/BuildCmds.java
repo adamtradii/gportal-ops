@@ -524,24 +524,166 @@ final class BuildCmds {
      */
     /**
      * Switches off what a citizen without a job does of his own will (strolling, sitting down, eating): it would take the way out of the
-     * hands of the test that drives him. What he does with his legs stays the mod's. @return gives him his will back
+     * hands of the test that drives him. What he does with his legs stays the mod's. A citizen gets his will 40 ticks after he has appeared
+     * (EntityCitizen.initialize): if he is already held by then, it is kept for later too. @return gives him his will back
      */
-    static Runnable hold(AbstractEntityCitizen e) {
-        try {
-            java.lang.reflect.Field f = com.minecolonies.core.entity.citizen.EntityCitizen.class.getDeclaredField("citizenAI");
-            f.setAccessible(true);
-            Object own = f.get(e);
-            f.set(e, new com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.TickRateStateMachine<com.minecolonies.api.entity.ai.statemachine.states.IState>(
-                com.minecolonies.api.entity.ai.statemachine.states.CitizenAIState.IDLE, x -> { }, 5));
-            return () -> {
+    static Held hold(AbstractEntityCitizen e) {
+        return new Held(e);
+    }
+
+    static final class Held implements Runnable {
+        private static final java.lang.reflect.Field WILL;
+        static {
+            try {
+                WILL = com.minecolonies.core.entity.citizen.EntityCitizen.class.getDeclaredField("citizenAI");
+                WILL.setAccessible(true);
+            } catch (NoSuchFieldException x) {
+                throw new IllegalStateException(x);
+            }
+        }
+        private final AbstractEntityCitizen e;
+        private final com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickRateStateMachine<com.minecolonies.api.entity.ai.statemachine.states.IState> own;
+        int late;                                                          // parts of his will he got while he was held
+
+        @SuppressWarnings("unchecked")
+        private Held(AbstractEntityCitizen e) {
+            this.e = e;
+            try {
+                own = (com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickRateStateMachine<com.minecolonies.api.entity.ai.statemachine.states.IState>) WILL.get(e);
+                WILL.set(e, new com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.TickRateStateMachine<com.minecolonies.api.entity.ai.statemachine.states.IState>(
+                    com.minecolonies.api.entity.ai.statemachine.states.CitizenAIState.IDLE, x -> { }, 5) {
+                    @Override
+                    public void addTransition(com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickingTransition<com.minecolonies.api.entity.ai.statemachine.states.IState> t) {
+                        late++;
+                        own.addTransition(t);
+                    }
+                });
+            } catch (IllegalAccessException x) {
+                throw new IllegalStateException(x);
+            }
+        }
+
+        @Override
+        public void run() {
+            try {
+                WILL.set(e, own);
+            } catch (IllegalAccessException x) {
+                throw new IllegalStateException(x);
+            }
+        }
+    }
+
+    /**
+     * lab gatelate <ticks>: from now on a gate or a door opens for a citizen of `lab walk` only this many ticks after he ran against it,
+     * and then once; 0 = as the mod does it (after 0 to 118 ticks, and it may shut again before he is through). In the game such a wait is
+     * chance: this makes every one of them long enough for the mod's stuck handler, which moves his way on by one node after 120 ticks
+     * and by one more every 36 ticks, so that he turns to where the way goes on BEHIND the gate.
+     */
+    static int gateLate;
+
+    static String gateLate(CommandContext<CommandSourceStack> c) {
+        gateLate = LabCommands.i(c, "ticks");
+        return "ticks=" + gateLate;
+    }
+
+    /** lab honey x y z: a day's work for a beekeeper: his hives are registered (a player does that with the tool) and every one is full again; emptied = harvests since the last call */
+    static String honey(CommandContext<CommandSourceStack> c) {
+        IBuilding b = buildingAt(c);
+        if (!(b instanceof com.minecolonies.core.colony.buildings.workerbuildings.BuildingBeekeeper bee)) {
+            throw new IllegalArgumentException("no beekeeper's hut");
+        }
+        net.minecraft.world.level.Level world = b.getColony().getWorld();
+        for (BlockPos p : BlockPos.betweenClosed(b.getCorners().getA(), b.getCorners().getB())) {
+            if (world.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock && !bee.getHives().contains(p) && bee.getHives().size() < bee.getMaximumHives()) {
+                bee.addHive(p.immutable());
+            }
+        }
+        for (com.minecolonies.core.colony.buildings.modules.ItemListModule m : b.getModules(com.minecolonies.core.colony.buildings.modules.ItemListModule.class)) {
+            if (m.getId().equals("flowers") && m.getList().isEmpty()) {
+                m.addItem(new com.minecolonies.api.crafting.ItemStorage(new ItemStack(net.minecraft.world.item.Items.POPPY)));
+            }
+        }
+        int emptied = 0;
+        for (BlockPos p : bee.getHives()) {
+            net.minecraft.world.level.block.state.BlockState s = world.getBlockState(p);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock && s.getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) < 5) {
+                world.setBlockAndUpdate(p, s.setValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL, 5));
+                emptied++;
+            }
+        }
+        return "hives=" + bee.getHives().size() + " of=" + bee.getMaximumHives() + " emptied=" + emptied;
+    }
+
+    /** the gates and doors a walking citizen runs against: when he came, when they opened and shut, and with gateLate their timing */
+    static final class Latch {
+        private static final java.lang.reflect.Field TIMER;
+        static {
+            try {
+                TIMER = com.minecolonies.core.entity.ai.minimal.EntityAIInteractToggleAble.class.getDeclaredField("updateTimer");
+                TIMER.setAccessible(true);
+            } catch (NoSuchFieldException x) {
+                throw new IllegalStateException(x);
+            }
+        }
+        private final AbstractEntityCitizen e;
+        private net.minecraft.world.entity.ai.goal.Goal hand;              // he gets it 40 ticks after he has appeared
+        final JsonArray log = new JsonArray();
+        private final Map<BlockPos, Integer> came = new LinkedHashMap<>();  // the shut ones he has run against, and when
+        private final Map<BlockPos, Boolean> seen = new LinkedHashMap<>();
+
+        Latch(AbstractEntityCitizen e) {
+            this.e = e;
+        }
+
+        /** @return true = open, false = shut, null = neither gate nor door */
+        private Boolean state(BlockPos q) {
+            net.minecraft.world.level.block.state.BlockState s = e.level().getBlockState(q);
+            return s.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock || s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                ? s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) : null;
+        }
+
+        private double off(BlockPos q) {
+            return Math.max(Math.abs(e.getX() - q.getX() - 0.5), Math.abs(e.getZ() - q.getZ() - 0.5));
+        }
+
+        void tick(int now) {
+            if (hand == null) {
+                hand = e.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal())
+                    .filter(g -> g instanceof com.minecolonies.core.entity.ai.minimal.EntityAIInteractToggleAble).findFirst().orElse(null);
+            }
+            net.minecraft.world.level.pathfinder.Path p = e.getNavigation().getPath();
+            BlockPos before = null;                                        // the shut one he stands against
+            if (p != null && !p.isDone()) {
+                for (int i = Math.max(0, p.getNextNodeIndex() - 2); i < Math.min(p.getNextNodeIndex() + 2, p.getNodeCount()); i++) {
+                    BlockPos q = p.getNodePos(i);
+                    if (Boolean.FALSE.equals(state(q)) && Math.abs(e.getY() - q.getY()) < 1.5 && off(q) < 0.95 && (before == null || off(q) < off(before))) {
+                        before = q;
+                    }
+                }
+            }
+            if (before != null && !came.containsKey(before)) {
+                came.put(before, now);
+                log.add(now + " before " + Util.posStr(before));
+            }
+            for (BlockPos q : List.copyOf(came.keySet())) {
+                boolean o = Boolean.TRUE.equals(state(q));
+                if (seen.getOrDefault(q, false) != o) {
+                    seen.put(q, o);
+                    log.add(now + (o ? " opens " : " shuts ") + Util.posStr(q));
+                }
+                if (off(q) > 2.5) {
+                    log.add(now + " away from " + Util.posStr(q));
+                    came.remove(q);
+                    seen.remove(q);
+                }
+            }
+            if (gateLate > 0 && hand != null) {
                 try {
-                    f.set(e, own);
+                    TIMER.setInt(hand, before != null && now - came.get(before) >= gateLate ? 0 : 1000);
                 } catch (IllegalAccessException x) {
                     throw new IllegalStateException(x);
                 }
-            };
-        } catch (ReflectiveOperationException x) {
-            throw new IllegalStateException(x);
+            }
         }
     }
 
@@ -587,27 +729,38 @@ final class BuildCmds {
         root.addProperty("planned_reaches", way != null && way.canReach());
         Map<String, Integer> places = new LinkedHashMap<>();
         JsonArray trace = new JsonArray();                                 // the first 400 ticks, exactly
+        Latch latch = new Latch(e);
+        double[] was = {e.getX(), e.getZ()};
+        int[] still = {0};                                                 // ticks he has not moved for
         Pending.poll("walk", c.getSource().getServer(), ticks + 10, waited -> {
             if (!e.isAlive()) {
                 return "citizen=" + e.getCivilianID() + " died after=" + waited;
             }
+            latch.tick(waited);
             places.merge(String.format(java.util.Locale.ROOT, "%d %.1f %d", e.blockPosition().getX(), e.getY(), e.blockPosition().getZ()), 1, Integer::sum);
             // his navigator is content with a place that only touches the goal's corner: that is an arrival too, not a citizen who hangs
             boolean stopped = waited > 5 && e.getNavigation().isDone() && e.blockPosition().distSqr(to) <= 3;
             boolean there = EntityNavigationUtils.walkToPos(e, to, 1, true) && e.blockPosition().distManhattan(to) <= 1 || stopped;
             if (trace.size() < 400) {
                 net.minecraft.world.level.pathfinder.Path now = e.getNavigation().getPath();
-                trace.add(String.format(java.util.Locale.ROOT, "%d %.4f %.4f %.4f next=%s ground=%b push=%b", waited, e.getX(), e.getY(), e.getZ(),
-                    now == null || now.isDone() ? "-" : Util.posStr(now.getNextNodePos()), e.onGround(), e.horizontalCollision));
+                trace.add(String.format(java.util.Locale.ROOT, "%d %.4f %.4f %.4f next=%s ground=%b push=%b node=%d", waited, e.getX(), e.getY(), e.getZ(),
+                    now == null || now.isDone() ? "-" : Util.posStr(now.getNextNodePos()), e.onGround(), e.horizontalCollision, now == null ? -1 : now.getNextNodeIndex()));
             }
-            if (!there && waited < ticks) {
+            still[0] = Math.abs(e.getX() - was[0]) + Math.abs(e.getZ() - was[1]) < 0.02 ? still[0] + 1 : 0;
+            was[0] = e.getX();
+            was[1] = e.getZ();
+            // the mod frees nobody who is less than 3 blocks from where he wants to go (PathingStuckHandler.checkStuck): he stays for ever
+            boolean stuck = still[0] > 600 && !e.getNavigation().isDone() && e.position().distanceTo(Vec3.atLowerCornerOf(to)) < 3.0;
+            if (!there && !stuck && waited < ticks) {
                 return null;
             }
             root.addProperty("arrived", there);
+            root.addProperty("stuck", stuck);
             root.addProperty("ticks", waited);
             root.add("end", Util.pos(e.blockPosition()));
             root.add("places", counts(places));
             root.add("trace", trace);
+            root.add("gates", latch.log);
             Path2 p = Path2.of(e);
             root.add("path_at_end", p == null ? JsonNull.INSTANCE : p.json());
             e.getNavigation().stop();

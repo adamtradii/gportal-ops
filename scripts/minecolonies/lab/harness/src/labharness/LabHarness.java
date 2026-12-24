@@ -16,6 +16,7 @@ public final class LabHarness {
     public LabHarness(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> LabCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            RecentPlaces.tick(e.getServer());
             Pending.tick(e.getServer());
             BuildCmds.tick(e.getServer());
             TownCmds.tick(e.getServer());
@@ -24,6 +25,7 @@ public final class LabHarness {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> quietWorld(e.getServer()));
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, e -> {
             Pending.clear();
+            RecentPlaces.clear();
             BuildCmds.clear();
             TownCmds.stop();
             WorkCmds.stop();
