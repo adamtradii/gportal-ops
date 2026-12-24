@@ -1,0 +1,10 @@
+{
+ "about": "What belongs to the base kit, written by hand. Rules: docs/airbase/BASE-KIT.md. After a change: python3 scripts/base_kit.py manifest",
+ "entries": [
+  {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base", "destination": "blueprints/us-military-base"},
+  {"kind": "datapack", "source": "pack/datapacks/hill_pack.zip", "destination": "world4/datapacks/hill_pack.zip"},
+  {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip"},
+  {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
+  {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
+ ]
+}

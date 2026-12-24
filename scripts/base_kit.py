@@ -24,9 +24,10 @@ How it stays safe (tests: python3 scripts/test_base_kit.py):
     said for this server's own words about that path only (scripts/ftp_exact.py). A listing alone never decides a write.
   * Order: style pack (its pack.json last: without it the game does not see the folder), data packs, script, settings,
     server.properties. The undo goes the other way round.
-  * A run that is cut off is started again with the same inputs and ends in the same state. A file that holds the first part
-    of the kit's own file is known as a cut upload and written again. An existing file (TOML, server.properties) is changed
-    only while a copy of it lies beside it (SAFE), and that copy repairs it in the next run if this one dies.
+  * A run that is cut off is started again with the same inputs and ends in the same state. From the first write of an upload
+    to its end the file MARK lies in the server's root and names the manifest: whatever then stands under a name of the kit
+    was left by that upload and is written again. An existing file (TOML, server.properties) is changed only while a copy of
+    it lies beside it (SAFE), and that copy repairs it in the next run if this one dies.
   * The program ends by itself: no FTP session outlives LIMIT_S (13 minutes), and it says what it knows.
   * The job log is public. server.properties is never printed, nor is its size or its sha256: with those a short password
     could be guessed. Whatever is printed goes through clean() first.
@@ -60,6 +61,7 @@ WORLD = G.REMOTE_DIR.split('/')[0]          # world4, the world the datapack too
 SCRIPTS = 'kubejs/server_scripts'
 PROPS = 'server.properties'
 SAFE = '.before-base-kit'                   # the copy that lies beside an existing file while that file is being changed
+MARK = 'base-kit-not-finished.txt'          # in the server's root while an upload runs: the sha256 of its manifest
 MODES, WRITE_MODES, CONFIRM_WORD = ('check', 'upload', 'undo'), ('upload', 'undo'), 'STOPPED'
 LIMIT_S = float(os.environ.get('LIMIT_S') or 780)       # the hard end of all FTP sessions, counted from the start
 STEP_S = float(os.environ.get('STEP_S') or 100)         # with less time left than this no further step is begun
@@ -487,7 +489,7 @@ def read_many(want, stage, quiet=False):
     only when lftp itself went on after it, or when the copy has the wanted sha256; it is absent only in the server's own
     words, and only when the session went well to its end. quiet: lftp's words are not printed, they name the paths."""
     out, todo, why = {}, list(want), ''
-    for size in (CHUNK, CHUNK // 4, 5):                       # a slow or dropping server gets smaller portions
+    for size in (CHUNK, CHUNK // 4, 1):                       # a slow or dropping server gets smaller portions
         for part in [todo[n:n + size] for n in range(0, len(todo), size)]:
             local = {p: os.path.join(COPY, stage, p) for p in part}
             for p in part:
@@ -515,20 +517,13 @@ def read_many(want, stage, quiet=False):
     return out
 
 
-def state_of(e, got):
-    """What the server holds under the name of one file of the kit."""
-    st, local = got
-    if st != 'ok':
-        return 'missing' if st == 'absent' else 'unknown'
-    if X.same(e['source'], local):
-        return 'same'
-    there = read(local)
-    return 'cut off' if len(there) < e['size'] and read(e['source']).startswith(there) else 'different'
-
-
-def states(entries, stage):
-    got = read_many({e['destination']: e['sha256'] for e in entries}, stage)
-    return {e['destination']: state_of(e, got[e['destination']]) for e in entries}
+def state_of(e, got, ours):
+    """What the server holds under the name of one file of the kit. ours: an upload of this kit is not finished, so another
+    content is what it has left there ('cut off'), and not a file of somebody else ('different')."""
+    how, local = got
+    if how != 'ok':
+        return 'missing' if how == 'absent' else 'unknown'
+    return 'same' if X.same(e['source'], local) else 'cut off' if ours else 'different'
 
 
 def send(entries):
@@ -555,7 +550,8 @@ def transfer(entries, now):
             say('%d file(s) are not identical yet, sending them again' % len(todo))
             F.nap()
         send(todo)
-        now.update(states(todo, 'readback'))
+        got = read_many({e['destination']: e['sha256'] for e in todo}, 'readback')
+        now.update({e['destination']: state_of(e, got[e['destination']], True) for e in todo})
         todo = [e for e in todo if now[e['destination']] != 'same']
         if X.over():
             break
@@ -621,7 +617,7 @@ def edit(path, base, after, copy_there, secret, work):
             if not X.put(old, path, back, folder=WORLD, remove_first=False):
                 return 'damaged'
             result = 'put back'
-        drop_copy(path, work)
+        drop(path + SAFE, work)
         return result
     finally:
         X.say = loud
@@ -629,9 +625,12 @@ def edit(path, base, after, copy_there, secret, work):
             X.forget(name)
 
 
-def drop_copy(path, work):
-    if X.remove(path + SAFE, os.path.join(work, 'back'), folder=WORLD) != 'removed':
-        F.gha('warning', '%s%s may still be on the server. The game does not read it; the next run removes it.' % (path, SAFE))
+def drop(path, work):
+    """Remove one of this tool's own helpers (a SAFE copy, the MARK). True when it is proven gone. The game reads neither."""
+    if X.remove(path, os.path.join(work, 'back'), folder=WORLD) == 'removed':
+        return True
+    F.gha('warning', '%s may still be on the server. The game does not read it; the next run removes it.' % path)
+    return False
 
 
 # ---------------------------------------------------------------- what is on the server
@@ -644,6 +643,29 @@ def by_file(kit):
     return out
 
 
+def keys_in(path, data):
+    """All keys that a file sets; None when it cannot be read as what it should be."""
+    if path == PROPS:
+        return {k for k, _, _ in P.entries(P.decode(data))[0]}
+    try:
+        out, todo = set(), [('', tomllib.loads(data.decode('utf-8')))]
+    except (ValueError, RecursionError):
+        return None
+    while todo:
+        at, table = todo.pop()
+        out |= {at + '.' + k for k in table}
+        todo += [(at + '.' + k, v) for k, v in table.items() if isinstance(v, dict)]
+    return out
+
+
+def damaged(path, data, whole):
+    """Is this what a run that died in the middle of a write has left? whole = every content the file could rightly have. When
+    somebody has changed the file since then (the game, the panel), it is neither the first part of one of them nor short of a key."""
+    if data in whole:
+        return False
+    return not data or any(w.startswith(data) for w in whole) or not (keys_in(path, whole[0]) or set()) <= (keys_in(path, data) or set())
+
+
 def existing(path, items, data, copy_there):
     """One existing file whose values the kit changes: 'raw' and 'copy' (the bytes of the file and of the copy a run that died
     has left, None = not on the server), 'base' (the bytes to start from), 'cut' (did that run damage it?), 'now' (the present
@@ -651,10 +673,9 @@ def existing(path, items, data, copy_there):
     out = {'raw': data, 'copy': copy_there, 'base': data, 'now': [], 'cut': False, 'why': ''}
     if copy_there is not None:
         try:
-            whole = [copy_there] + [changed(copy_there, items, to) for to in ('new', 'old')]
-            if data not in whole and any(w.startswith(data or b'') for w in whole):       # only the first part is there
+            if damaged(path, data, [copy_there] + [changed(copy_there, items, to) for to in ('new', 'old')]):
                 out.update(base=copy_there, cut=True)
-        except Refused:
+        except Refused:                                       # the copy is not whole: then the file was not touched yet
             pass
     if out['base'] is None:
         return dict(out, why='%s is not on the server' % path)
@@ -699,18 +720,24 @@ def look_props(items, work):
 
 
 def look(kit, work):
-    """Everything this run wants to know, read-only: st['level'] (world, line), st['files'] {path: state}, st['info'] {path: size
-    and sha256 of what is there instead}, st['edits'] {path: existing(...), None when it could not be read}, and look_around."""
+    """Everything this run wants to know, read-only: st['level'] (world, line), st['mark'] (is an upload not finished: of 'this'
+    manifest, of an 'other' one, None = no; 'cut' = it died before it wrote anything else), st['files'] {path: state}, st['info']
+    {path: size and sha256 of what is there instead}, st['edits'] {path: existing(...), None when it could not be read}, and what
+    look_around finds."""
     groups, files = by_file(kit), [e for e in kit['entries'] if e['kind'] in FILES]
     world, line, props = look_props(groups.get(PROPS, []), work)
     st = {'level': (world, line), 'edits': {PROPS: props}}
-    want, over = {e['destination']: e['sha256'] for e in files}, {}
+    want, over = {MARK: None, **{e['destination']: e['sha256'] for e in files}}, {}
     for p in groups:
         if p != PROPS:
             over[p] = WORLD + '/serverconfig/' + p[len('config/'):] if p.startswith('config/') else None
             want.update({n: None for n in (p, p + SAFE, over[p]) if n})
     got = read_many(want, 'before')
-    st['files'] = {e['destination']: state_of(e, got[e['destination']]) for e in files}
+    st['mark'] = {'ok': 'other', 'absent': None}.get(got[MARK][0], 'unknown')
+    if st['mark'] == 'other':
+        text = read(got[MARK][1]).decode('latin-1')
+        st['mark'] = 'this' if text == mark_text(kit) else 'cut' if mark_text(kit).startswith(text) else 'other'
+    st['files'] = {e['destination']: state_of(e, got[e['destination']], st['mark'] == 'this') for e in files}
     st['info'] = {d: '%d bytes, sha256 %s' % (os.path.getsize(got[d][1]), X.sha256(got[d][1])) for d, s in st['files'].items()
                   if s in ('different', 'cut off')}
     for p, o in over.items():
@@ -809,7 +836,7 @@ def doubts(kit, st):
         out.append(line)
     elif world != WORLD:
         out.append('the game loads another world than %s (%s)' % (WORLD, line))
-    unknown = [d for d, s in st['files'].items() if s == 'unknown']
+    unknown = [d for d, s in {MARK: st['mark'], **st['files']}.items() if s == 'unknown']
     if unknown:
         out.append('%d file(s) could not be read (network): %s' % (len(unknown), few(unknown)))
     groups = by_file(kit)
@@ -936,6 +963,8 @@ def do_check(kit, st):
     on = [s for s, _ in rows(kit, st)]
     happened = ['Only looked. Nothing was changed.', 'manifest sha256 %s, %d entries' % (kit['sha256'], len(on)), st['level'][1]]
     happened += ['also there: ' + a for a in around]
+    if st['mark'] in ('this', 'other'):
+        happened.append('an upload of %s manifest was begun and is NOT finished (%s)' % (st['mark'], MARK))
     left_over = [p + SAFE for p, g in st['edits'].items() if g and g['copy'] is not None]
     if left_over:
         happened.append('a run that was cut off left %s: the next upload or undo uses it and removes it' % few(left_over))
@@ -960,7 +989,8 @@ def stopped(kit, st, against):
 def keep(kit, st):
     """Save the server files that are about to be replaced or deleted; the workflow keeps them as an artifact. A script could hold
     a password: of it only size and sha256 are told. Returns sentences, or None when a file cannot be read."""
-    out, going = [], {e['destination']: e['kind'] for e in kit['entries'] if st['files'].get(e['destination']) == 'different'}
+    out, going = [], {e['destination']: e['kind'] for e in kit['entries'] if st['files'].get(e['destination']) in (
+        'different', 'cut off')}
     got = read_many(dict.fromkeys(st['strangers']), 'before')
     if any(how != 'ok' for how, _ in got.values()):
         return None
@@ -982,7 +1012,7 @@ def change_values(kit, st, path, to, work):
     if got['raw'] == after:
         if got['copy'] is not None:
             about_to_write(kit)
-            drop_copy(path, work)
+            drop(path + SAFE, work)
         return True, '%s: nothing to change, the values are right already' % path
     about_to_write(kit)
     how = edit(path, got['base'], after, got['copy'], path == PROPS, work)
@@ -1001,6 +1031,21 @@ def change_values(kit, st, path, to, work):
 NO_TIME = 'the time of this run was used up; the steps that were not begun yet are missing'
 
 
+def mark_text(kit):
+    return kit['sha256'] + '\n'
+
+
+def set_mark(kit, st, work):
+    """Before anything else is written: from now on everybody can see that an upload is not finished."""
+    if st['mark'] != 'this':
+        with open(os.path.join(work, 'mark'), 'w') as f:
+            f.write(mark_text(kit))
+        if not X.put(os.path.join(work, 'mark'), MARK, os.path.join(work, 'back'), folder=WORLD):
+            return False
+        st['mark'] = 'this'
+    return True
+
+
 def file_steps(kit):
     """[(name, entries)] in the order of an upload. pack.json goes on its own after the rest of the style pack: without it the game
     does not see the folder, so half a style pack is never used."""
@@ -1016,24 +1061,26 @@ def do_upload(kit, st, work):
     if against or kept is None:
         return stopped(kit, st, against or ['a file that would be replaced or deleted could not be read (network)'])
     now, happened, bad = st['files'], ['manifest sha256 ' + kit['sha256']] + kept, ''
-    if st['strangers']:
+    if not all(s in ('same', 'set') for s, _ in rows(kit, st)) or st['strangers']:
         about_to_write(kit)
-        if not delete(st['strangers'], {}):
+        if not set_mark(kit, st, work):
+            bad = '%s could not be written, so nothing else was' % MARK
+        elif st['strangers'] and not delete(st['strangers'], {}):
             bad = 'files in %s that are not part of the kit are not proven gone' % kit['folder']
-    for name, entries in file_steps(kit):
+    for name, entries in [] if bad else file_steps(kit):
         todo = [e['destination'] for e in entries if now[e['destination']] != 'same']
-        if bad or not todo:
-            happened += [] if bad else ['%s: %d file(s) were on the server already, identical' % (name, len(entries))]
+        st['info'] = {d: t for d, t in st['info'].items() if d not in todo}
+        if not todo:
+            happened.append('%s: %d file(s) were on the server already, identical' % (name, len(entries)))
         elif left() < STEP_S:
             bad = NO_TIME
+        elif transfer(entries, now):
+            happened.append('%s: %d file(s) uploaded, every one read back and identical' % (name, len(todo)))
         else:
-            about_to_write(kit)
-            st['info'] = {d: t for d, t in st['info'].items() if d not in todo}
-            if transfer(entries, now):
-                happened.append('%s: %d file(s) uploaded, every one read back and identical' % (name, len(todo)))
-            else:
-                bad = '%s: %d of %d file(s) could not be proven' % (name, sum(now[d] != 'same' for d in todo), len(todo))
+            bad = '%s: %d of %d file(s) could not be proven' % (name, sum(now[d] != 'same' for d in todo), len(todo))
         say('%s: %s' % (name, bad or 'on the server and identical'))
+        if bad:
+            break
     for path in sorted(by_file(kit), key=lambda p: p == PROPS):                   # server.properties last of all
         if not bad and left() < STEP_S:
             bad = NO_TIME
@@ -1041,6 +1088,8 @@ def do_upload(kit, st, work):
             worked, text = change_values(kit, st, path, 'new', work)
             happened, bad = happened + ([text] if worked else []), '' if worked else text
     table = [s for s, _ in rows(kit, st)]
+    if not bad and all(s in ('same', 'set') for s in table) and st['mark'] and not drop(MARK, work):
+        bad = 'everything is in place, but %s is not proven gone' % MARK
     if bad or not all(s in ('same', 'set') for s in table):
         F.gha('error', 'the upload is NOT complete: %s' % bad)
         return finish(kit, st, 'Upload NOT complete', happened + ['STOPPED: %s' % bad], NEXT_UNSURE, 1)
@@ -1077,6 +1126,11 @@ def do_undo(kit, st, work):
         else:
             bad = '%s: %d file(s) are not proven gone' % (name, sum(now[d] != 'missing' for d in todo))
         say('%s: %s' % (name, bad or 'gone'))
+    if st['mark'] == 'other':
+        stay.append('%s: the upload of another manifest is not finished' % MARK)
+    elif not bad and st['mark']:
+        about_to_write(kit)
+        bad = '' if drop(MARK, work) else '%s is not proven gone' % MARK
     if not bad and st['own']:
         about_to_write(kit)
         rest = remove_empty(st['own'], kit)
