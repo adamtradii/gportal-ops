@@ -673,3 +673,42 @@ def tank(c, cx, g, cz, d=7, h=7, ladder_side='west', vent=True, band=True, hollo
     if vent:
         slab(c, cx, g + h + 1, cz, P['apron_slab'])
     return [(cx + dx, g + h, cz + dz) for (dx, dz) in sorted(cells)]
+
+
+# ---- MineColonies storage ------------------------------------------------------------------------------------------
+RACK = 'minecolonies:blockminecoloniesrack'
+
+
+def rack(c, x, y, z, facing='south'):
+    """One MineColonies rack (27 slots). Two single racks must never touch sideways: the game merges touching singles
+    into a double rack and the blueprint would no longer describe what stands there. Use rack_pair for two in a row.
+    (Above/below each other is fine.)"""
+    c.set(x, y, z, B(RACK, variant='blockrackemptysingle', facing=facing))
+
+
+def rack_pair(c, x, y, z, toward):
+    """A double rack (54 slots) on two cells: the main half at (x, y, z), the second half one cell further in `toward`
+    (north/south/east/west). States exactly as the game writes them (BlockMinecoloniesRack.updateShape)."""
+    dx, _, dz = DIRS[toward]
+    c.set(x, y, z, B(RACK, variant='blockrackempty', facing=toward))
+    c.set(x + dx, y, z + dz, B(RACK, variant='blockrackair', facing=OPP[toward]))
+
+
+def rack_row(c, x, y, z, along, n, height=1):
+    """n rack cells in a row starting at (x, y, z) going `along` (a direction), `height` cells high: double racks, plus
+    one single at the end when n is odd (kept apart from nothing: a single may touch a double). Returns the cells."""
+    dx, _, dz = DIRS[along]
+    cells = []
+    for h in range(height):
+        i = 0
+        while i < n:
+            px, pz = x + dx * i, z + dz * i
+            if i + 1 < n:
+                rack_pair(c, px, y + h, pz, along)
+                cells += [(px, y + h, pz), (px + dx, y + h, pz + dz)]
+                i += 2
+            else:
+                rack(c, px, y + h, pz, OPP[along])
+                cells.append((px, y + h, pz))
+                i += 1
+    return cells
