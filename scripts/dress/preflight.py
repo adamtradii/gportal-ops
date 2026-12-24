@@ -2,7 +2,7 @@
 """preflight.py <newest world copy> [<copy that was rehearsed>]: what is different on the real world since the rehearsal, sorted by the places the evening touches. Read only, about 20 s.
 Every changed block, chest, machine, vehicle and animal with a name; the places: airbase work, hill work, the 13 building boxes, the pad, the way of the drive, elsewhere."""
 import sys, os, json, re, collections; H = os.path.dirname(os.path.abspath(__file__)); new = os.path.abspath(sys.argv[1]); old = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(H) + '/live/now0422'
-n = os.environ.get('RUN', '6'); P = '%s/runs/%s/parts' % (H, n); sys.argv = ['checks.py', n, '--before', old, '--world', new, '--air', P + '/airbase', '--hill', P + '/hill', '--huts', P + '/colony/huts.json']
+n = os.environ.get('RUN', '8'); P = '%s/runs/%s/parts' % (H, n); sys.argv = ['checks.py', n, '--before', old, '--world', new, '--air', P + '/airbase', '--hill', P + '/hill', '--huts', P + '/colony/huts.json']
 src = open(H + '/checks.py').read().split("if __name__ == '__main__':")[0]; G = {'__name__': 'x', '__file__': H + '/checks.py'}; exec(compile(src, 'checks', 'exec'), G); A = G['A']; np = G['np']; a = G['ap'].parse_args(); a.world = new; a.before = old
 pal = A.Palette(); D, B0, B1, cnt, gone = G['differences'](a, pal); why = G['planned'](a, D); nm = [A.base(s) for s in pal.names]; N = {0: 'elsewhere', 1: 'airbase work', 2: 'hill work', 3: 'building lots'}; look = 0
 print('%d chunks compared, %d gone, %d cells different' % (cnt, len(gone), len(D)))
