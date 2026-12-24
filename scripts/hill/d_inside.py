@@ -56,7 +56,7 @@ class Inside:
         up = sh(d.natural | np.isin(d.k, [C_AIR, C_WATER, C_LAVA, C_PLANT, C_LEAF, C_LOG]), 1) & ~sh(d.PROT | d.PLUG, 1) & ~d.PLUG & ~d.PROT & ~sh(A, 2) & ~sh(d.POST, 1) & ~d.POST
         r2 = d.RREC = inner & ~rib & up; T[r2] = v.id(AIR); d.SOLID &= ~r2; b3 = grow(r2, 1) & ~A & ~r2 & ~d.REC & ~d.OPEN & ~d.NOGO; d.SOLID |= b3; code[r2] = 0; code[b3 & (code == 0)] = ROO; code[sh(r2, -1) & b3] = ROO
         lampcol = np.zeros((v.nz, v.nx), bool)
-        for r in d.roads: lampcol |= r['mask'] & (np.abs(r['across']) < (0.51 if r['width'] % 2 else 1.0)) & np.isin(d.al8, [2, 3, 4, 5, 6])
+        for r in d.roads: lampcol |= r['mask'] & ~r['curve'] & (np.abs(r['across']) < (0.51 if r['width'] % 2 else 1.0)) & np.isin(d.al8, [2, 3, 4, 5, 6])     # no zigzag in the bends
         m = rf & lampcol[None]; code[(m & ~r2) | (sh(m & r2, -1) & d.SOLID)] = LAM; d.lampcol = lampcol
         for s in d.sp:                                                # halls with buildings: short lamp rows over the lots too
             if s.kind != 'hall' or s.id == 'H5': continue

@@ -174,7 +174,7 @@ class Outside:
                 for _ in range(r): dz, dx = dx, -dz
                 st = st.replace('persistent=false', 'persistent=true')         # a set tree keeps its leaves
                 cells.append((y + 1 + dy, zi + dz, xi + dx, st if 'axis' not in st or r % 2 == 0 else st.replace('axis=x', 'axis=T').replace('axis=z', 'axis=x').replace('axis=T', 'axis=z')))
-            bad = [c for c in cells if not (0 <= c[0] < v.ny and 0 <= c[1] < v.nz and 0 <= c[2] < v.nx) or klass(v.states[v.T[c[0], c[1], c[2]]]) not in (C_AIR, C_PLANT) or d.PROT[c[0], c[1], c[2]] or d.LOTAIR[c[0], c[1], c[2]] or (d.PADK[c[1], c[2]] == 3 and c[0] <= y + 7)]
+            bad = [c for c in cells if not (0 <= c[0] < v.ny and 0 <= c[1] < v.nz and 0 <= c[2] < v.nx) or klass(v.states[v.T[c[0], c[1], c[2]]]) not in (C_AIR, C_PLANT) or d.PROT[c[0], c[1], c[2]] or d.LOTAIR[c[0], c[1], c[2]] or ((d.PADK[c[1], c[2]] == 3 or d.ROAD0[c[1], c[2]]) and c[0] <= y + 9)]
             if len(bad) > 0.10 * len(cells) or any(c[1] == zi and c[2] == xi and c[0] <= y + 3 for c in bad): return False
             bs = {c[:3] for c in bad}
             for c in cells:

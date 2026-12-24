@@ -47,6 +47,7 @@ def safe_spots(d, boxes, n=12):
     v = d.v; out = []; k = v.cls(); B = v.B; g = v.id('minecraft:grass_block[snowy=false]')
     inb = np.zeros((v.nz, v.nx), bool)
     for b in boxes: inb[max(0, b[2] - v.z0 - 3):b[5] - v.z0 + 4, max(0, b[0] - v.x0 - 3):b[3] - v.x0 + 4] = True
+    inb |= grow2(d.F0 | d.ROAD0, 2)                                 # not behind the fence of the airbase, not on a road
     cz, cx = 4872 - v.z0, -1190 - v.x0; order = sorted(((abs(z - cz) + abs(x - cx), z, x) for z in range(3, v.nz - 3, 2) for x in range(3, v.nx - 3, 2)))
     for _, z, x in order:
         y = int(d.gh[z, x])
@@ -63,6 +64,7 @@ def probes_for(d, C, n=150):
     v = d.v; T = v.T; ch = C.changed; rng = np.random.default_rng(11); out = []; names = [base(q) for q in v.states]
     sts, cnt = np.unique(T[ch], return_counts=True); words = {'minecraft:air': 'free space'}
     for st, c in sorted(zip(sts.tolist(), cnt.tolist()), key=lambda q: -q[1]):
+        if klass(v.states[st]) == C_PLANT: continue                   # a sheep may eat it before the check
         m = min(14 if c > 3000 else 8 if c > 500 else 3 if c > 20 else 1, c); a = np.argwhere(ch & (T == st)); a = a[rng.permutation(len(a))]; got = []
         for y, z, x in a.tolist():
             if all((y - q[0]) ** 2 + (z - q[1]) ** 2 + (x - q[2]) ** 2 > 100 for q in got) or len(got) < 1: got.append((y, z, x))
