@@ -160,6 +160,8 @@ Good to know:
 - **S3** structurize-1.0.832-1.21.1.jar, read with javap: `ServerStructurePackLoader.onServerStarting` lists the folders in `blueprints/`;
   `StructurePacks.discoverPackAtPath` skips a folder without `pack.json` and puts packs into a map by their `name` (the last one wins);
   `handleClientUpdate` sends a pack to a player when the `version` differs.
+  The name of the folder does not matter: the mod's own packs lie in folders of other names (`sandstone` holds "Desert Oasis",
+  minecolonies-1.1.1368). Commands use the name of the pack, `"US Military Base"`, and not `us-military-base`.
 - **S4** The lab's copy of the pack: `config/structurize-server.toml`, `config/minecolonies-server.toml`, and
   `world/serverconfig/readme.txt`, written by NeoForge: "Any server configs put in this folder will override the corresponding server
   config from <instance path>/config/<config path>".

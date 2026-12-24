@@ -96,6 +96,7 @@ Everything here only reads the server. The one exception is `max-tick-time` in 2
 | [Server file toolbox](https://github.com/adamtradii/gportal-ops/actions/workflows/server-file.yml) | read `config/torchmaster.toml` (2.4); set `max-tick-time` (2.3) |
 | [Copy world regions](https://github.com/adamtradii/gportal-ops/actions/workflows/world-region-copy.yml) | the area as files, and a listing of `world4` (2.6, 2.10, 5) |
 | [Fetch server logs](https://github.com/adamtradii/gportal-ops/actions/workflows/fetch-logs.yml) | only for the newest crash report, addresses hidden (4.6) |
+| [Base kit](https://github.com/adamtradii/gportal-ops/actions/workflows/base-kit.yml) | not part of this run: everything for the base itself in one upload, docs/airbase/BASE-KIT.md |
 
 ### 2.2 What is in world4/datapacks: "World datapack", mode = check
 All other inputs stay as they are. It sends only `cd`, `get` and `ls` **[V: S9]**. It is also the first contact of the new
