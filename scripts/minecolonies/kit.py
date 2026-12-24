@@ -314,6 +314,13 @@ def bed(c, x, y, z, facing, color='green'):
     return (x + dx, y, z + dz)
 
 
+def hut(c, x, y, z, name, facing='south'):
+    """The building's hut block (the blueprint's anchor). name: 'citizen', 'guardtower', 'townhall' ...
+    facing = the side the block's front shows to (use the side people come from)."""
+    c.set(x, y, z, B('minecolonies:blockhut' + name, facing=facing))
+    c.hut = (x, y, z)
+
+
 def barrel(c, x, y, z, facing='up'):
     c.set(x, y, z, B(P['locker'], facing=facing))
 
