@@ -157,7 +157,10 @@ class Life:
 
     # ------------------------------------------------------------------ last look
     def finish(d):
-        v = d.v; T = v.T; B = v.B; T[d.PROT] = B[d.PROT]; kt = v.cls()[T]; free = np.isin(kt, [C_AIR, C_SOFT, C_PLANT]); say = d.notes.append; ch = T != B
+        v = d.v; T = v.T; B = v.B; T[d.PROT] = B[d.PROT]
+        full = np.array([klass(s) in (C_BUILT, C_GROUND, C_GRAV, C_LOG) and not re.search(r'_(wall|stairs|fence|pane|bars|trapdoor|door|sign|button)(\[|$)|chain|lantern|type=top', s) for s in v.states])       # grass under a whole block or a bottom slab turns to dirt anyway
+        dark = np.isin(T, [i for i, s in enumerate(v.states) if base(s) == 'minecraft:grass_block']) & sh(full[T], 1) & ((T != B) | sh(T != B, 1)) & ~d.PROT; T[dark] = v.id('dirt'); d.notes.append('grass under new blocks set to dirt: %d' % dark.sum())
+        kt = v.cls()[T]; free = np.isin(kt, [C_AIR, C_SOFT, C_PLANT]); say = d.notes.append; ch = T != B
         q = d.SWEPT & ~free & ~d.PROT; d.checks = dict(vehicle_hits=v.pos(q)[:20])
         lot = d.LOTAIR.copy()
         for p in d.MARK: lot[p[1] - v.y0, p[2] - v.z0, p[0] - v.x0] = False

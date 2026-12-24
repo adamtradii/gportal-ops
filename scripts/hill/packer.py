@@ -2,9 +2,10 @@
 """packer.py - from the finished world to the datapack: the difference as fill commands in a safe order, many small scheduled steps, and the run framework
 (driver, loading, guards, self-check, release) taken over from the airbase pack's generator (terra/gen2.py), which is proven in six lab runs.
 
-Order of the commands: 0 the plants that stand in changed cells (a plant whose ground goes first would pop off and lie about as seeds), 1 everything that becomes solid where air, water, lava, sand, gravel or plants are today (so nothing can flow or fall later), 2 the digging from the top
+Order of the commands: first of all, in ONE step (one tick), every sand and gravel cell of the mask becomes stone: much of it hangs over natural caves and would fall as soon as
+a neighbour changes. Then 0 the plants that stand in changed cells (a plant whose ground goes first would pop off and lie about as seeds), 1 everything that becomes solid where air, water, lava, sand, gravel or plants are today (so nothing can flow or fall later), 2 the digging from the top
 down, 3 stone into finished blocks (floor, walls, roof), 4 the small things that need a neighbour (slabs, stairs, chains, lamps, doors, signs).
-Sand, gravel, water and lava that become a small thing (4, 5) are turned into stone in phase 1 already, or they would fall or flow as soon as the rock beside them is dug away.
+Water and lava that become a small thing (4, 5) are turned into stone in phase 1 already, or they would flow as soon as the rock beside them is dug away.
 Every cell is written by exactly one final block (only plants are cleared before, and these soft cells filled) and every fill only replaces an explicit list of blocks (`replace #hill:nat` = natural blocks that stand in the changed cells,
 `replace #hill:rub` = the cobblestone plugs and the ruined cellar), so a second pass over a half finished world gives the same result and nothing else is ever overwritten."""
 from hilllib import *
@@ -35,7 +36,7 @@ class Compiled:
     pass
 
 
-def compile_commands(v, rubble, log=print):
+def compile_commands(v, rubble, log=print, inside=None):
     """v.B -> v.T as [(phase, command, cells changed, volume, box)]. rubble = mask of cells that hold cobblestone or old planks and may be replaced"""
     T, B = v.T, v.B; ch = T != B; names = [base(q) for q in v.states]; k = v.cls()
     built = np.isin(k[B], [C_BUILT, C_SOFT]) & ch; bad = built & ~rubble
@@ -50,22 +51,22 @@ def compile_commands(v, rubble, log=print):
     for (x, y, z), nb in sorted(be.items()):                 # signs: one command each, with the text
         q = (y - v.y0, z - v.z0, x - v.x0)
         if ch[q]: single[q] = True; out.append((5, 'fill %d %d %d %d %d %d %s%s replace #%s' % (x, y, z, x, y, z, v.states[T[q]], nb, F('rub' if flt[q] else 'nat')), 1, 1, [x, y, z, x, y, z]))
-    # plants first
+    def exact(need, ph_, st_, tag_):
+        """boxes that cover exactly the cells of need"""
+        if not need.any(): return 0
+        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1))
+        for a in boxes_for(need[sl], need[sl]):
+            c = [int(q_) for q_ in (a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0)]; n = (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1)
+            out.append((ph_, 'fill %d %d %d %d %d %d %s replace #%s' % (*c, st_, F(tag_)), n, n, c))
+        return int(need.sum())
+    # sand and gravel: all of it at once, before anything else is touched
+    loose = exact(ch & (k[B] == C_GRAV), -1, 'minecraft:stone', 'nat'); log('sand and gravel in the mask, turned to stone in the first step: %d cells, %d commands' % (loose, len([1 for q in out if q[0] == -1])))
+    # plants next
     solidpl = np.isin(np.array([n.split(':')[1] for n in names]), ['pumpkin', 'carved_pumpkin', 'jack_o_lantern', 'melon'])      # whole blocks: nothing pops there
     plb, plt_ = (k[B] == C_PLANT) & ~solidpl[B], (k[T] == C_PLANT) & ~solidpl[T]; need = ch & plb; pla = sorted({names[i] for i in np.unique(B[need])}); air = v.states[v.id(AIR)]
-    if need.any():
-        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1))
-        for a in boxes_for(need[sl], need[sl]):
-            c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = int(need[sl][a[0]:a[3] + 1, a[1]:a[4] + 1, a[2]:a[5] + 1].sum())
-            out.append((0, 'fill %d %d %d %d %d %d %s replace #%s' % (*c, air, F('pla')), n, (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1), c))
-    # sand, gravel, water, lava whose final block comes late: stone until then
-    need = ch & np.isin(k[B], [C_GRAV, C_WATER, C_LAVA, C_OTHERFLUID]) & np.isin(ph, [4, 5]); C_soft = int(need.sum())
-    if need.any():
-        yy, zz, xx = np.nonzero(need); y0, z0, x0 = yy.min(), zz.min(), xx.min(); sl = (slice(y0, yy.max() + 1), slice(z0, zz.max() + 1), slice(x0, xx.max() + 1))
-        for a in boxes_for(need[sl], need[sl]):
-            c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1)
-            out.append((1, 'fill %d %d %d %d %d %d minecraft:stone replace #%s' % (*c, F('nat')), n, n, c))
-    log('loose or wet cells that become small things, held by stone until then: %d' % C_soft)
+    exact(need, 0, air, 'pla')
+    # water and lava whose final block comes late: stone until then
+    exact(ch & np.isin(k[B], [C_WATER, C_LAVA, C_OTHERFLUID]) & np.isin(ph, [4, 5]), 1, 'minecraft:stone', 'nat')
     for p_ in (1, 2, 3, 4, 5):
         for f_ in (0, 1):
             m = ch & (ph == p_) & (flt == f_) & ~single
@@ -78,7 +79,9 @@ def compile_commands(v, rubble, log=print):
                     c = [a[2] + x0 + v.x0, a[0] + y0 + v.y0, a[1] + z0 + v.z0, a[5] + x0 + v.x0, a[3] + y0 + v.y0, a[4] + z0 + v.z0]; n = int(need[a[0]:a[3] + 1, a[1]:a[4] + 1, a[2]:a[5] + 1].sum())
                     vol = (a[3] - a[0] + 1) * (a[4] - a[1] + 1) * (a[5] - a[2] + 1); nb = ''
                     out.append((p_, 'fill %d %d %d %d %d %d %s%s replace #%s' % (*c, stn, nb, F('rub' if f_ else 'nat')), n, vol, c))
-    log('commands: %s; cells changed %d' % ({p_: sum(1 for q in out if q[0] == p_) for p_ in (0, 1, 2, 3, 4, 5)}, int(ch.sum())))
+    # the broom: sand or gravel that lies in the free space of the finished halls at the end, whatever brought it there (these cells may lie beside the mask, so only loose blocks are taken)
+    if inside is not None: exact(inside & (T == v.id(AIR)), 6, air, 'loo'); log('broom over the halls: %d commands' % len([1 for q in out if q[0] == 6]))
+    log('commands: %s; cells changed %d' % ({p_: sum(1 for q in out if q[0] == p_) for p_ in (-1, 0, 1, 2, 3, 4, 5)}, int(ch.sum())))
     C = Compiled(); C.cmds = out; C.nat = nat; C.rub = rub; C.pla = pla; C.changed = ch; C.phase = ph
     return C
 
@@ -86,7 +89,7 @@ def compile_commands(v, rubble, log=print):
 def steps_of(cmds):
     """packs the commands into steps: phase by phase, digging from the top down, everything else area by area"""
     steps = []
-    for p_ in (0, 1, 2, 3, 4, 5):
+    for p_ in (-1, 0, 1, 2, 3, 4, 5, 6):
         q = [c for c in cmds if c[0] == p_]
         if p_ == 2: q.sort(key=lambda c: (-c[4][4], c[4][2] >> 5, c[4][0] >> 5, c[4][2], c[4][0]))
         elif p_ == 5: q.sort(key=lambda c: (0 if 'half=lower' in c[1] else 1, c[4][1], c[4][2], c[4][0]))
@@ -94,10 +97,10 @@ def steps_of(cmds):
         cur, n, vol = [], 0, 0; i = 0
         def flush():
             nonlocal cur, n, vol, i
-            if cur: steps.append(('%s%d' % ('pabcde'[p_], i), cur, n, vol)); i += 1
+            if cur: steps.append(('%s%d' % ('gpabcdew'[p_ + 1], i), cur, n, vol)); i += 1
             cur, n, vol = [], 0, 0
         for c in q:
-            if cur and (n + c[2] > BUDGET['cells'] or vol + c[3] > BUDGET['volume'] or len(cur) >= BUDGET['cmds']): flush()
+            if cur and p_ not in (-1, 6) and (n + c[2] > BUDGET['cells'] or vol + c[3] > BUDGET['volume'] or len(cur) >= BUDGET['cmds']): flush()
             cur.append(c[1]); n += c[2]; vol += c[3]
         flush()
     return steps
@@ -202,6 +205,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     fn['notloaded'] = [AGAIN, 'scoreboard players add late %s 1' % OBJ, 'execute if score late %s matches 400.. run function %s' % (OBJ, F('latestop'))]
     fn['latestop'] = [sayl('PROBLEM: part of the area is no longer loaded; the work stopped halfway. Run /function hill:start again. If it stops again, put the backup back and tell the admin.'), 'function ' + F('stop')]
     first = len(seq) + 1
+    broom = [q for q in steps if q[0].startswith('w')]; steps = [q for q in steps if not q[0].startswith('w')]
     for nm, cmds, n, vol in steps: fn['s_' + nm] = need_loaded(cmds) + cmds + ['scoreboard players set m_%s %s 1' % (nm, OBJ)]; seq.append(('s_' + nm, GAP))
     last = len(seq)
     fn['tdone'] = ['execute unless score m_%s %s matches 1 run function %s' % (nm, OBJ, F('s_' + nm)) for nm, _, _, _ in steps] + ['scoreboard players set miss %s 0' % OBJ] + [
@@ -210,6 +214,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     fn['steplist'] = ['execute unless score m_%s %s matches 1 run %s' % (nm, OBJ, sayl('step %s did not finish' % nm)) for nm, _, _, _ in steps] + [sayl('PROBLEM: the work is not complete (steps above). Put the backup back and tell the admin.'), 'function ' + F('stop')]
     seq.append(('tdone', 10)); fn['settle'] = ['return 0']; seq.append(('settle', 100))
     # the digging once more: whatever fell or flowed into the finished halls while the work ran (also when the server was stopped in the middle) goes; everything else is right already
+    for nm, cmds, _, _ in broom: fn['s_' + nm] = need_loaded(cmds) + cmds; seq.append(('s_' + nm, GAP))
     for nm, _, _, _ in steps:
         if nm.startswith('b'): seq.append(('s_' + nm, GAP))
     fn['settle2'] = ['return 0']; seq.append(('settle2', 40)); last = len(seq)
@@ -229,7 +234,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         if gap != GAP: fn['tick'].append('execute if score step %s matches %d run schedule function %s %dt replace' % (OBJ, i, F('tick'), gap))
         fn['tick'].append('execute if score step %s matches %d run return run function %s' % (OBJ, i, F(nm)))
     fn['tick'].append('execute if score step %s matches %d.. run function %s' % (OBJ, len(seq) + 1, F('stop')))
-    tags_b = {'nat': C.nat, 'rub': C.rub, 'pla': C.pla, 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
+    tags_b = {'nat': C.nat, 'rub': C.rub, 'pla': C.pla, 'loo': sorted(GRAV), 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
     tags_e = {'animals': ANIMALS, 'keep': KEEP, 'monsters': MONSTERS, 'selfnamed': ['ars_nouveau:starbuncle']}
     ver = hashlib.sha1(json.dumps([sorted(fn.items()), tags_b, tags_e]).encode()).hexdigest()[:10]
     fn = {k: [q.replace(VER, ver) for q in q_] for k, q_ in fn.items()}

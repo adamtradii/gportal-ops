@@ -77,7 +77,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--plan', required=True); ap.add_argument('--phase', type=float, default=1); ap.add_argument('--before', default=S + 'runs/6/world/region'); ap.add_argument('--out', default=S + 'base/build/out'); ap.add_argument('--no-replay', action='store_true')
     a = ap.parse_args(); t = time.time(); os.makedirs(a.out, exist_ok=True)
     d = Design(a.plan, a.before, a.phase).build(); v = d.v; print('design %.1f s' % (time.time() - t)); [print('   note:', q) for q in d.notes]; print('   kept:', d.kept)
-    C = packer.compile_commands(v, d.PLUG); print('commands %.1f s' % (time.time() - t))
+    ins = d.A | d.REC | d.RREC
+    for q in d.HOLE: ins[q[1] - v.y0, q[2] - v.z0, q[0] - v.x0] = True
+    C = packer.compile_commands(v, d.PLUG, inside=ins & ~d.PROT); print('commands %.1f s' % (time.time() - t))
     steps = packer.steps_of(C.cmds); boxes = work_boxes(d, C.changed); spots = safe_spots(d, boxes); probes = probes_for(d, C)
     assert len(spots) >= 4, spots
     things = standing_things(a.before, boxes); stop = [q for q in things if q[2] == 'stops the run']; print('entities in the work boxes (%d boxes): %s' % (len(boxes), things[:12]))

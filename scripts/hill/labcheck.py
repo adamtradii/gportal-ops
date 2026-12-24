@@ -18,6 +18,8 @@ idx = {}
 def codes(sts): return np.array([idx.setdefault(norm(q), len(idx)) for q in sts])
 W, B, TT = codes(w.states)[w.ids], codes(b.states)[b.ids], codes(states)[T]; nm = {i: q for q, i in idx.items()}
 bad_in = (W != TT) & ch; bad_out = (W != B) & ~ch
+green = np.array([q in ('minecraft:grass_block[snowy=false]', 'minecraft:dirt') for q in nm.values()]); noise = green[W] & np.where(ch, green[TT], green[B]) & (bad_in | bad_out); bad_in &= ~noise; bad_out &= ~noise
+print('grass that turned to dirt or dirt that turned to grass by itself (not counted): %d in the mask, %d outside' % ((noise & ch).sum(), (noise & ~ch).sum()))
 print('1+2 cells in the mask: %d, different from the target: %d; cells outside the mask: %d, changed: %d' % (ch.sum(), bad_in.sum(), (~ch).sum(), bad_out.sum()))
 def show(m, ref, n=25):
     c = {}
