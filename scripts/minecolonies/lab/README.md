@@ -132,7 +132,7 @@ Output files: absolute path, or relative to the server folder.
 | `lab town seeds <item> ..` / `lab town children <n>` | `LAB-OK town seeds fields=8 farm_fields_seeded=5` / `LAB-OK town children children=8` |
 | `lab town prep <0-20>` / `lab town supply on` / `lab town orders <n>` | hives, sifter mesh, compost and study lists as a player sets them, and everybody's food level / every request is filled at once / up to n recipes and one order each for every workshop |
 | `lab town people <out>` / `lab town orderstate <out>` | `LAB-OK town people citizens=151 asleep=119 homeless=8 jobless=50 buildings=82 state=ACTIVE ..` / `LAB-OK town orderstate orders=72 done=53 ..` |
-| `lab town watch start` / `lab town watched <out>` | `LAB-OK town watched samples=2565 stuck_places=93 seats_used=213 beds_used=120 hurt=0 teleports=0 ..` |
+| `lab town watch start` / `lab town watched <out>` | `LAB-OK town watched samples=2565 stuck_places=93 seats_used=213 beds_used=120 hurt=0 teleports=0 ..` (`free_time` in the file: how often anybody has it and what they do in it) |
 | `lab town routes <every n-th> <out>` / `lab town spots <out>` | ways from every building to every other / inside each one from the hut block to every rack, bed, machine and tagged spot; `rows` = not reached, `tight` = steps a body 0.6 wide and 1.8 high does not get through |
 
 ### Failures and what they mean
