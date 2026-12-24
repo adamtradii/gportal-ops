@@ -36,7 +36,7 @@ ap.add_argument('--entities', default=S + 'fresh/entities')
 ap.add_argument('--protected', default='/home/user/wt-audit/docs/airbase/protected.json')
 ap.add_argument('--tunnels', default=S + 'tunnels/tunnels.json')
 ap.add_argument('--route', default=S + 'road/routes.json')
-ap.add_argument('--route-name', default='yard')
+ap.add_argument('--route-name', default='auto', help='option of the route file; auto = "combined" when it exists, else "yard"')
 ap.add_argument('--no-road', action='store_true', help='build without the road even if the route file exists')
 ap.add_argument('--template', default=S + 'template/final/placement.json',
                 help='json of the pre-rotated structure (id, pos, rotation, forceload, file, proof); "none" = the built-in fallback')
@@ -184,8 +184,9 @@ TORCH_STATE = 'torchmaster:megatorch[waterlogged=false]'        # the block's de
 ROAD = []                                             # (x, y, z, block, kind)
 route_src = 'none (no road)'; route_meta = {}
 if not args.no_road and args.route and os.path.exists(args.route):
-    r_ = json.load(open(args.route))
-    opt = (r_.get('options') or {}).get(args.route_name)
+    r_ = json.load(open(args.route)); opts_ = r_.get('options') or {}
+    if args.route_name == 'auto': args.route_name = 'combined' if (opts_.get('combined') or {}).get('cells') else 'yard'
+    opt = opts_.get(args.route_name)
     assert opt and opt.get('cells'), 'no option "%s" with cells in %s' % (args.route_name, args.route)
     for c in opt['cells']:
         cx_, cz_, cy_, blk, kind = int(c[0]), int(c[1]), int(c[2]), str(c[3]), str(c[4])
@@ -194,7 +195,14 @@ if not args.no_road and args.route and os.path.exists(args.route):
         ROAD.append((cx_, cy_, cz_, blk, kind))
     assert len({(c[0], c[1], c[2]) for c in ROAD}) == len(ROAD), 'a road cell is listed twice'
     route_src = '%s option "%s"' % (args.route, args.route_name)
-    route_meta = {k: opt.get(k) for k in ('P', 'profile', 'width', 'length', 'height_change', 'max_step', 'lamp_posts', 'support_needed') if k in opt}
+    route_meta = {k: opt.get(k) for k in ('P', 'profile', 'width', 'length', 'height_change', 'max_step', 'lamp_posts', 'support_needed', 'keep_clear',
+                                          'blocks_to_remove_first', 'apron', 'slope_room', 'door_rows', 'version') if k in opt}
+    for k in ('version', 'door_rows'):                # the file may carry them at the top level as well
+        if k not in route_meta and k in r_: route_meta[k] = r_[k]
+    route_meta['option'] = args.route_name
+    route_meta['file_sha256'] = hashlib.sha256(open(args.route, 'rb').read()).hexdigest()
+    import shutil
+    if os.path.abspath(args.route) != os.path.abspath(os.path.join(args.out, 'routes.json')): shutil.copyfile(args.route, os.path.join(args.out, 'routes.json'))
 strip_ok = str(args.yard_strip_ok).lower() in ('1', 'true', 'yes')
 roadcol = np.zeros((NZ, NX), bool); roadtop = np.full((NZ, NX), -999); roadbot = np.full((NZ, NX), 999)
 roadsurf = np.full((NZ, NX), np.nan); lampcol = np.zeros((NZ, NX), bool)
@@ -212,6 +220,8 @@ roadfix = np.where(lampcol, roadbot, roadtop)         # block y of a road column
 roadlow = roadfix.copy()                              # ground level beside it that does not bury it: a bottom slab sits half a block lower
 for (cx_, cy_, cz_, blk, kind) in ROAD:
     if kind != 'lamp' and 'slab' in blk and 'type=bottom' in blk: roadlow[cz_ - GZ, cx_ - GX] = cy_ - 1
+KEEP_CLEAR = [tuple(int(v) for v in q) for q in (route_meta.get('keep_clear') or [])]      # boxes x0, y0, z0, x1, y1, z1 that must be air
+REMOVE_FIRST = [(int(q[0]), int(q[1]), int(q[2]), str(q[3])) for q in (route_meta.get('blocks_to_remove_first') or [])]
 SUPPORT = set()                                       # (x, y, z) that must be made solid under a road cell (listed by the road helper)
 for q in route_meta.get('support_needed') or []:
     for yy_ in range(int(q[2]), int(q[3]) + 1): SUPPORT.add((int(q[0]), yy_, int(q[1])))
@@ -371,7 +381,7 @@ def surface(can):
     vmin = np.full((NZ, NX), 10 ** 6)
     for dz_ in (-1, 0, 1):
         for dx_ in (-1, 0, 1): vmin = np.minimum(vmin, shift2(np.where(roadcol, roadlow, 10 ** 6), dz_, dx_, 10 ** 6))
-    verge = can & (vmin < 10 ** 5)
+    verge = can & ~F & (vmin < 10 ** 5)
     Hv = vmin.copy()
     untouched = ~box & ~roadcol
     for dz_, dx_ in ((0, 1), (0, -1), (1, 0), (-1, 0)):
@@ -411,20 +421,33 @@ def surface(can):
     H = PY + (H - PY) * ss((D - 4) / np.clip(abs(H - PY) * 1.6, 8, 22))      # flat apron round the fence, then ease into the land
     for _ in range(2):
         p = np.pad(H, 1, mode='edge'); H = (4 * H + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 8
-    # never steeper against fixed ground than 1:1 on land and 2:1 under water (exact heights of the fixed columns)
-    U = np.full(Nw.shape, 1e6); Lw = np.full(Nw.shape, -1e6)
-    for slope, src in ((1.0, ~canw & (fixedH >= SEA)), (2.0, ~canw & (fixedH < SEA))):
-        u = np.where(src, fixedH, 1e6); l = np.where(src, fixedH, -1e6)
-        for _ in range(160):
-            pu = np.pad(u, 1, constant_values=1e6); pl = np.pad(l, 1, constant_values=-1e6); d1, d2_ = slope, slope * 1.414
-            u2 = np.minimum.reduce([u, pu[:-2, 1:-1] + d1, pu[2:, 1:-1] + d1, pu[1:-1, :-2] + d1, pu[1:-1, 2:] + d1, pu[:-2, :-2] + d2_, pu[2:, 2:] + d2_, pu[:-2, 2:] + d2_, pu[2:, :-2] + d2_])
-            l2 = np.maximum.reduce([l, pl[:-2, 1:-1] - d1, pl[2:, 1:-1] - d1, pl[1:-1, :-2] - d1, pl[1:-1, 2:] - d1, pl[:-2, :-2] - d2_, pl[2:, 2:] - d2_, pl[:-2, 2:] - d2_, pl[2:, :-2] - d2_])
-            if (u2 == u).all() and (l2 == l).all(): break
-            u, l = u2, l2
-        U = np.minimum(U, u); Lw = np.maximum(Lw, l)
-    U = U[pz, px]; Lw = Lw[pz, px]
-    # where the two bounds cross, the fixed ground itself is a cliff (a steep natural shore): lean to the nearer side
-    Hc = np.where(Lw > U, (Lw * ds + U * dl) / (ds + dl), np.clip(H, Lw, U))
+    # limits from the fixed columns: natural land 1:1, sea bed 2:1, and from the road and its verge the land may rise as a steep
+    # bank (3:1, a rock face where the hill stands close) but falls away no steeper than 1:1.  Distances to the deciding column are kept.
+    def spread(src, slope, sign):
+        v = np.where(src, fixedH, sign * 1e6); dd = np.where(src, 0., 1e6)
+        for _ in range(200):
+            best_v, best_d = v, dd; changed = False
+            for dz_, dx_, st in ((1, 0, 1.), (-1, 0, 1.), (0, 1, 1.), (0, -1, 1.), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)):
+                cv = shift2(v, dz_, dx_, sign * 1e6) + sign * slope * st; cd = shift2(dd, dz_, dx_, 1e6) + st
+                better = (cv < best_v) if sign > 0 else (cv > best_v)
+                if better.any():
+                    best_v = np.where(better, cv, best_v); best_d = np.where(better, cd, best_d); changed = True
+            v, dd = best_v, best_d
+            if not changed: break
+        return v, dd
+    roadw = np.zeros(Nw.shape, bool); roadw[pz, px] = roadcol | verge
+    groups = ((~canw & ~roadw & (fixedH >= SEA), 1.0, 1.0), (~canw & ~roadw & (fixedH < SEA), 2.0, 2.0), (roadw, 3.0, 1.0))
+    U = np.full(Nw.shape, 1e6); dU = np.full(Nw.shape, 1e6); Lw = np.full(Nw.shape, -1e6); dLo = np.full(Nw.shape, 1e6)
+    for src, s_up, s_dn in groups:
+        if not src.any(): continue
+        u, du_ = spread(src, s_up, 1); l, dl_ = spread(src, s_dn, -1)
+        m_ = u < U; U = np.where(m_, u, U); dU = np.where(m_, du_, dU)
+        m_ = l > Lw; Lw = np.where(m_, l, Lw); dLo = np.where(m_, dl_, dLo)
+    U = U[pz, px]; Lw = Lw[pz, px]; dU = dU[pz, px]; dLo = dLo[pz, px]
+    # where the two bounds cross, the fixed ground itself is a cliff (a steep natural shore, the hill beside the road): go from one
+    # side to the other in proportion to the distances
+    with np.errstate(invalid='ignore', divide='ignore'):
+        Hc = np.where(Lw > U, (Lw * dU + U * dLo) / (dU + dLo), np.clip(H, Lw, U))
     H = np.where(can & (D >= 3), Hc, H)
     H = np.where(D < 3, PY, H); H = np.where(F, PY - 1, H)
     H = np.rint(H).astype(int)
@@ -475,7 +498,12 @@ ruin_g = RUINw[:, pz, px]
 lantern_g = lut(lambda n: n in LANTERNS)[Vg]
 L_filter = {'old': L_nat, 'open': L_open, 'lplant': L_lplant, 'loose': L_grav}
 
-def build_plan(edit, H, extra, floor_y):
+runs3 = np.zeros(Vg.shape, np.int16)
+for y in range(1, PY): runs3[y] = np.where(solid_g[y], runs3[y - 1] + 1, 0)
+gF = topmost(runs3 >= 3).astype(int); del runs3     # under the airbase: top of the highest solid run of 3 at or below y 68
+C_FARM_IDS = mc('farmland dirt_path')
+
+def build_plan(edit, H, extra, floor_y, prestab):
     """Target of every cell the pack may set: A[y - ylo, z, x] = code (0 = leave alone).  extra = cells added by the hazard pass
     {(y, r, c): code}; floor_y = per column the highest y that must stay exactly as it is (a sensitive block sits beside it)."""
     terr = edit & ~roadcol
@@ -483,9 +511,14 @@ def build_plan(edit, H, extra, floor_y):
     wet = tn & (H < SEA); beach = tn & (H <= 64) & (coast < 13) & (D > 5)
     grav = wet | beach
     top = np.where(grav, np.where(gnoise > .3, GRAVEL, SAND), GRASS); sub = np.where(grav, top, DIRT)
+    # rock faces: where the land steps 3 or more to a neighbour (the notch round the door apron, steep banks) bare stone, not grass
+    Hn = np.where(edit, H, N0); step = np.zeros((NZ, NX), int)
+    for dz_, dx_ in ((0, 1), (0, -1), (1, 0), (-1, 0)): step = np.maximum(step, np.abs(Hn - shift2(Hn, dz_, dx_, -999)) * (shift2(Hn, dz_, dx_, -999) > -999))
+    rock = tn & ~grav & (step >= 3) & (H > SEA)
+    top = np.where(rock, CORE, top); sub = np.where(rock, CORE, sub)
     same = tn & (H == N0) & (g0 == N0)                # surface height unchanged and real: the ground itself stays as it is
     lowest = np.where(H - 4 > g0, g0 + 1, np.where(grav, H - 4, H - 3))
-    lowest = np.where(tf, np.minimum(g0 + 1, PY), lowest)
+    lowest = np.where(tf, np.minimum(gF + 1, PY), lowest)
     lowest = np.where(roadcol, roadbot - 3, lowest)
     ylo = int(lowest[edit].min()) - 2
     yhi = int(max(np.maximum(topN, H)[edit].max(), roadtop.max() + CLEAR)) + 2
@@ -499,25 +532,30 @@ def build_plan(edit, H, extra, floor_y):
     A[m & (Y > H) & (Y > SEA)] = AIR
     A[m & (Y > g0) & (Y <= H - 4)] = CORE
     A[b(tn & ~same & grav) & (Y == H - 4)] = CORE     # a solid foot under sand and gravel
-    for code in (DIRT, SAND, GRAVEL):
+    for code in (DIRT, SAND, GRAVEL, CORE):
         A[b(tn & ~same & (sub == code)) & (Y >= H - 3) & (Y < H)] = code
-    for code in (GRASS, SAND, GRAVEL):
+    for code in (GRASS, SAND, GRAVEL, CORE):
         A[b(tn & ~same & (top == code)) & (Y == H)] = code
     # unchanged columns: only bits of natural ground left floating above the surface go
     A[b(same) & (Y > H) & (Y > SEA) & L_ground[cur]] = AIR
     # --- under the airbase: the template lays its own ground layer at y 69; below it only holes are filled
+    #     (buried pockets below solid ground, like the rooms of the old ruin, stay as they are)
     A[b(tf) & (Y >= PY)] = AIR
-    A[b(tf) & (Y == PY - 1)] = DIRT
-    A[b(tf) & (Y >= PY - 4) & (Y < PY - 1)] = FILLD
-    A[b(tf) & (Y > g0) & (Y < PY - 4)] = FILLS
+    A[b(tf) & (Y == PY - 1) & ~L_ground[cur]] = DIRT
+    A[b(tf) & (Y > gF) & (Y >= PY - 4) & (Y < PY - 1)] = FILLD
+    A[b(tf) & (Y > gF) & (Y < PY - 4)] = FILLS
+    # --- road columns: the listed cells are set by their own commands; free height above, support below
+    rc = roadcol & edit
+    A[b(rc & box) & (Y > roadtop)] = AIR                                  # on the old slab everything natural above the road goes
+    A[b(rc & ~box & ~lampcol) & (Y > roadtop) & (Y <= roadtop + CLEAR)] = AIR
+    for (x0, y0, z0, x1, y1, z1) in KEEP_CLEAR:                           # boxes the road helper wants empty (the space in front of the door)
+        e_ = edit[z0 - GZ:z1 - GZ + 1, x0 - GX:x1 - GX + 1]
+        A[max(y0, ylo) - ylo:y1 - ylo + 1, z0 - GZ:z1 - GZ + 1, x0 - GX:x1 - GX + 1][:, e_] = AIR
     # --- the ruin and the lanterns: pieces where the plan needs air (they would stick into the airbase or out of the ground);
     #     a lantern lying exactly in the new surface is taken out too and the surface block laid in its place
     junk = (A == AIR) & (ruin_g[ylo:yhi + 1] | lantern_g[ylo:yhi + 1])
     A[junk] = JUNK
     junktop = b(tn & ~same) & (Y == H) & lantern_g[ylo:yhi + 1] & (A > 0)
-    # --- road columns: the listed cells are set by their own commands; free height above, support below
-    rc = roadcol & edit
-    A[b(rc & ~lampcol) & (Y > roadtop) & (Y <= roadtop + CLEAR)] = AIR
     A[b(rc & box) & (Y < roadbot) & (Y >= roadbot - 3)] = FILLD            # in the yard strip only the listed support blocks
     for (sx_, sy_, sz_) in SUPPORT:
         if edit[sz_ - GZ, sx_ - GX] and ylo <= sy_ <= yhi: A[sy_ - ylo, sz_ - GZ, sx_ - GX] = FILLD
@@ -532,27 +570,34 @@ def build_plan(edit, H, extra, floor_y):
         if GX <= ex_ <= GX1 and GZ <= ez_ <= GZ1 and ylo <= ey_ <= yhi:
             A[max(0, ey_ - 1 - ylo):ey_ + 2 - ylo, max(0, ez_ - 1 - GZ):ez_ + 2 - GZ, max(0, ex_ - 1 - GX):ex_ + 2 - GX] = 0
     junktop &= A > 0
-    return A, ylo, yhi, grav, same, junktop
+    # loose sand / gravel that is turned to stone before anything beside it changes; where the plan has no other block for the cell it stays stone
+    pre3 = np.zeros(A.shape, bool)
+    for (yy_, r, c) in prestab:
+        if ylo <= yy_ <= yhi and edit[r, c]:
+            pre3[yy_ - ylo, r, c] = True
+            if A[yy_ - ylo, r, c] == 0: A[yy_ - ylo, r, c] = STAB
+    return A, ylo, yhi, grav, same, junktop, pre3, rock
 
 tgt_id = np.full(NCODE, -1, np.int64)
 for c_, n_ in TGT.items(): tgt_id[c_] = nid.get(n_, -1)
-def changed_cells(A, ylo, yhi, junktop):
+def changed_cells(A, ylo, yhi, junktop, pre3):
     """cells whose block really changes: the cell passes the filter of its fill and holds another block than the target"""
     cur = Vg[ylo:yhi + 1]
-    ok = junktop.copy()
+    ok = junktop | (pre3 & (A > 0))
     for code in range(1, NCODE):
         m = A == code
         if not m.any(): continue
         if code == JUNK: ok |= m
         else: ok |= m & L_filter[FILT[code]][cur]
-    return ok & (tgt_id[A] != cur)
+    return (ok & (tgt_id[A] != cur)) | (pre3 & (A > 0))
 
 # classes for the simulation of the result
-C_SOLID, C_AIR, C_WATER, C_PLANT, C_GRAV, C_LAVA, C_LICHEN, C_WPLANT, C_SHROOM = range(9)
+C_SOLID, C_AIR, C_WATER, C_PLANT, C_GRAV, C_LAVA, C_LICHEN, C_WPLANT, C_SHROOM, C_FARM = range(10)
 SHROOM = mc('brown_mushroom red_mushroom') | {'biomesoplenty:toadstool'}       # these also pop off when the light changes
 cls_of = np.full(len(names), C_SOLID, np.int8)
 cls_of[L_air] = C_AIR; cls_of[L_fluid] = C_WATER; cls_of[L_wplant] = C_WPLANT; cls_of[L_lplant] = C_PLANT; cls_of[L_grav] = C_GRAV
 cls_of[L_lichen] = C_LICHEN; cls_of[lut(lambda n: n == 'minecraft:lava')] = C_LAVA; cls_of[lut(lambda n: n in SHROOM)] = C_SHROOM
+cls_of[lut(lambda n: n in C_FARM_IDS)] = C_FARM       # farmland and paths turn to dirt under a solid block
 code_cls = np.full(NCODE, C_SOLID, np.int8)
 for c_ in (AIR, JUNK, PLANTAIR): code_cls[c_] = C_AIR
 code_cls[WATER] = C_WATER; code_cls[SAND] = C_GRAV; code_cls[GRAVEL] = C_GRAV
@@ -568,11 +613,11 @@ def ext3(ylo, yhi):
 
 SIDES = ((0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 ALL6 = SIDES + ((1, 0, 0), (-1, 0, 0))
-def simulate(A, ylo, yhi, edit, fixable, junktop):
+def simulate(A, ylo, yhi, edit, fixable, junktop, pre3):
     """Predict what the finished world would do by itself (water flowing, sand or gravel falling, plants popping off).
     Every hazard is seen from a cell X that the pack changes and a sensitive neighbour cell Y that it does not change.
     If Y lies in a column the plan may extend (fixable), Y gets a remedy (returned in fix); otherwise X's column is flagged (haz)."""
-    ch = changed_cells(A, ylo, yhi, junktop)
+    ch = changed_cells(A, ylo, yhi, junktop, pre3)
     before = ext3(ylo, yhi); after = before.copy()
     inner = (slice(2, -2), slice(1, -1), slice(1, -1))
     after[inner] = np.where(ch, code_cls[A], before[inner])
@@ -584,10 +629,15 @@ def simulate(A, ylo, yhi, edit, fixable, junktop):
         dy, dz_, dx_ = sh
         return a[2 + dy:a.shape[0] - 2 + dy, 1 + dz_:a.shape[1] - 1 + dz_, 1 + dx_:a.shape[2] - 1 + dx_]
     aX = after[inner]; cX = chx[inner]
+    pre_x = np.zeros(before.shape, bool); pre_x[inner] = pre3 | (A == STAB)       # already turned to stone first
     isopen = lambda a: (a == C_AIR) | (a == C_PLANT) | (a == C_LICHEN) | (a == C_SHROOM)
     bX = before[inner]
-    holds = lambda a: (a == C_SOLID) | (a == C_GRAV) | (a == C_LAVA)       # a block that sand or gravel can rest on
-    fix = {}; haz = np.zeros((NZ, NX), bool); kinds = {}; where = {}
+    holds = lambda a: (a == C_SOLID) | (a == C_GRAV) | (a == C_LAVA) | (a == C_FARM)       # a block that sand or gravel can rest on
+    fix = {}; haz = np.zeros((NZ, NX), bool); kinds = {}; where = {}; newstab = set()
+    # sand / gravel that hangs over nothing TODAY (also stacked on such a block): it falls as soon as anything beside it changes
+    gb = before == C_GRAV; hb = holds(before)
+    loose = np.zeros(before.shape, bool)
+    for k in range(1, before.shape[0]): loose[k] = gb[k] & (~hb[k - 1] | loose[k - 1])
     hazy = np.full((NZ, NX), -999)                    # highest y of a changing cell that has a sensitive cell beside it (sideways)
     def note(kind, maskX, sh, code):
         if not maskX.any(): return
@@ -599,7 +649,9 @@ def simulate(A, ylo, yhi, edit, fixable, junktop):
         kinds[kind] = kinds.get(kind, 0) + int(len(r))
         w = where.setdefault(kind, [])
         if len(w) < 6: w += [(int(c_ + GX), int(y_ + ylo), int(r_ + GZ)) for y_, r_, c_ in list(zip(yy_, r, c))[:6 - len(w)]]
-        for a_, b_, c_ in zip(yy_[can_fix] + sh[0] + ylo, cr[can_fix], cc[can_fix]): fix[(int(a_), int(b_), int(c_))] = code
+        for a_, b_, c_ in zip(yy_[can_fix] + sh[0] + ylo, cr[can_fix], cc[can_fix]):
+            if code == 'PRESTAB': newstab.add((int(a_), int(b_), int(c_)))
+            else: fix[(int(a_), int(b_), int(c_))] = code
         haz[r[~can_fix], c[~can_fix]] = True
         if sh[0] == 0 and sh != (0, 0, 0): np.maximum.at(hazy, (r[~can_fix], c[~can_fix]), yy_[~can_fix] + ylo)
         else: np.maximum.at(hazy, (r[~can_fix], c[~can_fix]), 10 ** 6)       # above / below or the cell itself: no level to stop at
@@ -611,18 +663,24 @@ def simulate(A, ylo, yhi, edit, fixable, junktop):
             note('new water beside new air', cX & (aX == C_WATER) & cY & isopen(aY), sh, None)
         if sh != (-1, 0, 0):
             note('new air beside old water', cX & isopen(aX) & ~cY & ((aY == C_WATER) | (aY == C_WPLANT)), sh, None)
-        # sand or gravel that hangs over nothing falls when a neighbour changes
+        # sand or gravel that hangs over nothing falls when a neighbour changes (also when it is only woken up between two steps of the run)
+        note('loose sand or gravel beside a change', cX & nb(loose, sh) & ~nb(pre_x, sh), sh, 'PRESTAB')
         below_Y = nb(after, (sh[0] - 1, sh[1], sh[2]))
-        note('loose sand or gravel beside a change', cX & ~cY & (aY == C_GRAV) & ~holds(below_Y), sh, STAB)
+        note('sand or gravel losing its support', cX & ~cY & (aY == C_GRAV) & ~holds(below_Y) & ~nb(loose, sh), sh, STAB)
         # plants and other things that may come off when a neighbour changes
         if sh == (1, 0, 0): note('land plant on a changed block', cX & ~cY & (bY == C_PLANT), sh, PLANTAIR)
+        if sh == (-1, 0, 0):
+            note('plant buried under a new block', cX & holds(aX) & ~cY & ((bY == C_PLANT) | (bY == C_SHROOM)), sh, FILLD)
+            note('water plant buried under a new block', cX & holds(aX) & ~cY & (bY == C_WPLANT), sh, FILLS)
+            note('farmland or path under a new block', cX & holds(aX) & ~holds(bX) & ~cY & (bY == C_FARM), sh, None)
         note('mushroom beside a change', cX & ~cY & (bY == C_SHROOM), sh, PLANTAIR)
         note('glow lichen losing its wall', cX & holds(bX) & ~holds(aX) & ~cY & (bY == C_LICHEN), sh, None)
         note('lava beside new water or air', cX & ~holds(aX) & ~cY & (bY == C_LAVA), sh, None)
     note('water plant losing its footing', cX & ~holds(aX) & ~nb(chx, (1, 0, 0)) & (nb(before, (1, 0, 0)) == C_WPLANT), (1, 0, 0), None)
+    note('loose sand or gravel that changes', cX & loose[inner] & ~pre_x[inner], (0, 0, 0), 'PRESTAB')
     newloose = cX & (aX == C_GRAV) & ~holds(nb(after, (-1, 0, 0)))
     note('new sand or gravel without support', newloose, (0, 0, 0), None)
-    return ch, fix, haz, hazy, kinds, where
+    return ch, fix, haz, hazy, kinds, where, newstab
 
 # ------------------------------------------------------------------ mask: iterate until plan, protection and simulation agree
 cheb = lambda m, r: maxfilt(np.where(m, 1, -999), r) > 0
@@ -634,10 +692,10 @@ for rnd in range(6):
     can = box & ~frozen & ~roadcol
     H, coast, verge, nbnd = surface(can)
     edit = can | roadcol
-    extra = {}; n0 = int(dropped.sum()); floor_y = np.full((NZ, NX), -999)
-    for it in range(40):
-        A, ylo, yhi, grav, same, junktop = build_plan(edit, H, extra, floor_y)
-        ch, fix, haz, hazy, kinds, where_ = simulate(A, ylo, yhi, edit, edit & ~roadcol, junktop)
+    extra = {}; prestab = set(); n0 = int(dropped.sum()); floor_y = np.full((NZ, NX), -999)
+    for it in range(60):
+        A, ylo, yhi, grav, same, junktop, pre3, rock = build_plan(edit, H, extra, floor_y, prestab)
+        ch, fix, haz, hazy, kinds, where_, newstab = simulate(A, ylo, yhi, edit, edit & ~roadcol, junktop, pre3)
         # a slab column whose cut would touch something sensitive beside it stops its cut at that level instead (keeps its own rock there)
         stop = haz & ~roadcol & ~F & (hazy < 10 ** 5) & (hazy > -999)
         if stop.any():
@@ -648,14 +706,19 @@ for rnd in range(6):
             haz = haz & ~stop
         low = np.where(ch.any(0), ylo + np.argmax(ch, 0), 999)
         bad = edit & ~exempt & (low < CEILg + 4)      # too close above something protected
+        for (yy_, r, c), v in list(fix.items()):      # a buried water plant: take the whole stem below it in one go
+            if v == FILLS and L_wplant[Vg[yy_, r, c]]:
+                k = yy_ - 1
+                while k > 0 and L_wplant[Vg[k, r, c]]: fix[(k, r, c)] = FILLS; k -= 1
         newfix = {k: v for k, v in fix.items() if extra.get(k) != v}
-        say('  round %d pass %d: edit %d columns, changed cells %d; too close to protected %d; rim hazards %d; cells to add %d %s' % (
-            rnd, it, int(edit.sum()), int(ch.sum()), int(bad.sum()), int(haz.sum()), len(newfix), kinds))
+        newstab = newstab - prestab
+        say('  round %d pass %d: edit %d columns, changed cells %d; too close to protected %d; rim hazards %d; cells to add %d, loose sand / gravel to fix first %d %s' % (
+            rnd, it, int(edit.sum()), int(ch.sum()), int(bad.sum()), int(haz.sum()), len(newfix), len(newstab), kinds))
         if (haz & roadcol).any():
             road_haz = {k: where_[k] for k in where_}
         d_ = (bad | haz) & ~roadcol
-        if not d_.any() and not newfix and not stop.any(): break
-        extra.update(newfix)
+        if not d_.any() and not newfix and not newstab and not stop.any(): break
+        extra.update(newfix); prestab |= newstab
         for m_, k_ in ((bad & ~roadcol, 'too close to something protected'), (haz & ~roadcol & ~bad, 'rim hazard')): why[k_] = why.get(k_, 0) + int(m_.sum())
         if (bad & F).any():
             say('STOP: protected blocks under the airbase footprint'); sys.exit(4)
@@ -673,8 +736,21 @@ freeze = (frozen0 & ~bank) | dropped
 REPORT['columns'] = {'edit': int(edit.sum()), 'box': int(box.sum()), 'footprint': int(F.sum()), 'road': int(roadcol.sum()), 'road_in_yard_strip': int((roadcol & ~box).sum()),
                      'freeze_zone': int((frozen0 & ~bank).sum()), 'freeze_zone_opened_for_road_banks': int(bank.sum()), 'left_alone_by_the_checks': why,
                      'box_not_edited': int((box & ~edit).sum()), 'verge': int(verge.sum()), 'cut_stopped_at_a_sensitive_level': int((floor_y > -999).sum())}
-REPORT['simulation'] = {'kinds_last_pass': kinds, 'cells_added': {BLOCK[c_] + ' ' + FILT[c_]: sum(1 for v in extra.values() if v == c_) for c_ in set(extra.values())}}
-say('mask settled: edit %d columns (box %d); left alone: %s; cells added by the hazard pass: %s' % (int(edit.sum()), int(box.sum()), why, REPORT['simulation']['cells_added']))
+REPORT['simulation'] = {'kinds_last_pass': kinds, 'cells_added': {BLOCK[c_] + ' ' + FILT[c_]: sum(1 for v in extra.values() if v == c_) for c_ in set(extra.values())},
+                        'loose_sand_gravel_turned_to_stone_first': int(pre3.sum() + (A == STAB).sum() - (pre3 & (A == STAB)).sum()), 'rock_face_columns': int(rock.sum())}
+say('mask settled: edit %d columns (box %d); left alone: %s; cells added by the hazard pass: %s; loose sand / gravel made stone first: %d; rock-face columns: %d' % (
+    int(edit.sum()), int(box.sum()), why, REPORT['simulation']['cells_added'], REPORT['simulation']['loose_sand_gravel_turned_to_stone_first'], int(rock.sum())))
+# keep-clear boxes and the blocks the road helper wants gone first
+for (x0, y0, z0, x1, y1, z1) in KEEP_CLEAR:
+    sub_ = np.s_[z0 - GZ:z1 - GZ + 1, x0 - GX:x1 - GX + 1]
+    assert edit[sub_].all(), ('a keep-clear box covers a column the pack does not edit', (x0, y0, z0, x1, y1, z1))
+    assert (np.where(roadcol[sub_], roadtop[sub_], H[sub_]) < y0).all(), ('ground or road inside a keep-clear box', (x0, y0, z0, x1, y1, z1))
+    a_ = A[max(y0, ylo) - ylo:y1 - ylo + 1][:, sub_[0], sub_[1]]; c_ = Vg[max(y0, ylo):y1 + 1][:, sub_[0], sub_[1]]
+    stay = ~L_air[c_] & ~((a_ == AIR) & L_nat[c_]) & ~(a_ == JUNK)
+    assert not stay.any(), ('something that is not natural stands in a keep-clear box', (x0, y0, z0, x1, y1, z1), sorted({names[i] for i in np.unique(c_[stay])}))
+for (rx_, ry_, rz_, rid_) in REMOVE_FIRST:
+    assert names[Vg[ry_, rz_ - GZ, rx_ - GX]] == rid_ and A[ry_ - ylo, rz_ - GZ, rx_ - GX] == JUNK, ('block to remove first is not handled', (rx_, ry_, rz_, rid_))
+REPORT['keep_clear_boxes'] = len(KEEP_CLEAR)
 
 # ------------------------------------------------------------------ hard asserts (decisions D1, D2): where the pack may change anything at all
 cur = Vg[ylo:yhi + 1]
@@ -767,9 +843,10 @@ def emit(codes, phase, topdown=()):
 # 0. before anything else: the pieces of the ruin and the lanterns, every land plant inside the changed volume (taken out first so that
 #    none pops off and drops an item when its ground changes), loose sand and gravel beside a change
 lp = L_lplant[cur] & ch & (A != PLANTAIR)
-A_final = A; A = A_final.copy(); A[lp] = PLANTAIR; A[junktop] = JUNK
+A_final = A; A = A_final.copy(); A[lp] = PLANTAIR; A[junktop] = JUNK; A[pre3] = STAB
+ch_final = ch; ch = ch | (A == STAB)
 emit((JUNK, PLANTAIR, STAB), 'pre')
-A = A_final                                           # their cells get their final block in the later phases
+A = A_final; ch = ch_final                            # their cells get their final block in the later phases
 # 1. everything that becomes solid below the new surface (water and air under new land, plugs), tile by tile: no new water or air yet
 emit((FILLS, CORE), 'solid')
 # 2. the new shape, tile by tile: clear above the surface (top down), water, then the soil layers, sand and gravel on their finished
@@ -907,7 +984,7 @@ REPORT['cells_added_list'] = [[int(c + GX), int(y_), int(r + GZ), BLOCK[v] + ' <
 say('cells added by the hazard pass:', REPORT['cells_added_list'])
 
 # ------------------------------------------------------------------ functions
-BUDGET_CH, BUDGET_VOL, BUDGET_CMD = 40000, 1500000, 400       # per function: changed cells, cells looked at, commands
+BUDGET_CH, BUDGET_VOL, BUDGET_CMD = 25000, 1000000, 400       # per function: changed cells, cells looked at, commands
 def pack(us):                                         # whole tiles per function
     parts = []; cur_ = []; nch = vol = 0
     for cmds_, n_, v_ in us:
@@ -929,16 +1006,20 @@ fn = {}
 T = lambda s_, c_='yellow': 'tellraw @a {"text":"[Airbase] %s","color":"%s"}' % (s_, c_)
 # forceload: chunk by chunk, remembering which ones this run marked, so that only those are released afterwards
 load = ['execute store success score %s terra_fl run forceload add %d %d' % (holder(c), c[0] * 16, c[1] * 16) for c in chunks]
+LOAD_BATCH = 70                                       # chunks marked per step (525 at once froze the lab server for 5.5 s)
+lparts = [load[i:i + LOAD_BATCH] for i in range(0, len(load), LOAD_BATCH)]
 unload = ['execute if score %s terra_fl matches 1 run forceload remove %d %d' % (holder(c), c[0] * 16, c[1] * 16) for c in chunks] + ['scoreboard objectives remove terra_fl']
 fn['start'] = [
-    'execute if data storage terra:airbase {done:1b} run return run tellraw @a {"text":"[Airbase] Already built. Nothing to do.","color":"yellow"}',
-    'execute if score busy terra_run matches 1 run return run tellraw @a {"text":"[Airbase] Already running.","color":"yellow"}',
+    'execute if data storage terra:airbase {done:1b} run return run say [Airbase] Already built. Nothing to do.',
+    'execute if score busy terra_run matches 1 run return run say [Airbase] Already running. Wait for the Done message.',
     'scoreboard objectives add terra_run dummy', 'scoreboard players set busy terra_run 1',
     'scoreboard objectives add terra dummy', 'scoreboard objectives add terra_fl dummy',
     'scoreboard players set tries terra 0', 'scoreboard players set tplok terra 0', 'scoreboard players set tpltry terra 0',
-    'say [Airbase] Started (pack %s). Loading the area; this can take a minute.' % VER] + load + ['schedule function terra:wait 40t replace']
+    'say [Airbase] Started (pack %s). Loading the area; this can take a minute.' % VER, 'function terra:l0']
+for i, lp_ in enumerate(lparts):
+    fn['l%d' % i] = lp_ + ['schedule function terra:%s %dt replace' % (('l%d' % (i + 1), 10) if i + 1 < len(lparts) else ('wait', 40))]
 fn['reset'] = ['data remove storage terra:airbase done', 'scoreboard objectives remove terra', 'scoreboard objectives remove terra_run',
-               T('Reset. /function terra:start builds again (trees and grass are not planted twice).')]
+               'say [Airbase] Reset. /function terra:start builds again (trees and grass are not planted twice).']
 fn['wait'] = ['scoreboard players set miss terra 0', 'scoreboard players add tries terra 1'] + \
              ['execute unless loaded %d 70 %d run scoreboard players add miss terra 1' % (a * 16, b * 16) for a, b in chunks] + [
     'execute if score miss terra matches 1.. if score tries terra matches ..180 run schedule function terra:wait 20t replace',
@@ -999,7 +1080,10 @@ np.savez(os.path.join(args.out, 'plan2.npz'), H=H, edit=edit, F=F, dr=dr, box=bo
          verge=verge, bank=bank, same=same, changed=ch.any(0), lowest=np.where(ch.any(0), ylo + np.argmax(ch, 0), -999))
 json.dump({'template': {k_: tpl[k_] for k_ in ('id', 'pos', 'rotation', 'forceload', 'file', 'source')}, 'place_command': place_cmd,
            'megatorches': [[int(v) for v in q] for q in TORCH], 'megatorch_state': TORCH_STATE,
-           'route': {'source': route_src, 'cells': len(ROAD), 'columns': int(roadcol.sum()), 'yard_strip_ok': strip_ok, **{k_: route_meta.get(k_) for k_ in ('length', 'width', 'height_change', 'max_step', 'lamp_posts')}},
+           'route': {'source': route_src, 'option': route_meta.get('option'), 'route_option': route_meta.get('option'), 'version': route_meta.get('version'),
+                     'door_rows': route_meta.get('door_rows'), 'file_sha256': route_meta.get('file_sha256'), 'cells': len(ROAD), 'columns': int(roadcol.sum()),
+                     'yard_strip_ok': strip_ok, 'keep_clear_boxes': len(KEEP_CLEAR), **{k_: route_meta.get(k_) for k_ in ('length', 'width', 'height_change', 'max_step', 'lamp_posts')}},
+           'route_option': route_meta.get('option'),
            'probes': [[int(p_[0]), int(p_[1]), int(p_[2]), n_] for p_, n_ in probes], 'forceload_chunks': {'x': [chunks[0][0], chunks[-1][0]], 'z': [min(c[1] for c in chunks), max(c[1] for c in chunks)], 'count': len(chunks)},
            'version': VER}, open(os.path.join(args.out, 'placement.json'), 'w'), indent=1)
 st = model_stats(H, edit)
@@ -1008,6 +1092,15 @@ REPORT.update(version=VER, commands=ncmd, functions=len(fn), steps=[(nm_, len(c_
               road={'source': route_src, 'cells': len(ROAD)}, template=place_cmd, template_source=tpl['source'], megatorches=len(TORCH),
               H_range=[int(H[edit].min()), int(H[edit].max())], columns_cut=int((edit & (H < N0)).sum()), columns_filled=int((edit & (H > N0)).sum()))
 json.dump(REPORT, open(os.path.join(args.out, 'gen_report.json'), 'w'), indent=1, default=str)
+if args.debug:                                        # the predicted result of the terrain steps (before template, torches and plants), for comparing with a lab world
+    pn = list(names); pix = dict(nid)
+    pred = np.where(ch, tgt_id[A], cur).astype(np.int16)
+    for (cx_, cy_, cz_, blk, kind) in ROAD:
+        b_ = blk.split('[')[0]
+        if b_ not in pix: pix[b_] = len(pn); pn.append(b_)
+        if edit[cz_ - GZ, cx_ - GX]: pred[cy_ - ylo, cz_ - GZ, cx_ - GX] = pix[b_]
+    np.savez_compressed(os.path.join(args.out, 'pred.npz'), pred=pred, ylo=ylo, yhi=yhi, changed=ch)
+    pickle.dump(pn, open(os.path.join(args.out, 'pred.pkl'), 'wb'))
 say('commands %d in %d functions; terrain steps %d (largest %d commands, most changed cells in one step %d); chunks forced %d' % (
     ncmd, len(fn), len(steps), max(len(c_) for _, c_, _, _ in steps), max(n_ for _, _, n_, _ in steps), len(chunks)))
 say('steps over 3 blocks between edited columns: %d (max %d); rim against untouched ground: max %d, mean %.2f, over 3: %d of %d' % (
