@@ -135,10 +135,12 @@ class T(unittest.TestCase):
         make_zip(self.zip, dict(airbase_files(), **{'data/terra/function/extra.mcfunction': 'say x\n'}))
         self.refused('not the expected build')                     # self.sha is the sha of the earlier build
 
-    def test_malformed_sha_is_refused_in_every_mode(self):
+    def test_malformed_sha_is_refused_for_an_upload(self):
         for s in ('abc', self.sha[:-1], self.sha + '0', 'g' * 64, self.sha[:32] + ' ' + self.sha[32:]):
-            for m in G.MODES:
-                self.refused('64 letters and digits', mode=m, expected_sha256=s)
+            self.refused('64 letters and digits', expected_sha256=s)
+            for m in ('check', 'remove'):                          # not used there: said, not refused
+                p = self.ok(mode=m, expected_sha256=s)
+                self.assertTrue(any('expected_sha256 is not used' in n for n in p['notes']))
 
     def test_old_zips_sha_is_optional_but_checked_when_given(self):
         z = os.path.join(self.repo, G.PACK_DIR, 'natural_terrain.zip')

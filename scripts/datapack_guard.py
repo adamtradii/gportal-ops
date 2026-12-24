@@ -130,7 +130,6 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
         raise Refused('zip must be one of %s (got %r).' % (', '.join(ALLOWED_ZIPS), zip_name))
     if also not in ALSO_REMOVE:
         raise Refused('also_remove must be one of %s (got %r).' % (', '.join(ALSO_REMOVE), also))
-    want = clean_sha(expected_sha256)
     notes = []
     plan = {'mode': mode, 'zip': zip_name, 'dir': REMOTE_DIR, 'remote': '%s/%s' % (REMOTE_DIR, zip_name),
             'also_remove': None, 'local': None, 'notes': notes}
@@ -148,9 +147,10 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
         else:
             plan['also_remove'] = also
     if mode != 'upload':
-        if want and mode == 'remove':
-            notes.append('expected_sha256 is not used by mode=remove.')
+        if (expected_sha256 or '').strip():
+            notes.append('expected_sha256 is not used by mode=%s.' % mode)
         return plan
+    want = clean_sha(expected_sha256)
     local = os.path.join(repo, PACK_DIR, zip_name)
     info = inspect_zip(local, '%s/%s' % (PACK_DIR, zip_name))
     missing = [n for n in REQUIRED.get(zip_name, ()) if n not in info['names']]
