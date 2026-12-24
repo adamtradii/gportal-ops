@@ -1,14 +1,67 @@
 #!/usr/bin/env python3
-"""Independent check of an airbase terrain datapack run.
+"""Independent check of an airbase terrain datapack run (design of 2026-12-24: yard road, 12 megatorches, placement.json).
 
-  python3 airbase_verify.py --before <regiondir> --after <world dir> --plan <plan2.npz> --pack <zip> --out <dir> [--route json]
+  python3 airbase_verify.py --before <regiondir> --after <world dir> --plan <plan2.npz> --pack <zip> --out <dir>
+        [--placement placement.json] [--routes routes.json] [--route-option yard|combined] [--original military_airbase.nbt]
+        [--protected protected.json] [--tunnels tunnels.json] [--before-entities <dir>] [--jobs n]
 
-Prints one line per check (PASS / FAIL / NOT CHECKED), writes report.json, report.md and PNG maps to --out.
-Exit code 0 only if every check passed.
+Everything is read from the two worlds; the generator's plan is used only as "the columns the pack may edit" and
+"the surface it promised".  Prints one line per check (PASS / FAIL / SKIPPED...), writes result.json (same content as
+report.json), report.md and PNG maps to --out.  Exit code 0 only when no check FAILED.
+
+Checks (names of the first version in brackets):
+  T0 placement.json, the pack's place command and its structure file agree; the placed file is the owner's airbase
+  T1 block ids [V1]   T2 properties   T3 walls / bars / fences joined as in the game's own placement   T4 block entities
+  T5 footprint columns hold nothing else   T6 nothing above y 69 on the apron round the footprint   (T7: information)
+  M1..M5 megatorches: the 12 cells, waterlogged=false, no water near, footing, no extra one [V2]
+  R1 road cells   R2 support   R3 clear air   R4 steps   R5 flush at gate and pad   R6 yard strip list   R7 no other road
+     material   R8 lamp posts   R9 keep-clear boxes   [V6 replaced; no route file: SKIPPED-NO-ROUTE]
+  P1 pad box   P2 west of the pad edge   P3 yard strip   P4 tunnels   P5 protected.json boxes   P6 owner's megatorches [V2]
+  P7 outside the mask [V5a]   P8 inside the mask and junk limits [V5b]   P9 block entities [V5c]
+  E2 dropped items / falling blocks [V3]   E3 entities in protected boxes [V5d]   (E1 wheels: information)
+  G1 hollows [V3]   G2 surface against the plan [V4]   G3 water [V7]   G4 plants [V8]
+Unit tests: test_airbase_verify.py
 """
-import argparse, collections, gzip, json, os, re, struct, sys, time, zipfile, zlib
+import argparse, collections, gzip, hashlib, json, os, re, struct, sys, time, zipfile, zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+
+S_DEFAULT = os.environ.get('AIRBASE_S', '/tmp/claude-0/s/964308353904/scratchpad')
+
+# ---------------------------------------------------------------- design constants (lead's brief, 2026-12-24)
+ORIG_POS, ORIG_ROT = (-969, 69, 4600), 'clockwise_90'      # the owner's schematic (457 x 35 x 164) as the game places it
+GATE_X, GATE_Z = (-1133, -1132), (4838, 4848)              # rear gate; drive surface = top of the y 69 blocks
+PAD_X, PAD_Z = (-1196, -1169), (4843, 4874)                # owner's iron pad + pumpjack: nothing changes, at any y
+WEST_X = -1169                                             # nothing changes at x <= this
+STRIP_X = (-1168, -1163)                                   # owner's yard strip: only listed road cells (+ support, + air above)
+TUNNEL_MARGIN = 8                                          # blocks, box distance in 3-D
+SUPPORT_MAX = 6                                            # deepest support fill accepted under a listed road cell
+CLEAR = 5                                                  # cells of air required above a drive-surface cell
+STEP = 0.5
+MEGATORCH = 'torchmaster:megatorch'
+WHEEL = 'offroad:borehead_contraption_entity'
+def megatorch_cells():
+    return [(-1028, 70, 4632 + 56 * k) for k in range(8)] + [(-1127, 70, z) for z in (4744, 4800, 4856, 4912)]
+OLD_ROAD = {'minecraft:polished_deepslate', 'minecraft:polished_deepslate_slab', 'minecraft:yellow_concrete',
+            'minecraft:polished_deepslate_wall', 'minecraft:lantern'}          # materials of the dropped hill road
+DRIVE = ('full', 'slab_bottom', 'slab_top'); KINDS = DRIVE + ('shoulder', 'lamp')
+# The cells where the game's own placement of the owner's schematic (sha256 below, clockwise_90 at ORIG_POS) ends with another
+# property than the stored state rotated: bars, walls and fences that join a neighbour.  Read from four placements made by the game
+# itself in the lab (open air and on a floor, two server runs: identical every time), lifted to y 69.
+ORIG_SHA = 'ccf247c8b3866fd9d23e6b21a0995809d734b059647822a0f489cf7d7be861c8'
+_SETTLED = {
+    'minecraft:iron_bars[east=false,north=false,south=true,waterlogged=false,west=false]':
+        [(-1130, 71, 4849), (-1130, 72, 4849)],
+    'minecraft:iron_bars[east=true,north=true,south=true,waterlogged=false,west=false]':
+        [(-1130, 71, 4850), (-1130, 71, 4851), (-1130, 71, 4852), (-1130, 71, 4854), (-1130, 72, 4850), (-1130, 72, 4851), (-1130, 72, 4852), (-1130, 72, 4854)],
+    'minecraft:polished_deepslate_wall[east=none,north=low,south=none,up=true,waterlogged=false,west=none]':
+        [(-1118, 71, 4829), (-1118, 72, 4829), (-1118, 73, 4829), (-1118, 74, 4829), (-1118, 75, 4829), (-1118, 76, 4829), (-1118, 77, 4829), (-1118, 78, 4829)],
+    'minecraft:spruce_fence[east=false,north=false,south=true,waterlogged=false,west=false]':
+        [(-1028, 75, 4700), (-1028, 75, 4956)],
+    'minecraft:iron_bars[east=true,north=false,south=false,waterlogged=false,west=false]':
+        [(-972, 71, 4601), (-972, 71, 5055), (-972, 72, 4601), (-972, 72, 5055), (-972, 73, 4601), (-972, 73, 5055)],
+}
+SETTLED = {c: st for st, v in _SETTLED.items() for c in v}
 
 # ---------------------------------------------------------------- NBT / Anvil
 def nbt(b):
@@ -116,7 +169,6 @@ def chunk_job(a):
                 diffs.append((cx * 16 + (j & 15), y * 16 + (j >> 8), cz * 16 + ((j >> 4) & 15), A[j], B[j]))
         if win_y:
             win[0][y] = A.astype(np.int16); win[1][y] = B.astype(np.int16)
-    out['states'] = states
     out['diff'] = [np.concatenate([d[i] for d in diffs]).astype(np.int32) for i in range(5)] if diffs else None
     out['win'] = win if inwin else None
     bes = []
@@ -131,23 +183,32 @@ def chunk_job(a):
         else: n = 'minecraft:air'
         if n in ('minecraft:air', 'minecraft:cave_air'): orphan.append((bx, by, bz))
     out['orphan'] = orphan
-    # megatorches present before (anywhere in this chunk)
+    # megatorches present before (anywhere in this chunk): (x, y, z, state before, state after or None)
     mt = []
     if b:
         for y, bs in secs[0].items():
-            if any(p['Name'] == 'torchmaster:megatorch' for p in bs['palette']):
-                A = ids(bs); tid = [i for i, n in enumerate(states) if n.startswith('torchmaster:megatorch')]
+            if any(p['Name'] == MEGATORCH for p in bs['palette']):
+                A = ids(bs); tid = [i for i, n in enumerate(states) if n.split('[')[0] == MEGATORCH]
                 for j in np.nonzero(np.isin(A, tid))[0]:
                     after = None
                     if y in secs[1]:
                         after = states[ids(secs[1][y])[j]]
-                    mt.append((int(cx * 16 + (j & 15)), int(y * 16 + (j >> 8)), int(cz * 16 + ((j >> 4) & 15)), after))
+                    elif af is not None: after = 'minecraft:air'
+                    mt.append((int(cx * 16 + (j & 15)), int(y * 16 + (j >> 8)), int(cz * 16 + ((j >> 4) & 15)), states[A[j]], after))
     out['mt'] = mt
+    out['states'] = states
     return out
 
+LIVING, KEPT, RIDER = 1, 2, 4
 def read_entities(d):
+    """-> ({uuid: (id, (x, y, z), item id or None, flags)}, chunks with an entity record) or None; passengers included"""
     ents = {}; seen = set()
     if not d or not os.path.isdir(d): return None
+    def add(e, rider):
+        u = tuple(int(v) for v in e.get('UUID', [])) or (e['id'],) + tuple(e['Pos'])
+        fl = (LIVING if 'Health' in e else 0) | (KEPT if (e.get('CustomName') or e.get('PersistenceRequired') or 'Owner' in e) else 0) | (RIDER if rider else 0)
+        ents[u] = (e['id'], tuple(float(v) for v in e['Pos']), (e.get('Item') or {}).get('id'), fl)
+        for q in e.get('Passengers', []) or []: add(q, True)
     for fn in os.listdir(d):
         m = re.match(r'r\.(-?\d+)\.(-?\d+)\.mca$', fn)
         if not m: continue
@@ -159,11 +220,9 @@ def read_entities(d):
             for i in range(1024):
                 c = read_chunk(f, rx * 32 + i % 32, rz * 32 + i // 32)
                 f.seek(4096 + 4 * i)
-                if c or int.from_bytes(f.read(4), 'big'): seen.add((rx * 32 + i % 32, rz * 32 + i // 32))
+                if c or int.from_bytes(f.read(4), 'big'): seen.add((rx * 32 + i % 32, rz * 32 + i // 32))   # a cleared record keeps its time stamp
                 if not c: continue
-                for e in c.get('Entities', []):
-                    u = tuple(int(v) for v in e.get('UUID', [])) or (e['id'],) + tuple(e['Pos'])
-                    ents[u] = (e['id'], tuple(float(v) for v in e['Pos']), (e.get('Item') or {}).get('id'))
+                for e in c.get('Entities', []): add(e, False)
     return ents, seen
 
 # ---------------------------------------------------------------- block classes
@@ -180,8 +239,9 @@ PLANT = names_re('short_grass tall_grass fern large_fern dead_bush seagrass tall
     'azure_bluet red_tulip orange_tulip white_tulip pink_tulip oxeye_daisy cornflower lily_of_the_valley sunflower lilac rose_bush peony '
     'sweet_berry_bush bamboo cactus azalea flowering_azalea pumpkin melon bee_nest pointed_dripstone hanging_roots cocoa pink_petals') | {
     'biomesoplenty:barley', 'biomesoplenty:toadstool', 'garnished:vermilion_kelp', 'garnished:vermilion_kelp_plant', 'garnished:voltaic_sea_grass'}
-ROADIDS = {'minecraft:polished_deepslate', 'minecraft:yellow_concrete'}
-SLAB = 'minecraft:polished_deepslate_slab'
+BULKY = names_re('brown_mushroom_block red_mushroom_block mushroom_stem bamboo cactus azalea flowering_azalea pumpkin melon bee_nest pointed_dripstone')
+THIN = ('_carpet', 'torch', '_button', 'lever', '_sign', '_banner', 'ladder', '_pressure_plate', 'redstone_wire', 'tripwire', 'rail', 'fire', '_sapling')
+PARTIAL = ('_stairs', '_fence', '_wall', '_pane', 'iron_bars', '_door', '_trapdoor', '_fence_gate', 'chain', 'lantern', 'scaffolding')
 def is_ore(n): return n.endswith('_ore')
 def is_log(n): return n.endswith(('_log', '_wood')) and 'stripped' not in n
 def is_leaf(n): return n.endswith('_leaves')
@@ -190,10 +250,105 @@ def is_ground(n): return n in GROUND or is_ore(n)
 def is_natural(n): return is_ground(n) or n in FLUIDAIR or is_veg(n)
 WET = names_re('water bubble_column kelp kelp_plant seagrass tall_seagrass')
 AIRS = names_re('air cave_air void_air')
+def is_passable(n):
+    """nothing a wheel stands on: air, fluids, small plants, thin fittings"""
+    return n in FLUIDAIR or (n in PLANT and n not in BULKY) or n.endswith(THIN)
+
+def parse_state(s):
+    """'id[k=v,...]' -> (id, {k: v})"""
+    i = s.find('[')
+    if i < 0: return s, {}
+    return s[:i], dict(q.split('=', 1) for q in s[i + 1:-1].split(',') if q)
+def fmt_state(name, props):
+    return name + ('[' + ','.join('%s=%s' % kv for kv in sorted(props.items())) + ']' if props else '')
+def state_diff(want, got):
+    """None when the ids differ, else the property names listed in `want` whose value differs in `got`"""
+    wn, wp = parse_state(want); gn, gp = parse_state(got)
+    if wn != gn: return None
+    return {k for k, v in wp.items() if gp.get(k) != v}
+def conn_keys(name):
+    """properties a block settles from its neighbours when the game places it (they may differ from the stored state)"""
+    if name.endswith('_wall'): return {'north', 'east', 'south', 'west', 'up'}
+    if name.endswith(('_fence', '_pane')) or name == 'minecraft:iron_bars': return {'north', 'east', 'south', 'west'}
+    if name.endswith('_stairs'): return {'shape'}
+    if name.endswith('_fence_gate'): return {'in_wall'}
+    return set()
+def top_offset(state):
+    """height of a block's top face above the cell's y"""
+    n, p = parse_state(state)
+    return 0.5 if n.endswith('_slab') and p.get('type') == 'bottom' else 1.0
+def is_support(state):
+    """a block that carries what stands on it: full, not air / fluid / plant / leaves / thin or partial shape"""
+    n, p = parse_state(state)
+    if is_passable(n) or is_leaf(n) or n.endswith(PARTIAL): return False
+    return not (n.endswith('_slab') and p.get('type') == 'bottom')
 
 # ---------------------------------------------------------------- helpers
+class Vol:
+    """dense window of block-state indexes: a[y - y0, z - z0, x - x0] indexes `states` ('id[k=v,...]' strings)"""
+    def __init__(self, a, x0, y0, z0, states):
+        self.a, self.x0, self.y0, self.z0, self.states = a, x0, y0, z0, states
+    def idx(self, x, y, z):
+        """state index at the cell(s); -1 outside the window"""
+        x, y, z = np.broadcast_arrays(np.asarray(x, np.int64), np.asarray(y, np.int64), np.asarray(z, np.int64))
+        j, k, i = x - self.x0, y - self.y0, z - self.z0
+        ny, nz, nx = self.a.shape
+        ok = (j >= 0) & (j < nx) & (k >= 0) & (k < ny) & (i >= 0) & (i < nz)
+        out = np.full(x.shape, -1, np.int32)
+        out[ok] = self.a[k[ok], i[ok], j[ok]]
+        return out
+    def state(self, x, y, z):
+        i = int(self.idx(x, y, z))
+        return None if i < 0 else self.states[i]
+    def find(self, box, pred):
+        """cells of box = (x0, x1, y0, y1, z0, z1) inside the window whose state string satisfies pred -> [(x, y, z, state)]"""
+        ids = np.array([i for i, s in enumerate(self.states) if pred(s)], np.int64)
+        ny, nz, nx = self.a.shape
+        j0, j1 = max(0, box[0] - self.x0), min(nx, box[1] - self.x0 + 1)
+        k0, k1 = max(0, box[2] - self.y0), min(ny, box[3] - self.y0 + 1)
+        i0, i1 = max(0, box[4] - self.z0), min(nz, box[5] - self.z0 + 1)
+        if not len(ids) or j0 >= j1 or k0 >= k1 or i0 >= i1: return []
+        sub = self.a[k0:k1, i0:i1, j0:j1]
+        k, i, j = np.nonzero(np.isin(sub, ids))
+        return [(int(c + j0 + self.x0), int(a + k0 + self.y0), int(b + i0 + self.z0), self.states[sub[a, b, c]]) for a, b, c in zip(k, i, j)]
+
+def load_window(regiondir, x0, x1, y0, y1, z0, z1):
+    """dense window of one world (for tests and one-off comparisons; main() has its own two-world loader) -> (Vol, {(x, y, z): block entity id})"""
+    states = ['minecraft:air']; ix = {'minecraft:air': 0}; be = {}
+    a = np.zeros((y1 - y0 + 1, z1 - z0 + 1, x1 - x0 + 1), np.int16)
+    for cx in range(x0 >> 4, (x1 >> 4) + 1):
+        for cz in range(z0 >> 4, (z1 >> 4) + 1):
+            path = os.path.join(regiondir, 'r.%d.%d.mca' % (cx >> 5, cz >> 5))
+            if not os.path.exists(path): continue
+            with open(path, 'rb') as f: c = read_chunk(f, cx, cz)
+            if not c: continue
+            for e in c.get('block_entities', []): be[(e['x'], e['y'], e['z'])] = e['id']
+            for s in c.get('sections', []):
+                bs = s.get('block_states'); Y = s['Y'] * 16
+                if bs is None or Y > y1 or Y + 15 < y0: continue
+                pal = []
+                for p in bs['palette']:
+                    n = state_name(p)
+                    if n not in ix: ix[n] = len(states); states.append(n)
+                    pal.append(ix[n])
+                blk = np.array(pal, np.int16)[unpack(pal, bs.get('data'))].reshape(16, 16, 16)
+                ya, yb = max(Y, y0), min(Y + 15, y1); xa, xb = max(cx * 16, x0), min(cx * 16 + 15, x1); za, zb = max(cz * 16, z0), min(cz * 16 + 15, z1)
+                a[ya - y0:yb - y0 + 1, za - z0:zb - z0 + 1, xa - x0:xb - x0 + 1] = blk[ya - Y:yb - Y + 1, za - cz * 16:zb - cz * 16 + 1, xa - cx * 16:xb - cx * 16 + 1]
+    return Vol(a, x0, y0, z0, states), be
+
+def pack_keys(x, y, z):
+    """one int64 per cell"""
+    return ((np.asarray(x, np.int64) + (1 << 24)) << 37) | ((np.asarray(z, np.int64) + (1 << 24)) << 12) | (np.asarray(y, np.int64) + 2048)
+def col_keys(x, z):
+    return ((np.asarray(x, np.int64) + (1 << 24)) << 25) | (np.asarray(z, np.int64) + (1 << 24))
+def in_box(x, y, z, b):
+    """b = (x0, x1, y0, y1, z0, z1), all inclusive"""
+    return (x >= b[0]) & (x <= b[1]) & (y >= b[2]) & (y <= b[3]) & (z >= b[4]) & (z <= b[5])
+def grow(b, m): return (b[0] - m, b[1] + m, b[2] - m, b[3] + m, b[4] - m, b[5] + m)
+
 def clusters(x, y, z, extra=None, cell=8, top=12):
     """boxes of 8-block connected cells; extra = array of label ids -> names"""
+    x, y, z = np.asarray(x), np.asarray(y), np.asarray(z)
     if len(x) == 0: return []
     kx, kz = x // cell, z // cell
     key = (kx.astype(np.int64) << 32) + kz
@@ -235,37 +390,582 @@ def dist(m, mx):
                                              p[:-2, :-2] + 1.414, p[2:, 2:] + 1.414, p[:-2, 2:] + 1.414, p[2:, :-2] + 1.414]))
     return d
 
+# ---------------------------------------------------------------- template
+ROTS = {'none': 0, 'clockwise_90': 1, '180': 2, 'clockwise_180': 2, 'counterclockwise_90': 3}
+_DIRS = ['north', 'east', 'south', 'west']
+def rot_dir(d, k): return _DIRS[(_DIRS.index(d) + k) % 4] if d in _DIRS else d
+def _rail_shape(v, k):
+    if v.startswith('ascending_'): return 'ascending_' + rot_dir(v[10:], k)
+    a = {rot_dir(q, k) for q in v.split('_')}
+    if a == {'north', 'south'}: return 'north_south'
+    if a == {'east', 'west'}: return 'east_west'
+    return '%s_%s' % ('north' if 'north' in a else 'south', 'east' if 'east' in a else 'west')
+def rotate_props(name, props, k):
+    """what the game's BlockState.rotate does to the property kinds found in structures (k = quarter turns clockwise)"""
+    out = dict(props)
+    if not k or not props: return out
+    for key in ('facing', 'horizontal_facing'):
+        if key in props: out[key] = rot_dir(props[key], k)
+    if k % 2 and props.get('axis') in ('x', 'z'): out['axis'] = 'z' if props['axis'] == 'x' else 'x'
+    if str(props.get('rotation', '')).isdigit(): out['rotation'] = str((int(props['rotation']) + 4 * k) % 16)
+    for d in _DIRS:
+        if d in props: out[rot_dir(d, k)] = props[d]
+    if name.endswith('rail') and 'shape' in props: out['shape'] = _rail_shape(props['shape'], k)
+    return out
+
+def template_world(T, pos, rot):
+    """world cells of every block of a structure placed at pos with a rotation (pivot = origin, no mirror: what /place template does)
+    -> wx, wy, wz, palette index per block, [(name, rotated props)] per palette entry"""
+    k = ROTS[rot]
+    pal = T.get('palette') or (T.get('palettes') or [[]])[0]
+    tb = np.array([[b['pos'][0], b['pos'][1], b['pos'][2], b['state']] for b in T['blocks']], np.int64).reshape(-1, 4)
+    sx, sy, sz, st = tb.T
+    dx, dz = ((sx, sz), (-sz, sx), (-sx, -sz), (sz, -sx))[k]
+    exp = [(q['Name'], rotate_props(q['Name'], {a: str(b) for a, b in (q.get('Properties') or {}).items()}, k)) for q in pal]
+    return pos[0] + dx, pos[1] + sy, pos[2] + dz, st, exp
+
+def template_box(T, pos, rot):
+    """the whole box a structure covers once placed (from its size, not from its blocks) -> (x0, x1, y0, y1, z0, z1)"""
+    k = ROTS[rot]; sx, sy, sz = (int(v) for v in T['size'])
+    ax, az = ((sx - 1, sz - 1), (-(sz - 1), sx - 1), (-(sx - 1), -(sz - 1)), (sz - 1, -(sx - 1)))[k]
+    return (pos[0] + min(0, ax), pos[0] + max(0, ax), pos[1], pos[1] + sy - 1, pos[2] + min(0, az), pos[2] + max(0, az))
+
+def _cells(vol, sub, bad, x0, y0, z0, nfirst=40):
+    """summary of the cells of a window part selected by a mask"""
+    k, i, j = np.nonzero(bad)
+    ids = collections.Counter(vol.states[v].split('[')[0] for v in sub[bad].tolist())
+    lay = collections.Counter((k + y0).tolist())
+    return {'n': int(len(k)), 'by_id': dict(ids.most_common(15)), 'by_layer': {int(a): int(b) for a, b in sorted(lay.items())},
+            'first': [[int(c + x0), int(a + y0), int(b + z0), vol.states[sub[a, b, c]]] for a, b, c in zip(k[:nfirst], i[:nfirst], j[:nfirst])],
+            'xyz': (j + x0, k + y0, i + z0)}
+
+def footprint_checks(vol, wx, wy, wz, y0, allow=(), ring=2):
+    """The structure stores no air, so it clears nothing: what stood in its way stays.  wx, wy, wz: cells that hold a structure block;
+    y0: y of its ground layer.  Footprint = the columns that hold any structure block (not the bounding box).
+      foreign: cells at y >= y0 in footprint columns that hold neither a structure block nor air (allow = cells excused: megatorches)
+      apron:   cells above y0 that are not air in the columns within `ring` of the footprint, outside it
+      edge_above: structure blocks above the ground layer in footprint columns that touch a column outside (from the structure alone)"""
+    wx, wy, wz = (np.asarray(v, np.int64) for v in (wx, wy, wz))
+    X0, X1, Z0, Z1 = int(wx.min()) - ring, int(wx.max()) + ring, int(wz.min()) - ring, int(wz.max()) + ring
+    fp = np.zeros((Z1 - Z0 + 1, X1 - X0 + 1), bool); fp[wz - Z0, wx - X0] = True
+    grown = fp
+    for _ in range(ring):
+        q = np.pad(grown, 1)
+        grown = q[:-2, :-2] | q[:-2, 1:-1] | q[:-2, 2:] | q[1:-1, :-2] | q[1:-1, 1:-1] | q[1:-1, 2:] | q[2:, :-2] | q[2:, 1:-1] | q[2:, 2:]
+    apron = grown & ~fp
+    q = np.pad(fp, 1); edge = fp & ~(q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:])
+    up = wy > y0
+    r = {'cols': int(fp.sum()), 'box_cols': int((int(wx.max()) - int(wx.min()) + 1) * (int(wz.max()) - int(wz.min()) + 1)), 'apron_cols': int(apron.sum()),
+         'edge_cols': int(edge.sum()), 'edge_above': int(edge[wz[up] - Z0, wx[up] - X0].sum()), 'top_y': None}
+    ny, nz, nx = vol.a.shape
+    j0, j1, i0_, i1_, k0 = X0 - vol.x0, X1 - vol.x0 + 1, Z0 - vol.z0, Z1 - vol.z0 + 1, y0 - vol.y0
+    if j0 < 0 or i0_ < 0 or j1 > nx or i1_ > nz or k0 < 0 or k0 >= ny:
+        r['outside'] = True; r['foreign'] = r['apron'] = None; return r
+    r['outside'] = False; r['top_y'] = vol.y0 + ny - 1
+    sub = vol.a[k0:, i0_:i1_, j0:j1]
+    mine = np.zeros(sub.shape, bool)
+    m = (wy >= y0) & (wy - y0 < sub.shape[0])
+    mine[wy[m] - y0, wz[m] - Z0, wx[m] - X0] = True
+    for x, y, z in allow:
+        if 0 <= y - y0 < sub.shape[0] and Z0 <= z <= Z1 and X0 <= x <= X1: mine[y - y0, z - Z0, x - X0] = True
+    filled = ~np.array([st.split('[')[0] in AIRS for st in vol.states])[sub]
+    r['foreign'] = _cells(vol, sub, filled & fp[None] & ~mine, X0, y0, Z0)
+    over = filled & apron[None]; over[0] = False
+    r['apron'] = _cells(vol, sub, over, X0, y0, Z0)
+    ground = np.array([is_support(st) for st in vol.states])[sub[0]]
+    r['apron_no_ground'] = int((apron & ~ground).sum())
+    return r
+
+SKIP_TPL = ('minecraft:structure_void', 'minecraft:jigsaw')
+def check_template(vol, wx, wy, wz, st, exp, nfirst=25):
+    """compare the cells a structure should fill with the world: ids, then properties (connecting blocks apart)"""
+    names = [e[0] for e in exp]
+    keep = ~np.isin(st, [i for i, n in enumerate(names) if n in SKIP_TPL])
+    wx, wy, wz, st = wx[keep], wy[keep], wz[keep], st[keep]
+    got = vol.idx(wx, wy, wz)
+    nid = {}
+    def code(n): return nid.setdefault(n, len(nid))
+    want_c = np.array([code(n) for n in names], np.int64)[st]
+    got_c = np.array([code(s.split('[')[0]) for s in vol.states] + [-1], np.int64)[got]      # -1 (outside) -> last entry
+    outside = got < 0
+    idbad = (want_c != got_c) & ~outside
+    decayed = idbad & (want_c == code('minecraft:grass_block')) & (got_c == code('minecraft:dirt'))
+    idbad &= ~decayed
+    rev = {v: k for k, v in nid.items()}
+    id_pairs = collections.Counter(zip(want_c[idbad].tolist(), got_c[idbad].tolist()))
+    id_pairs = [{'want': rev[a], 'got': rev[b], 'n': n} for (a, b), n in id_pairs.most_common(20)]
+    id_first = [{'pos': [int(wx[i]), int(wy[i]), int(wz[i])], 'want': names[st[i]], 'got': vol.states[got[i]]} for i in np.nonzero(idbad)[0][:nfirst]]
+    ok = ~idbad & ~decayed & ~outside
+    ns = len(vol.states) + 1
+    key = st[ok] * ns + got[ok]
+    u, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    cls = np.zeros(len(u), np.int8); label = [None] * len(u)
+    for j, kk in enumerate(u.tolist()):
+        pi, wi = divmod(kk, ns)
+        name, want = exp[pi]; gp = parse_state(vol.states[wi])[1]
+        d = {a for a, b in want.items() if gp.get(a) != b}
+        if d:
+            cls[j] = 1 if d <= conn_keys(name) else 2
+            label[j] = (fmt_state(name, want), vol.states[wi])
+    c = cls[inv]; oi = np.nonzero(ok)[0]
+    def pairs(v):
+        return [{'want': label[j][0], 'got': label[j][1], 'n': int(cnt[j])} for j in np.argsort(-cnt) if cls[j] == v][:40]
+    def first(v):
+        return [[int(wx[i]), int(wy[i]), int(wz[i])] for i in oi[c == v][:nfirst]]
+    return {'n': int(len(st)), 'outside': int(outside.sum()), 'id_bad': int(idbad.sum()), 'decayed': int(decayed.sum()), 'id_pairs': id_pairs, 'id_first': id_first,
+            'state_checked': int(ok.sum()), 'st_other': int((c == 2).sum()), 'st_conn': int((c == 1).sum()),
+            'other_pairs': pairs(2), 'conn_pairs': pairs(1), 'other_first': first(2), 'conn_first': first(1),
+            'conn_cells': [[int(wx[i]), int(wy[i]), int(wz[i]), vol.states[got[i]]] for i in oi[c == 1][:5000]]}
+
+def compare_settled(conn_cells, settled, state_at=None):
+    """connecting cells that ended with another property than stored, against the game's own reference placement.
+    conn_cells: [[x, y, z, state in the world]]; settled: {(x, y, z): state}; state_at(x, y, z) -> state, for the report
+    -> (number as in the reference, [[cell, reference state, world state]] not as in the reference, [[cell, world state]] not in the reference)"""
+    got = {(x, y, z): s for x, y, z, s in conn_cells}
+    same = sum(1 for k, s in settled.items() if got.get(k) == s)
+    missing = [[list(k), s, got.get(k) or (state_at(*k) if state_at else None)] for k, s in sorted(settled.items()) if got.get(k) != s]
+    extra = [[list(k), s] for k, s in sorted(got.items()) if k not in settled]
+    return same, missing, extra
+
+_BE = {'barrel': 'barrel', 'chest': 'chest', 'trapped_chest': 'trapped_chest', 'blast_furnace': 'blast_furnace', 'furnace': 'furnace', 'smoker': 'smoker',
+       'lectern': 'lectern', 'hopper': 'hopper', 'dispenser': 'dispenser', 'dropper': 'dropper', 'brewing_stand': 'brewing_stand', 'beacon': 'beacon',
+       'bell': 'bell', 'campfire': 'campfire', 'soul_campfire': 'campfire', 'comparator': 'comparator', 'daylight_detector': 'daylight_detector',
+       'enchanting_table': 'enchanting_table', 'ender_chest': 'ender_chest', 'jukebox': 'jukebox', 'spawner': 'mob_spawner', 'beehive': 'beehive',
+       'bee_nest': 'beehive', 'conduit': 'conduit', 'chiseled_bookshelf': 'chiseled_bookshelf', 'decorated_pot': 'decorated_pot', 'crafter': 'crafter',
+       'command_block': 'command_block', 'chain_command_block': 'command_block', 'repeating_command_block': 'command_block',
+       'trial_spawner': 'trial_spawner', 'vault': 'vault', 'suspicious_sand': 'brushable_block', 'suspicious_gravel': 'brushable_block',
+       'sculk_sensor': 'sculk_sensor', 'calibrated_sculk_sensor': 'calibrated_sculk_sensor', 'sculk_catalyst': 'sculk_catalyst',
+       'sculk_shrieker': 'sculk_shrieker', 'structure_block': 'structure_block', 'end_portal': 'end_portal', 'end_gateway': 'end_gateway'}
+def block_entity_id(name):
+    """block-entity type a vanilla block carries (None: none, or not a vanilla block known here)"""
+    if not name.startswith('minecraft:'): return None
+    n = name[10:]
+    if n in _BE: return 'minecraft:' + _BE[n]
+    for suf, be in (('_bed', 'bed'), ('_hanging_sign', 'hanging_sign'), ('_sign', 'sign'), ('_banner', 'banner'), ('shulker_box', 'shulker_box'),
+                    ('_skull', 'skull'), ('_head', 'skull')):
+        if n.endswith(suf): return 'minecraft:' + be
+    return None
+
+def expected_block_entities(T, wx, wy, wz, st, exp):
+    """{(x, y, z): block entity id} for every block of the structure that carries one (from its id, or from its own nbt)"""
+    out = {}
+    bid = [block_entity_id(e[0]) for e in exp]
+    blocks = T['blocks']
+    for i in np.nonzero(np.array([b is not None for b in bid])[st])[0].tolist():
+        out[(int(wx[i]), int(wy[i]), int(wz[i]))] = bid[st[i]]
+    for i, b in enumerate(blocks):
+        if 'nbt' in b and bid[b['state']] is None:
+            out[(int(wx[i]), int(wy[i]), int(wz[i]))] = b['nbt'].get('id') or exp[b['state']][0]
+    return out
+
+def check_block_entities(expect, be_after, box):
+    """expect: {(x, y, z): id}; be_after: {(x, y, z): id} of the after-world; box = footprint volume (x0, x1, y0, y1, z0, z1)"""
+    want = collections.Counter(expect.values()); found = collections.Counter(); wrong = []
+    for p, i in expect.items():
+        g = be_after.get(p)
+        if g == i: found[i] += 1
+        else: wrong.append([list(p), i, g])
+    inside = {p: i for p, i in be_after.items() if box[0] <= p[0] <= box[1] and box[2] <= p[1] <= box[3] and box[4] <= p[2] <= box[5]}
+    extra = [[list(p), i] for p, i in inside.items() if p not in expect]
+    return {'want': dict(want), 'found': dict(found), 'wrong': wrong, 'extra': extra, 'total_in_box': dict(collections.Counter(inside.values()))}
+
+# ---------------------------------------------------------------- megatorches
+def check_megatorches(vol, cells, below, box, placed=()):
+    """cells: the design cells; below: {cell: state the structure has under it, or None}; box: footprint volume searched for other megatorches;
+    placed: [(x, y, z, state)] megatorches the run put down anywhere"""
+    cells = [tuple(c) for c in cells]
+    r = {'missing': [], 'state_bad': [], 'water': [], 'below_bad': [], 'covered': [], 'extra': []}
+    seen = {}
+    for c in cells:
+        s = vol.state(*c)
+        if s is None or parse_state(s)[0] != MEGATORCH: r['missing'].append([list(c), s]); continue
+        seen[c] = s
+    for q in placed: seen.setdefault(tuple(q[:3]), q[3])
+    for c, s in sorted(seen.items()):
+        if parse_state(s)[1].get('waterlogged') != 'false': r['state_bad'].append([list(c), s])
+    for c in cells:
+        x, y, z = c; wet = []
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                for dz in range(-2, 3):
+                    if not (dx or dy or dz): continue
+                    s = vol.state(x + dx, y + dy, z + dz)
+                    if s is None: continue
+                    n, p = parse_state(s)
+                    if n in ('minecraft:water', 'minecraft:bubble_column') or p.get('waterlogged') == 'true': wet.append([x + dx, y + dy, z + dz, s])
+        if wet: r['water'].append({'torch': list(c), 'n': len(wet), 'first': wet[:4]})
+        want, got = below.get(c), vol.state(x, y - 1, z)
+        if want is None or got is None or state_diff(want, got) != set(): r['below_bad'].append([list(c), want, got])
+        up = vol.state(x, y + 1, z)
+        if up is not None and parse_state(up)[0] not in AIRS: r['covered'].append([list(c), up])
+    want = set(cells)
+    r['extra'] = [[x, y, z, s] for x, y, z, s in vol.find(box, lambda s: parse_state(s)[0] == MEGATORCH) if (x, y, z) not in want]
+    r['n'] = len(cells); r['present'] = len(cells) - len(r['missing']); r['states_seen'] = len(seen)
+    return r
+
+# ---------------------------------------------------------------- road
+def pick_option(options, explicit=None, placement=None):
+    """which option of routes.json the pack was built from: the flag, else what placement.json names, else "combined" when it exists, else "yard"
+    -> (name, where the choice came from)"""
+    if explicit: return explicit, 'flag'
+    pl = placement if isinstance(placement, dict) else {}
+    r = pl.get('route'); cand = [pl.get('route_option'), pl.get('route_name')]; src = r if isinstance(r, str) else None
+    if isinstance(r, dict): cand += [r.get('option'), r.get('name'), r.get('route_name')]; src = r.get('source')
+    m = re.search(r'option "([^"]+)"', src) if isinstance(src, str) else None
+    if m: cand.append(m[1])
+    for c in cand:
+        if isinstance(c, str) and c in options: return c, 'placement.json'
+    if isinstance(options.get('combined'), dict) and options['combined'].get('cells'): return 'combined', 'default: options.combined exists'
+    return 'yard', 'default'
+
+def load_route(path, option=None, placement=None):
+    """-> (route dict, None, option name, where the name came from) or (None, why it is missing, name, where)"""
+    if not path or not os.path.exists(path): return None, 'no file %s' % path, option, None
+    try:
+        with open(path) as f: d = json.load(f)
+    except Exception as e: return None, 'unreadable %s: %s' % (path, e), option, None
+    opts = d.get('options') if isinstance(d.get('options'), dict) else {}
+    name, src = pick_option(opts, option, placement)
+    o = opts.get(name)
+    if not isinstance(o, dict) or not o.get('cells'): return None, 'no option "%s" with cells in %s' % (name, path), name, src
+    return o, None, name, src
+
+def parse_box6(q):
+    """a box written as a dict (x0 .. z1, or x / y / z pairs, or from / to) or as six numbers in either usual order
+    -> (x0, x1, y0, y1, z0, z1) or None.  Six bare numbers are told apart by size, which works at this site only (x < -64, y -64..320, z > 320)"""
+    try:
+        if isinstance(q, dict):
+            if isinstance(q.get('box'), (list, tuple)): return parse_box6(q['box'])
+            if all(k in q for k in ('x0', 'x1', 'y0', 'y1', 'z0', 'z1')): v = [q['x0'], q['x1'], q['y0'], q['y1'], q['z0'], q['z1']]
+            elif all(isinstance(q.get(k), (list, tuple)) and len(q[k]) == 2 for k in ('x', 'y', 'z')): v = [*q['x'], *q['y'], *q['z']]
+            elif all(isinstance(q.get(k), (list, tuple)) and len(q[k]) == 3 for k in ('from', 'to')): v = [q['from'][0], q['to'][0], q['from'][1], q['to'][1], q['from'][2], q['to'][2]]
+            else: return None
+        elif isinstance(q, (list, tuple)) and len(q) == 2 and all(isinstance(a, (list, tuple)) and len(a) == 3 for a in q):
+            v = [q[0][0], q[1][0], q[0][1], q[1][1], q[0][2], q[1][2]]
+        elif isinstance(q, (list, tuple)) and len(q) == 6:
+            n = [int(a) for a in q]
+            xs, ys, zs = [a for a in n if a < -64], [a for a in n if -64 <= a <= 320], [a for a in n if a > 320]
+            if not len(xs) == len(ys) == len(zs) == 2: return None
+            v = xs + ys + zs
+        else: return None
+        v = [int(a) for a in v]
+        return (min(v[0], v[1]), max(v[0], v[1]), min(v[2], v[3]), max(v[2], v[3]), min(v[4], v[5]), max(v[4], v[5]))
+    except Exception: return None
+
+def check_keep_clear(vol, boxes):
+    """boxes that must be air after the run: [(x0, x1, y0, y1, z0, z1)] -> dict(cells, n not air, by_id, first, outside the window)"""
+    r = {'cells': 0, 'n': 0, 'by_id': collections.Counter(), 'first': [], 'outside': 0, 'per_box': []}
+    for b in boxes:
+        xs, ys, zs = np.arange(b[0], b[1] + 1), np.arange(b[2], b[3] + 1), np.arange(b[4], b[5] + 1)
+        Y, Z, X = np.meshgrid(ys, zs, xs, indexing='ij')
+        g = vol.idx(X, Y, Z); r['cells'] += g.size; r['outside'] += int((g < 0).sum())
+        air = np.array([st.split('[')[0] in AIRS for st in vol.states] + [True])
+        bad = ~air[g]
+        r['per_box'].append([list(b), int(bad.sum())]); r['n'] += int(bad.sum())
+        for x, y, z, i in zip(X[bad].tolist(), Y[bad].tolist(), Z[bad].tolist(), g[bad].tolist()):
+            r['by_id'][vol.states[i].split('[')[0]] += 1
+            if len(r['first']) < 40: r['first'].append([x, y, z, vol.states[i]])
+    r['by_id'] = dict(r['by_id'].most_common(12))
+    return r
+
+def norm_kind(k):
+    k = str(k).lower()
+    for q in ('slab_bottom', 'slab_top', 'full', 'shoulder', 'lamp'):
+        if k.startswith(q): return q
+    return None
+
+def route_cells(route):
+    """-> [(x, z, y, 'id[state]', kind)], problems"""
+    out = []; bad = []
+    for q in route['cells']:
+        try: c = (int(q[0]), int(q[1]), int(q[2]), str(q[3]), norm_kind(q[4]))
+        except Exception: bad.append('malformed cell %r' % (q,)); continue
+        if c[4] is None: bad.append('unknown kind %r at %d %d %d' % (q[4], c[0], c[2], c[1]))
+        out.append(c)
+    dup = [k for k, n in collections.Counter((c[0], c[2], c[1]) for c in out).items() if n > 1]
+    bad += ['cell listed twice: %d %d %d' % k for k in dup]
+    return out, bad
+
+def surface_near(vol, x, z, yref, up=1, down=4):
+    """height of the top face of the highest block a wheel would stand on in column x, z, looking from yref + up down to yref - down; None = a hole"""
+    for y in range(yref + up, yref - down - 1, -1):
+        s = vol.state(x, y, z)
+        if s is None: return None
+        if not is_passable(parse_state(s)[0]): return y + top_offset(s)
+    return None
+
+def check_road(vol, cells, strip_list=None):
+    """cells: [(x, z, y, state, kind)] of routes.json; everything is read from the after-world window `vol`"""
+    r = {'n': len(cells)}
+    listed = {(x, y, z): (s, k) for x, z, y, s, k in cells}
+    # R1 block and state
+    bad = []; conn = collections.Counter(); conn_first = []
+    for (x, y, z), (s, k) in listed.items():
+        g = vol.state(x, y, z)
+        d = state_diff(s, g) if g is not None else None
+        if d is None: bad.append([[x, y, z], s, g])
+        elif d:
+            if d <= conn_keys(parse_state(s)[0]):
+                conn[(s, g)] += 1
+                if len(conn_first) < 10: conn_first.append([x, y, z])
+            else: bad.append([[x, y, z], s, g])
+    r['cells_bad'] = bad; r['cells_conn'] = [{'want': a, 'got': b, 'n': n} for (a, b), n in conn.most_common()]; r['cells_conn_first'] = conn_first
+    # R2 support: a solid full block under every cell (a lamp-post piece may stand on the piece below it)
+    uns = []
+    for (x, y, z), (s, k) in listed.items():
+        g = vol.state(x, y - 1, z)
+        on_post = k == 'lamp' and listed.get((x, y - 1, z), (None, None))[1] == 'lamp'
+        ok = g is not None and (not is_passable(parse_state(g)[0]) if on_post else is_support(g))
+        if not ok: uns.append([[x, y, z], k, g])
+    r['unsupported'] = uns
+    # R8 lamp posts: every listed piece there (ids; a wall may join a neighbour), no gap, the foot on a solid full block
+    posts = {}
+    for (x, y, z), (s, k) in listed.items():
+        if k == 'lamp': posts.setdefault((x, z), []).append((y, s))
+    pbad = []
+    for (x, z), v in sorted(posts.items()):
+        v.sort(); why = []
+        if [q[0] for q in v] != list(range(v[0][0], v[0][0] + len(v))): why.append('gap in the listed pieces')
+        for yy, s in v:
+            g = vol.state(x, yy, z); d = state_diff(s, g) if g is not None else None
+            if d is None or not d <= conn_keys(parse_state(s)[0]): why.append('y %d holds %s, not %s' % (yy, g, s))
+        g = vol.state(x, v[0][0] - 1, z)
+        if g is None or not is_support(g): why.append('stands on %s' % g)
+        if why: pbad.append([[x, z], why])
+    r['posts'] = len(posts); r['posts_bad'] = pbad; r['post_heights'] = sorted({len(v) for v in posts.values()})
+    # R3 clear air above drive cells
+    blocked = []; r['drive'] = 0
+    for (x, y, z), (s, k) in listed.items():
+        if k not in DRIVE: continue
+        r['drive'] += 1
+        for d in range(1, CLEAR + 1):
+            g = vol.state(x, y + d, z)
+            if g is None or parse_state(g)[0] not in AIRS: blocked.append([[x, y + d, z], g]); break
+    r['blocked'] = blocked
+    # R4 steps between neighbouring surface cells (kerbs included, lamp posts not), heights read from the world
+    surf = {}; holes = []
+    for (x, y, z), (s, k) in listed.items():
+        if k == 'lamp' or k is None: continue
+        h = surface_near(vol, x, z, y)
+        if h is None: holes.append([x, y, z]); continue
+        surf[(x, z)] = h
+    steps = []; mx = 0.0; npair = 0
+    for (x, z), h in surf.items():
+        for q in ((x + 1, z), (x, z + 1)):
+            if q in surf:
+                npair += 1; d = abs(surf[q] - h); mx = max(mx, d)
+                if d > STEP + 1e-9: steps.append([[x, z], list(q), h, surf[q]])
+    r['steps'] = steps; r['max_step'] = mx; r['pairs'] = npair; r['holes'] = holes
+    off = [[x, y, z, y + top_offset(s), surf.get((x, z))] for (x, y, z), (s, k) in listed.items()
+           if k != 'lamp' and k is not None and surf.get((x, z)) is not None and abs(surf[(x, z)] - (y + top_offset(s))) > 1e-9]
+    r['surface_not_as_listed'] = off
+    # R5 flush where the road meets the gate (the next cell east, across the fence line) and the pad (the next cell west, across its edge)
+    cols = {(x, z) for x, z, y, s, k in cells}
+    ends = {'gate': [], 'pad': []}
+    for (x, y, z), (s, k) in listed.items():
+        if k == 'lamp' or k is None or (x, z) not in surf: continue
+        for end, nx, bx, bz in (('gate', x + 1, GATE_X, GATE_Z), ('pad', x - 1, PAD_X, PAD_Z)):
+            if (nx, z) in cols or not (bx[0] <= nx <= bx[1] and bz[0] <= z <= bz[1]): continue
+            ends[end].append([[x, z], [nx, z], surf[(x, z)], surface_near(vol, nx, z, y), k])
+    for e, v in ends.items():
+        r[e + '_pairs'] = len(v)
+        r[e + '_drive_pairs'] = sum(1 for q in v if q[4] in DRIVE)
+        r[e + '_bad'] = [q for q in v if q[3] is None or abs(q[2] - q[3]) > STEP + 1e-9]
+        r[e + '_max'] = max([abs(q[2] - q[3]) for q in v if q[3] is not None], default=None)
+    # R6 the strip cells are exactly the listed strip cells
+    mine = {(x, z) for x, z, y, s, k in cells if STRIP_X[0] <= x <= STRIP_X[1]}
+    if strip_list is None: r['strip_listed'] = None
+    else:
+        theirs = {(int(q[0]), int(q[1])) for q in strip_list}
+        r['strip_listed'] = len(theirs); r['strip_cells'] = len(mine)
+        r['strip_only_in_cells'] = sorted(mine - theirs); r['strip_only_in_list'] = sorted(theirs - mine)
+        r['strip_list_outside_strip'] = sorted(q for q in theirs if not STRIP_X[0] <= q[0] <= STRIP_X[1])
+    return r
+
+def road_allowed(x, y, z, before_natural, after_solid, after_air, cells, support_max=SUPPORT_MAX):
+    """True for changed cells explained by a listed road cell: the cell itself, a solid cell at most support_max under the lowest
+    listed cell of its column, or air above the highest listed cell of its column; never when the block before was not natural"""
+    x, y, z = (np.asarray(v, np.int64) for v in (x, y, z))
+    if not len(cells) or not len(x): return np.zeros(len(x), bool)
+    lo, hi = {}, {}
+    for cx, cz, cy, s, k in cells:
+        lo[(cx, cz)] = min(lo.get((cx, cz), cy), cy); hi[(cx, cz)] = max(hi.get((cx, cz), cy), cy)
+    ck = np.array(sorted(int(col_keys(a, b)) for a, b in lo), np.int64)
+    lov = np.array([lo[k] for k in sorted(lo, key=lambda q: int(col_keys(*q)))], np.int64)
+    hiv = np.array([hi[k] for k in sorted(hi, key=lambda q: int(col_keys(*q)))], np.int64)
+    k = col_keys(x, z); i = np.clip(np.searchsorted(ck, k), 0, len(ck) - 1); incol = ck[i] == k
+    cellk = np.array(sorted(int(pack_keys(cx, cy, cz)) for cx, cz, cy, s, kd in cells), np.int64)
+    pk = pack_keys(x, y, z); j = np.clip(np.searchsorted(cellk, pk), 0, len(cellk) - 1); iscell = cellk[j] == pk
+    below = incol & (y < lov[i]) & (y >= lov[i] - support_max) & np.asarray(after_solid, bool)
+    above = incol & (y > hiv[i]) & np.asarray(after_air, bool)
+    return (iscell | below | above) & np.asarray(before_natural, bool)
+
+def stray_road(id_changed, after_is_material, tmpl, listed):
+    """changed cells that became a road material without being a listed road cell or a cell of the airbase structure (bool arrays)"""
+    return np.asarray(id_changed, bool) & np.asarray(after_is_material, bool) & ~np.asarray(tmpl, bool) & ~np.asarray(listed, bool)
+
+# ---------------------------------------------------------------- protection
+def tunnel_boxes(tj):
+    """tunnels.json -> [(id, (x0, x1, y0, y1, z0, z1))]"""
+    out = []
+    for t in tj.get('tunnels', []):
+        for b in t.get('boxes_x0_x1_z0_z1', []):
+            out.append((t.get('id', '?'), (int(b[0]), int(b[1]), int(t['floor_block_y']), int(t['roof_block_y']), int(b[2]), int(b[3]))))
+    return out
+
+def protected_boxes(pj):
+    """protected.json -> [dict(box, what, kind, entity type or None)]"""
+    out = []
+    for q in pj:
+        m = re.match(r'\s*\d+\s*x\s*(\S+)\s*\(entity\)', q.get('what', ''))
+        out.append({'box': (int(q['x0']), int(q['x1']), int(q['y0']), int(q['y1']), int(q['z0']), int(q['z1'])), 'what': q.get('what', ''),
+                    'kind': q.get('kind', ''), 'entity': m[1] if m else None})
+    return out
+
+def zone_masks(x, y, z, tboxes=(), pboxes=(), released=()):
+    """masks over changed cells: pad box, west of the pad edge, yard strip, near a tunnel, per protected box (released ones apart)"""
+    x, y, z = (np.asarray(v, np.int64) for v in (x, y, z))
+    m = {'pad': (x >= PAD_X[0]) & (x <= PAD_X[1]) & (z >= PAD_Z[0]) & (z <= PAD_Z[1]), 'west': x <= WEST_X,
+         'strip': (x >= STRIP_X[0]) & (x <= STRIP_X[1]) & (z >= PAD_Z[0]) & (z <= PAD_Z[1]),
+         'strip_all_z': (x >= STRIP_X[0]) & (x <= STRIP_X[1])}
+    t = np.zeros(len(x), bool); per = {}
+    for name, b in tboxes:
+        q = in_box(x, y, z, grow(b, TUNNEL_MARGIN)); t |= q; per[name] = per.get(name, 0) + int(q.sum())
+    m['tunnel'] = t; m['tunnel_per'] = per
+    pb = np.zeros(len(x), bool); rel = np.zeros(len(x), bool); pbn = []
+    for i, q in enumerate(pboxes):
+        k = in_box(x, y, z, q['box']); pbn.append(int(k.sum()))
+        if i in released: rel |= k
+        else: pb |= k
+    m['pbox'] = pb; m['pbox_released'] = rel & ~pb; m['pbox_n'] = pbn
+    return m
+
+def wheel_release(pboxes, eb, ea, seen, wheel=WHEEL):
+    """protected boxes that only describe the loose wheels stop counting when the after-world shows the wheels gone: no wheel in the box, and an
+    entity record (or a cleared one) for every chunk that held one of its wheels before.  -> ({index}, [(index, n before, n after, why not)])"""
+    def inside(e, b): return e[0] == wheel and b[0] <= np.floor(e[1][0]) <= b[1] and b[2] <= np.floor(e[1][1]) <= b[3] and b[4] <= np.floor(e[1][2]) <= b[5]
+    rel = set(); info = []
+    for i, q in enumerate(pboxes):
+        if q['entity'] != wheel: continue
+        b = q['box']
+        before = [e for e in (eb or {}).values() if inside(e, b)]
+        n = None if ea is None else sum(1 for e in ea.values() if inside(e, b))
+        unseen = {(int(e[1][0] // 16), int(e[1][2] // 16)) for e in before} - set(seen or ())
+        why = 'no entity data for the after-world' if n is None else '%d wheels still in it' % n if n else \
+              'the after-world has no entity record for %d chunks that held its wheels (was the entities folder copied into the lab world?)' % len(unseen) if unseen else None
+        info.append((i, len(before) if eb is not None else None, n, why))
+        if why is None: rel.add(i)
+    return rel, info
+
+# ---------------------------------------------------------------- entities
+LOOSE = ('minecraft:item', 'minecraft:falling_block', 'minecraft:experience_orb')
+def check_entities(eb, ea, seen, boxes, wheel=WHEEL):
+    """eb / ea: {uuid: (id, (x, y, z), item, flags)} before / after (None = no data); seen: chunks with an entity record after;
+    boxes: protected boxes (x0, x1, y0, y1, z0, z1).  Wheels are counted only; items and falling blocks are judged elsewhere."""
+    def inb(p):
+        fx, fy, fz = (int(np.floor(v)) for v in p)
+        return any(b[0] <= fx <= b[1] and b[2] <= fy <= b[3] and b[4] <= fz <= b[5] for b in boxes)
+    r = {'wheels_before': None if eb is None else sum(1 for e in eb.values() if e[0] == wheel),
+         'wheels_after': None if ea is None else sum(1 for e in ea.values() if e[0] == wheel),
+         'compared': 0, 'lost': [], 'moved': [], 'new': [], 'not_comparable': [], 'mobs_before': 0, 'mobs_gone': 0, 'mobs_moved': 0, 'lost_elsewhere': []}
+    if eb is None or ea is None: return r
+    for u, e in eb.items():
+        if e[0] == wheel or e[0] in LOOSE: continue
+        inside = inb(e[1]); mob = bool(e[3] & LIVING) and not e[3] & KEPT
+        if not inside:
+            if not e[3] & LIVING and u not in ea and (int(e[1][0] // 16), int(e[1][2] // 16)) in seen: r['lost_elsewhere'].append([e[0], [round(v, 1) for v in e[1]]])
+            continue
+        a = ea.get(u); rec = [e[0], [round(v, 2) for v in e[1]]]
+        if mob: r['mobs_before'] += 1
+        if a is None:
+            if (int(e[1][0] // 16), int(e[1][2] // 16)) not in seen: r['not_comparable'].append(rec)
+            elif mob: r['mobs_gone'] += 1
+            else: r['lost'].append(rec)
+            continue
+        r['compared'] += 1
+        far = max(abs(p - q) for p, q in zip(e[1], a[1])) > 0.05
+        if a[0] != e[0]: r['lost'].append(rec + ['now ' + a[0]])
+        elif far and e[3] & LIVING: r['mobs_moved'] += 1
+        elif far: r['moved'].append(rec + [[round(v, 2) for v in a[1]]])
+    for u, e in ea.items():
+        if u in eb or e[0] in LOOSE or e[0] == wheel or not inb(e[1]): continue
+        if e[3] & LIVING and not e[3] & KEPT: continue
+        r['new'].append([e[0], [round(v, 2) for v in e[1]]])
+    return r
+
 # ---------------------------------------------------------------- main
-def main():
-    ap = argparse.ArgumentParser()
+def sha(b): return hashlib.sha256(b).hexdigest()
+
+def pack_commands(cmds):
+    """the pack's template placements and setblocks, also when they sit behind `execute ... run`
+    -> (sorted distinct [('place', 'template', id, x, y, z[, rotation])], {(x, y, z): block of the last setblock there})"""
+    place = set(); sets = {}
+    for c in cmds:
+        m = re.search(r'(?:^|\brun )place template (\S+) (-?\d+) (-?\d+) (-?\d+)(?: (\S+))?', c)
+        if m: place.add(('place', 'template') + tuple(q for q in m.groups() if q is not None))
+        m = re.search(r'(?:^|\brun )setblock (-?\d+) (-?\d+) (-?\d+) (\S+)', c)
+        if m: sets[(int(m[1]), int(m[2]), int(m[3]))] = m[4]
+    return sorted(place), sets
+
+def pick(explicit, *cands):
+    """-> (path or None, where it came from)"""
+    if explicit: return (explicit, 'flag') if os.path.exists(explicit) else (None, 'flag: %s not found' % explicit)
+    for c in cands:
+        if c and os.path.exists(c): return c, 'default'
+    return None, 'not found: ' + ' | '.join(c for c in cands if c)
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ('before', 'after', 'plan', 'pack', 'out'): ap.add_argument('--' + a, required=True)
-    ap.add_argument('--route'); ap.add_argument('--jobs', type=int, default=min(6, os.cpu_count() or 4))
-    args = ap.parse_args(); t0 = time.time()
+    ap.add_argument('--placement', help='placement.json with a "template" entry (default: next to --pack, then $S/terra/placement.json)')
+    ap.add_argument('--routes', '--route', dest='routes', help='routes.json (default: next to --pack, then $S/road/routes.json)')
+    ap.add_argument('--route-option', '--option', dest='option', help='option of routes.json to check (default: the one placement.json names, else "combined" when it exists, else "yard")')
+    ap.add_argument('--original', help='the owner\'s schematic (default $S/sch/.../military_airbase.nbt)')
+    ap.add_argument('--protected', help='protected.json of the site audit'); ap.add_argument('--tunnels', help='tunnels.json')
+    ap.add_argument('--before-entities', help='entities folder of the before copy (default: beside --before)')
+    ap.add_argument('--jobs', type=int, default=min(6, os.cpu_count() or 4))
+    args = ap.parse_args(argv); t0 = time.time()
     os.makedirs(args.out, exist_ok=True)
     areg = os.path.join(args.after, 'region')
+    pdir = os.path.dirname(os.path.abspath(args.pack))
+    f_place, w_place = pick(args.placement, os.path.join(pdir, 'placement.json'), S_DEFAULT + '/terra/placement.json')
+    f_route, w_route = pick(args.routes, os.path.join(pdir, 'routes.json'), S_DEFAULT + '/road/routes.json')
+    f_orig, w_orig = pick(args.original, S_DEFAULT + '/sch/schematics/uploaded/Selion/military_airbase.nbt')
+    f_prot, w_prot = pick(args.protected, '/home/user/wt-audit/docs/airbase/protected.json')
+    f_tun, w_tun = pick(args.tunnels, S_DEFAULT + '/tunnels/tunnels.json')
+    inputs = {}
+    for k, f, w in (('placement', f_place, w_place), ('routes', f_route, w_route), ('original', f_orig, w_orig), ('protected', f_prot, w_prot), ('tunnels', f_tun, w_tun)):
+        inputs[k] = {'path': f, 'from': w, 'sha256': sha(open(f, 'rb').read())[:16] if f else None}
+        print('input %-9s %s%s' % (k, f or 'NONE', '' if f and w == 'flag' else ' (%s)' % w))
+    inputs['pack'] = {'path': args.pack, 'sha256': sha(open(args.pack, 'rb').read())[:16]}
 
-    # pack
-    z = zipfile.ZipFile(args.pack)
+    res = []; info = []
+    def check(cid, name, ok, key, line, **detail):
+        st = ok if isinstance(ok, str) else ('SKIPPED' if ok is None else ('PASS' if ok else 'FAIL'))
+        res.append({'id': cid, 'name': name, 'status': st, 'key': key, 'line': line, **detail})
+        print('%-3s %-16s %s: %s' % (cid, st, name, line), flush=True)
+    def note(cid, line, **detail):
+        info.append({'id': cid, 'line': line, **detail}); print('%-3s %-16s %s' % (cid, 'info', line), flush=True)
+
+    # ------------------------------------------------ pack
+    zf = zipfile.ZipFile(args.pack)
     cmds = []
-    for nm in z.namelist():
-        if nm.endswith('.mcfunction'): cmds += z.read(nm).decode().splitlines()
-    tag = lambda n: {v['id'] if isinstance(v, dict) else v for v in json.loads(z.read('data/terra/tags/block/%s.json' % n))['values']}
+    for nm in zf.namelist():
+        if nm.endswith('.mcfunction'): cmds += zf.read(nm).decode().splitlines()
+    def tag(n):
+        try: return {v['id'] if isinstance(v, dict) else v for v in json.loads(zf.read('data/terra/tags/block/%s.json' % n))['values']}
+        except KeyError: return set()
     junk = tag('junk')
-    place = [c.split() for c in cmds if c.startswith('place template ')]
-    sets = {}
-    for c in cmds:
-        if c.startswith('setblock '):
-            p = c.split(); sets[(int(p[1]), int(p[2]), int(p[3]))] = p[4].split('[')[0]
-    torches = [k for k, v in sets.items() if v == 'torchmaster:megatorch']
-    walls = [k for k, v in sets.items() if v == 'minecraft:polished_deepslate_wall']
-    lanterns = [k for k, v in sets.items() if v == 'minecraft:lantern']
+    place, sets = pack_commands(cmds)
+    pack_torches = {k: v for k, v in sets.items() if v.split('[')[0] == MEGATORCH}
+    pack_road_cmds = sum(1 for c in cmds if c.startswith(('fill ', 'setblock ')) and any(m in c for m in ('polished_deepslate', 'yellow_concrete', 'smooth_stone')))
 
-    # plan
+    # ------------------------------------------------ plan
     P = np.load(args.plan)
-    edit, H, F, dr, RH, box = (P[k] for k in ('edit', 'H', 'F', 'dr', 'RH', 'box'))
+    edit, H, F, box = (P[k] for k in ('edit', 'H', 'F', 'box'))
     NZ, NX = H.shape; GX, GZ = -1232, 4570
 
-    # world
+    # ------------------------------------------------ world
     regs = []
     for fn in sorted(os.listdir(args.before)):
         m = re.match(r'r\.(-?\d+)\.(-?\d+)\.mca$', fn)
@@ -279,7 +979,7 @@ def main():
     sh = ((WY1 - YMIN + 1), WZ1 - WZ0 + 1, WX1 - WX0 + 1)
     B = np.zeros(sh, np.int16); A = np.zeros(sh, np.int16)
     have = np.zeros((2,) + sh[1:], bool)
-    D = [[], [], [], [], []]; be = [{}, {}]; mtb = []; orphan = set(); lost = []; new = 0; unfull = set(); chunk_be_missing = 0
+    D = [[], [], [], [], []]; be = [{}, {}]; mtb = []; orphan = set(); lost = []; new = 0; unfull = set()
     with ProcessPoolExecutor(args.jobs) as ex:
         for r in ex.map(chunk_job, jobs, chunksize=4):
             hb, ha = r['have']; cx, cz = r['cx'], r['cz']
@@ -315,15 +1015,41 @@ def main():
     bases_a = np.array(bases, object)
     s2b = np.array([bix[n] for n in base], np.int16)
     def lut(pred): return np.array([bool(pred(n)) for n in base])
-    L_ground, L_veg, L_air, L_wet, L_nat = lut(is_ground), lut(is_veg), lut(lambda n: n in AIRS), lut(lambda n: n in WET), lut(is_natural)
-    L_road, L_slab, L_leaf, L_log = lut(lambda n: n in ROADIDS), lut(lambda n: n == SLAB), lut(is_leaf), lut(is_log)
+    L_ground, L_air, L_wet = lut(is_ground), lut(lambda n: n in AIRS), lut(lambda n: n in WET)
     L_water = lut(lambda n: n == 'minecraft:water')
+    L_solid = np.array([is_support(s) for s in states])
+    vol = Vol(A, WX0, YMIN, WZ0, states)
+    states_a = np.array(states, object)
+    def pairs_of(m, top=12):
+        """most frequent (before -> after) state pairs among the changed cells selected by m"""
+        if not m.any(): return {}
+        u, n = np.unique(np.stack([da[m], db[m]], 1), axis=0, return_counts=True)
+        return {'%s -> %s' % (states[a], states[b]): int(k) for (a, b), k in sorted(zip(u.tolist(), n.tolist()), key=lambda q: -q[1])[:top]}
+    def boxes_of(m, top=8): return clusters(x[m], y[m], zz[m], states_a[db[m]], top=top)
+    ba, bb = s2b[da], s2b[db]
+    Lb = lambda pred: np.array([bool(pred(n)) for n in bases])
+    ident = ba != bb                      # the block id changed (not only a property)
 
-    res = []          # (id, status, line, detail)
-    def check(cid, ok, line, **detail):
-        st = 'NOT CHECKED' if ok is None else ('PASS' if ok else 'FAIL')
-        res.append({'id': cid, 'status': st, 'line': line, **detail})
-        print('%-4s %-11s %s' % (cid, st, line), flush=True)
+    # ------------------------------------------------ route
+    placement = {}
+    if f_place:
+        try:
+            with open(f_place) as f: placement = json.load(f)
+        except Exception as e: placement = {'_error': str(e)}
+    route, why_route, opt_name, opt_src = load_route(f_route or args.routes, args.option, placement)
+    print('route option  %s (%s)%s' % (opt_name, opt_src, '' if route else ': ' + str(why_route)))
+    cells, route_bad = route_cells(route) if route else ([], [])
+    NOROUTE = 'SKIPPED-NO-ROUTE'
+    road_mat = OLD_ROAD | {parse_state(c[3])[0] for c in cells}
+    road_mat = {n for n in road_mat if not is_natural(n)}
+    L_roadmat = lut(lambda n: n in road_mat)
+    rdm = np.zeros((NZ, NX), bool)        # plan-grid columns that hold a listed road cell
+    for cx_, cz_, cy_, s_, k_ in cells:
+        if 0 <= cz_ - GZ < NZ and 0 <= cx_ - GX < NX: rdm[cz_ - GZ, cx_ - GX] = True
+    L_nat = lut(is_natural)
+    allowed = road_allowed(x, y, zz, L_nat[da], L_solid[db], L_air[db], cells)
+    listed_keys = np.array(sorted(int(pack_keys(c[0], c[2], c[1])) for c in cells), np.int64)
+    is_listed = np.isin(pack_keys(x, y, zz), listed_keys) if len(cells) else np.zeros(len(x), bool)
 
     # plan window slice (grid -> dense)
     gz, gx = GZ - WZ0, GX - WX0
@@ -331,7 +1057,6 @@ def main():
     hv = have[0, gz:gz + NZ, gx:gx + NX] & have[1, gz:gz + NZ, gx:gx + NX]
     nochunk = int((edit & ~hv).sum())
     NY = Ag.shape[0]
-    Y = np.arange(YMIN, YMIN + NY, dtype=np.int16)
     def topmost(W, lt, ymax=None):
         out = np.full(W.shape[1:], YMIN - 1, np.int16); left = np.ones(W.shape[1:], bool)
         for k in range(W.shape[0] - 1 if ymax is None else ymax - YMIN, -1, -1):
@@ -339,112 +1064,389 @@ def main():
             out[hit] = k + YMIN; left &= ~hit
             if not left.any(): break
         return out
-    def at(W, yy):  # state at per-column y
-        return np.take_along_axis(W, np.clip(yy - YMIN, 0, NY - 1).astype(np.int64)[None], 0)[0]
-    Z, X = np.mgrid[GZ:GZ + NZ, GX:GX + NX]
 
-    def png(name, red, note=None):
-        from PIL import Image
-        g = np.clip((H - 40) * 3, 0, 255).astype(np.uint8)
-        im = np.stack([g, g, g], 2)
-        im[~edit] = im[~edit] // 3
-        im[F] = (im[F] * 0.6 + np.array([0, 0, 90])).astype(np.uint8)
-        im[dr <= 3.6] = [90, 70, 20]
-        if note is not None: im[note] = [255, 200, 0]
-        im[red] = [255, 0, 0]
-        Image.fromarray(im).resize((NX * 2, NZ * 2), Image.NEAREST).save(os.path.join(args.out, name))
+    def png(name, red, note_=None):
+        try:
+            from PIL import Image
+            g = np.clip((H - 40) * 3, 0, 255).astype(np.uint8)
+            im = np.stack([g, g, g], 2)
+            im[~edit] = im[~edit] // 3
+            im[F] = (im[F] * 0.6 + np.array([0, 0, 90])).astype(np.uint8)
+            im[rdm] = [90, 70, 20]
+            if note_ is not None: im[note_] = [255, 200, 0]
+            im[red] = [255, 0, 0]
+            Image.fromarray(im).resize((NX * 2, NZ * 2), Image.NEAREST).save(os.path.join(args.out, name))
+        except Exception as e: print('png %s failed: %s' % (name, e))
 
-    # ------------------------------------------------ V1 template
-    tmpl_mask = np.zeros(A.shape, bool)
-    if len(place) != 1 and len({tuple(p) for p in place}) != 1:
-        check('V1', None, 'expected one place template command, found %d' % len(place))
+    # ------------------------------------------------ T template
+    tin = placement.get('template') if isinstance(placement.get('template'), dict) else None
+    prob = []; tpl = None
+    if '_error' in placement: prob.append('placement.json unreadable: ' + placement['_error'])
+    pcmd = None
+    if len(place) == 1:
+        p = place[0]
+        try: pcmd = {'id': p[2], 'pos': [int(p[3]), int(p[4]), int(p[5])], 'rotation': p[6] if len(p) > 6 else 'none'}
+        except Exception: prob.append('cannot read the pack command %r' % ' '.join(p))
+    else: prob.append('the pack holds %d different place template commands' % len(place))
+    if tin and all(k in tin for k in ('id', 'pos', 'rotation')):
+        tpl = {'id': tin['id'], 'pos': [int(v) for v in tin['pos']], 'rotation': tin['rotation'], 'source': 'placement.json'}
+        if pcmd and (pcmd['id'], pcmd['pos'], pcmd['rotation']) != (tpl['id'], tpl['pos'], tpl['rotation']):
+            prob.append('pack command "%s" differs from placement.json %s' % (' '.join(place[0]), json.dumps({k: tpl[k] for k in ('id', 'pos', 'rotation')})))
+    elif pcmd:
+        tpl = dict(pcmd, source='pack command (no template entry in placement.json)')
+    T = None; tbytes = None
+    if tpl:
+        if tpl['rotation'] not in ROTS: prob.append('unknown rotation %r' % tpl['rotation']); tpl = None
+    if tpl:
+        ns, nm = tpl['id'].split(':', 1) if ':' in tpl['id'] else ('minecraft', tpl['id'])
+        zname = 'data/%s/structure/%s.nbt' % (ns, nm)
+        if zname in zf.namelist(): tbytes = zf.read(zname)
+        else: prob.append('the pack has no %s' % zname)
+        pf = (tin or {}).get('file')
+        if pf and os.path.exists(pf):
+            fb = open(pf, 'rb').read()
+            if tbytes is None: tbytes = fb
+            elif sha(fb) != sha(tbytes): prob.append('structure in the pack (sha %s) is not the file named in placement.json (sha %s)' % (sha(tbytes)[:12], sha(fb)[:12]))
+        elif pf: prob.append('file named in placement.json not found: %s' % pf)
+        if tbytes is not None:
+            try: T = nbt(gzip.decompress(tbytes))
+            except Exception as e: prob.append('structure unreadable: %s' % e)
+    exp_w = None; same_note = ''
+    if T is not None:
+        placed = template_world(T, tpl['pos'], tpl['rotation'])
+        exp_w = placed; T_exp = T; ref = 'the placed structure'
+        use_settled = sha(tbytes) == ORIG_SHA and (tuple(tpl['pos']), tpl['rotation']) == (ORIG_POS, ORIG_ROT)
+        if f_orig:
+            ob = open(f_orig, 'rb').read()
+            if sha(ob) == sha(tbytes) and (tuple(tpl['pos']), tpl['rotation']) == (ORIG_POS, ORIG_ROT):
+                same_note = 'the placed structure is the owner\'s schematic itself, at the original position and rotation'
+            else:
+                T_orig = nbt(gzip.decompress(ob)); orig = template_world(T_orig, ORIG_POS, ORIG_ROT)
+                ko, kp = pack_keys(orig[0], orig[1], orig[2]), pack_keys(placed[0], placed[1], placed[2])
+                oo, op = np.argsort(ko), np.argsort(kp)
+                so = np.array([fmt_state(*e) for e in orig[4]], object)[orig[3]][oo]; sp = np.array([fmt_state(*e) for e in placed[4]], object)[placed[3]][op]
+                if len(ko) != len(kp) or not np.array_equal(ko[oo], kp[op]):
+                    prob.append('the placed structure does not fill the same cells as the owner\'s schematic (%d against %d blocks)' % (len(kp), len(ko)))
+                else:
+                    idd = np.array([a.split('[')[0] != b.split('[')[0] for a, b in zip(so, sp)]); std = (so != sp) & ~idd
+                    if idd.any(): prob.append('%d cells of the placed structure hold another block id than the owner\'s schematic' % idd.sum())
+                    same_note = 'the placed structure fills the same %d cells with the same ids as the owner\'s schematic; %d cells carry other stored properties %s' % (
+                        len(ko), int(std.sum()), dict(collections.Counter('%s | %s' % q for q in zip(so[std].tolist(), sp[std].tolist())).most_common(6)) if std.any() else '')
+                exp_w = orig; T_exp = T_orig; ref = 'the owner\'s schematic rotated by the game\'s rule'; use_settled = sha(ob) == ORIG_SHA
+        else: same_note = 'owner\'s schematic not found: compared with the placed structure only'
+    check('T0', 'placement', bool(tpl) and T is not None and not prob, len(prob),
+          ('%s at %s %s (%s); %s' % (tpl['id'], ' '.join(map(str, tpl['pos'])), tpl['rotation'], tpl['source'], same_note) if tpl else 'no template placement found')
+          + (' PROBLEMS: ' + '; '.join(prob) if prob else ''), problems=prob, template=tpl)
+    tmpl_mask = np.zeros(A.shape, bool); foot = None; below = {}; expect_be = {}
+    if exp_w is None:
+        for cid, nm_ in (('T1', 'template ids'), ('T2', 'template states'), ('T3', 'template connecting blocks'), ('T4', 'template block entities'),
+                         ('T5', 'footprint columns clear'), ('T6', 'apron round the footprint')):
+            check(cid, nm_, False, None, 'no structure to compare with')
     else:
-        p = place[0]; XE, PY, ZN = int(p[3]), int(p[4]), int(p[5]); rot = p[6] if len(p) > 6 else 'none'
-        ns, nm = p[2].split(':')
-        T = nbt(gzip.decompress(z.read('data/%s/structure/%s.nbt' % (ns, nm))))
-        if rot != 'clockwise_90':
-            check('V1', None, 'rotation %s not supported' % rot)
+        wx, wy, wz, st_, exp = exp_w
+        t = check_template(vol, wx, wy, wz, st_, exp)
+        inw = vol.idx(wx, wy, wz) >= 0
+        tmpl_mask[wy[inw] - YMIN, wz[inw] - WZ0, wx[inw] - WX0] = True
+        foot = (int(wx.min()), int(wx.max()), int(wy.min()), int(wy.max()), int(wz.min()), int(wz.max()))
+        over = sum(1 for a, b, c in zip(wx.tolist(), wy.tolist(), wz.tolist()) if (a, b, c) in sets)
+        check('T1', 'template ids', not t['id_bad'] and not t['outside'], t['id_bad'] + t['outside'],
+              '%d of %d blocks of %s have the right id at their cell, %d wrong (+%d grass turned to dirt, tolerated), %d outside the compared window; footprint x %d..%d y %d..%d z %d..%d; %d template cells are also set by a pack setblock'
+              % (t['n'] - t['id_bad'] - t['outside'] - t['decayed'], t['n'], ref, t['id_bad'], t['decayed'], t['outside'], *foot, over),
+              mismatches=t['id_pairs'], first=t['id_first'])
+        check('T2', 'template states', not t['st_other'] and t['state_checked'] > 0, t['st_other'],
+              '%d cells with the right id carry a wrong property (facing, half, axis, waterlogged ...), of %d compared' % (t['st_other'], t['state_checked']),
+              pairs=t['other_pairs'], first=t['other_first'])
+        plist = '; '.join('%d x %s -> %s' % (q['n'], q['want'].replace('minecraft:', ''), q['got'].replace('minecraft:', '')) for q in t['conn_pairs'][:8]) or 'none'
+        if use_settled:
+            same, miss, extra = compare_settled(t['conn_cells'], SETTLED, vol.state)
+            check('T3', 'template connecting blocks', not miss and not extra and t['state_checked'] > 0, len(miss) + len(extra),
+                  '%d walls / bars / fences joined a neighbour (properties other than stored); the game\'s own placement of this schematic has %d such cells: %d are the same here, %d differ from it, %d more that it does not have. Pairs here: %s'
+                  % (t['st_conn'], len(SETTLED), same, len(miss), len(extra), plist), not_as_reference=miss[:60], not_in_reference=extra[:60], pairs=t['conn_pairs'])
         else:
-            tb = np.array([[*b['pos'], b['state']] for b in T['blocks']], np.int32)
-            sx, sy, sz, st = tb.T
-            wx, wy, wz = XE - sz, PY + sy, ZN + sx
-            tp = T['palette']
-            pn = np.array([q['Name'] for q in tp], object)
-            keep = ~np.isin(pn[st], ['minecraft:structure_void', 'minecraft:jigsaw'])
-            over = np.array([(int(a), int(b), int(c)) in sets for a, b, c in zip(wx, wy, wz)])
-            inw = (wx >= WX0) & (wx <= WX1) & (wz >= WZ0) & (wz <= WZ1) & (wy <= WY1)
-            m = keep & ~over & inw
-            wx, wy, wz, st = wx[m], wy[m], wz[m], st[m]
-            tmpl_mask[wy - YMIN, wz - WZ0, wx - WX0] = True
-            got = A[wy - YMIN, wz - WZ0, wx - WX0]
-            want = np.array([bix.get(q['Name'], -1) for q in tp], np.int32)[st]
-            gb = s2b[got]; bad = gb != want
-            decayed = bad & (pn[st] == 'minecraft:grass_block') & (bases_a[gb] == 'minecraft:dirt')
-            bad &= ~decayed
-            mism = collections.Counter(zip(pn[st][bad].tolist(), bases_a[gb[bad]].tolist()))
-            first = [{'pos': [int(wx[i]), int(wy[i]), int(wz[i])], 'want': str(pn[st[i]]), 'got': states[got[i]]} for i in np.nonzero(bad)[0][:25]]
-            # directional properties under clockwise_90
-            R = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}
-            dbad = collections.Counter(); cbad = 0; dn = 0; dfirst = []
-            cache = {}
-            for i in np.nonzero(~bad & ~decayed)[0]:
-                k = (int(st[i]), int(got[i]))
-                if k not in cache:
-                    pr = tp[k[0]].get('Properties') or {}
-                    m_ = re.match(r'[^\[]+(?:\[(.*)\])?$', states[k[1]])
-                    g = dict(q.split('=') for q in m_[1].split(',')) if m_[1] else {}
-                    wrong = []; checked = False; conn = False
-                    for key in ('facing', 'axis', 'half', 'part', 'hinge', 'type'):
-                        if key not in pr: continue
-                        v = pr[key]
-                        if key == 'facing': v = R.get(v, v)
-                        if key == 'axis': v = {'x': 'z', 'z': 'x'}.get(v, v)
-                        checked = True
-                        if g.get(key) != v: wrong.append('%s want %s got %s' % (key, v, g.get(key)))
-                    for d0, d1 in R.items():
-                        if d0 in pr and g.get(d1) != pr[d0]: conn = True
-                    cache[k] = (checked, wrong, conn)
-                checked, wrong, conn = cache[k]
-                dn += checked; cbad += conn
-                if wrong:
-                    dbad[(str(pn[k[0]]), wrong[0])] += 1
-                    if len(dfirst) < 10: dfirst.append([int(wx[i]), int(wy[i]), int(wz[i])])
-            nout = int((keep & ~over & ~inw).sum())
-            check('V1', not bad.any() and not dbad and not nout,
-                  'template: %d/%d ids match, %d wrong (+%d grass->dirt tolerated); directional %d checked, %d wrong; %d overwritten by setblock, %d outside window; fence/bar/wall connection diffs %d (info)'
-                  % (len(st) - bad.sum() - decayed.sum(), len(st), bad.sum(), decayed.sum(), dn, sum(dbad.values()), int(over.sum()), nout, cbad),
-                  mismatches=[{'want': a, 'got': b, 'n': n} for (a, b), n in mism.most_common(20)], first=first,
-                  direction_wrong=[{'block': a, 'what': b, 'n': n} for (a, b), n in dbad.most_common(15)], direction_first=dfirst)
+            check('T3', 'template connecting blocks', t['state_checked'] > 0, t['st_conn'],
+                  '%d walls / bars / fences / stairs joined their neighbours differently from the stored state (the game settles these on placement; no reference placement for this structure, so listed only): %s'
+                  % (t['st_conn'], plist), pairs=t['conn_pairs'], first=t['conn_first'])
+        expect_be = expected_block_entities(T_exp, wx, wy, wz, st_, exp)
+        b4 = check_block_entities(expect_be, be[1], foot)
+        check('T4', 'template block entities', not b4['wrong'] and not b4['extra'] and bool(b4['want']), len(b4['wrong']) + len(b4['extra']),
+              'expected from the structure %s; found at their cells %s; %d missing or of another type; %d other block entities inside the footprint volume'
+              % (dict(sorted(b4['want'].items())), dict(sorted(b4['found'].items())), len(b4['wrong']), len(b4['extra'])),
+              wrong=b4['wrong'][:60], extra=b4['extra'][:60], total_in_footprint=b4['total_in_box'])
+        sbox = template_box(T, tpl['pos'], tpl['rotation'])
+        fc = footprint_checks(vol, wx, wy, wz, sbox[2], allow=[c for c in megatorch_cells() if (vol.state(*c) or '').split('[')[0] == MEGATORCH])
+        if fc['outside']:
+            check('T5', 'footprint columns clear', False, None, 'the footprint is not inside the compared window')
+            check('T6', 'apron round the footprint', False, None, 'the footprint is not inside the compared window')
+        else:
+            fo, ap_ = fc['foreign'], fc['apron']
+            fx, fy, fz = fo.pop('xyz'); axx, ay_, az_ = ap_.pop('xyz')
+            check('T5', 'footprint columns clear', not fo['n'], fo['n'],
+                  '%d footprint columns (those holding a structure block; the bounding box x %d..%d z %d..%d has %d): %d cells at y %d..%d hold something that is neither a structure block, a design megatorch nor air; by id %s; by layer y %s'
+                  % (fc['cols'], sbox[0], sbox[1], sbox[4], sbox[5], fc['box_cols'], fo['n'], sbox[2], fc['top_y'], fo['by_id'], fo['by_layer']),
+                  by_id=fo['by_id'], by_layer=fo['by_layer'], first=fo['first'], boxes=clusters(fx, fy, fz))
+            check('T6', 'apron round the footprint', not ap_['n'], ap_['n'],
+                  '%d columns within 2 of the footprint, outside it: %d cells above y %d are not air; by id %s; by layer y %s; information: %d of those columns have no solid full block at y %d'
+                  % (fc['apron_cols'], ap_['n'], sbox[2], ap_['by_id'], ap_['by_layer'], fc['apron_no_ground'], sbox[2]),
+                  by_id=ap_['by_id'], by_layer=ap_['by_layer'], first=ap_['first'], boxes=clusters(axx, ay_, az_))
+        note('T7', 'structure file: %d blocks above the ground layer in the %d footprint columns that touch a column outside the footprint (0 = nothing of the airbase can join outside terrain sideways)'
+             % (fc['edge_above'], fc['edge_cols']), edge_above=fc['edge_above'], edge_cols=fc['edge_cols'])
+        ek = pack_keys(wx, wy, wz); eo = np.argsort(ek); eks = ek[eo]
+        for c in megatorch_cells():
+            k = int(pack_keys(c[0], c[1] - 1, c[2])); i = int(np.searchsorted(eks, k))
+            below[c] = fmt_state(*exp[st_[eo[i]]]) if i < len(eks) and eks[i] == k else None
 
-    # ------------------------------------------------ V2 megatorches
-    def sa(p): return states[A[p[1] - YMIN, p[2] - WZ0, p[0] - WX0]].split('[')[0]
-    miss = [(list(p), sa(p)) for p in torches if sa(p) != 'torchmaster:megatorch']
-    gone = [(m[:3], m[3]) for m in mtb if not (m[3] or '').startswith('torchmaster:megatorch')]
-    check('V2', bool(torches) and not miss and not gone, 'megatorches: %d/%d new ones in place; %d existed before, %d of them gone'
-          % (len(torches) - len(miss), len(torches), len(mtb), len(gone)), missing_new=miss, lost_old=gone)
+    # ------------------------------------------------ M megatorches
+    mcells = megatorch_cells()
+    L_mt = np.array([b_ == MEGATORCH for b_ in base])
+    newmt = L_mt[db] & ~L_mt[da]
+    placed_mt = [(int(a), int(b), int(c), states[d]) for a, b, c, d in zip(x[newmt], y[newmt], zz[newmt], db[newmt])]
+    fbox = (foot[0], foot[1], YMIN, WY1, foot[4], foot[5]) if foot else (ORIG_POS[0] - 163, ORIG_POS[0], YMIN, WY1, ORIG_POS[2], ORIG_POS[2] + 456)
+    mg = check_megatorches(vol, mcells, below, fbox, placed_mt)
+    check('M1', 'megatorch cells', not mg['missing'], len(mg['missing']), '%d of %d design cells (x -1028: z 4632 + 56k; x -1127: z 4744 4800 4856 4912; y 70) hold %s; the pack sets %d megatorches, %d of them on design cells'
+          % (mg['present'], mg['n'], MEGATORCH, len(pack_torches), len(set(pack_torches) & set(mcells))), missing=mg['missing'], pack_setblocks=sorted(pack_torches.items()))
+    check('M2', 'megatorch state', not mg['state_bad'] and mg['states_seen'] > 0, len(mg['state_bad']),
+          '%d of %d megatorches the run put down (or found on design cells) are not waterlogged=false: %s' % (len(mg['state_bad']), mg['states_seen'], dict(collections.Counter(q[1] for q in mg['state_bad']))),
+          bad=mg['state_bad'], placed=len(placed_mt))
+    check('M3', 'water near megatorches', not mg['water'], sum(q['n'] for q in mg['water']),
+          '%d water or waterlogged cells within 2 blocks of the %d design cells (%d torches affected)' % (sum(q['n'] for q in mg['water']), mg['n'], len(mg['water'])), water=mg['water'])
+    check('M4', 'megatorch footing', not mg['below_bad'] and not mg['covered'], len(mg['below_bad']) + len(mg['covered']),
+          '%d of %d design cells do not stand on the block the structure has there (%s); %d have a block above them'
+          % (len(mg['below_bad']), mg['n'], dict(collections.Counter(str(v) for v in below.values())), len(mg['covered'])), below_bad=mg['below_bad'], covered=mg['covered'])
+    check('M5', 'extra megatorches', not mg['extra'], len(mg['extra']), '%d megatorches inside the footprint x %d..%d z %d..%d that are not on a design cell'
+          % (len(mg['extra']), fbox[0], fbox[1], fbox[4], fbox[5]), extra=mg['extra'])
 
-    # ------------------------------------------------ entities
-    eb, _ = read_entities(os.path.join(os.path.dirname(os.path.abspath(args.before)), 'entities')) or (None, set())
+    # ------------------------------------------------ R road
+    in_win = (x >= WX0) & (x <= WX1) & (zz >= WZ0) & (zz <= WZ1) & (y <= WY1)
+    is_tmpl = np.zeros(len(x), bool); is_tmpl[in_win] = tmpl_mask[y[in_win] - YMIN, zz[in_win] - WZ0, x[in_win] - WX0]
+    stray = stray_road(ident, L_roadmat[db], is_tmpl, is_listed | allowed)       # support of the road's own material under a listed cell is not stray
+    if not route:
+        for cid, nm_ in (('R1', 'road cells'), ('R2', 'road support'), ('R3', 'road clearance'), ('R4', 'road steps'), ('R5', 'road ends flush'), ('R6', 'yard strip list'),
+                         ('R8', 'lamp posts'), ('R9', 'keep-clear boxes')):
+            check(cid, nm_, NOROUTE, None, why_route)
+        check('R7', 'no hill-road blocks', not stray.any(), int(stray.sum()),
+              'no route file, so no road may exist: %d cells became a road material of the dropped hill road %s; the pack holds %d fill/setblock commands naming road materials'
+              % (stray.sum(), dict(collections.Counter(bases_a[bb[stray]].tolist()).most_common(6)), pack_road_cmds), boxes=boxes_of(stray), pairs=pairs_of(stray))
+    else:
+        rr = check_road(vol, cells, route.get('yard_strip_cells'))
+        kinds = dict(collections.Counter(c[4] for c in cells))
+        others = sorted(k for k, v in ((json.load(open(f_route)).get('options')) or {}).items() if isinstance(v, dict) and v.get('cells') and k != opt_name)
+        check('R1', 'road cells', not rr['cells_bad'] and not route_bad, len(rr['cells_bad']) + len(route_bad),
+              'option "%s" (%s%s): %d of %d listed cells hold the listed block and state %s; %d wrong or missing; %d connecting cells (lamp-post walls) joined a neighbour %s%s'
+              % (opt_name, opt_src, '; other options with cells: ' + ' '.join(others) if others else '',
+                 rr['n'] - len(rr['cells_bad']), rr['n'], kinds, len(rr['cells_bad']), sum(q['n'] for q in rr['cells_conn']),
+                 [(q['n'], q['got']) for q in rr['cells_conn'][:3]] if rr['cells_conn'] else '', '; route file problems: ' + '; '.join(route_bad[:5]) if route_bad else ''),
+              bad=rr['cells_bad'][:80], bad_pairs=dict(collections.Counter('%s | %s' % (q[1], q[2]) for q in rr['cells_bad']).most_common(12)),
+              connecting=rr['cells_conn'], connecting_first=rr['cells_conn_first'], route_problems=route_bad)
+        check('R2', 'road support', not rr['unsupported'], len(rr['unsupported']), '%d of %d listed cells have no solid full block directly under them %s'
+              % (len(rr['unsupported']), rr['n'], dict(collections.Counter(str(q[2]) for q in rr['unsupported']).most_common(5))), unsupported=rr['unsupported'][:80])
+        check('R3', 'road clearance', not rr['blocked'] and rr['drive'] > 0, len(rr['blocked']), '%d of %d drive-surface cells lack %d cells of air above them %s'
+              % (len(rr['blocked']), rr['drive'], CLEAR, dict(collections.Counter(str(q[1]) for q in rr['blocked']).most_common(5))), blocked=rr['blocked'][:80])
+        check('R4', 'road steps', not rr['steps'] and not rr['holes'] and rr['pairs'] > 0, len(rr['steps']) + len(rr['holes']),
+              '%d steps above %.1f between neighbouring road cells (along and across; kerbs included), largest step %.1f over %d pairs; %d cells with no surface within 4 below; %d cells whose surface is not the listed height'
+              % (len(rr['steps']), STEP, rr['max_step'], rr['pairs'], len(rr['holes']), len(rr['surface_not_as_listed'])),
+              steps=rr['steps'][:60], holes=rr['holes'][:60], surface_not_as_listed=rr['surface_not_as_listed'][:60])
+        fmt = lambda v: 'none' if v is None else '%.1f' % v
+        check('R5', 'road ends flush', not rr['gate_bad'] and not rr['pad_bad'] and rr['gate_drive_pairs'] > 0 and rr['pad_drive_pairs'] > 0, len(rr['gate_bad']) + len(rr['pad_bad']),
+              'gate (x %d..%d, z %d..%d): %d road cells touch it (%d drive cells), %d differ by more than %.1f, largest %s; pad edge (x <= %d, z %d..%d): %d touch it (%d drive cells), %d differ, largest %s'
+              % (*GATE_X, *GATE_Z, rr['gate_pairs'], rr['gate_drive_pairs'], len(rr['gate_bad']), STEP, fmt(rr['gate_max']),
+                 PAD_X[1], *PAD_Z, rr['pad_pairs'], rr['pad_drive_pairs'], len(rr['pad_bad']), fmt(rr['pad_max'])), gate_bad=rr['gate_bad'], pad_bad=rr['pad_bad'])
+        if rr['strip_listed'] is None: check('R6', 'yard strip list', False, None, 'routes.json has no yard_strip_cells list')
+        else:
+            nbad = len(rr['strip_only_in_cells']) + len(rr['strip_only_in_list']) + len(rr['strip_list_outside_strip'])
+            check('R6', 'yard strip list', not nbad and rr['strip_listed'] > 0, nbad,
+                  'road columns at x %d..%d: %d; yard_strip_cells: %d; %d only in cells, %d only in the list, %d list entries outside the strip'
+                  % (*STRIP_X, rr['strip_cells'], rr['strip_listed'], len(rr['strip_only_in_cells']), len(rr['strip_only_in_list']), len(rr['strip_list_outside_strip'])),
+                  only_in_cells=rr['strip_only_in_cells'], only_in_list=rr['strip_only_in_list'], outside=rr['strip_list_outside_strip'])
+        check('R8', 'lamp posts', not rr['posts_bad'], len(rr['posts_bad']),
+              '%d of %d lamp posts complete (every listed piece in place, pieces per post %s) and standing on a solid full block; routes.json lamp_posts lists %s'
+              % (rr['posts'] - len(rr['posts_bad']), rr['posts'], rr['post_heights'], len(route['lamp_posts']) if isinstance(route.get('lamp_posts'), list) else 'none'), bad=rr['posts_bad'])
+        kc = route.get('keep_clear')
+        if not kc: check('R9', 'keep-clear boxes', None, None, 'option "%s" has no keep_clear list' % opt_name)
+        else:
+            kb = [parse_box6(q) for q in kc]; unread = [q for q, b in zip(kc, kb) if b is None]
+            kr = check_keep_clear(vol, [b for b in kb if b])
+            check('R9', 'keep-clear boxes', not kr['n'] and not unread and not kr['outside'], kr['n'] + len(unread) + kr['outside'],
+                  '%d boxes, %d cells that must be air: %d are not %s; %d entries not understood; %d cells outside the compared window'
+                  % (len(kb) - len(unread), kr['cells'], kr['n'], kr['by_id'], len(unread), kr['outside']), per_box=kr['per_box'], first=kr['first'], unread=unread[:10])
+        check('R7', 'stray road blocks', not stray.any(), int(stray.sum()),
+              '%d cells became a road material (%s) without being a listed road cell or an airbase block %s'
+              % (stray.sum(), ' '.join(sorted(n.replace('minecraft:', '') for n in road_mat)), dict(collections.Counter(bases_a[bb[stray]].tolist()).most_common(6))),
+              boxes=boxes_of(stray), pairs=pairs_of(stray))
+
+    # ------------------------------------------------ entities (read once)
+    ebdir = args.before_entities or os.path.join(os.path.dirname(os.path.abspath(args.before)), 'entities')
+    eb, _ = read_entities(ebdir) or (None, set())
     ea, ea_seen = read_entities(os.path.join(args.after, 'entities')) or (None, set())
+
+    # ------------------------------------------------ P protection of the owner's things
+    tb = []; pbx = []; perr = []
+    if f_tun:
+        try: tb = tunnel_boxes(json.load(open(f_tun)))
+        except Exception as e: perr.append('tunnels.json unreadable: %s' % e)
+    if f_prot:
+        try: pbx = protected_boxes(json.load(open(f_prot)))
+        except Exception as e: perr.append('protected.json unreadable: %s' % e)
+    released, relinfo = wheel_release(pbx, eb, ea, ea_seen)
+    zm = zone_masks(x, y, zz, tb, pbx, released)
+    x0, x1 = min(r[0] for r in regs) * 512, max(r[0] for r in regs) * 512 + 511
+    z0, z1 = min(r[1] for r in regs) * 512, max(r[1] for r in regs) * 512 + 511
+    rim = (x < x0 + 48) | (x > x1 - 48) | (zz < z0 + 48) | (zz > z1 - 48)
+    proto = np.zeros(len(x), bool)
+    if unfull:
+        uk = np.array(sorted((a << 32) + (b & 0xffffffff) for a, b in unfull), np.int64)
+        proto = np.isin(((x // 16).astype(np.int64) << 32) + ((zz // 16).astype(np.int64) & 0xffffffff), uk)
+    def zline(m): return '%d changed cells (%d with another block id, %d with only a property changed)' % (m.sum(), (m & ident).sum(), (m & ~ident).sum())
+    m = zm['pad']
+    check('P1', 'pad box', not m.any(), int(m.sum()), 'x %d..%d, z %d..%d, every y: %s' % (*PAD_X, *PAD_Z, zline(m)), pairs=pairs_of(m), boxes=boxes_of(m))
+    mw = zm['west']; lab_noise = mw & (rim | proto); m = mw & ~lab_noise
+    check('P2', 'west of the pad edge', not m.any(), int(m.sum()),
+          'x <= %d over the whole copy (x %d.., z %d..%d): %s; not counted: %d cells in the 48-block rim of the copy or in chunks that were unfinished in the before-copy (the lab finishes those by itself)'
+          % (WEST_X, x0, z0, z1, zline(m), lab_noise.sum()), pairs=pairs_of(m), boxes=boxes_of(m), rim_pairs=pairs_of(lab_noise, 6), rim_boxes=boxes_of(lab_noise, 4))
+    ms = zm['strip']; m = ms & ~allowed
+    beyond = zm['strip_all_z'] & ~ms
+    check('P3', 'yard strip', not m.any(), int(m.sum()),
+          'x %d..%d, z %d..%d: %d changed cells, %d of them explained by listed road cells (the cell, solid support at most %d under it, air above it), %d not; information: %d changed cells in the same x range at other z (terrain blend, judged by P7 / P8)'
+          % (*STRIP_X, *PAD_Z, ms.sum(), (ms & allowed).sum(), SUPPORT_MAX, m.sum(), beyond.sum()), pairs=pairs_of(m), boxes=boxes_of(m), allowed_pairs=pairs_of(ms & allowed, 8))
+    m = zm['tunnel']
+    check('P4', 'tunnels', not m.any() and bool(tb) and not perr, int(m.sum()) if tb else None,
+          ('within %d blocks of %d tunnel boxes (%s; floor y 68 to roof y 79): %s' % (TUNNEL_MARGIN, len(tb), ' '.join(sorted({n for n, _ in tb})), zline(m)) if tb else 'no tunnels.json: cannot be proven')
+          + (' ' + '; '.join(perr) if perr else ''), per_tunnel=zm['tunnel_per'], pairs=pairs_of(m), boxes=boxes_of(m))
+    m = zm['pbox'] & ~allowed; mr = zm['pbox_released'] & ~allowed
+    relnote = '; '.join('wheel box %d (x %d..%d y %d..%d z %d..%d) %s' % (i, *pbx[i]['box'], 'released: %s wheels before, 0 after' % nb_ if why is None else 'NOT released: ' + why)
+                        for i, nb_, n, why in relinfo)
+    check('P5', 'protected boxes', not m.any() and bool(pbx) and not perr, int(m.sum()) if pbx else None,
+          ('%d boxes of protected.json: %d changed cells not explained by a listed road cell (%d explained); %s; in released boxes %d other changed cells (information)'
+           % (len(pbx), m.sum(), (zm['pbox'] & allowed).sum(), relnote or 'no wheel boxes', mr.sum()) if pbx else 'no protected.json: cannot be proven'),
+          per_box=[{'box': list(q['box']), 'what': q['what'], 'changed': n, 'released': i in released} for i, (q, n) in enumerate(zip(pbx, zm['pbox_n'])) if n],
+          pairs=pairs_of(m), boxes=boxes_of(m), released_pairs=pairs_of(mr, 8))
+    gone = [list(q) for q in mtb if q[4] != q[3]]
+    check('P6', 'owner megatorches', not gone, len(gone),
+          '%d megatorches stood in the before-copy %s; %d of them changed or gone' % (len(mtb), [list(q[:3]) for q in mtb], len(gone)), changed=gone)
+
+    # P7 outside the mask
+    gi, gj = zz - GZ, x - GX
+    ingrid = (gi >= 0) & (gi < NZ) & (gj >= 0) & (gj < NX)
+    inm = np.zeros(len(x), bool); inm[ingrid] = edit[gi[ingrid], gj[ingrid]]
+    b_air, b_wet, b_leaf, b_log, b_plant = Lb(lambda n: n in AIRS), Lb(lambda n: n in WET), Lb(is_leaf), Lb(is_log), Lb(lambda n: n in PLANT)
+    b_gd = Lb(lambda n: n in ('minecraft:grass_block', 'minecraft:dirt'))
+    b_fluid = Lb(lambda n: n in FLUIDAIR)
+    out = ~inm
+    cat = np.zeros(len(x), np.int8)           # 0 unexplained
+    def setc(m, c): cat[m & out & (cat == 0)] = c
+    CATS = ['unexplained', 'listed road cells', 'state only (same id)', 'rim of copied regions', 'leaf decay', 'grass/dirt', 'fluids', 'plant growth/loss',
+            'new tree from pack next to mask', 'chunk not fully generated before']
+    setc(allowed, 1)
+    setc(ba == bb, 2)
+    setc(rim, 3)
+    setc(b_leaf[ba] & (b_air[bb] | b_wet[bb]), 4)
+    setc(b_gd[ba] & b_gd[bb], 5)
+    setc((b_fluid[ba] & b_fluid[bb]), 6)
+    setc((b_plant[ba] | b_air[ba] | b_wet[ba]) & (b_plant[bb] | b_wet[bb]) | (b_plant[ba] & b_air[bb]), 7)
+    close = np.zeros(len(x), bool); close[ingrid] = (dist(edit, 8) <= 8)[gi[ingrid], gj[ingrid]]
+    setc(close & (b_air[ba] | b_plant[ba] | b_leaf[ba]) & (b_leaf[bb] | b_log[bb]), 8)
+    setc(proto, 9)
+    un = out & (cat == 0)
+    lab = np.array(['%s -> %s' % (bases[a], bases[b]) for a, b in zip(ba[un].tolist(), bb[un].tolist())], object)
+    noise = {CATS[c]: int((out & (cat == c)).sum()) for c in range(1, len(CATS))}
+    noise_detail = {}
+    for c in range(1, len(CATS)):
+        m = out & (cat == c)
+        if m.any(): noise_detail[CATS[c]] = {'top': pairs_of(m), 'boxes': clusters(x[m], y[m], zz[m], top=6)}
+    check('P7', 'outside the mask', not un.any() and not lost, int(un.sum()), '%d unexplained changed blocks outside the edit columns; explained %s; %d chunks lost, %d new chunks'
+          % (un.sum(), {k: v for k, v in noise.items() if v}, len(lost), new),
+          pairs=dict(collections.Counter(lab.tolist()).most_common(30)), boxes=clusters(x[un], y[un], zz[un], lab, top=15), noise=noise_detail, lost_chunks=lost[:50])
+    try:
+        from PIL import Image
+        W_, Hh = x1 - x0 + 1, z1 - z0 + 1
+        im = np.full((Hh, W_, 3), 30, np.uint8)
+        ez, ex_ = np.nonzero(edit); im[ez + GZ - z0, ex_ + GX - x0] = [80, 80, 80]
+        for m, c in ((out & (cat != 0), [220, 180, 0]), (un, [255, 0, 0])):
+            px, pz = x[m] - x0, zz[m] - z0
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    im[np.clip(pz + dz, 0, Hh - 1), np.clip(px + dx, 0, W_ - 1)] = c
+        Image.fromarray(im).save(os.path.join(args.out, 'p7_outside.png'))
+    except Exception as e: print('png failed', e)
+
+    # P8 inside the mask: nothing built may change; the junk pass stays inside the old slab
+    b_nat = Lb(is_natural)
+    b_junk = Lb(lambda n: n in junk)
+    ch = inm & (ba != bb) & ~b_nat[ba]
+    bad = ch & ~b_junk[ba]; jk = ch & b_junk[ba]
+    inbox = np.zeros(len(x), bool); inbox[ingrid] = box[gi[ingrid], gj[ingrid]]
+    lab = bases_a[ba[bad]]
+    cnt = lambda m: dict(collections.Counter(bases_a[ba[m]].tolist()).most_common(40))
+    jout = jk & ~inbox
+    check('P8', 'inside the mask', not bad.any() and not jout.any(), int(bad.sum() + jout.sum()),
+          '%d blocks that are neither natural nor on the pack\'s junk list were changed %s; junk pass: %d junk-list blocks changed, %d of them outside the old slab'
+          % (bad.sum(), dict(collections.Counter(lab.tolist()).most_common(6)), jk.sum(), jout.sum()),
+          ids=cnt(bad), boxes=clusters(x[bad], y[bad], zz[bad], lab, top=20), junk_removed=cnt(jk),
+          junk_boxes=clusters(x[jk], y[jk], zz[jk], bases_a[ba[jk]], top=20), junk_outside_box=cnt(jout), junk_outside_box_boxes=clusters(x[jout], y[jout], zz[jout], bases_a[ba[jout]]))
+    png('p8_built.png', _colmap(bad, gi, gj, NZ, NX), _colmap(jk, gi, gj, NZ, NX))
+
+    # P9 block entities
+    def inmask(p):
+        i, j = p[2] - GZ, p[0] - GX
+        return 0 <= i < NZ and 0 <= j < NX and bool(edit[i, j])
+    lost_out = []; lost_in = []
+    nout = 0
+    for p, i in be[0].items():
+        nout += not inmask(p)
+        if be[1].get(p) != i: (lost_in if inmask(p) else lost_out).append([i, list(p)])
+    conv = lambda p, i: (i, be[1].get(p)) in (('minecraft:chest', 'lootr:lootr_chest'), ('minecraft:barrel', 'lootr:lootr_barrel'), ('minecraft:trapped_chest', 'lootr:lootr_trapped_chest'))
+    norph = sum(1 for q in lost_out + lost_in if tuple(q[1]) in orphan)
+    lost_out = [q for q in lost_out if tuple(q[1]) not in orphan and not conv(tuple(q[1]), q[0])]
+    lost_in = [q for q in lost_in if tuple(q[1]) not in orphan and not conv(tuple(q[1]), q[0])]
+    dk = pack_keys(x, y, zz); do = np.argsort(dk); dks = dk[do]
+    def before_id(p):
+        k = int(pack_keys(*p)); i = int(np.searchsorted(dks, k))
+        return bases[ba[do[i]]] if i < len(dks) and dks[i] == k else None
+    in_junk = [q for q in lost_in if before_id(tuple(q[1])) in junk and inmask(tuple(q[1])) and bool(box[q[1][2] - GZ, q[1][0] - GX])]
+    in_nat = [q for q in lost_in if q[0] == 'minecraft:beehive' and q not in in_junk]
+    in_bad = [q for q in lost_in if q not in in_junk and q not in in_nat]
+    check('P9', 'block entities', not lost_out and not in_bad, len(lost_out) + len(in_bad),
+          '%d in the before-copy (%d outside the edit columns); %d lost or changed outside; inside: %d removed with a junk-list block in the old slab %s, %d bee nests, %d others; ignored: %d orphan records on air in the before-copy, %d chests converted by Lootr'
+          % (len(be[0]), nout, len(lost_out), len(in_junk), dict(collections.Counter(q[0] for q in in_junk).most_common(8)), len(in_nat), len(in_bad), norph, int(lootr.sum())),
+          lost_outside=lost_out[:100], removed_inside_other=in_bad[:100], removed_inside_junk=in_junk[:100])
+
+    # ------------------------------------------------ E entities
     near = dist(edit, 8) <= 8
     def gnear(pos):
         i, j = int(np.floor(pos[2])) - GZ, int(np.floor(pos[0])) - GX
         return 0 <= i < NZ and 0 <= j < NX and near[i, j]
+    eboxes = [q['box'] for q in pbx] + [b for _, b in tb] + [(PAD_X[0], PAD_X[1], YMIN, YMAX, PAD_Z[0], PAD_Z[1])]
+    er = check_entities(eb, ea, ea_seen, eboxes)
+    note('E1', 'wheels (%s): %s in the before-copy, %s after the run (the owner removes them; their absence is expected)' % (WHEEL, er['wheels_before'], er['wheels_after']),
+         wheels_before=er['wheels_before'], wheels_after=er['wheels_after'])
+    if ea is None: check('E2', 'dropped items, falling blocks', False, None, 'the after-world has no entities folder: cannot be proven')
+    else:
+        old = eb or {}
+        falling = [e[1] for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u not in old]
+        fall_old = sum(1 for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u in old)
+        items = [e for u, e in ea.items() if e[0] == 'minecraft:item' and gnear(e[1]) and u not in old]
+        ic = collections.Counter(e[2] for e in items)
+        check('E2', 'dropped items, falling blocks', not falling and not items and eb is not None, len(falling) + len(items),
+              '%d new falling_block entities (%d already there before); %d new item entities within 8 blocks of the edit columns %s%s'
+              % (len(falling), fall_old, len(items), dict(ic.most_common(8)), '' if eb is not None else '; no entities folder for the before-copy: every item counts as new'),
+              falling=[[round(v, 1) for v in p] for p in falling[:30]],
+              item_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in items], int) for i in range(3)), np.array([str(e[2]) for e in items], object)))
+    if eb is None or ea is None:
+        check('E3', 'entities in protected boxes', False, None, 'no entities folder %s: cannot be proven' % ('beside --before' if eb is None else 'in the after-world'))
+    else:
+        nbad = len(er['lost']) + len(er['moved']) + len(er['new']) + len(er['not_comparable'])
+        check('E3', 'entities in protected boxes', not nbad, nbad,
+              '%d placed or kept entities compared in %d boxes (protected.json, tunnels, pad): %d lost, %d moved, %d new, %d cannot be compared (their chunk has no entity record in the after-world: copy the entities folder into the lab world); wild mobs there: %d before, %d gone, %d moved (information); placed entities lost elsewhere: %d (information)'
+              % (er['compared'], len(eboxes), len(er['lost']), len(er['moved']), len(er['new']), len(er['not_comparable']), er['mobs_before'], er['mobs_gone'], er['mobs_moved'], len(er['lost_elsewhere'])),
+              lost=er['lost'][:60], moved=er['moved'][:60], new=er['new'][:60], not_comparable=dict(collections.Counter(q[0] for q in er['not_comparable'])), lost_elsewhere=er['lost_elsewhere'][:60])
 
-    # ------------------------------------------------ surfaces
-    L_surf = L_ground
-    Sa = topmost(Ag, L_surf)
-    Sf = topmost(Ag, L_surf, 68)
+    # ------------------------------------------------ G ground
+    Sa = topmost(Ag, L_ground)
+    Sf = topmost(Ag, L_ground, 68)
     Sa = np.where(F, Sf, Sa)
-    rd = (dr <= 3.6) & ~F
-    # road columns: road block counts as the surface
-    Sr = topmost(Ag, L_surf | L_road)
-    Sa = np.where(rd, Sr, Sa)
+    Sr = topmost(Ag, L_ground | L_roadmat)        # road columns: the road block counts as the surface
+    Sa = np.where(rdm & ~F, Sr, Sa)
     N0 = topmost(Bg, L_ground)
-
-    # ------------------------------------------------ V3 hollows
     hollow_l = L_air | L_wet
-    lo = np.minimum(N0, Sa).astype(int); hi = Sa.astype(int)
     hcol = np.zeros((NZ, NX), np.int16); hx = []; hy = []; hz = []; hw = []
     for k in range(NY):
         yy = k + YMIN
@@ -457,282 +1459,96 @@ def main():
     hx, hy, hz = [np.concatenate(v) if v else np.zeros(0, int) for v in (hx, hy, hz)]
     hw = np.concatenate(hw) if hw else np.zeros(0, bool)
     lab = np.where(hw, 'water', 'air').astype(object)
-    falling = [(e[1]) for e in (ea or {}).values() if e[0] == 'minecraft:falling_block']
-    items = [e for u, e in (ea or {}).items() if e[0] == 'minecraft:item' and gnear(e[1]) and u not in (eb or {})]
-    ic = collections.Counter(e[2] for e in items)
-    ok = len(hx) == 0 and not falling and not items
-    if ea is None or nochunk: ok = False if len(hx) or falling or items else None
-    check('V3', ok, 'hollows: %d columns / %d cells (%d water, %d air) between new surface and old ground; %d falling_block entities; %d new item entities near mask %s%s'
-          % (int((hcol > 0).sum()), len(hx), int(hw.sum()), int((~hw).sum()), len(falling), len(items), dict(ic.most_common(8)),
-             '' if ea is not None else ' (no entities dir)') + ('; %d edit columns lack a chunk' % nochunk if nochunk else ''),
-          boxes=clusters(hx, hy, hz, lab), falling=[[round(v, 1) for v in p] for p in falling[:30]],
-          item_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in items], int) for i in range(3)), np.array([str(e[2]) for e in items], object)))
-    png('v3_hollows.png', hcol > 0)
+    check('G1', 'hollows', len(hx) == 0 and not nochunk, int((hcol > 0).sum()), '%d columns / %d cells (%d water, %d air) between the new surface and the old ground%s'
+          % (int((hcol > 0).sum()), len(hx), int(hw.sum()), int((~hw).sum()), '; %d edit columns lack a chunk' % nochunk if nochunk else ''), boxes=clusters(hx, hy, hz, lab))
+    png('g1_hollows.png', hcol > 0)
 
-    # ------------------------------------------------ V4 surface vs plan
-    exp = H.astype(int)
-    col = edit & hv
-    diff = np.where(col, Sa.astype(int) - exp, 0)
+    exp_h = H.astype(int)
+    col = edit & hv & ~rdm
+    diff = np.where(col, Sa.astype(int) - exp_h, 0)
     bad = col & (diff != 0)
     hist = collections.Counter(np.clip(diff[col], -10, 10).tolist())
     HH = np.where(F, 69, H).astype(int)
     steps = int(((np.abs(np.diff(HH, axis=0)) > 3) & edit[1:] & edit[:-1]).sum() + ((np.abs(np.diff(HH, axis=1)) > 3) & edit[:, 1:] & edit[:, :-1]).sum())
     zi, xi = np.nonzero(bad)
     lab = np.where(diff[zi, xi] > 0, 'higher', 'lower').astype(object)
-    check('V4', not bad.any() and not nochunk, 'surface: %d/%d edit columns at planned H (%.3f%%); %d higher, %d lower; histogram (actual-plan, clipped +-10) %s; info: %d planned neighbour steps >3 blocks'
+    check('G2', 'surface against the plan', not bad.any() and not nochunk, int(bad.sum()),
+          '%d of %d edit columns at the planned height (%.3f%%); %d higher, %d lower; histogram (actual - plan, clipped +-10) %s; %d road columns left to R1..R5; information: %d planned neighbour steps above 3 blocks'
           % (col.sum() - bad.sum(), col.sum(), 100 * (1 - bad.sum() / max(1, col.sum())), int((diff > 0).sum()), int((diff < 0).sum()),
-             {k: v for k, v in sorted(hist.items()) if k}, steps),
-          boxes=clusters(xi + GX, Sa[zi, xi].astype(int), zi + GZ, lab))
-    png('v4_surface.png', bad)
+             {k: v for k, v in sorted(hist.items()) if k}, int((rdm & edit).sum()), steps), boxes=clusters(xi + GX, Sa[zi, xi].astype(int), zi + GZ, lab))
+    png('g2_surface.png', bad)
 
-    # ------------------------------------------------ V5 protection
-    gi, gj = zz - GZ, x - GX
-    ingrid = (gi >= 0) & (gi < NZ) & (gj >= 0) & (gj < NX)
-    inm = np.zeros(len(x), bool); inm[ingrid] = edit[gi[ingrid], gj[ingrid]]
-    ba, bb = s2b[da], s2b[db]
-    Lb = lambda pred: np.array([bool(pred(n)) for n in bases])
-    b_air, b_wet, b_leaf, b_log, b_plant = Lb(lambda n: n in AIRS), Lb(lambda n: n in WET), Lb(is_leaf), Lb(is_log), Lb(lambda n: n in PLANT)
-    b_gd = Lb(lambda n: n in ('minecraft:grass_block', 'minecraft:dirt'))
-    b_fluid = Lb(lambda n: n in FLUIDAIR)
-    out = ~inm
-    cat = np.zeros(len(x), np.int8)           # 0 unexplained
-    def setc(m, c): cat[m & out & (cat == 0)] = c
-    CATS = ['unexplained', 'state only (same id)', 'rim of copied regions', 'leaf decay', 'grass/dirt', 'fluids', 'plant growth/loss', 'new tree from pack next to mask', 'chunk not fully generated before']
-    setc(ba == bb, 1)
-    x0, x1 = min(r[0] for r in regs) * 512, max(r[0] for r in regs) * 512 + 511
-    z0, z1 = min(r[1] for r in regs) * 512, max(r[1] for r in regs) * 512 + 511
-    setc((x < x0 + 48) | (x > x1 - 48) | (zz < z0 + 48) | (zz > z1 - 48), 2)
-    setc(b_leaf[ba] & (b_air[bb] | b_wet[bb]), 3)
-    setc(b_gd[ba] & b_gd[bb], 4)
-    setc((b_fluid[ba] & b_fluid[bb]), 5)
-    setc((b_plant[ba] | b_air[ba] | b_wet[ba]) & (b_plant[bb] | b_wet[bb]) | (b_plant[ba] & b_air[bb]), 6)
-    close = np.zeros(len(x), bool); close[ingrid] = (dist(edit, 8) <= 8)[gi[ingrid], gj[ingrid]]
-    setc(close & (b_air[ba] | b_plant[ba] | b_leaf[ba]) & (b_leaf[bb] | b_log[bb]), 7)
-    if unfull:
-        uk = np.array(sorted((a << 32) + (b & 0xffffffff) for a, b in unfull), np.int64)
-        setc(np.isin(((x // 16).astype(np.int64) << 32) + ((zz // 16).astype(np.int64) & 0xffffffff), uk), 8)
-    lab = np.array(['%s -> %s' % (bases[a], bases[b]) for a, b in zip(ba[out & (cat == 0)].tolist(), bb[out & (cat == 0)].tolist())], object)
-    un = out & (cat == 0)
-    pairs = collections.Counter(lab.tolist())
-    noise = {CATS[c]: int((out & (cat == c)).sum()) for c in range(1, len(CATS))}
-    noise_detail = {}
-    for c in range(1, len(CATS)):
-        m = out & (cat == c)
-        if m.any():
-            u, n = np.unique(np.stack([ba[m], bb[m]], 1), axis=0, return_counts=True)
-            noise_detail[CATS[c]] = {'top': {'%s -> %s' % (bases[a], bases[b]): int(k) for (a, b), k in sorted(zip(u.tolist(), n.tolist()), key=lambda q: -q[1])[:12]},
-                                     'boxes': clusters(x[m], y[m], zz[m], top=6)}
-    check('V5a', not un.any() and not lost, 'outside mask: %d unexplained changed blocks; noise %s; %d chunks lost, %d new chunks'
-          % (un.sum(), {k: v for k, v in noise.items() if v}, len(lost), new),
-          pairs=dict(pairs.most_common(30)), boxes=clusters(x[un], y[un], zz[un], lab, top=15), noise=noise_detail, lost_chunks=lost[:50])
-    try:
-        from PIL import Image
-        W_, Hh = x1 - x0 + 1, z1 - z0 + 1
-        im = np.full((Hh, W_, 3), 30, np.uint8)
-        ez, ex_ = np.nonzero(edit); im[ez + GZ - z0, ex_ + GX - x0] = [80, 80, 80]
-        for m, c in ((out & (cat != 0), [220, 180, 0]), (un, [255, 0, 0])):
-            px, pz = x[m] - x0, zz[m] - z0
-            for dx in (-1, 0, 1):
-                for dz in (-1, 0, 1):
-                    im[np.clip(pz + dz, 0, Hh - 1), np.clip(px + dx, 0, W_ - 1)] = c
-        Image.fromarray(im).save(os.path.join(args.out, 'v5a_outside.png'))
-    except Exception as e: print('png failed', e)
-
-    # V5b inside mask, non-natural before
-    b_nat = Lb(is_natural)
-    b_junk = Lb(lambda n: n in junk)
-    ch = inm & (ba != bb) & ~b_nat[ba]
-    bad = ch & ~b_junk[ba]; jk = ch & b_junk[ba]
-    inbox = np.zeros(len(x), bool); inbox[ingrid] = box[gi[ingrid], gj[ingrid]]
-    lab = bases_a[ba[bad]]
-    cnt = lambda m: dict(collections.Counter(bases_a[ba[m]].tolist()).most_common(40))
-    check('V5b', not bad.any(), 'inside mask: %d non-natural non-junk blocks changed %s; %d junk-tag blocks changed (%d of them west of the slab, outside box)'
-          % (bad.sum(), dict(collections.Counter(lab.tolist()).most_common(6)), jk.sum(), int((jk & ~inbox).sum())),
-          ids=cnt(bad), boxes=clusters(x[bad], y[bad], zz[bad], lab, top=20), junk_removed=cnt(jk),
-          junk_boxes=clusters(x[jk], y[jk], zz[jk], bases_a[ba[jk]], top=20),
-          junk_outside_box=cnt(jk & ~inbox), junk_outside_box_boxes=clusters(x[jk & ~inbox], y[jk & ~inbox], zz[jk & ~inbox], bases_a[ba[jk & ~inbox]]))
-    png('v5b_built.png', _colmap(bad, gi, gj, NZ, NX), _colmap(jk, gi, gj, NZ, NX))
-
-    # V5c block entities and entities
-    def inmask(p):
-        i, j = p[2] - GZ, p[0] - GX
-        return 0 <= i < NZ and 0 <= j < NX and bool(edit[i, j])
-    lost_out = []; lost_in = []
-    nout = 0
-    for p, i in be[0].items():
-        nout += not inmask(p)
-        if be[1].get(p) != i: (lost_in if inmask(p) else lost_out).append([i, list(p)])
-    nat_be = {'minecraft:beehive'}
-    conv = lambda p, i: (i, be[1].get(p)) in (('minecraft:chest', 'lootr:lootr_chest'), ('minecraft:barrel', 'lootr:lootr_barrel'), ('minecraft:trapped_chest', 'lootr:lootr_trapped_chest'))
-    norph = sum(1 for q in lost_out + lost_in if tuple(q[1]) in orphan)
-    lost_out = [q for q in lost_out if tuple(q[1]) not in orphan and not conv(tuple(q[1]), q[0])]
-    lost_in = [q for q in lost_in if tuple(q[1]) not in orphan and not conv(tuple(q[1]), q[0])]
-    check('V5c', not lost_out and not [q for q in lost_in if q[0] not in nat_be],
-          'block entities: %d before (%d outside mask); %d lost/changed outside, %d removed inside mask %s; ignored: %d orphan records on air in BEFORE, %d chests converted by Lootr'
-          % (len(be[0]), nout, len(lost_out), len(lost_in), dict(collections.Counter(q[0] for q in lost_in).most_common(8)), norph, int(lootr.sum())),
-          lost_outside=lost_out[:100], removed_inside=lost_in[:200])
-
-    # V5d placed-type entities (vehicles, contraptions, frames, glue ...)
-    keepable = re.compile(r'item_frame|painting|armor_stand|minecart|boat|contraption|glue|display|leash|villager|cannon')
-    if eb is None or ea is None:
-        check('V5d', None, 'entities: no entities directory next to --before or in --after')
-    else:
-        old = [(u, e) for u, e in eb.items() if keepable.search(e[0]) and len(u) == 4]
-        cof = lambda e: (int(e[1][0] // 16), int(e[1][2] // 16))
-        absent = [e for u, e in old if u not in ea and cof(e) not in ea_seen]
-        elost = [[e[0], [round(v, 1) for v in e[1]]] for u, e in old if u not in ea and cof(e) in ea_seen]
-        check('V5d', False if elost else (None if absent else True),
-              'entities: %d placed-type before; %d gone from chunks the lab saved; %d in chunks with no entity record at all in AFTER (lab world did not start with them, cannot be compared) %s'
-              % (len(old), len(elost), len(absent), dict(collections.Counter(e[0] for e in absent).most_common(6))),
-              entities_lost=elost[:100], not_comparable_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in absent], int) for i in range(3)), np.array([e[0] for e in absent], object)))
-
-    # ------------------------------------------------ V6 road
-    rdc = rd & hv
-    fl = np.floor(RH).astype(int); half = np.abs(RH - fl - .5) < .1
-    top = topmost(Ag, L_road | L_slab | L_ground)
-    tid = at(Ag, top)
-    surf = np.where(L_slab[tid], top + .5, top + 1.)
-    want_top = np.where(half, fl + 1, fl)
-    okfull = L_road[at(Ag, fl)] & (~half | L_slab[at(Ag, fl + 1)])
-    gap = rdc & ~(okfull & (top == want_top))
-    notedit = int((rd & ~edit).sum())
-    cen = (dr < .75) & ~F & hv
-    over = np.zeros((NZ, NX), int)
-    for d in (1, 2, 3):
-        t_ = at(Ag, top + d); over += rdc & ~L_air[t_]
-    def steps_(m, di, dj):
-        a = (slice(max(0, di), NZ + min(0, di)), slice(max(0, dj), NX + min(0, dj)))
-        b = (slice(max(0, -di), NZ + min(0, -di)), slice(max(0, -dj), NX + min(0, -dj)))
-        k = m[a] & m[b] & (np.abs(surf[a] - surf[b]) > .5)
-        zi, xi = np.nonzero(k)
-        return [(int(xi_ + GX + max(0, dj)), int(z_ + GZ + max(0, di)), float(abs(surf[a][z_, xi_] - surf[b][z_, xi_]))) for z_, xi_ in zip(zi, xi)]
-    cstep = steps_(cen, 0, 1) + steps_(cen, 1, 0) + steps_(cen, 1, 1) + steps_(cen, 1, -1)
-    wstep = steps_(rdc, 0, 1) + steps_(rdc, 1, 0)
-    # length: geodesic over centre cells from the gate end
-    import heapq
-    cells = {(int(i), int(j)) for i, j in zip(*np.nonzero((dr < .75) & ~F))}
-    start = max(cells, key=lambda c: c[1]) if cells else None
-    dd = {}
-    pq = [(0., start)] if start else []
-    while pq:
-        d, c = heapq.heappop(pq)
-        if c in dd: continue
-        dd[c] = d
-        for a in (-1, 0, 1):
-            for b in (-1, 0, 1):
-                q = (c[0] + a, c[1] + b)
-                if (a or b) and q in cells and q not in dd: heapq.heappush(pq, (d + (1.414 if a and b else 1), q))
-    length = max(dd.values()) if dd else 0
-    far = max(dd, key=dd.get) if dd else None
-    climb = float(surf[far] - surf[start]) if dd else 0
-    steep = 0; sbox = None
-    cl = list(dd)
-    if cl:
-        ci = np.array(cl); cs_ = surf[ci[:, 0], ci[:, 1]]; cd = np.array([dd[c] for c in cl])
-        for k in range(len(cl)):
-            w = (np.abs(cd - cd[k]) <= 8)
-            v = float(np.max(np.abs(cs_[w] - cs_[k])))
-            if v > steep: steep = v; sbox = [int(ci[k, 1] + GX), int(ci[k, 0] + GZ)]
-    # gate
-    gate = []
-    gtop = top
-    for wz in range(4838, 4849):
-        for wx in (-1133, -1132):
-            i, j = wz - GZ, wx - GX
-            t = int(topmost(Ag[:, i:i + 1, j:j + 1], L_road | L_slab | L_ground, 71)[0, 0])
-            n = states[Ag[t - YMIN, i, j]].split('[')[0]
-            above = [states[Ag[t + d - YMIN, i, j]].split('[')[0] for d in (1, 2, 3)]
-            if t != 69 or n == SLAB or any(q != 'minecraft:air' for q in above): gate.append([wx, t, wz, n, above])
-    # lamps
-    lbad = []
-    for p in lanterns:
-        lx, ly, lz = p
-        col_ = [states[A[ly - d - YMIN, lz - WZ0, lx - WX0]].split('[')[0] for d in range(4)]
-        if not (col_[0] == 'minecraft:lantern' and col_[1] == col_[2] == 'minecraft:polished_deepslate_wall' and is_ground(col_[3])):
-            lbad.append([list(p), col_])
-    zi, xi = np.nonzero(gap)
-    ids_ = np.array([states[v].split('[')[0] for v in tid[zi, xi]], object)
-    used = collections.Counter(base[v] for v in tid[rdc].tolist())
-    ok = bool(cells) and not gap.any() and not notedit and not cstep and not gate and not lbad and not over.any()
-    check('V6', ok, 'road: %d/%d columns wrong (%d road columns not editable); centre steps >0.5: %d (full width 4-neigh: %d); %d blocked cells within 3 above; length ~%.0f, climb %.1f, steepest 8-block window %.1f at %s; gate bad cells %d/22; lamps %d/%d good'
-          % (gap.sum(), rdc.sum(), notedit, len(cstep), len(wstep), over.sum(), length, climb, steep, sbox, len(gate), len(lanterns) - len(lbad), len(lanterns)),
-          surface_ids=dict(used.most_common(8)), wrong_boxes=clusters(xi + GX, top[zi, xi].astype(int), zi + GZ, ids_),
-          centre_steps=cstep[:30], gate=gate, lamps_bad=lbad)
-    png('v6_road.png', gap | ((over > 0) & rdc))
-
-    # ------------------------------------------------ V7 water
-    w_hi = []; a_w = []
     ka = 62 - YMIN
     wet_after = L_wet[Ag[ka + 1:]] & edit[None]
     k_, zi, xi = np.nonzero(wet_after)
     whx, why, whz = xi + GX, k_ + 63, zi + GZ
-    AWa = A[:, gz - 1:gz + NZ + 1, gx:gx + NX]   # window has margin in z
-    pads = ((0, 0), (1, 1), (1, 1))
     lo_k, hi_k = 30 - YMIN, ka
     def beside(Wfull):
         sl = Wfull[lo_k:hi_k + 2, gz - 1:gz + NZ + 1]
         cols = np.arange(gx - 1, gx + NX + 1)
         sl = sl[:, :, np.clip(cols, 0, Wfull.shape[2] - 1)]
         w = L_water[sl]
-        nb = w[:-1, 1:-1, :-2] | w[:-1, 1:-1, 2:] | w[:-1, :-2, 1:-1] | w[:-1, 2:, 1:-1] | w[1:, 1:-1, 1:-1]
-        return L_air[sl[:-1, 1:-1, 1:-1]] & nb
+        nb_ = w[:-1, 1:-1, :-2] | w[:-1, 1:-1, 2:] | w[:-1, :-2, 1:-1] | w[:-1, 2:, 1:-1] | w[1:, 1:-1, 1:-1]
+        return L_air[sl[:-1, 1:-1, 1:-1]] & nb_
     bad_a = beside(A) & edit[None] & ~(beside(B) & (Ag[lo_k:hi_k + 1] == Bg[lo_k:hi_k + 1]))
     k_, zi, xi = np.nonzero(bad_a)
     ax, ay, az = xi + GX, k_ + 30, zi + GZ
-    check('V7', len(whx) == 0 and len(ax) == 0, 'water: %d water/aquatic cells above y62 in edit columns; %d new air cells y30..62 directly beside/under water in mask'
+    check('G3', 'water', len(whx) == 0 and len(ax) == 0, int(len(whx) + len(ax)), '%d water or water-plant cells above y 62 in edit columns; %d new air cells at y 30..62 directly beside or under water in the mask'
           % (len(whx), len(ax)), high_water_boxes=clusters(whx, why, whz), air_beside_water_boxes=clusters(ax, ay, az))
     m7 = np.zeros((NZ, NX), bool); m7[az - GZ, ax - GX] = True; m7[whz - GZ, whx - GX] = True
-    png('v7_water.png', m7)
+    png('g3_water.png', m7)
 
-    # ------------------------------------------------ V8 vegetation
-    Dg = dist(F, 8)
-    near5 = Dg <= 5
-    newveg = np.zeros(len(x), bool)
+    near5 = dist(F, 8) <= 5
     b_veg = Lb(is_veg)
     newveg = b_veg[bb] & (ba != bb) & ingrid
     newveg[newveg] = ~tmpl_mask[y[newveg] - YMIN, zz[newveg] - WZ0, x[newveg] - WX0]
     inb = newveg.copy(); inb[inb] = box[gi[inb], gj[inb]]
     nlog, nleaf, npl = int((inb & b_log[bb]).sum()), int((inb & b_leaf[bb]).sum()), int((inb & ~b_log[bb] & ~b_leaf[bb]).sum())
     on = newveg.copy(); on[on] = near5[gi[on], gj[on]]
-    onr = newveg.copy(); onr[onr] = (dr[gi[onr], gj[onr]] <= 3.6)
-    covered = [[list(p), states[A[p[1] + 1 - YMIN, p[2] - WZ0, p[0] - WX0]]] for p in torches if not L_air[A[p[1] + 1 - YMIN, p[2] - WZ0, p[0] - WX0]]]
+    onr = newveg.copy(); onr[onr] = rdm[gi[onr], gj[onr]]
     feats = sum(c.startswith('place feature') for c in cmds)
-    check('V8', not on.any() and not onr.any() and not covered and (nlog > 0 or not feats),
-          'vegetation in box: %d logs, %d leaves, %d plants new (%d place-feature commands); %d within 5 of footprint; %d on road; %d megatorches covered'
-          % (nlog, nleaf, npl, feats, on.sum(), onr.sum(), len(covered)),
-          near_footprint=clusters(x[on], y[on], zz[on], bases_a[bb[on]]), on_road=clusters(x[onr], y[onr], zz[onr], bases_a[bb[onr]]), covered=covered)
+    check('G4', 'plants', not on.any() and not onr.any() and (nlog > 0 or not feats), int(on.sum() + onr.sum()),
+          'new in the old slab: %d logs, %d leaves, %d plants (%d place-feature commands in the pack); %d within 5 blocks of the footprint; %d in road columns'
+          % (nlog, nleaf, npl, feats, on.sum(), onr.sum()),
+          near_footprint=clusters(x[on], y[on], zz[on], bases_a[bb[on]]), on_road=clusters(x[onr], y[onr], zz[onr], bases_a[bb[onr]]))
 
-    if args.route: check('ROUTE', None, '--route given but route comparison is not implemented')
-
+    # ------------------------------------------------ output
     seen = sorted(set(bases_a[ba].tolist()) | set(base))
     natural = {'ground': sorted(n for n in seen if is_ground(n)), 'vegetation': sorted(n for n in seen if is_veg(n)), 'fluid_air': sorted(FLUIDAIR)}
-    print('\nTreated as natural (ids present in this world):')
-    for k, v in natural.items(): print('  %s: %s' % (k, ' '.join(v)))
-    print('  also any *_ore, *_log/*_wood (not stripped), *_leaves, *_sapling')
-    notes = ['not checked: Sable/physics sublevels, biomes (fillbiome), block states outside the template other than id, chunks outside the copied regions',
+    notes = ['not checked: Sable/physics sublevels, biomes (fillbiome), contents (NBT) of block entities, chunks outside the copied regions',
              'item entities despawn after 5 minutes, so zero items is weak evidence',
-             'logs and leaves count as natural: a player-built log or leaf wall would not be flagged by V5b']
-    rep = {'args': vars(args), 'seconds': round(time.time() - t0), 'checks': res, 'natural': natural, 'notes': notes}
-    json.dump(rep, open(os.path.join(args.out, 'report.json'), 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+             'logs and leaves count as natural: a player-built log or leaf wall would not be flagged by P8',
+             'P3 judges the strip x %d..%d only beside the pad (z %d..%d); the same x range at other z is terrain and falls under P7 / P8' % (*STRIP_X, *PAD_Z),
+             'P5: a protected.json box that only describes the loose wheels stops counting once the after-world holds no wheel in it',
+             'P2 leaves out the 48-block rim of the copied regions and chunks unfinished in the before-copy: the lab changes those without any pack']
+    nfail = sum(r['status'] == 'FAIL' for r in res); npass = sum(r['status'] == 'PASS' for r in res); nskip = len(res) - nfail - npass
+    verdict = 'FAIL' if nfail else 'PASS'
+    rep = {'result': verdict, 'failed': [r['id'] for r in res if r['status'] == 'FAIL'], 'skipped': [r['id'] for r in res if r['status'].startswith('SKIPPED')],
+           'counts': {'pass': npass, 'fail': nfail, 'skipped': nskip}, 'args': vars(args), 'inputs': inputs, 'seconds': round(time.time() - t0, 1),
+           'checks': res, 'info': info, 'natural': natural, 'notes': notes}
+    dump = lambda o: o.item() if hasattr(o, 'item') else str(o)
+    for fn in ('result.json', 'report.json'): json.dump(rep, open(os.path.join(args.out, fn), 'w'), indent=1, default=dump)
     with open(os.path.join(args.out, 'report.md'), 'w') as f:
-        f.write('# airbase verify\n\n| check | result | numbers |\n|---|---|---|\n')
-        for r in res: f.write('| %s | %s | %s |\n' % (r['id'], r['status'], r['line'].replace('|', '/')))
+        f.write('# airbase verify: %s (%d failed, %d passed, %d skipped)\n\n| check | result | what | numbers |\n|---|---|---|---|\n' % (verdict, nfail, npass, nskip))
+        for r in res: f.write('| %s | %s | %s | %s |\n' % (r['id'], r['status'], r['name'], r['line'].replace('|', '/')))
+        for r in info: f.write('| %s | info | | %s |\n' % (r['id'], r['line'].replace('|', '/')))
         for r in res:
-            det = {k: v for k, v in r.items() if k not in ('id', 'status', 'line') and v}
+            det = {k: v for k, v in r.items() if k not in ('id', 'name', 'status', 'line', 'key') and v}
             if not det: continue
-            f.write('\n## %s (%s)\n' % (r['id'], r['status']))
+            f.write('\n## %s %s (%s)\n' % (r['id'], r['name'], r['status']))
             for k, v in det.items():
                 if k.endswith('boxes') or k in ('near_footprint', 'on_road'):
                     f.write('\n%s:\n' % k); f.writelines('- %s\n' % boxstr(b) for b in v)
                 else: f.write('\n%s: `%s`\n' % (k, json.dumps(v, default=str)[:1500]))
         f.write('\n## Notes\n' + ''.join('- %s\n' % n for n in notes))
         f.write('\n## Treated as natural\n' + ''.join('- %s: %s\n' % (k, ' '.join(v)) for k, v in natural.items()))
-    print('%s  (%d s; report in %s)' % ('ALL PASS' if all(r['status'] == 'PASS' for r in res) else 'NOT ALL PASSED', time.time() - t0, args.out))
-    sys.exit(0 if all(r['status'] == 'PASS' for r in res) else 1)
+    print('RESULT: %s  (%d failed%s, %d passed, %d skipped%s; %d s; result.json in %s)' % (
+        verdict, nfail, ': ' + ' '.join(rep['failed']) if nfail else '', npass, nskip, ': ' + ' '.join(rep['skipped']) if nskip else '', time.time() - t0, args.out))
+    return 1 if nfail else 0
 
 def _colmap(mask, gi, gj, NZ, NX):
     m = np.zeros((NZ, NX), bool); m[gi[mask], gj[mask]] = True
     return m
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
