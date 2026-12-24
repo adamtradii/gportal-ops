@@ -1,5 +1,5 @@
 {
- "name": "works-2",
+ "name": "camp-c1",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,12 +8,8 @@
   "name": "phase1"
  },
  "commands": [
+  "stop 12 function camp:start",
   "function camp:start",
-  "function greathall:start",
-  "function works:start",
-  "function works:start",
-  "colony",
-  "day 6000",
   "colony"
  ],
  "checks": [],
@@ -21,9 +17,7 @@
  "minutes": 40,
  "save_world": true,
  "files": [
-  "camp_pack.zip",
-  "greathall_pack.zip",
-  "works_pack.zip"
+  "camp_pack.zip"
  ],
- "sent": "2026-12-24 22:42:16"
+ "sent": "2026-12-24 22:42:51"
 }
