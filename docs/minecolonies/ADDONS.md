@@ -27,10 +27,11 @@ Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three m
 - `undo`, with the server stopped: takes both away again. If the world was already started with them, their blocks and items are lost then; only the backup brings back
   exactly the old state.
 
-**One setting goes up with them:** `disableLeisure = false` in `config/minecolonies_tweaks-server.toml`. By its own default the Tweaks mod takes away the free time of everybody who has a job.
-MineColonies gives each colonist 3 minutes of it now and then, the more often the better the home is (at level 5 about every 25 minutes): they stroll, sit in the Tavern or under a park shelter,
-read in the Library. A base that should feel alive needs that. Measured in the test town: 9 % of everybody's time with this line, 0 % without it. The game adds all the other lines of
-the file by itself. A settings file that is there already is never changed, `check` only tells what it says. Whoever wants work without breaks sets it to `true`.
+**Two settings go up with them**, `disableLeisure = false` and `decideDelay = 400` in `config/minecolonies_tweaks-server.toml`. By its own default the Tweaks mod takes the breaks away from
+everybody who has a job: no free time any more, and craftsmen without an order hop from seat to seat instead of sitting down for a while. The two lines bring back what MineColonies does by itself,
+because a base that should feel alive needs it: @@NUMBERS@@
+The game adds all the other lines of the file by itself. A settings file that is there already is never changed, `check` only tells what it says. Whoever wants work without breaks sets
+them to `true` and `0`.
 
 One run at a time with everything else that writes to the server (group `tfg-update`; GitHub drops a waiting run when a second one starts to wait: never start this one
 while another is waiting). **After a pack install (`cus2-install.yml` empties `mods/`) run `upload` again BEFORE the first start**, and check first that MineColonies is

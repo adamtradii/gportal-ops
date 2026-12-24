@@ -8,9 +8,9 @@ What the mods do, what was tested and what every player has to do: docs/minecolo
   * Exactly the two files in FILES, by name, size and checksum. The newest files of both mods do not load with the MineColonies of this
     server pack. They belong to somebody else, so every run downloads them; they are never kept in this public repo.
   * Both or none: Compatibility does not load without Tweaks. When an upload cannot be finished, both are taken away again.
-  * One setting goes with them. By its own default Tweaks takes away the free time MineColonies gives to everybody who has a job (measured in the
-    test town: 0 % of the time instead of 9 %), and a living base needs it. The game adds all the other lines of that file at its first start.
-    Only when no such file is there yet: a file that is there is never changed, only told.
+  * Two settings go with them (OURS). By its own default Tweaks takes the breaks away from everybody who has a job: no free time, and craftsmen
+    without an order hop from seat to seat instead of sitting down. The two lines bring back what MineColonies itself does; the game adds all the
+    other lines of that file at its first start. Only when no such file is there yet: a file that is there is never changed, only told.
   * An upload is refused when MineColonies or Structurize is another file than the one the two were tested with, and when another version
     of the two lies in mods/.
   * Nobody can join without the same two files on the own PC. So they go up only at a stop the owner made for it (type STOPPED).
@@ -31,7 +31,8 @@ import base_kit as K     # noqa: E402  the sessions, the read-back, the public l
 import build_cus2 as C   # noqa: E402  download with size and checksum
 
 MODS, JARS = 'mods', 'addon-jars'           # the folder on the server; where the downloaded files lie on the runner
-SETTINGS, OURS = 'config/minecolonies_tweaks-server.toml', b'[jobs]\n\tdisableLeisure = false\n'
+SETTINGS = 'config/minecolonies_tweaks-server.toml'
+OURS = b'[jobs]\n\tdisableLeisure = false\n\n\t[jobs.crafing]\n\t\tdecideDelay = 400\n'            # "crafing" is how the mod spells it
 CDN = 'https://mediafilez.forgecdn.net/files/%d/%d/%s'     # CurseForge's own download host; 'id' = the number of the file's page there
 FILES = [                                   # the first one works without the second, the second needs the first
     {'name': 'MineColonies_Tweaks-1.21.1-3.33.jar', 'id': 8600087, 'size': 793271,
@@ -88,19 +89,23 @@ def settings():
     return {'kind': 'settings', 'source': source, 'destination': SETTINGS, 'size': len(OURS), 'sha256': K.X.sha256(source)}
 
 
-def free_time(data):
-    """What a settings file that is there says: 'on', 'off', or 'unclear'."""
+def breaks(data):
+    """What a settings file that is there says about the breaks, in words. Only these two values are ever told."""
     try:
-        value = tomllib.loads(data.decode('utf-8'))['jobs']['disableLeisure']
+        jobs = tomllib.loads(data.decode('utf-8'))['jobs']
+        free, wait = jobs['disableLeisure'], jobs['crafing']['decideDelay']
     except (ValueError, KeyError, TypeError):
-        return 'unclear'
-    return {False: 'on', True: 'off'}.get(value, 'unclear')
+        free = wait = None
+    if not isinstance(free, bool) or type(wait) is not int:
+        return 'in it the two lines about breaks are not readable'
+    return ('colonists take breaks, as in MineColonies itself' if (free, wait) == (False, 400) else
+            'colonists do NOT take breaks as in MineColonies itself: disableLeisure = %s (false), decideDelay = %d (400)' % (str(free).lower(), wait))
 
 
 def look():
     """st['mods'] = [(kind, name, size)] of mods/ on the server or None, st['now'] = {file: same | cut off | missing | unknown}. The version is
     part of the name, so other bytes under one of our two names are a transfer that was cut off. st['set'] = {SETTINGS: the same words, or
-    'theirs' for a file that is not ours}, st['free'] = what that file says about free time."""
+    'theirs' for a file that is not ours}, st['breaks'] = what that file says."""
     ours = settings()
     got, now = K.read_many({e['destination']: e['sha256'] for e in entries() + [ours]}, 'look'), {}
     for e in entries() + [ours]:
@@ -111,7 +116,7 @@ def look():
     data = K.read(local) if how == 'ok' else b''
     if now[SETTINGS] == 'cut off' and not OURS.startswith(data):
         now[SETTINGS] = 'theirs'
-    return {'mods': K.inside(MODS), 'set': {SETTINGS: now.pop(SETTINGS)}, 'free': free_time(data) if data else '', 'now': now}
+    return {'mods': K.inside(MODS), 'set': {SETTINGS: now.pop(SETTINGS)}, 'breaks': breaks(data) if data else '', 'now': now}
 
 
 def to_send(st):
@@ -158,9 +163,8 @@ def doubts(st):
 def finish(st, title, lines, nxt, rc):
     """The outcome in plain words, last in the log and in the step summary."""
     lines = lines + ['ON THE SERVER NOW: %s: %s' % (n.split('/')[1], s) for n, s in st['now'].items()]
-    if st['free']:
-        lines.append('The settings file of the Tweaks mod is there already and stays as it is. In it the free time of the colonists is ' + {
-            'on': 'on', 'off': 'OFF (disableLeisure = true): whoever has a job never takes a break'}.get(st['free'], 'not readable'))
+    if st['breaks']:
+        lines.append('The settings file of the Tweaks mod is there already and stays as it is: ' + st['breaks'])
     K.say('=== ' + title)
     for l in lines:
         K.say('  ' + l)
@@ -209,7 +213,7 @@ def upload(st, log):
     st['writing'] = True
     if put_there(st):
         return finish(st, 'Upload: both mods are on the server, read back and identical', [log] + (
-            [] if st['free'] else ['With them went their setting that colonists keep their free time (%s)' % SETTINGS]), AFTER_UPLOAD, 0)
+            [] if st['breaks'] else ['With them went two settings, so that colonists keep their breaks (%s)' % SETTINGS]), AFTER_UPLOAD, 0)
     K.F.gha('error', 'the upload could not be finished; both files are taken away again')
     if take_away(st, list(st['now'])):
         return finish(st, 'Upload FAILED, both files were taken away again', ['mods/ is as it was without the two mods', log],

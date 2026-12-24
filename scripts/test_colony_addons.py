@@ -29,7 +29,7 @@ DATA = [b'PK tweaks ' * 90, b'PK compat ' * 170]
 FILES = [dict(f, size=len(d), sha256=hashlib.sha256(d).hexdigest(), sha512=hashlib.sha512(d).hexdigest()) for f, d in zip(REAL_FILES, DATA)]
 TWEAKS, COMPAT = ('mods/' + f['name'] for f in FILES)
 SETTINGS = A.SETTINGS
-GROWN = A.OURS.replace(b'\n\t', b'\n\t#Disables the citizen\'s leisure.\n\t') + b'\tmenuPerLevel = 5\n'      # what the game makes of ours
+GROWN = b'[researches]\n\tspeed = 1.0\n\n' + A.OURS.replace(b'\n\tdis', b'\n\t#Disables the leisure.\n\tdis')      # as the game leaves ours
 TESTED = {n: 40 + len(n) for n in REAL_TESTED}
 COLONY, STRUCT = ('mods/' + n for n in TESTED)
 
@@ -203,7 +203,7 @@ class Upload(Case):
         out = self.run_tool('upload', rc=0)
         self.assertEqual(tree(self.srv), self.both())
         self.assertEqual([w[-1] for w in self.writes() if w[0] == 'put'], [SETTINGS, TWEAKS, COMPAT])        # what works alone goes first
-        for w in ('keep their free time', 'both mods are on the server, read back and identical', 'Every player', 'requestsystem-reset', 'NO result follows'):
+        for w in ('keep their breaks', 'both mods are on the server, read back and identical', 'Every player', 'requestsystem-reset', 'NO result follows'):
             self.assertIn(w, out)
             self.assertIn(w, self.said)
         self.assertEqual(self.asked, ['https://mediafilez.forgecdn.net/files/8600/87/MineColonies_Tweaks-1.21.1-3.33.jar',
@@ -244,16 +244,20 @@ class Upload(Case):
 class Setting(Case):
     """The one setting that goes up with the mods."""
     def test_what_it_says(self):
-        self.assertEqual(A.tomllib.loads(A.OURS.decode()), {'jobs': {'disableLeisure': False}})
-        for data, word in ((A.OURS, 'on'), (GROWN, 'on'), (GROWN.replace(b'false', b'true'), 'off'), (b'[jobs]\n', 'unclear'), (b'jobs = 3', 'unclear'),
-                           (GROWN.replace(b'false', b'"no"'), 'unclear'), (b'[jobs\n', 'unclear'), (b'\xff\xfe', 'unclear')):
-            self.assertEqual(A.free_time(data), word)
+        self.assertEqual(A.tomllib.loads(A.OURS.decode()), {'jobs': {'disableLeisure': False, 'crafing': {'decideDelay': 400}}})
+        for data, word in ((A.OURS, 'take breaks, as in'), (GROWN, 'take breaks, as in'),
+                           (GROWN.replace(b'false', b'true'), 'NOT take breaks as in MineColonies itself: disableLeisure = true (false), '),
+                           (GROWN.replace(b'400', b'0'), 'itself: disableLeisure = false (false), decideDelay = 0 (400)'),
+                           (b'[jobs]\n', 'not readable'), (b'jobs = 3', 'not readable'), (GROWN.replace(b'false', b'"secret"'), 'not readable'),
+                           (GROWN.replace(b'400', b'true'), 'not readable'), (b'[jobs\n', 'not readable'), (b'\xff\xfe', 'not readable')):
+            self.assertIn(word, A.breaks(data))
+            self.assertNotIn('secret', A.breaks(data))
 
     def test_a_file_that_is_there_is_told_and_never_changed(self):
-        for data, word in ((GROWN, 'is on'), (GROWN.replace(b'false', b'true'), 'is OFF'), (b'not toml', 'is not readable')):
+        for data, word in ((GROWN, 'take breaks, as in'), (GROWN.replace(b'400', b'0'), 'do NOT take breaks'), (b'no toml', 'are not readable')):
             self.there(SETTINGS, data)
             for mode in ('check', 'upload', 'check', 'upload', 'undo'):
-                self.assertIn('the free time of the colonists ' + word, self.run_tool(mode, rc=0))
+                self.assertIn(word, self.run_tool(mode, rc=0))
                 self.assertEqual(tree(self.srv)[SETTINGS], data)
             self.assertEqual(self.mods(), self.first)
         self.assertNotIn(SETTINGS, [w[-1] for w in self.writes()])
@@ -382,7 +386,7 @@ class Files(unittest.TestCase):
             self.assertRegex(doc, r'https://www\.curseforge\.com/minecraft/mc-mods/minecolonies-(tweaks|compatibility)/files/%d\b' % f['id'])
             self.assertIn('{:,}'.format(f['size']), doc)
         self.assertEqual(len(set(re.findall(r'MineColonies_\w+-1\.21\.1-[\d.]+\d\.jar', doc))), 2)      # and no other version
-        for word in (SETTINGS.split('/')[1], 'disableLeisure'):
+        for word in (SETTINGS.split('/')[1], 'disableLeisure = false', 'decideDelay = 400'):
             self.assertIn(word, doc)
 
     def test_no_mod_file_is_kept_in_this_public_repo(self):
