@@ -276,6 +276,8 @@ def arch_roof(c, x0, z0, x1, z1, y, rise, along='z', roof=None, rib=None, rib_ev
             for j in (i - 1, i + 1):
                 if 0 <= j < len(prof) and prof[j] < h:
                     lowest = min(lowest, y + prof[j])
+            if i in (0, len(prof) - 1):
+                lowest = y                      # the skin stands on the side wall: no gap above the wall top
             for yy in range(lowest, top + 1):
                 p = (s, yy, li) if along == 'z' else (li, yy, s)
                 c.set(*p, rib if is_rib else roof)
@@ -425,3 +427,112 @@ def us_flag_wall(c, x, y, z, along='x'):
         for i, ch in enumerate(row):
             p = (x + i, y + 3 - j, z) if along == 'x' else (x, y + 3 - j, z + i)
             c.set(*p, colour[ch])
+
+
+# ---- whole shells in the three airbase building types ----------------------------------------------------------
+def hut_shell(c, x0, z0, x1, z1, g=0, wall_h=4, ridge='z', apron=1, front=2):
+    """Gable hut (the airbase barracks): apron, plank floor, cyan base course + green walls, stepped green roof
+    with 1 overhang. The FRONT is the south side (z1); `front` = apron depth there. Interior: x0+1..x1-1,
+    z0+1..z1-1, y g+1..g+wall_h (+ the roof space). Returns {'eave': y of the first roof course, 'ridge': top y}."""
+    span = (x1 - x0 + 1) if ridge == 'z' else (z1 - z0 + 1)
+    eave = g + wall_h + 1
+    top = eave + len(gable_courses(span + 2)) - 1
+    ground(c, x0 - apron, z0 - apron, x1 + apron, z1 + max(apron, front), g, P['apron'], clear=top - g + 1)
+    room(c, x0, z0, x1, z1, g, wall_h)
+    gable_roof(c, x0, z0, x1, z1, eave, ridge=ridge)
+    return {'eave': eave, 'ridge': top}
+
+
+def block_shell(c, x0, z0, x1, z1, g=0, storey_h=4, storeys=1, apron=1, front=2, floor=None, wall=None):
+    """Flat-roofed block (the airbase HQ / motor pool): cyan base course, green walls, plank floors, a
+    polished-deepslate roof slab overhanging by 1 with a deepslate-slab rim. storey_h = clear room height.
+    Storey s (0-based) has its floor at g + s*(storey_h+1). Returns {'roof': y of the roof slab, 'floors': [...]}."""
+    roof_y = g + storeys * (storey_h + 1)
+    ground(c, x0 - apron, z0 - apron, x1 + apron, z1 + max(apron, front), g, P['apron'], clear=roof_y - g + 2)
+    floors = []
+    for s in range(storeys):
+        y = g + s * (storey_h + 1)
+        floors.append(y)
+        c.fill((x0, y, z0), (x1, y, z1), floor or P['floor'])
+        c.fill((x0 + 1, y + 1, z0 + 1), (x1 - 1, y + storey_h, z1 - 1), AIR)
+        walls(c, x0, z0, x1, z1, y + 1, storey_h, base_h=1 if s == 0 else 0, wall=wall)
+        if s:
+            c.walls((x0, y, z0), (x1, y, z1), P['trim'])          # floor band between storeys
+    foundation(c, x0, z0, x1, z1, g)
+    flat_roof(c, x0, z0, x1, z1, roof_y)
+    return {'roof': roof_y, 'floors': floors}
+
+
+def shed_shell(c, x0, z0, x1, z1, g=0, wall_h=4, rise=None, base_h=1, floor=None, door_w=5, door_h=None,
+               rib_every=6, light=None, apron=1, front=3, centre_line=True):
+    """Arched shed (the airbase hangar, any size): the vault runs north-south, side walls on x0/x1, closed back wall
+    (north, z0), front wall (south, z1) with a centred door opening door_w wide framed in hazard stripes.
+    Floor polished andesite with a yellow centre line. rise = height of the arch above the side walls.
+    Returns {'spring': first arch y, 'crown': top y, 'door': (xa, xb, top y of the opening)}."""
+    width = x1 - x0 + 1
+    if rise is None:
+        rise = max(3, width // 6 + 2)
+    spring = g + wall_h + 1
+    crown = spring + rise - 1
+    ground(c, x0 - apron, z0 - apron, x1 + apron, z1 + max(apron, front), g, P['apron'], clear=crown - g + 1)
+    c.fill((x0, g, z0), (x1, g, z1), floor or P['floor_work'])
+    foundation(c, x0, z0, x1, z1, g)
+    prof = arch_profile(width, rise)
+    # clear the inside up to the roof skin
+    for i, h in enumerate(prof):
+        c.fill((x0 + i, g + 1, z0), (x0 + i, spring + h - 2, z1), AIR)
+    # side walls
+    for x in (x0, x1):
+        c.fill((x, g + 1, z0), (x, g + base_h, z1), P['base'])
+        c.fill((x, g + base_h + 1, z0), (x, g + wall_h, z1), P['wall'])
+    arch_roof(c, x0, z0, x1, z1, spring, rise, along='z', rib_every=rib_every, light=light)
+    # end walls up into the arch
+    for z in (z0, z1):
+        c.fill((x0, g + 1, z), (x1, g + base_h, z), P['base'])
+        c.fill((x0, g + base_h + 1, z), (x1, g + wall_h, z), P['wall'])
+        arch_end(c, x0, z0, x1, z1, spring, rise, along='z', at=z)
+        for x in (x0, x1):
+            c.fill((x, g + 1, z), (x, g + wall_h, z), P['trim'])    # deepslate corner posts
+    # front door opening with hazard frame
+    if door_h is None:
+        door_h = min(wall_h, max(3, wall_h - 1))
+    mid = (x0 + x1) // 2
+    xa, xb = mid - door_w // 2, mid - door_w // 2 + door_w - 1
+    c.fill((xa, g + 1, z1), (xb, g + door_h, z1), AIR)
+    frame = [(xa - 1, g + 1 + i, z1) for i in range(door_h)] + [(x, g + door_h + 1, z1) for x in range(xa - 1, xb + 2)] \
+        + [(xb + 1, g + door_h - i, z1) for i in range(door_h)]
+    hazard_frame(c, frame)
+    if centre_line:
+        c.fill((mid, g, z0 + 1), (mid, g, z1 + front), P['line'])
+    return {'spring': spring, 'crown': crown, 'door': (xa, xb, g + door_h)}
+
+
+def yard(c, x0, z0, x1, z1, g=0, height=3, post_every=4, gate=None, gate_w=3, floor=None):
+    """Fenced compound (the airbase perimeter): stone-brick base, iron bars, deepslate posts on the rectangle's edge.
+    gate: 'south' | 'north' | 'east' | 'west' puts a gate_w-wide opening in the middle of that side.
+    floor: block for the ground inside (None = leave the terrain). Returns the opening cells [(x, z), ...]."""
+    if floor:
+        c.fill((x0, g, z0), (x1, g, z1), floor)
+    for a, b in (((x0, z0), (x1, z0)), ((x0, z1), (x1, z1)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1))):
+        c.fill((a[0], g, a[1]), (b[0], g, b[1]), P['heavy'])
+        foundation(c, a[0], a[1], b[0], b[1], g)
+        fence_run(c, a[0], a[1], b[0], b[1], g, height=height, post_every=post_every)
+    opening = []
+    if gate:
+        if gate in ('south', 'north'):
+            z = z1 if gate == 'south' else z0
+            mid = (x0 + x1) // 2
+            cells = [(x, z) for x in range(mid - gate_w // 2, mid - gate_w // 2 + gate_w)]
+            posts = [(cells[0][0] - 1, z), (cells[-1][0] + 1, z)]
+        else:
+            x = x1 if gate == 'east' else x0
+            mid = (z0 + z1) // 2
+            cells = [(x, z) for z in range(mid - gate_w // 2, mid - gate_w // 2 + gate_w)]
+            posts = [(x, cells[0][1] - 1), (x, cells[-1][1] + 1)]
+        for (x, z) in cells:
+            c.fill((x, g + 1, z), (x, g + height + 1, z), AIR)
+            c.set(x, g, z, P['road'])
+            opening.append((x, z))
+        for (x, z) in posts:
+            c.fill((x, g + 1, z), (x, g + height + 1, z), P['trim'])
+    return opening
