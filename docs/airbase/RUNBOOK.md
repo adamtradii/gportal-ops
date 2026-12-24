@@ -73,7 +73,8 @@ Steps 2.1 to 2.3 and 2.5 to 2.8 only read the server. Step 2.4 is the owner's ow
 All other inputs stay as they are. It sends only `cd`, `get` and `ls` **[V: S9, test_check_lists_names_and_sizes_and_changes_nothing]**.
 This is the first contact of the new code with the real server; the real upload uses the same reading steps.
 
-A good run ends green and prints one line for each known zip (the sha256 is printed in full, shortened here):
+A good run ends green, is titled `Check of world4/datapacks` and prints one line for each known zip (the sha256 is
+printed in full, shortened here):
 ```
 airbase_terrain.zip: not on the server
 airport_to_grassland.zip: on the server, 21325 bytes, sha256 870dfa3c...490a51, the same file as in this repo
@@ -192,7 +193,8 @@ asks **[V: S8b]**.
 | `Upload done and verified` (green) | New zip on the server, identical to the repo file. Old zip gone. | Section 4. |
 | `REFUSED: ...` (red, first step) | An input was wrong. Nothing on the server was touched. | Fix the input, run again. |
 | `Upload refused, nothing was changed` | Another pack on the server defines the same functions, or the game loads another world than `world4`. The summary says which. | Same functions: run mode=remove for that zip (confirm STOPPED), then the upload again. Other world: stop and find out why. |
-| `Upload stopped, nothing was changed` | The folder could not be read (network). | Run again. |
+| `Upload stopped, nothing was changed` | A zip in the folder could not be read (network). | Run again. |
+| `Stopped, nothing was changed` | The folder `world4/datapacks` does not exist or could not be opened. | Read the error line. A missing folder means the world is not `world4` any more: stop and find out why. |
 | `Upload FAILED` | No try could be read back identical. The name is back as it was before the run; the old zip was not touched. | Run again. If the summary says "may still be on the server": mode=check first. |
 | `Upload done, but one step FAILED` | The new zip is up, the old one could not be deleted or proven gone. | mode=remove for the old zip, then mode=check. The owner does not start the server before that. |
 
@@ -327,8 +329,8 @@ The owner does nothing and tells the lead what the chat showed last. Then:
    kind that was not in the log before the command. The Sable "Server UDP channel caught exception" errors are not
    new: on Dec 23 there were 208 of them before the command, the first during the start **[V: S2]**.
 4. **Remove the zip** when the owner next stops the server: "World datapack", mode `remove`, zip
-   `airbase_terrain.zip`, confirm `STOPPED`. The start after that logs `Missing data pack file/airbase_terrain.zip`
-   once **[V: S3a]**. A function the pack had scheduled simply does not run once the pack is gone **[V: S3e]**.
+   `airbase_terrain.zip`, confirm `STOPPED`. A good run says `Removed airbase_terrain.zip` **[V: S9]**. The start
+   after that logs `Missing data pack file/airbase_terrain.zip` once **[V: S3a]**. A function the pack had scheduled simply does not run once the pack is gone **[V: S3e]**.
    Before removing: make sure the pack has finished and un-forced its chunks **[FILL IN]**.
 5. Tell the owner what was verified and what was not.
 
