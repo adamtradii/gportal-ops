@@ -1,5 +1,5 @@
 {
- "name": "garrison-3",
+ "name": "garrison-2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -10,8 +10,7 @@
  "commands": [
   "function camp:start",
   "console data modify storage hill:state p2 set value 1b",
-  "run gtest.py cut",
-  "function garrison:start",
+  "run gtest.py stay",
   "colony"
  ],
  "checks": [],
@@ -23,5 +22,5 @@
   "garrison_pack.zip",
   "gtest.py"
  ],
- "sent": "2026-12-24 22:25:06"
+ "sent": "2026-12-24 22:25:43"
 }
