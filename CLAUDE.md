@@ -30,6 +30,19 @@ Tests: `test_build_cus2.py`, `test_cus2_gate.py`. **All FTP tests need `lftp` in
 test_tfg_ftp.py shows 7 failures that say nothing about the code. While `.cus2-version` is on the server, `tfg-update.yml` refuses
 unless `replace_cus2=true`.
 
+## World datapacks and safe settings read (2026-12-24, airbase terrain; run book: docs/airbase/RUNBOOK.md)
+- `grassland-datapack.yml` ("World datapack"): modes check | upload | remove for ONE zip of `pack/datapacks/` in `world4/datapacks`.
+  Inputs: `zip`, `expected_sha256` (must equal the repo file for `airbase_terrain.zip`), `also_remove` (one OLD zip, deleted only after the
+  new one is read back), `confirm` = STOPPED for every writing mode. Code: `scripts/datapack_guard.py` (inputs, no server contact; it also
+  refuses a pack with a `load`/`tick` function tag) and `scripts/datapack_ftp.py` (decisions from `get` of the exact name, never from a
+  listing; no folder created; no `put -c`; an upload is refused when level-name is not world4 or another known pack defines the same
+  function names). Tests: `test_datapack_guard.py`, `test_datapack_ftp.py`, `test_workflows.py`.
+- **Never print `server.properties`** (the panel writes rcon.password into it). To read settings run `server-settings.yml`
+  ("Server settings (safe read)"): `scripts/props_keys.py` prints eleven allowlisted keys and nothing else. `server-file.yml` refuses
+  `get` for that file, and its `append` no longer prints the file's tail nor takes a failed read for an empty file.
+- A new zip in `world4/datapacks` is enabled by the game at the next server start (log: `Found new data pack file/<zip>, loading it
+  automatically`); it does nothing until an op types its `/function ...:start`. Sources and the full sequence: the run book.
+
 ## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
 All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,
 `scripts/crew_api_check.py` (vendored copy of tfgworkers `lab/api_check.py`). Tests: `python3 scripts/test_failsafes.py` (needs lftp).
@@ -164,6 +177,9 @@ CurseForge, Modrinth or modrepo.de directly - GitHub Actions is the only plane)
 - `server-file.yml` - `get` / `append` / `put` / `delete` one file.
   `append` is a SET: a `key=value` line replaces an existing line with that
   key; other lines are appended once. Use `\n` in `content` for several lines.
+  `get` is refused for `server.properties` (RCON password): use `server-settings.yml`.
+- `server-settings.yml` - read-only: eleven harmless keys of `server.properties`.
+- `grassland-datapack.yml` - check / upload / remove one datapack zip in `world4/datapacks`.
 - `fetch-logs.yml` - prints `logs/latest.log` tail (400 lines), newest crash
   report, and a root `ls`. Job logs over ~70 KB come back as a file from the
   MCP tool; parse `logs_content` with python and grep for

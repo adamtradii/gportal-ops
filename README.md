@@ -8,7 +8,10 @@ Operations for the G-Portal Minecraft server (Actions tab -> pick workflow -> Ru
   update requires a fresh world), version_match (pin the TFG release), refresh_mods (look for newer mod files first; a changed list is pushed to a `pack-refresh/*` branch
   for lab testing and the run stops, it is never installed by that run). The daily schedule is frozen.
 - **pack-release.yml** - builds the player download (the TFG Crownfall client zip) and attaches it to a release here.
-- **server-file.yml** - get/append/put/delete one server file over FTP.
+- **server-file.yml** - get/append/put/delete one server file over FTP (never prints `server.properties`).
+- **server-settings.yml** - read-only: eleven harmless keys of `server.properties`, nothing else of that file.
+- **grassland-datapack.yml** ("World datapack") - check / upload / remove one datapack zip in `world4/datapacks`;
+  the sequence for the airbase terrain run is in docs/airbase/RUNBOOK.md.
 - **fetch-logs.yml** - print the server's latest.log tail + newest crash report.
 
 Secrets (Settings -> Secrets and variables -> Actions -> Repository secrets):
