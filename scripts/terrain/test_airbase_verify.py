@@ -547,6 +547,32 @@ class Entities(unittest.TestCase):
         self.assertFalse(av.near_cubes((-1150.0, 60.0, 4910.0), cubes))
         self.assertEqual(av.changed_cubes([], [], []), set())
 
+    def test_new_items_are_classified(self):
+        L = av.LIVING
+        eb = {(1,): ('minecraft:pig', (-1127.8, 67.0, 5060.5), None, L, 2.0),            # weak pig, buried earlier
+              (2,): ('minecraft:pig', (-1000.0, 70.0, 4900.0), None, L, 10.0),           # healthy pig in the open
+              (3,): ('minecraft:cow', (-990.0, 66.0, 4800.0), None, L, 10.0),            # healthy cow inside a solid block
+              (4,): ('minecraft:pig', (-980.0, 70.0, 4700.0), None, L, 1.0),             # weak pig that is still alive after the run
+              (5,): ('minecraft:glow_squid', (-1155.4, -46.0, 4844.6), None, L, 8.0)}
+        ea = {(4,): eb[(4,)]}
+        near = lambda pos: 300.0 if pos[1] < 0 else 2.0                                   # the deep cave is far from every change
+        solid = lambda x, y, z: (x, y, z) == (-990, 66, 4800)
+        items = [('minecraft:porkchop', (-1126.2, 70.0, 5060.4)),       # 3.4 from the weak pig -> explained
+                 ('minecraft:porkchop', (-1000.5, 70.0, 4900.5)),       # healthy pig -> counts
+                 ('minecraft:beef', (-990.5, 67.0, 4800.5)),            # cow inside a block -> explained
+                 ('minecraft:porkchop', (-980.5, 70.0, 4700.5)),        # that pig is still alive -> counts
+                 ('minecraft:kelp', (-1127.0, 68.0, 5060.0)),           # a pig does not drop kelp -> counts
+                 ('minecraft:porkchop', (-1127.8, 67.0, 5066.5)),       # 6 blocks from the weak pig -> counts
+                 ('minecraft:glow_ink_sac', (-1155.1, -46.0, 4845.3)),  # nothing changed within 16 blocks -> explained
+                 ('minecraft:gravel', (-950.0, 60.0, 4910.0))]          # fell beside a change -> counts
+        counted, explained = av.classify_items(items, eb, ea, near, solid)
+        self.assertEqual([q[1] for q in counted], [[-1000.5, 70.0, 4900.5], [-980.5, 70.0, 4700.5], [-1127.0, 68.0, 5060.0], [-1127.8, 67.0, 5066.5], [-950.0, 60.0, 4910.0]])
+        self.assertEqual([q[0] for q in explained], ['minecraft:porkchop', 'minecraft:beef', 'minecraft:glow_ink_sac'])
+        self.assertIn('health 2.0', explained[0][2]); self.assertIn('inside a solid block', explained[1][2]); self.assertIn('no changed cell within 16', explained[2][2])
+        self.assertEqual(av.classify_items(items[:1], {}, {}, near, solid)[0][0][0], 'minecraft:porkchop')     # no before data: nothing explains it
+        self.assertEqual(av.drops_of('minecraft:pig'), {'minecraft:porkchop'}); self.assertEqual(av.drops_of('minecraft:glow_squid'), {'minecraft:glow_ink_sac'})
+        self.assertEqual(av.drops_of('livingthings:crab'), {'livingthings:crab', 'livingthings:crab_shell'}); self.assertEqual(av.drops_of('minecraft:bat'), set())
+
     def test_new_item_or_wild_mob_in_a_box_is_not_this_checks_business(self):
         eb = self.base(); ea = dict(eb)
         ea[(10,)] = ('minecraft:item', (-1180.0, 69.0, 4850.0), 'minecraft:wheat_seeds', 0); ea[(11,)] = ('minecraft:zombie', (-1180.0, 69.0, 4851.0), None, av.LIVING)

@@ -203,13 +203,13 @@ def chunk_job(a):
 
 LIVING, KEPT, RIDER = 1, 2, 4
 def read_entities(d):
-    """-> ({uuid: (id, (x, y, z), item id or None, flags)}, chunks with an entity record) or None; passengers included"""
+    """-> ({uuid: (id, (x, y, z), item id or None, flags, health or None)}, chunks with an entity record) or None; passengers included"""
     ents = {}; seen = set()
     if not d or not os.path.isdir(d): return None
     def add(e, rider):
         u = tuple(int(v) for v in e.get('UUID', [])) or (e['id'],) + tuple(e['Pos'])
         fl = (LIVING if 'Health' in e else 0) | (KEPT if (e.get('CustomName') or e.get('PersistenceRequired') or 'Owner' in e) else 0) | (RIDER if rider else 0)
-        ents[u] = (e['id'], tuple(float(v) for v in e['Pos']), (e.get('Item') or {}).get('id'), fl)
+        ents[u] = (e['id'], tuple(float(v) for v in e['Pos']), (e.get('Item') or {}).get('id'), fl, float(e['Health']) if 'Health' in e else None)
         for q in e.get('Passengers', []) or []: add(q, True)
     for fn in os.listdir(d):
         m = re.match(r'r\.(-?\d+)\.(-?\d+)\.mca$', fn)
@@ -877,6 +877,107 @@ def near_cubes(pos, cubes, size=8):
     cx, cy, cz = (int(np.floor(v)) // size for v in pos)
     return any((((cx + a + (1 << 20)) << 42) | ((cz + c + (1 << 20)) << 21) | (cy + b + (1 << 10))) in cubes for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1))
 
+# What a mob kind's own loot table can give (minecraft: left out).  Read on 2026-12-24 from data/*/loot_table/entities/*.json of the game's
+# server jar and of the mod jars of the pack: every vanilla kind with drops, and the mod kinds that live in the world copies.
+_DROPS = {
+    'aquaculture:tambaqui': 'aquaculture:tambaqui bone_meal',
+    'creeperoverhaul:cave_creeper': 'diamond emerald gunpowder raw_gold raw_iron stone',
+    'creeperoverhaul:spruce_creeper': 'gunpowder spruce_log',
+    'irons_spellbooks:necromancer': 'irons_spellbooks:arcane_essence irons_spellbooks:scroll',
+    'livingthings:crab': 'livingthings:crab livingthings:crab_shell',
+    'livingthings:flamingo': 'feather pink_dye',
+    'livingthings:owl': 'feather',
+    'livingthings:raccoon': 'leather',
+    'livingthings:snail': 'slime_ball',
+    'blaze': 'blaze_rod',
+    'bogged': 'arrow bone tipped_arrow',
+    'breeze': 'breeze_rod',
+    'cat': 'string',
+    'cave_spider': 'spider_eye string',
+    'chicken': 'chicken feather',
+    'cod': 'bone_meal cod',
+    'cow': 'beef leather',
+    'creeper': 'gunpowder',
+    'dolphin': 'cod',
+    'donkey': 'leather',
+    'drowned': 'copper_ingot rotten_flesh',
+    'elder_guardian': 'cod prismarine_crystals prismarine_shard tide_armor_trim_smithing_template wet_sponge',
+    'enderman': 'ender_pearl',
+    'evoker': 'emerald totem_of_undying',
+    'ghast': 'ghast_tear gunpowder',
+    'glow_squid': 'glow_ink_sac',
+    'guardian': 'cod prismarine_crystals prismarine_shard',
+    'hoglin': 'leather porkchop',
+    'horse': 'leather',
+    'husk': 'carrot iron_ingot potato rotten_flesh',
+    'iron_golem': 'iron_ingot poppy',
+    'llama': 'leather',
+    'magma_cube': 'magma_cream ochre_froglight pearlescent_froglight verdant_froglight',
+    'mooshroom': 'beef leather',
+    'mule': 'leather',
+    'panda': 'bamboo',
+    'parrot': 'feather',
+    'phantom': 'phantom_membrane',
+    'pig': 'porkchop',
+    'pillager': 'ominous_bottle',
+    'polar_bear': 'cod salmon',
+    'pufferfish': 'bone_meal pufferfish',
+    'rabbit': 'rabbit rabbit_foot rabbit_hide',
+    'ravager': 'saddle',
+    'salmon': 'bone_meal salmon',
+    'sheep': 'black_wool blue_wool brown_wool cyan_wool gray_wool green_wool light_blue_wool light_gray_wool lime_wool magenta_wool mutton orange_wool pink_wool purple_wool red_wool white_wool yellow_wool',
+    'shulker': 'shulker_shell',
+    'skeleton': 'arrow bone',
+    'skeleton_horse': 'bone',
+    'slime': 'slime_ball',
+    'snow_golem': 'snowball',
+    'spider': 'spider_eye string',
+    'squid': 'ink_sac',
+    'stray': 'arrow bone tipped_arrow',
+    'strider': 'string',
+    'trader_llama': 'leather',
+    'tropical_fish': 'bone_meal tropical_fish',
+    'turtle': 'bowl seagrass',
+    'vindicator': 'emerald',
+    'warden': 'sculk_catalyst',
+    'witch': 'glass_bottle glowstone_dust gunpowder redstone spider_eye stick sugar',
+    'wither_skeleton': 'bone coal wither_skeleton_skull',
+    'zoglin': 'rotten_flesh',
+    'zombie': 'carrot iron_ingot potato rotten_flesh',
+    'zombie_horse': 'rotten_flesh',
+    'zombie_villager': 'carrot iron_ingot potato rotten_flesh',
+    'zombified_piglin': 'gold_ingot gold_nugget rotten_flesh',
+    'zombie_variants:cave_zombie': 'carrot iron_ingot potato rotten_flesh',
+}
+def drops_of(kind):
+    v = _DROPS.get(kind[10:] if kind.startswith('minecraft:') else kind)
+    return {q if ':' in q else 'minecraft:' + q for q in v.split()} if v else set()
+
+def classify_items(items, eb, ea, dist_to_change, solid_before, far=16.0, reach=4.5, weak=4.0):
+    """New item entities: which count against the pack?  items: [(item id, (x, y, z))]; eb / ea: entities before / after;
+    dist_to_change(pos) -> blocks to the nearest changed cell; solid_before(x, y, z) -> the before-copy holds a solid full block there.
+    Explained (does not count): no changed cell within `far` blocks; or the before-copy holds, within `reach` blocks, a living entity of a
+    kind whose loot table gives the item, which is gone after the run and was dying anyway (health <= weak, or standing inside a solid block).
+    -> (counted, explained), each [[item id, [x, y, z], note]]"""
+    mobs = [(u, e) for u, e in (eb or {}).items() if e[3] & LIVING and not (ea is not None and u in ea)]
+    counted, explained = [], []
+    for it, pos in items:
+        p = [round(float(v), 1) for v in pos]
+        d = dist_to_change(pos)
+        if d > far:
+            explained.append([it, p, 'no changed cell within %d blocks' % far]); continue
+        why = None
+        for u, e in mobs:
+            if it not in drops_of(e[0]) or sum((a - b) ** 2 for a, b in zip(e[1], pos)) > reach * reach: continue
+            h = e[4] if len(e) > 4 else None
+            buried = bool(solid_before(*(int(np.floor(v)) for v in e[1])))
+            if (h is not None and h <= weak) or buried:
+                why = '%s stood at %.1f %.1f %.1f in the before-copy with health %s%s and is gone after the run' % (e[0], *e[1], h, ', inside a solid block' if buried else '')
+                break
+        if why: explained.append([it, p, why])
+        else: counted.append([it, p, 'nearest changed cell %.0f blocks away' % d])
+    return counted, explained
+
 # ---------------------------------------------------------------- entities
 LOOSE = ('minecraft:item', 'minecraft:falling_block', 'minecraft:experience_orb')
 def check_entities(eb, ea, seen, boxes, wheel=WHEEL):
@@ -1446,18 +1547,31 @@ def main(argv=None):
         old = eb or {}
         falling = [e[1] for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u not in old]
         fall_old = sum(1 for u, e in ea.items() if e[0] == 'minecraft:falling_block' and u in old)
-        cubes = changed_cubes(x, y, zz)
-        fresh_items = [e for u, e in ea.items() if e[0] == 'minecraft:item' and u not in old]
-        items = [e for e in fresh_items if near_cubes(e[1], cubes)]
-        away = [e for e in fresh_items if not near_cubes(e[1], cubes) and gnear(e[1])]
-        ic = collections.Counter(e[2] for e in items)
-        check('E2', 'dropped items, falling blocks', not falling and not items and eb is not None, len(falling) + len(items),
-              '%d new falling_block entities (%d already there before); %d new item entities within 16 blocks of a changed cell %s; information: %d more new items near the edit columns but away from every change (drops of mobs that died while the lab had the chunks loaded) %s%s'
-              % (len(falling), fall_old, len(items), dict(ic.most_common(8)), len(away), dict(collections.Counter(e[2] for e in away).most_common(5)),
+        cubes16 = changed_cubes(x, y, zz, 16)
+        xf, yf, zf = (v.astype(np.float32) + 0.5 for v in (x, y, zz))
+        volb = Vol(B, WX0, YMIN, WZ0, states); measured = [0]
+        def dist_to_change(pos):
+            if not len(xf) or not near_cubes(pos, cubes16, 16): return float('inf')      # no changed cell in its 16-block cube or the 26 round it
+            measured[0] += 1
+            if measured[0] > 400: return 0.0                                              # too many to measure one by one: they count
+            return float(np.sqrt(((xf - pos[0]) ** 2 + (yf - pos[1]) ** 2 + (zf - pos[2]) ** 2).min()))
+        def solid_before(fx, fy, fz):
+            s_ = volb.state(fx, fy, fz)
+            return s_ is not None and is_support(s_)
+        fresh_items = [(e[2], e[1]) for u, e in ea.items() if e[0] == 'minecraft:item' and u not in old]
+        counted, explained = classify_items(fresh_items, eb, ea, dist_to_change, solid_before)
+        shown = [q for q in explained if not q[2].startswith('no changed cell') or gnear(q[1])]     # far items are listed only near the edit columns
+        ic = collections.Counter(q[0] for q in counted)
+        check('E2', 'dropped items, falling blocks', not falling and not counted and eb is not None, len(falling) + len(counted),
+              '%d new falling_block entities (%d already there before); %d new item entities count against the run (a changed cell within 16 blocks, no dying mob to explain them) %s; %d explained (%d by a mob of a kind that drops the item, within about 4 blocks in the before-copy, at health 4 or less or inside a solid block, gone after the run; %d more than 16 blocks from every changed cell, of which %d near the edit columns are listed)%s'
+              % (len(falling), fall_old, len(counted), dict(ic.most_common(8)), len(explained), sum(1 for q in explained if not q[2].startswith('no changed cell')),
+                 sum(1 for q in explained if q[2].startswith('no changed cell')), sum(1 for q in shown if q[2].startswith('no changed cell')),
                  '' if eb is not None else '; no entities folder for the before-copy: every item counts as new'),
-              falling=[[round(v, 1) for v in p] for p in falling[:30]],
-              item_boxes=clusters(*(np.array([int(np.floor(e[1][i])) for e in items], int) for i in range(3)), np.array([str(e[2]) for e in items], object)),
-              away=[[e[2], [round(v, 1) for v in e[1]]] for e in away[:30]])
+              falling=[[round(v, 1) for v in p] for p in falling[:30]], counted=counted[:300], explained=shown[:300],
+              item_boxes=clusters(*(np.array([int(np.floor(q[1][i])) for q in counted], int) for i in range(3)), np.array([str(q[0]) for q in counted], object)))
+        for tag_, lst in (('counts', counted), ('explained', shown)):
+            for q in lst[:60]: print('      %-9s %s at %.1f %.1f %.1f: %s' % (tag_, q[0], *q[1], q[2]))
+            if len(lst) > 60: print('      %-9s ... and %d more (see result.json)' % (tag_, len(lst) - 60))
     if eb is None or ea is None:
         check('E3', 'entities in protected boxes', False, None, 'no entities folder %s: cannot be proven' % ('beside --before' if eb is None else 'in the after-world'))
     else:

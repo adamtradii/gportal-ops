@@ -7,7 +7,7 @@ promised. Needs python3, numpy, pillow; about 6 s and 560 MB.
     python3 airbase_verify.py --before <regiondir> --after <world dir> --plan <plan2.npz> --pack <zip> --out <dir>
 
 Exit code 0 only when no check FAILED. `--out` gets result.json (machine readable; report.json is the same), report.md
-and PNG maps. Unit tests: `python3 scripts/terrain/test_airbase_verify.py` (45 tests, synthetic worlds).
+and PNG maps. Unit tests: `python3 scripts/terrain/test_airbase_verify.py` (46 tests, synthetic worlds).
 
 Optional flags: `--placement` (placement.json; default: beside the pack zip, then the generator's folder),
 `--routes` (routes.json), `--route-option` (default: the option placement.json names, else `combined` when it exists,
@@ -33,7 +33,7 @@ else `yard`), `--original` (the owner's schematic), `--protected` (the site audi
 | P4, P5 | no changed cell within 8 blocks of a tunnel box; none in a box of protected.json except listed road cells (the two wheel boxes stop counting once the entity data shows the wheels gone) |
 | P6 | the megatorches that stood in the before-copy are unchanged |
 | P7..P9 | changes outside the edit columns are explained; nothing built changed inside them and the junk pass stayed inside the old slab; no block entity lost |
-| E2, E3 | no new dropped items within 16 blocks of a changed cell and no new falling blocks; placed or kept entities in protected boxes, tunnels and pad are all there and have not moved (wheels: counted only) |
+| E2, E3 | no new falling blocks and no new dropped items that count: an item is explained (listed, not counted) when no cell changed within 16 blocks of it, or when the before-copy holds within about 4 blocks a mob of a kind that drops it which was at health 4 or less or inside a solid block and is gone after the run; placed or kept entities in protected boxes, tunnels and pad are all there and have not moved (wheels: counted only) |
 | G1..G4 | no shell over air or water; ground ends at y 68 under the structure and at the plan's height elsewhere; no water above y 62 and no air beside water; no new plants within 5 of the footprint or on the road |
 
 A check that cannot be proven (no entities folder in the lab world, a missing input file) FAILS; only the road checks
@@ -48,8 +48,9 @@ are SKIPPED when there is no route.
   `waterlogged=false`, yard road 454 of 454 cells, flush at gate and pad, 0 changed cells in the pad box, west of the pad
   edge and near the tunnels, strip 76 changed cells all explained by the road, no hollows, surface 100 %.
   FAIL P8: 5 farmland blocks of the buried ruin (x -1106..-1105, y 64, z 4884..4887) became dirt, because the pack
-  filled the air cell above each. FAIL E2: 20 dropped items near changed cells (11 kelp and 3 gravel at x -955..-936,
-  z 4907..4935; 5 more gravel, one of them on the airbase at -973 69 4703; 1 porkchop at -1127 70 5060).
+  filled the air cell above each. FAIL E2: 19 dropped items count (11 kelp and 3 gravel at x -955..-936, z 4907..4935; 5 more gravel,
+  one of them on the airbase at -972 69 4703); 4 are explained (a porkchop beside a pig that the before-copy shows buried
+  at health 2; 2 glow ink sacs and an essence 100 blocks below any change, from squid lying out of water).
   SKIPPED R9: the yard option has no keep-clear list.
 - Lab run 1 (the first pack): FAIL as it must: no airbase (T1 0 of 69,762), 14,815 hollow columns (G1), 13 megatorches
   placed with `waterlogged=true` (M2), the hill road found as stray road material (R7 1,784 cells), 8,261 changed
