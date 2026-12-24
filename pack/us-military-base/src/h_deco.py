@@ -443,19 +443,21 @@ def sea_pickles(b):                                                      # live 
 
 # ================= MINE TUNNELS =================
 # 7 x 7 x 5 with a 3 x 3 bore, floor on the anchor layer; the miner turns each piece so its west side meets the piece before it.
+# Levels are 4 apart, so a tunnel's ceiling is the floor of the level above it: the path must not fall (loose gravel gets a stone put under
+# it, right in the lower tunnel), and the block the lantern hangs on is the path block, so digging the level above never takes the lantern down.
 A = 'infrastructure/mineshafts/'
 BORE = {'W': (0, 4, 2, 4), 'E': (2, 6, 2, 4), 'N': (2, 4, 0, 4), 'S': (2, 4, 2, 6)}; LINE = {'W': (0, 3, 3, 3), 'E': (3, 6, 3, 3), 'N': (3, 3, 0, 3), 'S': (3, 3, 3, 6)}
 def tunnel(name, sides):
     def go(b):
         b.keep = False; b.box(0, 6, 0, 4, 0, 6, SOLID)
         for s in sides: x0, x1, z0, z1 = BORE[s]; b.box(x0, x1, 1, 3, z0, z1, AIR)
-        for s in sides: x0, x1, z0, z1 = LINE[s]; b.box(x0, x1, 0, 0, z0, z1, 'gravel')
+        for s in sides: x0, x1, z0, z1 = LINE[s]; b.box(x0, x1, 0, 0, z0, z1, 'cobblestone')
         if sides == 'WE': b.box(3, 3, 1, 3, 1, 1, 'spruce_log[axis=y]'); b.box(3, 3, 1, 3, 5, 5, 'spruce_log[axis=y]'); b.box(3, 3, 4, 4, 1, 5, 'spruce_log[axis=z]')
         else:
             for x in (1, 5): [b.box(x, x, 1, 3, z, z, 'spruce_log[axis=y]') for z in (1, 5)]
             for z in (1, 5): b.box(1, 5, 4, 4, z, z, 'spruce_log[axis=x]')
             b.box(3, 3, 4, 4, 2, 4, 'spruce_log[axis=z]')
-        b.put(3, 3, 3, 'lantern[hanging=true]'); b.anchor = (3, 0, 3)
+        b.put(3, 4, 3, 'cobblestone'); b.put(3, 3, 3, 'lantern[hanging=true]'); b.anchor = (3, 0, 3)
     REG.append((A+name, 7, 7, 5, None, 0, go))
 for n, s in (('minerx2top', 'WE'), ('minerx2right', 'WN'), ('minerx2left', 'WS'), ('minerx3leftright', 'WNS'), ('minerx3topleft', 'WEN'), ('minerx3topright', 'WES'), ('minerx4', 'WENS')): tunnel(n, s)
 def mainshaft(b):
