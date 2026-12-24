@@ -136,7 +136,7 @@ class Server:
             q = self.text().split('\n')
             why = [x.strip()[:400] for i, x in enumerate(q) if re.search(r"can.t proceed with server load|^Caused by: |Failed to start the minecraft server|Encountered an unexpected exception|ModLoadingException|Missing or unsupported mandatory", x)
                    or i and re.search(r"can.t proceed with server load", q[i - 1])]
-            raise Gone('THE SERVER DID NOT START (%d s, exit code %s). Why: %s\nthe last lines:\n%s' % (time.time() - self.t0, self.p.poll(), ' / '.join(dict.fromkeys(why)) or 'no reason found', '\n'.join(x[:300] for x in q[-15:])))
+            raise Gone('THE SERVER DID NOT START (%d s, exit code %s). Why: %s\nthe last lines:\n%s' % (time.time() - self.t0, self.p.poll(), ' / '.join(list(dict.fromkeys(why))[-4:]) or 'no reason found', '\n'.join(x[:300] for x in q[-15:])))
         self.boot_s = time.time() - self.t0
         self.log('booted after %d s (%d MB): %s' % (self.boot_s, self.rss_max, l.strip().split(']: ')[-1][:40]))
         return self.boot_s
