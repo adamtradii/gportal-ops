@@ -336,6 +336,51 @@ class Canvas:
             name, props = self._props(p)
             return AXIS[props['facing']] == AXIS[CW[d]]
 
+        # stairs corner shapes
+        def stair(q):
+            if kinds.get(q) != 'stairs':
+                return None
+            return self._props(q)[1]
+
+        def can_take(p, props, face):
+            dx, dy, dz = DIRS[face]
+            o = stair((p[0] + dx, p[1], p[2] + dz))
+            return o is None or o['facing'] != props['facing'] or o['half'] != props['half']
+
+        new = {}
+        for p, k in kinds.items():
+            if k != 'stairs':
+                continue
+            name, props = self._props(p)
+            f = props['facing']
+            shape = 'straight'
+            dx, dy, dz = DIRS[f]
+            front = stair((p[0] + dx, p[1], p[2] + dz))
+            done = False
+            if front is not None and front['half'] == props['half']:
+                f1 = front['facing']
+                if AXIS[f1] != AXIS[f] and can_take(p, props, OPP[f1]):
+                    shape = 'outer_left' if f1 == CCW[f] else 'outer_right'
+                    done = True
+            if not done:
+                dx, dy, dz = DIRS[OPP[f]]
+                back = stair((p[0] + dx, p[1], p[2] + dz))
+                if back is not None and back['half'] == props['half']:
+                    f2 = back['facing']
+                    if AXIS[f2] != AXIS[f] and can_take(p, props, f2):
+                        shape = 'inner_left' if f2 == CCW[f] else 'inner_right'
+            props['shape'] = shape
+            new[p] = fmt(name, props)
+        self.blocks.update(new)
+
+        def high(q, d):
+            """Stairs at q: is their side towards d a full face? straight: the high side; inner corner: two; outer corner: none."""
+            if kinds.get(q) != 'stairs':
+                return False
+            pr = self._props(q)[1]
+            f = pr['facing']
+            return d in {'straight': (f,), 'inner_left': (f, CCW[f]), 'inner_right': (f, CW[f])}.get(pr['shape'], ())
+
         conn = {}
         for p, k in kinds.items():
             if k not in ('fence', 'nfence', 'pane', 'wall'):
@@ -347,11 +392,11 @@ class Canvas:
                 qn = self.name_at(*q)
                 qk = kinds.get(q)
                 if k in ('fence', 'nfence'):
-                    ok = qk == k or (qk == 'gate' and gate_ok(q, d)) or sturdy(qn)
+                    ok = qk == k or (qk == 'gate' and gate_ok(q, d)) or sturdy(qn) or high(q, OPP[d])
                 elif k == 'pane':
-                    ok = qk in ('pane', 'wall') or sturdy(qn)
+                    ok = qk in ('pane', 'wall') or sturdy(qn) or high(q, OPP[d])
                 else:
-                    ok = qk in ('wall', 'pane') or (qk == 'gate' and gate_ok(q, d)) or sturdy(qn)
+                    ok = qk in ('wall', 'pane') or (qk == 'gate' and gate_ok(q, d)) or sturdy(qn) or high(q, OPP[d])
                 c[d] = bool(ok)
             conn[p] = c
 
@@ -417,40 +462,4 @@ class Canvas:
                 props['in_wall'] = 'true' if inw else 'false'
                 self.blocks[p] = fmt(name, props)
 
-        # stairs corner shapes
-        def stair(q):
-            if kinds.get(q) != 'stairs':
-                return None
-            return self._props(q)[1]
-
-        def can_take(p, props, face):
-            dx, dy, dz = DIRS[face]
-            o = stair((p[0] + dx, p[1], p[2] + dz))
-            return o is None or o['facing'] != props['facing'] or o['half'] != props['half']
-
-        new = {}
-        for p, k in kinds.items():
-            if k != 'stairs':
-                continue
-            name, props = self._props(p)
-            f = props['facing']
-            shape = 'straight'
-            dx, dy, dz = DIRS[f]
-            front = stair((p[0] + dx, p[1], p[2] + dz))
-            done = False
-            if front is not None and front['half'] == props['half']:
-                f1 = front['facing']
-                if AXIS[f1] != AXIS[f] and can_take(p, props, OPP[f1]):
-                    shape = 'outer_left' if f1 == CCW[f] else 'outer_right'
-                    done = True
-            if not done:
-                dx, dy, dz = DIRS[OPP[f]]
-                back = stair((p[0] + dx, p[1], p[2] + dz))
-                if back is not None and back['half'] == props['half']:
-                    f2 = back['facing']
-                    if AXIS[f2] != AXIS[f] and can_take(p, props, f2):
-                        shape = 'inner_left' if f2 == CCW[f] else 'inner_right'
-            props['shape'] = shape
-            new[p] = fmt(name, props)
-        self.blocks.update(new)
         return self
