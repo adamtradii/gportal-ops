@@ -45,6 +45,10 @@ TOML2 = ('[gameplay]\n\t#Should workers work during the rain? [Default: false]\n
 PASSWORD, ADDRESS, PLAYER = 'hunter2secret', '203.0.113.77', 'Notch_the_2nd'
 PROPS = ('#Minecraft server properties\n#Thu Dec 24 05:00:00 PST 2026\nenable-rcon=true\nlevel-name=world4\nmotd=A \\u00A7aServer\n'
          'rcon.password=%s\nrcon.port=31337\nresource-pack=\nresource-pack-sha1=\nserver-ip=%s\n' % (PASSWORD, ADDRESS)).encode()
+LOG = ('[24Dec2026 04:00:32.135] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running: args [--gameDir, .]\n'
+       '[24Dec2026 10:39:59.001] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: %s[/%s:51234] logged in\n' % (PLAYER, ADDRESS))
+STOP = ('[24Dec2026 10:41:03.176] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Stopping server\n'
+        '[24Dec2026 10:41:03.291] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving worlds\n')
 URL, SHA1 = 'https://github.com/x/y/releases/download/v1/uniforms.zip', hashlib.sha1(b'UNIFORMS').hexdigest()
 OFFER = [{'kind': 'property', 'key': 'resource-pack', 'new': URL}, {'kind': 'property', 'key': 'resource-pack-sha1', 'new': SHA1}]
 
@@ -189,7 +193,7 @@ class Env:
         for path, data in ((STRUCT, TOML1), (COL, TOML2), ('server.properties', PROPS), ('world4/level.dat', b'LEVEL'),
                            ('world4/datapacks/airport_to_grassland.zip', zip_bytes({'data/grassland/function/start.mcfunction': 'x'})),
                            (B.SCRIPTS + '/main.js', b'console.info(1)\n'), ('mods/a.jar', b'JAR'),
-                           ('world4/serverconfig/readme.txt', b'any server config put here wins')):
+                           ('world4/serverconfig/readme.txt', b'any server config put here wins'), (B.LOG, LOG + STOP)):
             self.there(path, data)
         self.manifest()
         self.first = tree(self.srv)
@@ -378,7 +382,8 @@ class Manifest(Case):
         path = os.path.join(self.e.repo, B.MANIFEST)
         good = B.read(path).decode()
         for bad in (good.replace('world4/datapacks/hill_pack.zip', 'mods/hill_pack.zip'), good.replace('"new": 50', '"new": 5'),
-                    good + '\n', good.replace('"entries"', '"entrys"'), '', '[]', '{"entries": [1, 2]}', good.replace('\n', '\r\n')):
+                    good + '\n', good.replace('"entries"', '"entrys"'), '', '[]', '{"entries": [1, 2]}', '{"entries": 5}', '{"entries": null}',
+                    good.replace('\n', '\r\n')):
             self.e.write(path, bad)
             self.assertIn('REFUSED', self.e.run('upload', rc=1))
         os.remove(path)
@@ -413,6 +418,7 @@ class Manifest(Case):
         self.kit_refused('the kind must be one of', n=1, kind='mod')
         self.kit_refused('needs', n=1, replce=True)                                 # a misspelt field is not ignored
         self.kit_refused('"replace" may only be true', n=1, replace='yes')
+        self.kit_refused('"reviewed" only a list', n=1, reviewed='data/minecraft/tags/function/load.json')
         self.kit_refused('two entries', more=[dict(self.e.kit['entries'][1], source='pack/datapacks/colony_pack.zip')])
         self.kit_refused('more than 1', more=[{'kind': 'script', 'source': 'pack/basekit/colony_base.js', 'destination': B.SCRIPTS + '/b.js'}])
         self.kit_refused('more than 5', more=[dict(self.e.kit['entries'][4], key='k%d' % i) for i in range(4)])
@@ -453,7 +459,10 @@ class Manifest(Case):
         load = 'data/minecraft/tags/function/load.json'
         self.e.here(name, zip_bytes({'data/hill/function/start.mcfunction': 'x', load: '{"values": ["hill:start"]}'}))
         self.kit_refused('could act without a typed command: ' + load, n=1)
-        self.e.kit['entries'][1]['reviewed'] = [load]
+        with self.assertRaises(B.Refused) as c:
+            B.check_entries(B.expand(self.e.kit, self.e.repo), self.e.repo)
+        self.e.kit['entries'][1] = json.loads(str(c.exception).split('run the same command again: ')[1])      # as it tells the lead
+        self.assertEqual(self.e.kit['entries'][1]['reviewed'], [load])
         self.assertIn('acts by itself with: ' + load, self.e.manifest())
         for files, word in (({'data/colony/function/start.mcfunction': 'x'}, 'both define colony:start'),
                             ({'data/minecraft/function/start.mcfunction': 'x', load: '{}'}, 'one name space of its own'),
@@ -530,6 +539,19 @@ class Add(Case):
         self.assertEqual(len(json.loads(B.read(os.path.join(self.e.repo, B.KIT)))['entries']), 6)
         self.e.run('upload', rc=0)
 
+    def test_a_newer_build_after_the_upload(self):
+        self.e.run('upload', rc=0)
+        newer, path = zip_bytes({'data/hill/function/start.mcfunction': 'the mistake is gone'}), os.path.join(self.other, 'hill_pack.zip')
+        self.e.write(path, newer)
+        self.add(path)
+        self.e.server.log.clear()
+        self.assertIn('take the new files into the kit with `add --replace`', self.refused('upload', 'taken by files of another content: ' + HILL))
+        self.assertIn('(may replace other content)', self.add('--replace', path))
+        self.assertEqual([e['destination'] for e in self.e.entries() if e.get('replace')], [HILL])
+        self.e.run('upload', rc=0)
+        self.assertEqual(self.e.read(HILL), newer)
+        self.same_tree(self.e.uploaded())
+
     def test_a_style_pack_exactly_as_it_was_committed(self):
         self.git('checkout', '-q', '-b', 'other')
         self.git('rm', '-q', STYLE + '/military/barracks2.blueprint')
@@ -560,15 +582,20 @@ class Add(Case):
     def test_what_cannot_be_added(self):
         for name, data in (('x.jar', b'x'), ('folder/readme.txt', b'x'), ('bad.zip', b'PK no zip'), ('second.js', b'x'), ('Big Name.zip', b'PK')):
             self.e.write(os.path.join(self.other, name), data)
+        good = os.path.join(self.other, 'hill_pack.zip')
+        self.e.write(good, zip_bytes({'data/hill/function/start.mcfunction': 'a newer one'}))
         for what, word in (('nothing.zip', 'there is no file or folder'), ('nobranch:pack/x.zip', 'git rev-parse'), ('main:pack/x.zip', 'git cat-file'),
                            (self.other + '/x.jar', 'is neither a zip'), (self.other + '/folder', 'is neither a zip'), ('main:pack/basekit', 'is neither a zip'),
                            (self.other + '/bad.zip', 'not a readable zip'), (self.other + '/second.js', 'more than 1 entries of the kind script'),
                            (self.other + '/Big Name.zip', 'may not go to')):
-            self.git('checkout', '-q', '-f', 'main')
-            self.git('clean', '-q', '-f', '-d')
-            self.assertIn(word, self.add(what, rc=1))
-        self.git('checkout', '-q', '-f', 'main')
-        self.assertIn('base_kit.py add WHAT', self.add(rc=2))
+            self.assertIn(word, self.add(good, what, rc=1))
+            self.assertEqual(self.git('status', '--porcelain'), '')                 # not even the good one of the two was taken
+        for nothing in ((), ('--replace',)):
+            self.assertIn('base_kit.py add WHAT', self.add(*nothing, rc=2))
+        for bad in ('[]', '{"entries": [1]}', '{"entries": {}}', '{', ''):
+            self.e.here(B.KIT, bad)
+            self.assertIn('REFUSED', self.add(good, rc=1))
+            self.assertEqual(self.git('status', '--porcelain'), 'M ' + B.KIT)
 
 
 class Request(Case):
@@ -883,19 +910,48 @@ class Upload(Case):
 
     def test_a_login_that_stops_working_never_gives_a_green_run(self):
         self.e.run('upload', rc=0)
-        total = self.e.server.sessions
+        total, green = self.e.server.sessions, 0
         for n in range(1, total + 1):
             self.e = Env(self)
             self.e.server.login_from = n
             out = self.e.run('upload')
-            if self.e.rc == 0:                                                      # only what nothing rests on any more is left
-                self.assertGreaterEqual(n, total - 1, out)
-                continue
             self.assertIn('What happens next', out)
-            self.assertNotIn('ALL', out)
+            self.assertEqual('ALL 10 entries' in out, self.e.rc == 0)
+            if self.e.rc == 0:                                                      # all was proven before: only helpers are left
+                green += 1
+                have = self.e.tree()
+                left = {p for p in have if p == B.MARK or p.endswith(B.SAFE)}
+                self.assertEqual({p: d for p, d in have.items() if p not in left}, self.e.uploaded())
+                for p in left:
+                    self.assertIn('::warning::%s may still be on the server' % p, out)
             self.e.server.login_from = None
+            if self.e.rc == 0 and left:
+                out = self.e.run('check', rc=0)
+                self.assertIn('Check: the whole kit is on the server, identical', out)
+                self.assertNotIn('is NOT finished', out)
+                self.assertIn(B.MARK + ' could not be removed', out)
             self.e.run('upload', rc=0)
             self.same_tree(self.e.uploaded())
+        self.assertGreater(green, 0)
+        self.assertLess(green, 7)
+
+    def test_the_log_of_the_server_tells_whether_it_was_stopped(self):
+        for log, words in ((LOG + STOP, ('shows that it was stopped at 24Dec2026 10:41:03.176 (server time)',)),
+                           (LOG, ('shows no stop; its last line is from 24Dec2026 10:39:59.001 (server time)',)),
+                           (LOG + STOP.replace('Stopping server', 'Stopping server thread pool'), ('shows no stop',)),
+                           ('', ('shows no stop',)), (None, ('logs/latest.log is not on the server',)), ('unread', ('logs/latest.log could not be read',))):
+            self.e = Env(self)
+            self.e.there(B.LOG, log or '')
+            if log is None:
+                os.remove(self.e.server.at(B.LOG))
+            if log == 'unread':
+                self.e.server.unread.add(B.LOG)
+            for mode in B.MODES:                                                    # it only tells: nobody is stopped by it
+                out = self.e.run(mode, rc=0)
+                for w in words:
+                    self.assertIn(w, self.e.said())
+                sure = log == LOG + STOP or mode == 'check'
+                self.assertEqual('::warning::STOPPED was typed, but ' in out, not sure)
 
 
 class Undo(Case):

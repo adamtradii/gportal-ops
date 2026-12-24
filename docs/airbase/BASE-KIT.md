@@ -29,7 +29,13 @@ python3 scripts/base_kit.py add  <...>/hill_pack.zip  <...>/colony_pack.zip  ori
 ```
 It copies them to `pack/`, writes `kit.json` and `manifest.json` and prints what the kit holds. The same command with a newer file
 replaces the old one. It refuses a zip that the game could not load, that would do something without a typed command, or that defines
-a function another zip of the kit defines too.
+a function another zip of the kit defines too; then nothing at all is written, not even the other files of that command. Tried with
+the builds of 12:43 UTC of both zips and the script: accepted, 365 entries.
+
+**A corrected file after the upload.** An older build of it is on the server then: `python3 scripts/base_kit.py add --replace <file>`.
+Without `--replace` the next upload stops before the first write and says that the name is taken.
+
+**Take something out.** Delete its line in `pack/basekit/kit.json`, then `python3 scripts/base_kit.py manifest`.
 
 **Change a value.** Edit the line in `pack/basekit/kit.json`, then `python3 scripts/base_kit.py manifest`. `old` is the value before
 the kit; the run stops when the server has another one, and the undo writes it back.
@@ -58,6 +64,7 @@ In the window. One FTP workflow at a time: start the next one only when the last
 1. Owner: everybody out, stop the server in the panel, make a NEW backup, wait until it is finished, say "backup done".
 2. Lead: if the airbase pack goes up in the same window, run "World datapack" first (RUNBOOK.md, section 3).
 3. Lead: "Base kit", mode `upload`, `manifest_sha256` = the number written down, `confirm` = `STOPPED`. About 5 minutes, 13 at most.
+   The summary also says whether the server's own log shows a stop. If it warns that it does not, ask the owner before step 6.
 4. Lead: go on only when the summary says `Upload done and verified` and `ALL ... entries of the manifest are on the server`. Anything
    else: section 5.
 5. Lead: tag the commit, so that an undo is possible later: `git tag base-kit-1224 && git push origin base-kit-1224`.
@@ -103,6 +110,8 @@ Good to know:
 | `Refused, nothing on the server was touched` | An input was wrong, or the manifest does not fit the files. The server was not contacted. | Read the line, fix it, new run. |
 | `Upload refused, nothing was changed` | Something on the server is not as the kit expects. | The table below. |
 | `Upload done and verified` | Every entry is on the server, identical. | Section 3, step 5. |
+| the same with the warning `STOPPED was typed, but the server's log shows no stop` | The files are right, but the server may be running. | The owner looks at the panel. If it runs: stop, then start. Only a start reads the files. |
+| the same with `base-kit-not-finished.txt could not be removed` | A small file of this tool is left over. The game does not read it. | Nothing. The next upload or undo removes it. |
 | `Upload NOT complete` | A part is on the server. | **The owner does not start the server.** New run, same inputs. Red again: `undo`, then the owner can start without the kit. |
 | `Undo done and verified` | The files and values are as before the kit. | The server can be started. |
 | `Undo done, but something was left alone` | Red. Something under a name of the kit was not what the kit had put there. | Look at the lines `LEFT ALONE`. |
@@ -114,7 +123,7 @@ Good to know:
 |---|---|
 | `could not be read (network)`, `could not be listed` | New run. |
 | `... is 200 now, but the kit knows only 1000 (before) and 50 (after)` | Somebody has changed the value. If it is right, write it as `old` into `kit.json`, `manifest`, commit, new sha256. |
-| `... taken by files of another content`, `... are not part of the kit` | Look at them. If they may go: `"replace": true` (section 4). |
+| `... taken by files of another content`, `... are not part of the kit` | Look at them. If they may go: `add --replace <file>` (section 2), or `"replace": true` by hand (section 4). |
 | `world4/serverconfig/... is on the server, and the game takes the values of that file instead` | The setting must be changed there: write `world4/serverconfig/...` as its `destination` **[V: S4]**. |
 | `another style pack with the name ...` | A second copy of the pack is in `blueprints/`. The game would take either of them **[V: S3]**. Delete that one first. |
 | `... both define hill:start` | An older zip with the same functions is on the server. Remove it with "World datapack", or rename. |
@@ -125,6 +134,7 @@ Good to know:
 - Server stopped, mode `undo`, the `manifest_sha256` of the kit that went up, `STOPPED`.
 - **It takes away files and settings, not what commands have built in the world.** Before the first command of the kit was typed, the
   server is then as it was before. After that only the backup brings the world back.
+- A file that was replaced because of `"replace": true` does not come back by itself: it is in the artifact of the upload.
 - Do not undo while a colony uses the style pack: its buildings could not be upgraded or repaired any more **[V: S5]**.
 - If the kit on `main` has changed since the upload: start the workflow on the tag of the uploaded commit ("Use workflow from" -> Tags).
 - One trace can stay: a line `resource-pack=`, `resource-pack-sha1=` or `require-resource-pack=false` that was not in the file before.
@@ -136,10 +146,11 @@ Good to know:
 2. Single files with `rm` in these folders, and `rmdir`. The pack installer has deleted whole folders there **[V: S7]**. If a delete fails,
    the run says so.
 3. The time. 400 files took 81 to 88 seconds to upload **[V: S7]**; reading back is estimated the same.
-4. That the server is stopped. No workflow can see it; the typed word is the only check.
+4. That the server is stopped. The run reads the end of the server's log and tells what it shows, but it goes on either way: the typed
+   word decides. The owner's stop of 2026-12-23 was in the log **[V: S8]**; a server that was killed writes nothing.
 5. Whether the panel overwrites the three resource pack keys at a start. Step 8 of section 3 shows it.
 6. The restart at 4:00 PM, and whether a planned restart also starts a server that was stopped.
-7. The effect of the two settings in the game. The names, the section and the old values are those of the lab's copy of the pack **[V: S4]**;
+7. The effect of the two settings in the game on this server. The names, the section and the old values are those of the lab's copy of the pack **[V: S4]**;
    the first `check` shows the real ones.
 
 ## 8. Sources
@@ -158,3 +169,6 @@ Good to know:
 - **S7** Run 51443800925, 2026-12-23, the installer of the modpack: `rm -rf` of five folders, then 1293 files with `mkdir -pf`, `rm -f`
   and `put`, chunks of 400 files in 81 and 88 seconds. A plain `put` over an existing file: run 51523209786, read back and verified.
   The server's root had no folder `blueprints` on 2026-12-24, 05:37 UTC: run 51519225338.
+- **S8** Run 51443373345: the log ends with `Stopping server` at 13:32:38 on 2026-12-23, the owner's stop before the installation; run
+  51519225338: the same line at the end of a crash, 21:34:43. The folder `kubejs/server_scripts` is on the server: its log of the first
+  start with the pack has `Loaded script server_scripts:main.js` (run 51447492737).

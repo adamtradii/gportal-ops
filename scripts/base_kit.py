@@ -3,7 +3,8 @@
 server and proves it by reading it back; another run takes exactly that away again. How to use it: docs/airbase/BASE-KIT.md
 
   base_kit.py add WHAT ...   at the desk: put finished files into the kit and write the manifest. WHAT is a zip, a .js file or the
-                             folder of a style pack: a path on this machine, or <commit or branch>:<path in it>
+                             folder of a style pack: a path on this machine, or <commit or branch>:<path in it>.
+                             add --replace WHAT ... : an older build of these files is on the server and may be overwritten
   base_kit.py manifest       at the desk: write pack/basekit/manifest.json again, after kit.json was changed by hand
   base_kit.py guard          look at the request and at the files of this repo: no server contact, no secrets needed
   base_kit.py run            look again, then do it.   MODE=check (read-only) | upload | undo
@@ -14,11 +15,13 @@ What a kit may hold (closed lists, KINDS below):
   script     at most one KubeJS server script           -> kubejs/server_scripts/<name>.js
   setting    at most five values in TOML files          -> config/<file>.toml       (that one value changes, no other byte)
   property   the resource pack offer, three keys        -> server.properties        (those lines change, no other byte)
-kit.json is written by hand and short. manifest.json lists every single file with source, destination, size and sha256; a
-run obeys it and nothing else, and it is refused when it is not exactly what kit.json and the files of this commit give.
+kit.json is short: `add` writes the lines for the files, the values are written by hand. manifest.json lists every single
+file with source, destination, size and sha256; a run obeys it and nothing else, and it is refused when it is not exactly what
+kit.json and the files of this commit give.
 
 How it stays safe (tests: python3 scripts/test_base_kit.py):
-  * upload and undo need the typed word STOPPED and the sha256 of the reviewed manifest. "Re-run jobs" is refused.
+  * upload and undo need the typed word STOPPED and the sha256 of the reviewed manifest. "Re-run jobs" is refused. What the
+    server's own log says about a stop is told as well, but it decides nothing.
   * Everything is read before the first write. One doubt, one file that cannot be read, one file of another content under a
     name of the kit (unless the kit says "replace"), one setting with another value than the kit expects, another world than
     world4: the run stops and nothing was changed.
@@ -68,6 +71,7 @@ SCRIPTS = 'kubejs/server_scripts'
 PROPS = 'server.properties'
 SAFE = '.before-base-kit'                   # the copy that lies beside an existing file while that file is being changed
 MARK = 'base-kit-not-finished.txt'          # in the server's root while an upload runs: the sha256 of its manifest
+LOG = 'logs/latest.log'
 MODES, WRITE_MODES, CONFIRM_WORD = ('check', 'upload', 'undo'), ('upload', 'undo'), 'STOPPED'
 LIMIT_S = float(os.environ.get('LIMIT_S') or 780)       # the hard end of all FTP sessions, counted from the start
 STEP_S = float(os.environ.get('STEP_S') or 100)         # with less time left than this no further step is begun
@@ -149,13 +153,21 @@ def files_below(folder):
     return out
 
 
+def items_of(kit):
+    """The list of entries in kit.json."""
+    items = kit.get('entries') if isinstance(kit, dict) else None
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        raise Refused('%s needs "entries": [ {...}, ... ].' % KIT)
+    return items
+
+
 def expand(kit, repo='.'):
     """kit.json -> the entries of the manifest in the order of the upload: folders become files, every file gets its size and
     sha256, a property gets the game's default as its old value."""
-    out, items = [], kit.get('entries') if isinstance(kit, dict) else None
-    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
-        raise Refused('%s needs "entries": [ {...}, ... ].' % KIT)
-    for i in items:
+    out = []
+    if not items_of(kit):
+        raise Refused('%s has no entry: there is no kit yet.' % KIT)
+    for i in items_of(kit):
         kind, what = i.get('kind'), json.dumps(i)
         if not isinstance(kind, str) or kind not in KINDS:
             raise Refused('%s: the kind must be one of %s: %s' % (KIT, ', '.join(KINDS), what))
@@ -213,8 +225,8 @@ def check_entries(entries, repo='.'):
                 if f.read(len(first)) != first:
                     raise Refused('%s is not what its name says: it does not begin like a %s file.' % (
                         e['source'], os.path.splitext(dst)[1]))
-            if e.get('replace', True) is not True:
-                raise Refused('%s: "replace" may only be true.' % dst)
+            if e.get('replace', True) is not True or not isinstance(e.get('reviewed', []), list):
+                raise Refused('%s: "replace" may only be true, "reviewed" only a list of file names.' % dst)
         elif kind == 'setting':
             if not re.fullmatch(r'(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)?', e['section']) or not re.fullmatch(
                     r'[A-Za-z0-9_-]+', e['key']):
@@ -274,16 +286,17 @@ def data_pack(e, repo, others):
     spaces = sorted({f.split(':')[0] for f in info['functions']})
     if len(spaces) != 1 or spaces[0] in ('minecraft', 'c', 'neoforge'):       # there `load` and `tick` would pass as its own
         raise Refused('%s must hold functions of one name space of its own (it has: %s).' % (name, ', '.join(spaces) or 'none'))
-    loud = [n for n in G.acts_by_itself(info['names'], spaces[0]) if n not in (e.get('reviewed') or [])]
+    acts = G.acts_by_itself(info['names'], spaces[0])
+    loud = [n for n in acts if n not in e.get('reviewed', [])]
     if loud:
-        raise Refused('%s could act without a typed command: %s. When that is wanted and reviewed, name each of these files in '
-                      '"reviewed" in %s.' % (name, ', '.join(loud[:5]) + (' and %d more' % (len(loud) - 5) if loud[5:] else ''),
-                                             KIT))
+        line = {**{k: e[k] for k in ('kind', 'source', 'destination', 'replace') if k in e}, 'reviewed': acts}
+        raise Refused('%s could act without a typed command: %s. When that is wanted and reviewed, write its line in %s like this '
+                      'and run the same command again: %s' % (name, few(loud), KIT, json.dumps(line)))
     for other, o in others.items():
         shared = sorted(set(o['functions']) & set(info['functions']))
         if shared:
             raise Refused('%s and %s both define %s.' % (name, os.path.basename(other), ', '.join(shared[:4])))
-    return {'functions': info['functions'], 'start': G.start_command(info['functions']), 'reviewed': e.get('reviewed') or []}
+    return {'functions': info['functions'], 'start': G.start_command(info['functions']), 'reviewed': acts}
 
 
 def load_kit(repo='.'):
@@ -299,7 +312,7 @@ def load_kit(repo='.'):
         raise Refused('%s or %s cannot be read (%s).' % (KIT, MANIFEST, e))
     entries = expand(kit, repo)
     if have != dump(entries).encode('utf-8'):
-        a, b = ({json.dumps(e) for e in listed}, {json.dumps(e) for e in entries})
+        a, b = ({json.dumps(e) for e in (listed if isinstance(listed, list) else [])}, {json.dumps(e) for e in entries})
         name = [e for e in (json.loads(t) for t in a ^ b) if isinstance(e, dict)]
         name = sorted({'%s %s' % (e.get('destination'), e.get('key', '')) for e in name})
         raise Refused('%s does not fit the files of this commit: %s. Look at what changed, then write it again: python3 '
@@ -341,37 +354,47 @@ def take(what):
     return data, os.path.basename(path), path if path.startswith('pack/') else None, 'commit %s, %s' % (commit, path)
 
 
+def entry_for(what, data, name, here):
+    """The kit.json entry for the files that `take` has found."""
+    if 'pack.json' in data:
+        try:
+            style = str(json.loads(data['pack.json'].decode('utf-8'))['name'])
+        except (ValueError, KeyError, TypeError):
+            raise Refused('the pack.json of %s cannot be read.' % what)
+        return {'kind': 'blueprint', 'source': here or 'pack/basekit/' + name,
+                'destination': 'blueprints/' + re.sub(r'[^a-z0-9]+', '-', style.lower()).strip('-')}
+    if set(data) == {''} and name.endswith('.zip'):
+        return {'kind': 'datapack', 'source': here or 'pack/datapacks/' + name, 'destination': G.REMOTE_DIR + '/' + name}
+    if set(data) == {''} and name.endswith('.js'):
+        return {'kind': 'script', 'source': here or 'pack/basekit/' + name, 'destination': SCRIPTS + '/' + name}
+    raise Refused('%s is neither a zip, nor a .js file, nor a folder with a pack.json directly in it.' % what)
+
+
+def put_in_place(source, data, root):
+    """Write the files of one entry below `root`; what the new version does not have goes."""
+    top = os.path.join(root, source)
+    if os.path.isdir(top):
+        if '' in data or not os.path.isfile(os.path.join(top, 'pack.json')):
+            raise Refused('%s is a folder in this repo and no style pack: it is not overwritten.' % source)
+        shutil.rmtree(top)
+    for rel, content in data.items():
+        path = os.path.join(top, rel) if rel else top
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(content)
+
+
 def add(names):
-    """Put finished files into the kit: copy them to pack/ (a zip to pack/datapacks/, a script to pack/basekit/, what lies below
-    pack/ in its own commit to the same place), write their entries into kit.json (an entry with the same destination is replaced,
-    all others stay), then write the manifest."""
-    kit, lines = json.loads(read(KIT).decode('utf-8')) if os.path.exists(KIT) else {}, []
-    entries = kit.setdefault('entries', [])
-    for what in names:
+    """Put finished files into the kit: a zip goes to pack/datapacks/, a script to pack/basekit/, what lies below pack/ in its own
+    commit to the same place; their entries go into kit.json (one with the same destination is replaced, all others stay). All of
+    it is tried on a copy of pack/ first: when something is refused, nothing in this repo has changed. --replace among the names:
+    all of them may overwrite another content on the server."""
+    kit, taken, lines = json.loads(read(KIT).decode('utf-8')) if os.path.exists(KIT) else {'entries': []}, {}, []
+    entries, may = items_of(kit), {'replace': True} if '--replace' in names else {}
+    for what in [n for n in names if n != '--replace']:
         data, name, here, origin = take(what)
-        if 'pack.json' in data:
-            try:
-                style = str(json.loads(data['pack.json'].decode('utf-8'))['name'])
-            except (ValueError, KeyError, TypeError):
-                raise Refused('the pack.json of %s cannot be read.' % what)
-            e = {'kind': 'blueprint', 'source': here or 'pack/basekit/' + name,
-                 'destination': 'blueprints/' + re.sub(r'[^a-z0-9]+', '-', style.lower()).strip('-')}
-        elif set(data) == {''} and name.endswith('.zip'):
-            e = {'kind': 'datapack', 'source': here or 'pack/datapacks/' + name, 'destination': G.REMOTE_DIR + '/' + name}
-        elif set(data) == {''} and name.endswith('.js'):
-            e = {'kind': 'script', 'source': here or 'pack/basekit/' + name, 'destination': SCRIPTS + '/' + name}
-        else:
-            raise Refused('%s is neither a zip, nor a .js file, nor a folder with a pack.json directly in it.' % what)
-        if os.path.abspath(what) != os.path.abspath(e['source']):
-            if os.path.isdir(e['source']):
-                if '' in data or not os.path.isfile(e['source'] + '/pack.json'):
-                    raise Refused('%s is a folder in this repo and no style pack: it is not overwritten.' % e['source'])
-                shutil.rmtree(e['source'])                    # a file that the new version does not have must not stay
-            for rel, content in data.items():
-                path = e['source'] + ('/' + rel if rel else '')
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, 'wb') as f:
-                    f.write(content)
+        e = {**entry_for(what, data, name, here), **may}
+        taken[e['source']] = data
         lines.append('%s: %d file(s) from %s' % (e['source'], len(data), origin))
         there = [n for n, i in enumerate(entries) if i.get('destination') == e['destination']]
         if there:
@@ -379,11 +402,18 @@ def add(names):
         else:
             entries.append(e)
     entries.sort(key=lambda i: list(KINDS).index(i['kind']) if i.get('kind') in KINDS else 9)
-    with open(KIT, 'w', newline='\n') as f:
-        f.write('{\n%s "entries": [\n%s\n ]\n}\n' % (''.join(' %s: %s,\n' % (json.dumps(k), json.dumps(v)) for k, v in kit.items()
-                                                          if k != 'entries'), ',\n'.join('  ' + json.dumps(i) for i in entries)))
-    say('\n'.join(lines))
-    return write_manifest()
+    text = '{\n%s "entries": [\n%s\n ]\n}\n' % (''.join(' %s: %s,\n' % (json.dumps(k), json.dumps(v)) for k, v in kit.items() if k !=
+                                                    'entries'), ',\n'.join('  ' + json.dumps(i) for i in entries))
+    with tempfile.TemporaryDirectory() as trial:
+        shutil.copytree('pack', os.path.join(trial, 'pack'))
+        for root in (trial, '.'):
+            for source, data in taken.items():
+                put_in_place(source, data, root)
+            with open(os.path.join(root, KIT), 'w', newline='\n') as f:
+                f.write(text)
+            said = write_manifest(root)
+    say('\n'.join(lines + said))
+    return 0
 
 
 def label(e):
@@ -827,8 +857,8 @@ def look_props(items, work):
 def look(kit, work):
     """Everything this run wants to know, read-only: st['level'] (world, line), st['mark'] (is an upload not finished: of 'this'
     manifest, of an 'other' one, None = no; 'cut' = it died before it wrote anything else), st['files'] {path: state}, st['info']
-    {path: size and sha256 of what is there instead}, st['edits'] {path: existing(...), None when it could not be read}, and what
-    look_around finds."""
+    {path: size and sha256 of what is there instead}, st['edits'] {path: existing(...), None when it could not be read}, what
+    look_around finds, and what seen_stop says."""
     groups, files = by_file(kit), [e for e in kit['entries'] if e['kind'] in FILES]
     world, line, props = look_props(groups.get(PROPS, []), work)
     st = {'level': (world, line), 'edits': {PROPS: props}}
@@ -852,7 +882,27 @@ def look(kit, work):
         if st['edits'][p] and o and got[o][0] == 'ok':
             st['edits'][p]['over'] = o
     look_around(kit, st)
+    st['stopped'], st['log'] = seen_stop(work)
     return st
+
+
+def seen_stop(work):
+    """(does the server's log show a stop, a sentence about it). For information only. Every start begins a new log, so a stop in it
+    means that the server has not run since: the owner's stop was there (run 51443373345), the end after a crash too (run
+    51519225338). A process that was killed writes nothing."""
+    local = os.path.join(work, 'log')
+    how, _ = X.get(LOG, local, tries=1, folder=WORLD, limit=60)
+    if how != 'ok':
+        return False, '%s %s' % (LOG, 'is not on the server' if how == 'absent' else 'could not be read')
+    with open(local, 'rb') as f:
+        f.seek(max(0, os.path.getsize(local) - (1 << 20)))
+        lines = [m for m in map(L.LINE.match, f.read().decode('utf-8', 'replace').splitlines()) if m]
+    X.forget(local)
+    stops = [m.group('time') for m in lines if re.fullmatch(r'Stopping (?:the )?server\s*', m.group('text'))]
+    if stops:
+        return True, 'the server\'s log shows that it was stopped at %s (server time)' % stops[-1]
+    return False, 'the server\'s log shows no stop%s' % (
+        '; its last line is from %s (server time)' % lines[-1].group('time') if lines else '')
 
 
 def look_around(kit, st):
@@ -956,7 +1006,7 @@ def doubts(kit, st):
     other = [d for d, s in st['files'].items() if s == 'different' and d not in may]
     if other:
         out.append('%d name(s) of the kit are taken by files of another content: %s. If they may be replaced, say "replace": true '
-                   'in %s' % (len(other), few(other), KIT))
+                   'in %s, or take the new files into the kit with `add --replace`' % (len(other), few(other), KIT))
     if st['strangers'] and kit['folder'] + '/pack.json' not in may:
         out.append('%d file(s) in %s are not part of the kit, and the game would send them to every player with the style pack: %s. '
                    'If they may be deleted, say "replace": true in %s' % (len(st['strangers']), kit['folder'], few(st['strangers']), KIT))
@@ -1062,9 +1112,12 @@ def next_after_upload(kit):
 def do_check(kit, st):
     against, around = doubts(kit, st), also_there(kit, st)
     on = [s for s, _ in rows(kit, st)]
-    happened = ['Only looked. Nothing was changed.', 'manifest sha256 %s, %d entries' % (kit['sha256'], len(on)), st['level'][1]]
+    happened = ['Only looked. Nothing was changed.', 'manifest sha256 %s, %d entries' % (kit['sha256'], len(on)), st['level'][1],
+                st['log']]
     happened += ['also there: ' + a for a in around]
-    if st['mark'] in ('this', 'other'):
+    if st['mark'] == 'this' and all(s in ('same', 'set') for s in on):
+        happened.append(MARK_STAYS)
+    elif st['mark'] in ('this', 'other'):
         happened.append('an upload of %s manifest was begun and is NOT finished (%s)' % (st['mark'], MARK))
     left_over = [p + SAFE for p, g in st['edits'].items() if g and g['copy'] is not None]
     if left_over:
@@ -1085,6 +1138,16 @@ def stopped(kit, st, against):
     for a in against:
         F.gha('error', 'nothing was changed: %s' % a)
     return finish(kit, st, '%s refused, nothing was changed' % kit['mode'].capitalize(), against, NEXT_CLEAN, 1)
+
+
+def begun(kit, st):
+    """The first lines of the report of a run that writes: which kit, and whether the server's log agrees that it is stopped."""
+    text = st['log']
+    if not st['stopped']:
+        text = ('STOPPED was typed, but %s. If the server is running, stop it and start it again after this run: only a start '
+                'reads the files' % text)
+        F.gha('warning', text)
+    return ['manifest sha256 ' + kit['sha256'], text]
 
 
 def keep(kit, st):
@@ -1130,6 +1193,8 @@ def change_values(kit, st, path, to, work):
 
 
 NO_TIME = 'the time of this run was used up; the steps that were not begun yet are missing'
+MARK_STAYS = ('%s could not be removed from the server\'s root. That does no harm: everything is in place, the game does not read it, '
+              'and the next upload or undo removes it' % MARK)
 
 
 def mark_text(kit):
@@ -1161,7 +1226,7 @@ def do_upload(kit, st, work):
     kept = [] if against else keep(kit, st)
     if against or kept is None:
         return stopped(kit, st, against or ['a file that would be replaced or deleted could not be read (network)'])
-    now, happened, bad = st['files'], ['manifest sha256 ' + kit['sha256']] + kept, ''
+    now, happened, bad = st['files'], begun(kit, st) + kept, ''
     if not all(s in ('same', 'set') for s, _ in rows(kit, st)) or st['strangers']:
         about_to_write(kit)
         if not set_mark(kit, st, work):
@@ -1189,12 +1254,12 @@ def do_upload(kit, st, work):
             worked, text = change_values(kit, st, path, 'new', work)
             happened, bad = happened + ([text] if worked else []), '' if worked else text
     table = [s for s, _ in rows(kit, st)]
-    if not bad and all(s in ('same', 'set') for s in table) and st['mark'] and not drop(MARK, work):
-        bad = 'everything is in place, but %s is not proven gone' % MARK
     if bad or not all(s in ('same', 'set') for s in table):
         F.gha('error', 'the upload is NOT complete: %s' % bad)
         return finish(kit, st, 'Upload NOT complete', happened + ['STOPPED: %s' % bad], NEXT_UNSURE, 1)
     happened.append('ALL %d entries of the manifest are on the server and identical, each read back in this run' % len(table))
+    if st['mark'] and not drop(MARK, work):                   # everything is proven: this file alone must not keep anybody waiting
+        happened.append(MARK_STAYS)
     return finish(kit, st, 'Upload done and verified', happened, next_after_upload(kit), 0)
 
 
@@ -1202,7 +1267,7 @@ def do_undo(kit, st, work):
     against = doubts(kit, st)
     if against:
         return stopped(kit, st, against)
-    now, happened, stay, bad, groups = st['files'], ['manifest sha256 ' + kit['sha256']], [], '', by_file(kit)
+    now, happened, stay, bad, groups = st['files'], begun(kit, st), [], '', by_file(kit)
     for path in sorted(groups, key=lambda p: p != PROPS):                         # server.properties first
         got = st['edits'][path]
         if got['why'] or not all(is_value(v, e['new']) or is_value(v, e['old']) for v, e in zip(got['now'], groups[path])):
@@ -1270,26 +1335,29 @@ def refuse(e):
     return 1
 
 
-def write_manifest():
-    entries = expand(json.loads(read(KIT).decode('utf-8')))
-    check_entries(entries)
-    with open(MANIFEST, 'w', newline='\n') as f:
+def write_manifest(repo='.'):
+    """Write manifest.json. Returns the lines to print."""
+    entries = expand(json.loads(read(os.path.join(repo, KIT)).decode('utf-8')), repo)
+    check_entries(entries, repo)
+    with open(os.path.join(repo, MANIFEST), 'w', newline='\n') as f:
         f.write(dump(entries))
-    say('\n'.join(review(load_kit())))
-    say('Written. Read the lines above, then commit pack/ and write the sha256 down: the upload asks for it.')
-    return 0
+    return review(load_kit(repo)) + ['Written. Read the lines above, then commit pack/ and write the sha256 down: the upload asks '
+                                     'for it.']
 
 
 def main(argv):
     sys.stdout, sys.stderr = PublicLog(sys.stdout), PublicLog(sys.stderr)
-    if argv not in (['manifest'], ['guard'], ['run']) and (len(argv) < 2 or argv[0] != 'add'):
+    if argv not in (['manifest'], ['guard'], ['run']) and (argv[:1] != ['add'] or not set(argv[1:]) - {'--replace'}):
         say(__doc__.split('\n\n')[1])
         return 2
     if argv[0] in ('add', 'manifest'):
         try:
-            return add(argv[1:]) if argv[0] == 'add' else write_manifest()
+            if argv[0] == 'add':
+                return add(argv[1:])
+            say('\n'.join(write_manifest()))
+            return 0
         except (Refused, OSError, ValueError) as e:
-            say('REFUSED: %s' % e)
+            say('REFUSED: %s Nothing was written.' % e)
             return 1
     try:
         kit = request(os.environ)
