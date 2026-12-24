@@ -157,6 +157,7 @@ def look(n):
     print('WAITING FOR'); [print('  ', j, dict(c.most_common(6))) for j, c in sorted(wants.items())]
     print('SAYING'); [print('  ', sum(c.values()), t, dict(c.most_common(5))) for t, c in sorted(says.items(), key=lambda i: -sum(i[1].values()))[:25]]
     print('COUNTED AS STUCK AT', dict(st.most_common(20)), '| hurt', w['hurt'][:12], '| teleported', w['teleports'][:5])
+    print('FREE TIME (looks at all people, twice a second)', w.get('free_time'))
     print('DONE'); [print('  ', b, dict(c.most_common(7))) for b, c in sorted(done.items())]
     print('   nothing yet:', sorted({b['at'][3] for b in p['buildings']}-set(done)))
 

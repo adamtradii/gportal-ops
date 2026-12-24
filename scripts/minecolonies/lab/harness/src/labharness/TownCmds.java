@@ -424,6 +424,8 @@ final class TownCmds {
         static final Map<Integer, BlockPos> POS = new HashMap<>();
         static final JsonArray HURT = new JsonArray();
         static final Map<Integer, Map<String, Integer>> STATUS = new TreeMap<>();
+        static final Map<String, Integer> FREE = new TreeMap<>();
+        static final Set<Integer> FREE_PEOPLE = new HashSet<>();
         static final Map<Integer, Integer> MOVED = new HashMap<>();
         static int jumps;
         static final JsonArray TELEPORTS = new JsonArray();
@@ -439,6 +441,8 @@ final class TownCmds {
                 HEALTH.clear();
                 POS.clear();
                 STATUS.clear();
+                FREE.clear();
+                FREE_PEOPLE.clear();
                 MOVED.clear();
                 while (HURT.size() > 0) {
                     HURT.remove(0);
@@ -483,6 +487,10 @@ final class TownCmds {
                 st.add(String.valueOf(id), o);
             });
             root.add("states", st);
+            JsonObject free = new JsonObject();
+            FREE.forEach(free::addProperty);
+            free.addProperty("different people", FREE_PEOPLE.size());
+            root.add("free_time", free);
             Util.writeJson(out, root);
             return "samples=" + samples + " stuck_places=" + STUCK.size() + " seats_used=" + SEATS.size() + " beds_used=" + BEDS.size() + " hurt=" + HURT.size() + " teleports=" + TELEPORTS.size() + " out=" + out;
         }
@@ -545,6 +553,15 @@ final class TownCmds {
                         ai = "?";
                     }
                     STATUS.computeIfAbsent(id, k -> new TreeMap<>()).merge(ai, 1, Integer::sum);
+                    // free time: what the citizen's own AI does in it (GO_TO_LEISURE_SITE, WANDER_AT_LEISURE_SITE, READ_A_BOOK), and in how many samples he had any
+                    FREE.merge(cd.getLeisureTime() > 0 ? "has free time" : "has none", 1, Integer::sum);
+                    if (e instanceof com.minecolonies.core.entity.citizen.EntityCitizen own) {
+                        String does = String.valueOf(own.getCitizenAI().getState());
+                        if (does.contains("LEISURE") || does.contains("READ")) {
+                            FREE.merge(does + (e.isPassenger() ? ", sitting" : ""), 1, Integer::sum);
+                            FREE_PEOPLE.add(id);
+                        }
+                    }
                     if (samples % 4 == 0) {
                         for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
                             if (b.isInBuilding(p)) {
