@@ -22,7 +22,7 @@ Together about 362 blocks of bore, one connected space. No other dug tunnel exis
 - No shaft links the tunnels to the hilltop building.
 
 ## What is inside
-- No track: the drill cart lays rails ahead and lifts them behind.
+- No track: 0 plain rail blocks in the whole area. The drill cart carries deployers and ploughs, the usual way such a cart lays its track ahead and lifts it behind (likely).
 - Powered rails on the floor: (-1226, 69, 4681..4684) with four redstone torches beside them (north end of T1), and (-1206, 69, 4766..4770) (north end of T2).
 - Megatorches: (-1236, 69, 4738) in T1 and (-1234, 69, 4857) in T3.
 - Three super glue entities in T1 at z 4784..4794, where the drill cart was assembled.
@@ -33,6 +33,7 @@ Together about 362 blocks of bore, one connected space. No other dug tunnel exis
 ## The machines
 - **Tunnel drill (certain):** a minecart carrying a Create contraption with a wall of **200 drills, 20 wide x 10 high** (plus 20 chests, 4 deployers facing down, 2 ploughs). It was assembled at (-1226, 69, 4784), inside T1. It now sits on one powered rail at (-1185.5, 76, 4817.4) on the terrace with the Mekanism machines; saved facing north. Its wall is exactly the tunnels' cross-section.
 - **Loose borer heads:** two walls of 48 `offroad:borehead_contraption_entity` each (rock-cutting wheels facing west), at x -1195.6 (z 4847.7..4869.7) and x -1159.2 (z 4845.5..4867.7), from y 70 to y 103. Their parent vehicle is not stored in this copy. Size matches the face of the owner's schematic `m_earthworm_2` (23 x 33). **The x -1195.6 wall hangs right across the mouth** (lowest wheel y 69.8, drive level y 69). Whether they are solid to a vehicle was not tested.
+- The pumpjack's pipe is a 1 x 1 string at x -1188, z 4870 from the pad down to y -61 (129 pipe blocks). It is a well, not a shaft a person can use.
 - Owner's schematic `big_drill_megabore`: 27 wide x 14 high x 31 long, one borer head with a 27-long row of cutting wheels. No bore of that shape exists in the copy.
 
 ## Which place is the "industrial area"?
@@ -43,6 +44,7 @@ Together about 362 blocks of bore, one connected space. No other dug tunnel exis
 ## How sure
 - **Certain** for x -1392..-1163, z 4608..5007, every depth from y -64: compared block by block with the same chunks regenerated from the world's seed on the lab server (400 chunks, 97.6 % of blocks identical; the rest is trees, ore patches and the builds). Dug there: 64,413 blocks in one body (the tunnels and the levelled yard). Everything else is small: 57 + 9 blocks at the terrace, a 28-block surface cut at x -1189..-1179 z 4774..4775, gravel that fell (36, 6, 6 blocks), 6 blocks of coal beside T1's wall, 61 pieces under 6 blocks.
 - **Likely** for the rest of the copy west of x -1150 (1,050 finished chunks): no bore signature anywhere (two chunks at x -2032 and -2016, z 5040 match in 11 to 12 columns; they are one natural cavern with 4 seconds of player time), and players spent at most 3.0 minutes near any chunk there.
+- Under the slab-edge strip x -1162..-1137 below y 60 the same comparison shows 3 single blocks: no digging there either.
 - Not told apart from regeneration noise: hand-dug holes under 6 blocks.
 - No digging happened between the 23:14 and 23:52 copies (only the Humvee was re-placed two blocks west with a gun, and megatorches were moved).
 

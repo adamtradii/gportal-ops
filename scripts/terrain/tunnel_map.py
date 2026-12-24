@@ -582,7 +582,7 @@ def curated(R, a):
         out['tunnels'].append(dict(
             id=o['id'], name=o['name'], direction=o['direction'], ends=dd['ends'], boxes_x0_x1_z0_z1=o['boxes_x0_x1_z0_z1'], floor_block_y=FLOOR, walk_level_y=BAND[0], roof_block_y=ROOF,
             cross_section='%d wide x %d high' % (o['width'], o['height']), length=o['length'], opens=dd['opens'], note=dd['note'],
-            inside=dict(markers_xyz=inside(s['boxes']), man_made_type_blocks=o['man_made_type_blocks_inside'], rails='none left (the drill cart lifts its own track)',
+            inside=dict(markers_xyz=inside(s['boxes']), man_made_type_blocks=o['man_made_type_blocks_inside'], rails='none left: %d plain rail blocks in the whole window (the drill cart carries deployers and ploughs, the usual way such a cart lays and lifts its own track: likely)' % R['markers']['minecraft:rail'],
                         floor_holes=o['floor_holes'], roof_open_into_caves_columns=o['columns_roof_open_into_a_cave'], open_to_the_sky_columns=o['columns_open_to_the_sky']),
             rock_cover_now=o['rock_cover_now'], clear_width=o['clear_width_for_a_%d_high_vehicle' % VEHICLE['height']],
             confidence=dict(position_and_size='certain', dug_not_natural=sure, bored_by_the_drill_cart='likely' if drill else 'unknown', evidence=ev)))

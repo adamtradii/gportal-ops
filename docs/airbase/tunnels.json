@@ -113,7 +113,7 @@
      "minecraft:oak_planks": 1,
      "torchmaster:megatorch": 1
     },
-    "rails": "none left (the drill cart lifts its own track)",
+    "rails": "none left: 0 plain rail blocks in the whole window (the drill cart carries deployers and ploughs, the usual way such a cart lays and lifts its own track: likely)",
     "floor_holes": [
      {
       "columns": 87,
@@ -332,7 +332,7 @@
      "minecraft:cobblestone": 16,
      "minecraft:powered_rail": 5
     },
-    "rails": "none left (the drill cart lifts its own track)",
+    "rails": "none left: 0 plain rail blocks in the whole window (the drill cart carries deployers and ploughs, the usual way such a cart lays and lifts its own track: likely)",
     "floor_holes": [
      {
       "columns": 15,
@@ -477,7 +477,7 @@
     "man_made_type_blocks": {
      "torchmaster:megatorch": 1
     },
-    "rails": "none left (the drill cart lifts its own track)",
+    "rails": "none left: 0 plain rail blocks in the whole window (the drill cart carries deployers and ploughs, the usual way such a cart lays and lifts its own track: likely)",
     "floor_holes": [
      {
       "columns": 20,
