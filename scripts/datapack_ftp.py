@@ -20,6 +20,9 @@ How it stays safe (tests: python3 scripts/test_datapack_ftp.py, the real lftp ag
     was before the run.
   * Before an upload: no other known pack that stays on the server may define the same function names (two packs
     with a `terra:start` would make "/function terra:start" ambiguous).
+  * Before an upload: the server's level-name must be world4, else the zip would land in a world the game does not
+    load. server.properties is read into the runner's temp folder and deleted; only its level-name is ever printed
+    (that file holds the RCON password).
   * A server file that is deleted or replaced and is not identical to this repo's copy is kept in removed/
     (the workflow saves that folder as an artifact).
 Environment: HOST PORT FUSER FPASS (secrets), MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, SLEEP (seconds between
@@ -30,14 +33,17 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import datapack_guard as G  # noqa: E402
+import props_keys as P      # noqa: E402  reads server.properties the way the game does, shows one key only
 import tfg_ftp as F         # noqa: E402  one definition of lftp call, quoting, redaction, "absent" and "error"
 
 DIR = G.REMOTE_DIR
+WORLD = DIR.split('/')[0]   # the world folder this workflow is fixed to
 COPY = 'server-copy'        # what the server holds, as downloaded during this run
 KEPT = 'removed'            # deleted or replaced server files that this repo does not hold
 say, gha = F.say, F.gha
@@ -67,6 +73,26 @@ def folder_state():
         if i < 2:
             F.nap()
     return 'error', out
+
+
+def level_name():
+    """('ok', name, line to print) | ('absent' | 'error', None, line): the world folder the game loads, i.e. level-name
+    of server.properties (game default "world"). Nothing else of that file is ever shown or kept."""
+    tmp = tempfile.mkdtemp(prefix='server-props-', dir=os.environ.get('RUNNER_TEMP') or None)
+    try:
+        local = os.path.join(tmp, 'server.properties')
+        st, _ = F.fetch('server.properties', local)
+        if st != 'ok':
+            return st, None, 'level-name: %s' % ('server.properties is not on the server' if st == 'absent'
+                                                 else 'server.properties could not be read (network)')
+        with open(local, 'rb') as f:
+            pairs, _ = P.parse(P.decode(f.read()))
+        values = [v for k, v in pairs if k == 'level-name']
+        if not values:
+            return 'ok', 'world', 'level-name: not set (the game then loads "world")'
+        return 'ok', values[-1], P.describe('level-name', values)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def parse_listing(lines):
@@ -107,8 +133,8 @@ def probe(name, stage, tries=3):
     return {'state': 'unknown', 'why': tail(out)}
 
 
-def look(stage):
-    return {'zips': {n: probe(n, stage) for n in G.ALLOWED_ZIPS}, 'listing': listing()}
+def look(stage, level=None):
+    return {'zips': {n: probe(n, stage) for n in G.ALLOWED_ZIPS}, 'listing': listing(), 'level': level}
 
 
 def repo_file(name):
@@ -148,6 +174,8 @@ def describe(name, info):
 
 def state_lines(st):
     lines = ['`%s`: %s' % (n, describe(n, st['zips'][n])) for n in G.ALLOWED_ZIPS]
+    if st.get('level'):
+        lines.append('the world the game loads (server.properties): %s' % st['level'])
     if st['listing'] is None:
         lines.append('the folder listing could not be read; the lines above come from reading each file by name')
         return lines
@@ -270,13 +298,16 @@ NEXT_UNSURE = ('Owner: do NOT start the server yet. Lead: run this workflow with
                'holds before anything else.')
 
 
-def do_check(st):
+def do_check(st, world_problem):
     unknown = [n for n in G.ALLOWED_ZIPS if st['zips'][n]['state'] == 'unknown']
     happened = ['Only looked. Nothing was changed.']
     if unknown:
         gha('error', 'could not read %s (network). The check is not complete; run it again.' % ', '.join(unknown))
         happened.append('Could not read: %s. Run the check again.' % ', '.join('`%s`' % n for n in unknown))
-    return finish('Check of %s' % DIR, happened, st, NEXT_NOTHING, 1 if unknown else 0)
+    if world_problem:
+        gha('error', world_problem)
+        happened.append(world_problem)
+    return finish('Check of %s' % DIR, happened, st, NEXT_NOTHING, 1 if unknown or world_problem else 0)
 
 
 def do_remove(plan, before):
@@ -291,7 +322,7 @@ def do_remove(plan, before):
                       'Nothing.', 0)
     note = keep(cur, name, name)
     result = remove_exact(name)
-    after = look('after')
+    after = look('after', before['level'])
     if result == 'removed' and after['zips'][name]['state'] == 'absent':
         return finish('Removed %s' % name,
                       ['Deleted `%s` (%d bytes, sha256 %s). The server now answers that it does not exist.%s'
@@ -354,7 +385,7 @@ def do_upload(plan, before):
         happened = ['The upload of `%s` FAILED: 3 tries, none could be read back identical.' % name, undo,
                     'Nothing else was deleted%s.' % (': `%s` was not touched' % also if also else '')]
         gha('error', 'upload of %s not verified. %s Nothing else was deleted.' % (name, undo))
-        after = look('after')
+        after = look('after', before['level'])
         same = after['zips'][name]['state'] == cur['state'] and after['zips'][name].get('sha256') == cur.get('sha256')
         return finish('Upload FAILED', happened, after, NEXT_RERUN if same else NEXT_UNSURE, 1)
     # 3. only now the old zip
@@ -374,7 +405,7 @@ def do_upload(plan, before):
                 happened.append('The old `%s` could NOT be deleted (%s). The new zip is in place.' % (also, result))
                 gha('error', 'the old %s could not be deleted, or its absence could not be proven (%s). The new zip '
                              'is in place.' % (also, result))
-    after = look('after')
+    after = look('after', before['level'])
     fin = after['zips'][name]
     if not (fin['state'] == 'present' and fin['sha256'] == plan['sha256']):
         rc = 1
@@ -415,12 +446,24 @@ def main():
         gha('error', msg + '. Nothing was changed.')
         F.summary('## Stopped, nothing was changed\n%s.\n' % msg)
         return 1
-    before = look('before')
+    lst, level, level_line = level_name()
+    world_problem = ''
+    if lst != 'ok':
+        world_problem = ('Could not find out which world the game loads: %s.' % level_line.split(': ', 1)[1])
+    elif level != WORLD:
+        world_problem = ('The game loads another world than %s (see the level-name line): a zip in %s would never be '
+                         'loaded.' % (WORLD, DIR))
+    before = look('before', level_line)
     if plan['mode'] == 'check':
-        return do_check(before)
+        return do_check(before, world_problem)
     show('Before: %s on the server' % DIR, before)
     if plan['mode'] == 'remove':
         return do_remove(plan, before)
+    if world_problem:
+        gha('error', 'REFUSED: %s Nothing was changed.' % world_problem)
+        return finish('Upload refused, nothing was changed', [world_problem], before,
+                      'Lead: find out why the world folder is not %s (a restore? a panel change?) before anything is '
+                      'uploaded.' % WORLD, 1)
     return do_upload(plan, before)
 
 

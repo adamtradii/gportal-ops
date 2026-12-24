@@ -44,6 +44,9 @@ GRASS = zip_bytes(['grassland:start', 'grassland:s0'])
 NATURAL = zip_bytes(['terra:start', 'terra:wait', 'terra:p1'], extra=b'natural')
 
 
+PROPS = b'#Minecraft server properties\nmotd=x\nlevel-name=world4\nrcon.port=31337\nrcon.password=hunter2\n'
+
+
 def sha(b):
     return hashlib.sha256(b).hexdigest()
 
@@ -55,13 +58,15 @@ class Env:
         self.cwd = os.path.join(self.w, 'run')
         self.log = os.path.join(self.w, 'lftp.log')
         self.summary = os.path.join(self.w, 'summary.md')
+        self.tmp = os.path.join(self.w, 'runner-temp')
+        os.makedirs(self.tmp)
         os.makedirs(os.path.join(self.srv, DIR))
         os.makedirs(os.path.join(self.cwd, 'pack', 'datapacks'))
         for name, data in ((NEW, AIRBASE), (OLD, GRASS), (NAT, NATURAL)):
             self.repo(name, data)
         self.server('world4/level.dat', b'LEVEL')                  # things that must never change
         self.server('world4/region/r.0.0.mca', b'REGION')
-        self.server('server.properties', b'rcon.password=hunter2\n')
+        self.server('server.properties', PROPS)
 
     def repo(self, name, data):
         with open(os.path.join(self.cwd, 'pack', 'datapacks', name), 'wb') as f:
@@ -92,10 +97,14 @@ class Env:
         env = dict(os.environ, SLEEP='0', HOST='h', FPASS='secretpw', FUSER='u', MODE=mode, ZIP=zip_name,
                    CONFIRM=confirm, ALSO_REMOVE=also, EXPECTED_SHA256=sha(AIRBASE) if expected is None else expected,
                    LFTP_CMD=json.dumps([sys.executable, os.path.join(HERE, 'fake_lftp.py'), 'file://' + self.srv]),
-                   FAKE_STATE=os.path.join(self.w, 'state.json'), FAKE_LOG=self.log,
+                   FAKE_STATE=os.path.join(self.w, 'state.json'), FAKE_LOG=self.log, RUNNER_TEMP=self.tmp,
                    GITHUB_STEP_SUMMARY=self.summary, **extra)
         p = subprocess.run([sys.executable, TOOL], cwd=self.cwd, env=env, capture_output=True, text=True)
-        return p.returncode, p.stdout + p.stderr
+        out = p.stdout + p.stderr
+        for secret in ('hunter2', '31337', 'secretpw'):            # in every run of every test
+            assert secret not in out and secret not in self.summary_text(), 'a secret was printed: ' + out
+        assert os.listdir(self.tmp) == [], 'a copy of server.properties stayed on the runner'
+        return p.returncode, out
 
     def sent(self):
         """Every command line that reached lftp, without settings and 'bye'."""
@@ -151,8 +160,8 @@ class T(unittest.TestCase):
         self.assertIn('someone elses pack.zip (77 bytes)', out)
         self.assertIn('folderpack (a folder)', out)
         self.assertIn('Nothing was changed', self.e.summary_text())
-        self.assertNotIn('secretpw', out)
-        self.assertNotIn('hunter2', out)
+        self.assertIn('the world the game loads (server.properties): level-name: world4', out)
+        self.assertNotIn('motd', out)
 
     def test_check_of_an_empty_folder(self):
         rc, out = self.e.run(mode='check', confirm='')
@@ -181,6 +190,14 @@ class T(unittest.TestCase):
         self.assertIn('%s: could not be read' % OLD, out)
         self.assertNotIn('%s: not on the server' % OLD, out)
 
+    def test_absent_is_the_servers_own_wording(self):
+        # the answer G-Portal gave to a get of a missing world4 file (workflow run 51539833280, 2026-12-24)
+        real = 'get: Access failed: 550 path does not exists (world4/region/r.40002.40002.mca)'
+        self.assertTrue(D.F.ABSENT.search(real))
+        for other in ('get: Fatal error: max-retries exceeded', 'get: Login failed: 530 Login incorrect',
+                      'get: Access failed: 550 Permission denied (world4/datapacks/x.zip)', 'Not connected'):
+            self.assertFalse(D.F.ABSENT.search(other), other)
+
     def test_parse_listing_reads_the_servers_own_format(self):
         # lines as G-Portal printed them for world4 (workflow run 51536430271, 2026-12-24)
         lines = ['drwxrwxrwx 2 none none 4096 Dec 23 22:35 datapacks',
@@ -206,7 +223,7 @@ class T(unittest.TestCase):
         self.assertIsNone(self.e.read(DIR + '/' + OLD))
         self.assertEqual(self.e.read(DIR + '/keep me.zip'), b'KEEP')
         self.assertEqual(self.e.read('world4/level.dat'), b'LEVEL')
-        self.assertEqual(self.e.read('server.properties'), b'rcon.password=hunter2\n')
+        self.assertEqual(self.e.read('server.properties'), PROPS)
         self.assert_writes_only([NEW, OLD])
         self.assertIn('%d bytes, sha256 %s, identical' % (len(AIRBASE), sha(AIRBASE)), out)
         s = self.e.summary_text()
@@ -342,6 +359,51 @@ class T(unittest.TestCase):
         self.assertEqual(self.e.tree(), before)
         self.assertFalse(os.path.exists(os.path.join(self.e.srv, 'world4', 'datapacks')))
         self.assertEqual(self.e.words('rm') + self.e.words('put') + self.e.words('mkdir'), [])
+
+    # ---------------------------------------------------------------- the world the game loads
+    def test_upload_is_refused_when_the_game_loads_another_world(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        for props, shown in ((b'level-name=world\nrcon.password=hunter2\n', 'level-name: world'),
+                             (b'rcon.password=hunter2\n', 'level-name: not set'),
+                             (b'level-name=world4 \nrcon.password=hunter2\n', 'level-name: world4 (note: 1 white-space'),
+                             (b'level-name=world4\nlevel-name=other\n', 'level-name: other (note: set 2 times')):
+            self.e.server('server.properties', props)
+            before = self.e.tree()
+            rc, out = self.e.run(also=OLD)
+            self.assertEqual(rc, 1, out)
+            self.assertIn('The game loads another world than world4', out)
+            self.assertIn(shown, out)
+            self.assertEqual(self.e.tree(), before)
+            self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
+            rc, out = self.e.run(mode='check', confirm='')         # the check says the same and is red
+            self.assertEqual(rc, 1, out)
+            self.assertIn(shown, out)
+
+    def test_upload_is_refused_when_server_properties_cannot_be_read(self):
+        before = self.e.tree()
+        rc, out = self.e.run(FAKE_GETERR=json.dumps(['server.properties']))
+        self.assertEqual(rc, 1, out)
+        self.assertIn('Could not find out which world the game loads', out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
+        os.remove(os.path.join(self.e.srv, 'server.properties'))
+        rc, out = self.e.run()
+        self.assertEqual(rc, 1, out)
+        self.assertIn('server.properties is not on the server', out)
+
+    def test_remove_does_not_depend_on_the_level_name(self):
+        self.e.server('server.properties', b'level-name=world\n')
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(mode='remove', zip_name=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(self.e.read(DIR + '/' + OLD))
+
+    def test_server_properties_is_only_read(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.e.run(also=OLD)
+        for w in self.e.words('put') + self.e.words('rm'):
+            self.assertNotIn('server.properties', ' '.join(w))
+        self.assertEqual(self.e.read('server.properties'), PROPS)
 
     # ---------------------------------------------------------------- refused before any FTP command
     def test_refused_requests_never_reach_the_server(self):
