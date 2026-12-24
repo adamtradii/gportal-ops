@@ -1,4 +1,4 @@
-"""Test town as a Minecraft data pack: every building type once (housing several times) along streets, laid out by a few commands.
+"""Test town as a Minecraft data pack: every building type once (homes and couriers several times) along streets, laid out by a few commands.
 usage: python src/testtown.py [out.zip]        needs build/blueprints (python src/build.py)
 In a CREATIVE COPY of a world: put the zip into <world>/datapacks/, open the world with cheats, stand on flat land or fly to an empty height, then
   /function usmb:1_start            grass plate + Town Hall level 5; right-click the Town Hall block and found the colony
@@ -16,11 +16,11 @@ R1, R2 = F+'residence', F+'residencealt'
 # streets run west-east. (buildings north of the street, buildings south of it); None = cross street, a number = free blocks
 STREETS = [
     ([ML+'barracks', R1, R2, F+'cook', None, F+'townhall', F+'hospital', R1, R2, None, E+'university', E+'library', E+'school'],
-     [ST+'warehouse', ST+'deliveryman', ST+'deliveryman', F+'tavern', None, F+'builder', F+'builder', R1, R2, 24, None, MS+'stonemason', MS+'crusher', MS+'sifter', MS+'stonesmeltery']),
-    ([ML+'archery', ML+'combatacademy', ML+'guardtower', R1, 16, None, CP+'sawmill', CP+'fletcher', MT+'blacksmith', MT+'smeltery', R2, 8, None, LX+'alchemist', LX+'glassblower', LX+'concretemixer', MY+'enchanter', R1],
-     [MT+'mechanic', LX+'baker', LX+'kitchen', LX+'dyer', R2, None, F+'lumberjack', F+'miner', MY+'netherworker', MY+'graveyard', 16, None, MY+'mysticalsite', R1, R2, R1]),
-    ([AF+'farmer', AF+'composter', AF+'florist', AF+'plantation', 16, None, AH+'cowboy', AH+'shepherd', AH+'swineherder', AH+'chickenherder', AH+'rabbithutch', 8, None, AH+'beekeeper', AH+'fisherman', AH+'stable', ML+'guardtower'],
-     ['infrastructure/fields/field_large', 'infrastructure/fields/field_small', R1, R2, 16, None, R1, R2, R1, R2, 24, None, ML+'gatehouse', R1, R2])]
+     [ST+'warehouse', ST+'deliveryman', ST+'deliveryman', F+'tavern', None, F+'builder', F+'builder', R1, R2, ST+'deliveryman', 8, None, MS+'stonemason', MS+'crusher', MS+'sifter', MS+'stonesmeltery']),
+    ([ML+'archery', ML+'combatacademy', ML+'guardtower', R1, ST+'deliveryman', None, CP+'sawmill', CP+'fletcher', MT+'blacksmith', MT+'smeltery', R2, 8, None, LX+'alchemist', LX+'glassblower', LX+'concretemixer', MY+'enchanter', R1],
+     [MT+'mechanic', LX+'baker', LX+'kitchen', LX+'dyer', R2, None, F+'lumberjack', F+'miner', MY+'netherworker', MY+'graveyard', ST+'deliveryman', None, MY+'mysticalsite', R1, R2, R1]),
+    ([AF+'farmer', AF+'composter', AF+'florist', AF+'plantation', ST+'deliveryman', None, AH+'cowboy', AH+'shepherd', AH+'swineherder', AH+'chickenherder', AH+'rabbithutch', 8, None, AH+'beekeeper', AH+'fisherman', AH+'stable', ML+'guardtower'],
+     ['infrastructure/fields/field_large', 'infrastructure/fields/field_small', R1, R2, ST+'deliveryman', None, R1, R2, R1, R2, ST+'deliveryman', 8, None, ML+'gatehouse', R1, R2])]
 INFO = {}
 def info(p):
     if p not in INFO:

@@ -1,5 +1,5 @@
 """Blueprint writer: local coords x=west->east, z=front(north)->back, y=0 is the ground layer."""
-import json, collections, os
+import collections, gzip, io, json, os
 import numpy as np, nbtlib
 import connect
 from nbtlib import Compound, List, Int, Short, Byte, String, IntArray
@@ -154,4 +154,6 @@ class BP:
         root_tag = Compound({'version': Byte(1), 'size_x': Short(s.w), 'size_y': Short(H), 'size_z': Short(s.d), 'palette': palette, 'blocks': IntArray(packed),
             'tile_entities': List[Compound](tes), 'entities': List[Compound]([]), 'required_mods': List[String]([String('minecolonies')]), 'name': String(PACK+'/'+file),
             'mcversion': Int(3955), 'optional_data': Compound({'structurize': Compound({'primary_offset': P(ax, ay+s.f, az)})})})
-        p = os.path.join(root, file); os.makedirs(os.path.dirname(p), exist_ok=True); nbtlib.File(root_tag, gzipped=True).save(p); return p
+        p = os.path.join(root, file); os.makedirs(os.path.dirname(p), exist_ok=True); o = io.BytesIO(); nbtlib.File(root_tag).write(o)
+        with open(p, 'wb') as g: g.write(gzip.compress(o.getvalue(), 9, mtime=0))          # no time stamp: the same scripts always make the same files
+        return p
