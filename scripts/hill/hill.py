@@ -85,7 +85,7 @@ def main():
     things = standing_things(a.before, boxes); stop = [q for q in things if q[2] == 'stops the run']; print('entities in the work boxes (%d boxes): %s' % (len(boxes), things[:12]))
     if stop: print('WARNING: with the world as it is the pack would stop because of', stop)
     pre = [((-1150, 68, 4787), 'minecraft:polished_deepslate', 'the forecourt behind the hangars')]
-    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'))
+    key = d.plan['key']; rep = packer.write_pack(a.out, v, steps, C, boxes, spots, probes, pre, key, dict(done='Done. Self-check passed: the tunnels, the drive, the doors and the building lots are finished.'), marks=d.MARK[::2])
     st = json.dumps(v.states).encode(); np.savez_compressed(os.path.join(a.out, 'target.npz'), T=v.T.astype(np.uint16), changed=C.changed, origin=np.array([v.x0, v.y0, v.z0]), states=np.frombuffer(st, np.uint8))
     n = {q: int(c) for q, c in zip(*np.unique(C.phase[C.changed], return_counts=True))}
     rep.update(plan=os.path.abspath(a.plan), phase=a.phase, before=a.before, volume=[v.x0, v.y0, v.z0, v.x1, v.y1, v.z1], changed_cells=int(C.changed.sum()), entities_in_the_area=things, by_phase={str(k): c for k, c in n.items()}, tags=dict(nat=C.nat, rub=C.rub), notes=d.notes, kept=d.kept, seals=d.seal_n, probes=[[list(k), n_, w] for k, n_, w in probes],

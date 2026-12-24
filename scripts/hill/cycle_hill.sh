@@ -132,6 +132,11 @@ if has second; then
   expect "second start must refuse" 15 'Already built' 'function hill:start'; expect "reset, typed in the Nether" 15 '\] Reset\.' 'execute in minecraft:the_nether run function hill:reset'
   expect "start again after reset only checks and repairs" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   sleep 2; noforce "after the second run"
+  # as if the houses stood: one yellow mark is gone. A repair must be refused and the hill must still count as finished
+  run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:stone' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; q 'function hill:reset' 2
+  expect "a repair is refused when houses stand on the lots" 120 'STOPPED, nothing was changed: houses stand' 'function hill:start'
+  run "finished flag after the refusal" 20 'Test passed|Test failed' 'execute if data storage hill:state {done:1b}'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: the hill still counts as finished" || { say "TEST FAILED: the finished flag is gone"; RES=FAILED; }
+  run "forceload a mark" 30 'Marked|orce load' 'forceload add -1230 4817'; sleep 4; q 'setblock -1230 69 4817 minecraft:yellow_concrete' 1; run "forceload remove a mark" 30 'Unmarked|orce load' 'forceload remove -1230 4817'; sleep 2; noforce "after the refused repair"
 fi
 stopserver; RESULT=$RES
 rm -rf $S/lab.lock.d; MINE=0; say "lock released"

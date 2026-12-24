@@ -60,13 +60,14 @@ def compile_commands(v, rubble, log=print, inside=None):
             out.append((ph_, 'fill %d %d %d %d %d %d %s replace #%s' % (*c, st_, F(tag_)), n, n, c))
         return int(need.sum())
     # sand and gravel: all of it at once, before anything else is touched
-    loose = exact(ch & (k[B] == C_GRAV), -1, 'minecraft:stone', 'nat'); log('sand and gravel in the mask, turned to stone in the first step: %d cells, %d commands' % (loose, len([1 for q in out if q[0] == -1])))
+    loose = exact(ch & (k[B] == C_GRAV), -1, 'minecraft:stone', 'gra');      # only where sand or gravel really is: on a finished hill this step does nothing
+    log('sand and gravel in the mask, turned to stone in the first step: %d cells, %d commands' % (loose, len([1 for q in out if q[0] == -1])))
     # plants next
     solidpl = np.isin(np.array([n.split(':')[1] for n in names]), ['pumpkin', 'carved_pumpkin', 'jack_o_lantern', 'melon'])      # whole blocks: nothing pops there
     plb, plt_ = (k[B] == C_PLANT) & ~solidpl[B], (k[T] == C_PLANT) & ~solidpl[T]; need = ch & plb; pla = sorted({names[i] for i in np.unique(B[need])}); air = v.states[v.id(AIR)]
     exact(need, 0, air, 'pla')
     # water and lava whose final block comes late: stone until then
-    exact(ch & np.isin(k[B], [C_WATER, C_LAVA, C_OTHERFLUID]) & np.isin(ph, [4, 5]), 1, 'minecraft:stone', 'nat')
+    exact(ch & np.isin(k[B], [C_WATER, C_LAVA, C_OTHERFLUID]) & np.isin(ph, [4, 5]), 1, 'minecraft:stone', 'wet')
     for p_ in (1, 2, 3, 4, 5):
         for f_ in (0, 1):
             m = ch & (ph == p_) & (flt == f_) & ~single
@@ -130,7 +131,7 @@ MONSTERS = ['minecraft:' + k_ for k_ in 'zombie zombie_villager husk drowned ske
     'irons_spellbooks:' + k_ for k_ in 'necromancer catacombs_zombie cultist ice_spider'.split()]          # a necromancer stood in tunnel 3 in the release tester's world
 
 
-def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print):
+def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log=print, marks=()):
     """boxes = [(x0, y0, z0, x1, y1, z1)] where people and animals may be; spots = safe places for animals; probes = [((x, y, z), block, words)] for the self-check;
     pre = [((x, y, z), block, words)] that must be there before anything is changed (the finished airbase road)"""
     fn = {}; seq = []; sayl = lambda t: 'say %s %s' % (SAY, t)
@@ -182,7 +183,11 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
     seq.append(('wait', 20))
     # ---- guard: nothing has been changed up to here
     nat_probe = next(((x, y, z), n) for (x, y, z), n in [(v.pos(C.changed & (v.B == v.id('minecraft:stone')))[0], 'minecraft:stone')])
-    fn['guard'] = ['execute if data storage %s {built:1b} run return run %s' % (STO, sayl('Area loaded. Everything is built already; checking and repairing.'))] + [
+    # a repair run digs the halls free again and would take stone, logs and leaves out of houses that stand there: it is refused as soon as one of the yellow marks is gone
+    fn['again'] = ['scoreboard players set gone %s 0' % OBJ] + ['execute unless block %d %d %d minecraft:yellow_concrete run scoreboard players add gone %s 1' % (*m_, OBJ) for m_ in marks] + [
+        'execute if score gone %s matches 1.. run return run function %s' % (OBJ, F('houses')), sayl('Area loaded. Everything is built already; checking and repairing.')]
+    fn['houses'] = ['data modify storage %s done set value 1b' % STO, 'data modify storage %s done set value 1b' % FLAG, sayl('STOPPED, nothing was changed: houses stand on the building places already, a repair run would damage them. The hill still counts as finished.'), 'function ' + F('stop')]
+    fn['guard'] = ['execute if data storage %s {built:1b} run return run function %s' % (STO, F('again'))] + [
         'execute unless block %d %d %d %s run return run function %s' % (*p_, n, F('noair')) for p_, n, _ in pre] + [
         'execute unless block %d %d %d #%s unless block %d %d %d %s run return run function %s' % (*nat_probe[0], F('nat'), *nat_probe[0], v.get(*nat_probe[0]), F('nolist')),
         'scoreboard players set own %s 0' % OBJ] + ['execute as @e[type=#%s,%s] run function %s' % (F('animals'), b, F('own')) for b in sel] + ['execute as @e[type=#%s,%s] run function %s' % (F('keep'), b, F('keepat')) for b in sel] + [
@@ -234,7 +239,7 @@ def write_pack(out, v, steps, C, boxes, spots, probes, pre, plan_key, texts, log
         if gap != GAP: fn['tick'].append('execute if score step %s matches %d run schedule function %s %dt replace' % (OBJ, i, F('tick'), gap))
         fn['tick'].append('execute if score step %s matches %d run return run function %s' % (OBJ, i, F(nm)))
     fn['tick'].append('execute if score step %s matches %d.. run function %s' % (OBJ, len(seq) + 1, F('stop')))
-    tags_b = {'nat': C.nat, 'rub': C.rub, 'pla': C.pla, 'loo': sorted(GRAV), 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
+    tags_b = {'nat': C.nat, 'rub': C.rub, 'pla': C.pla, 'loo': sorted(GRAV), 'gra': sorted(GRAV), 'wet': ['minecraft:water', 'minecraft:lava'], 'free': ['minecraft:air', 'minecraft:cave_air', 'minecraft:short_grass', 'minecraft:fern', 'minecraft:tall_grass', 'biomesoplenty:sprout', 'minecraft:dandelion', 'minecraft:poppy']}
     tags_e = {'animals': ANIMALS, 'keep': KEEP, 'monsters': MONSTERS, 'selfnamed': ['ars_nouveau:starbuncle']}
     ver = hashlib.sha1(json.dumps([sorted(fn.items()), tags_b, tags_e]).encode()).hexdigest()[:10]
     fn = {k: [q.replace(VER, ver) for q in q_] for k, q_ in fn.items()}
