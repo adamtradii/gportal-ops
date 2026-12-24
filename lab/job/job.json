@@ -1,5 +1,5 @@
 {
- "name": "rel-b1k1",
+ "name": "rel-b1k2",
  "base": {
   "world": 17804974936,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,7 +8,7 @@
   "name": "real"
  },
  "commands": [
-  "run rel/farmdrive.py kills --at 2,3"
+  "run rel/farmdrive.py kills --at 4,5"
  ],
  "checks": [],
  "heap": "7g",
@@ -23,5 +23,5 @@
   "works_pack.zip",
   "colony_base.js"
  ],
- "sent": "2026-12-24 23:34:21"
+ "sent": "2026-12-24 23:38:27"
 }
