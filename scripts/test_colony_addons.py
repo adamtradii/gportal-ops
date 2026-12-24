@@ -28,6 +28,8 @@ REAL_FILES, REAL_TESTED = A.FILES, A.TESTED_WITH
 DATA = [b'PK tweaks ' * 90, b'PK compat ' * 170]
 FILES = [dict(f, size=len(d), sha256=hashlib.sha256(d).hexdigest(), sha512=hashlib.sha512(d).hexdigest()) for f, d in zip(REAL_FILES, DATA)]
 TWEAKS, COMPAT = ('mods/' + f['name'] for f in FILES)
+SETTINGS = A.SETTINGS
+GROWN = A.OURS.replace(b'\n\t', b'\n\t#Disables the citizen\'s leisure.\n\t') + b'\tmenuPerLevel = 5\n'      # what the game makes of ours
 TESTED = {n: 40 + len(n) for n in REAL_TESTED}
 COLONY, STRUCT = ('mods/' + n for n in TESTED)
 
@@ -43,7 +45,7 @@ class Case(unittest.TestCase):
         for n, size in TESTED.items():
             self.there('mods/' + n, b'x' * size)
         for path, data in (('mods/refinedstorage-neoforge-2.0.9.jar', b'RS'), ('mods/a b [1.21].jar', b'odd'), ('world4/level.dat', b'LEVEL'),
-                           ('mods/readme.txt', b'text'), (K.LOG, (LOG + STOP).encode())):
+                           ('mods/readme.txt', b'text'), ('config/minecolonies-server.toml', b'[gameplay]\n'), (K.LOG, (LOG + STOP).encode())):
             self.there(path, data)
         self.first = tree(self.srv)
         self.server = Server(self.srv)
@@ -98,7 +100,11 @@ class Case(unittest.TestCase):
         return [w for w in self.server.log if w[0] not in ('get', 'cd', 'ls')]
 
     def both(self):
-        return {**self.first, TWEAKS: DATA[0], COMPAT: DATA[1]}
+        return {**self.first, TWEAKS: DATA[0], COMPAT: DATA[1], SETTINGS: A.OURS}
+
+    def mods(self):
+        """Everything on the server but the settings file."""
+        return {k: v for k, v in tree(self.srv).items() if k != SETTINGS}
 
     def refused(self, *words, mode='upload'):
         """Stops red before the first write and says why."""
@@ -196,8 +202,8 @@ class Upload(Case):
     def test_both_arrive_and_nothing_else_changes(self):
         out = self.run_tool('upload', rc=0)
         self.assertEqual(tree(self.srv), self.both())
-        self.assertEqual([w[-1] for w in self.writes() if w[0] == 'put'], [TWEAKS, COMPAT])        # the one that works alone goes first
-        for w in ('both mods are on the server, read back and identical', 'Every player', 'requestsystem-reset', 'NO result follows'):
+        self.assertEqual([w[-1] for w in self.writes() if w[0] == 'put'], [SETTINGS, TWEAKS, COMPAT])        # what works alone goes first
+        for w in ('keep their free time', 'both mods are on the server, read back and identical', 'Every player', 'requestsystem-reset', 'NO result follows'):
             self.assertIn(w, out)
             self.assertIn(w, self.said)
         self.assertEqual(self.asked, ['https://mediafilez.forgecdn.net/files/8600/87/MineColonies_Tweaks-1.21.1-3.33.jar',
@@ -235,6 +241,46 @@ class Upload(Case):
             self.assertEqual(tree(self.srv), self.first)
 
 
+class Setting(Case):
+    """The one setting that goes up with the mods."""
+    def test_what_it_says(self):
+        self.assertEqual(A.tomllib.loads(A.OURS.decode()), {'jobs': {'disableLeisure': False}})
+        for data, word in ((A.OURS, 'on'), (GROWN, 'on'), (GROWN.replace(b'false', b'true'), 'off'), (b'[jobs]\n', 'unclear'), (b'jobs = 3', 'unclear'),
+                           (GROWN.replace(b'false', b'"no"'), 'unclear'), (b'[jobs\n', 'unclear'), (b'\xff\xfe', 'unclear')):
+            self.assertEqual(A.free_time(data), word)
+
+    def test_a_file_that_is_there_is_told_and_never_changed(self):
+        for data, word in ((GROWN, 'is on'), (GROWN.replace(b'false', b'true'), 'is OFF'), (b'not toml', 'is not readable')):
+            self.there(SETTINGS, data)
+            for mode in ('check', 'upload', 'check', 'upload', 'undo'):
+                self.assertIn('the free time of the colonists ' + word, self.run_tool(mode, rc=0))
+                self.assertEqual(tree(self.srv)[SETTINGS], data)
+            self.assertEqual(self.mods(), self.first)
+        self.assertNotIn(SETTINGS, [w[-1] for w in self.writes()])
+
+    def test_one_that_was_cut_off_is_sent_again(self):
+        for n in (0, 9, len(A.OURS) - 1):
+            self.there(SETTINGS, A.OURS[:n])
+            self.run_tool('upload', rc=0)
+            self.assertEqual(tree(self.srv), self.both())
+            self.run_tool('undo', rc=0)
+            self.assertEqual(tree(self.srv), self.first)
+
+    def test_the_mods_are_there_but_the_setting_is_not(self):
+        self.there(TWEAKS, DATA[0])
+        self.there(COMPAT, DATA[1])
+        self.run_tool('upload', rc=0)
+        self.assertEqual(([w[-1] for w in self.writes() if w[0] == 'put'], tree(self.srv)), ([SETTINGS], self.both()))
+
+    def test_one_that_never_arrives_or_cannot_be_read(self):
+        self.server.spoil = {SETTINGS: 99}
+        self.assertIn('both files were taken away again', self.run_tool('upload', rc=1))
+        self.assertEqual(tree(self.srv), self.first)
+        self.server.spoil, self.server.unread = {}, {SETTINGS}
+        self.server.log.clear()
+        self.refused('could not be read')
+
+
 class Undo(Case):
     def test_everything_is_as_before(self):
         self.run_tool('upload', rc=0)
@@ -270,9 +316,8 @@ class CutOff(Case):
                 self.run_tool('upload')
                 self.assertIsNone(self.rc)
                 self.server.die_at = None
-                now = [os.path.exists(os.path.join(self.srv, p)) for p in (TWEAKS, COMPAT)]
-                self.assertEqual(self.run_tool('check', rc=1 if tree(self.srv) not in (self.first, self.both()) else 0).count('Do NOT start it'),
-                                 int(tree(self.srv) not in (self.first, self.both())), now)
+                part = self.mods() not in (self.first, {**self.first, TWEAKS: DATA[0], COMPAT: DATA[1]})
+                self.assertEqual(self.run_tool('check', rc=int(part)).count('Do NOT start it'), int(part))
                 self.run_tool(then, rc=0)
                 self.assertEqual(tree(self.srv), self.both() if then == 'upload' else self.first)
                 self.run_tool('undo', rc=0)
@@ -302,7 +347,7 @@ class OverFtp(Case):
         self.run_tool('undo', rc=0, real=real)
         self.assertEqual(tree(self.srv), self.first)
         self.assertEqual({c for c, _ in s.log} & {'APPE', 'REST', 'RNFR', 'NLST', 'MKD', 'RMD'}, set())
-        self.assertEqual({a.lstrip('/') for c, a in s.log if c in ('STOR', 'DELE')}, {TWEAKS, COMPAT})
+        self.assertEqual({a.lstrip('/') for c, a in s.log if c in ('STOR', 'DELE')}, {TWEAKS, COMPAT, SETTINGS})
 
     def test_a_server_that_takes_no_file(self):
         _, real = self.serve([('STOR', 'Compat', '553 no')])
@@ -337,6 +382,8 @@ class Files(unittest.TestCase):
             self.assertRegex(doc, r'https://www\.curseforge\.com/minecraft/mc-mods/minecolonies-(tweaks|compatibility)/files/%d\b' % f['id'])
             self.assertIn('{:,}'.format(f['size']), doc)
         self.assertEqual(len(set(re.findall(r'MineColonies_\w+-1\.21\.1-[\d.]+\d\.jar', doc))), 2)      # and no other version
+        for word in (SETTINGS.split('/')[1], 'disableLeisure'):
+            self.assertIn(word, doc)
 
     def test_no_mod_file_is_kept_in_this_public_repo(self):
         for dp, dns, fns in os.walk(ROOT):
