@@ -1,2 +1,0 @@
-minecraft:smooth_quartz_stairs
-minecolonies:blockconstructiontape
