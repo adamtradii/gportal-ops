@@ -1,18 +1,18 @@
 {
- "name": "hall-g3",
+ "name": "hall-g4",
  "base": {
-  "world": 17804974936,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:42:03Z",
-  "about": "the REAL land as copied 2026-12-24T21:39:23Z UTC (region copy ['17802808486', '17801918785']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
+  "run drv2.py 12 crash yes",
+  "function greathall:start",
   "function camp:start",
   "function greathall:start",
   "function greathall:start",
-  "colony",
-  "day 3000",
   "colony"
  ],
  "checks": [],
@@ -21,7 +21,8 @@
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "greathall_pack.zip"
+  "greathall_pack.zip",
+  "drv2.py"
  ],
- "sent": "2026-12-24 23:51:02"
+ "sent": "2026-12-24 23:51:05"
 }
