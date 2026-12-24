@@ -1,5 +1,5 @@
 {
- "name": "camp-g2",
+ "name": "garrison-9",
  "base": {
   "world": 17804974936,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,8 +8,13 @@
   "name": "real"
  },
  "commands": [
-  "stop 18 function camp:start",
   "function camp:start",
+  "run gtest.py first",
+  "function garrison:start",
+  "colony",
+  "day 3000",
+  "restart",
+  "function garrison:start",
   "colony"
  ],
  "checks": [],
@@ -17,7 +22,9 @@
  "minutes": 40,
  "save_world": true,
  "files": [
-  "camp_pack.zip"
+  "camp_pack.zip",
+  "garrison_pack.zip",
+  "gtest.py"
  ],
- "sent": "2026-12-24 23:40:18"
+ "sent": "2026-12-24 23:40:32"
 }
