@@ -5,6 +5,7 @@
   stop1    the server is stopped in the middle of the airbase, started again; stopped in the middle of the hill, started again
   stop2    (goes on from stop1) stopped in the middle of the buildings, started again; the base must be complete
   killdone the server is cut off two seconds after the Done line of the hill, then: what the game says, repair, buildings
+  raid     an attack on command, until the guards have won
   handbook everything the owner's handbook tells him to type, on the finished base, with a friend
   kill     the server is cut off (no save) in the middle of the airbase, then of the hill, then of the buildings"""
 import json, os, re, shutil, sys, time
@@ -90,7 +91,7 @@ class M(R.Run):
         s = self.srv; self.safe(T)
         if 'failed' in str(s.ask('execute if entity %s' % U, r'Test (passed|failed)', 5)): s.ask('lab join %s survival' % U, r'LAB joined', 60)
         self.goto(-1155.5, 71, 4900.5, U); m0 = s.size(); l, c = self.see('colony start', r'(?:step off|Someone stands|stands where)', 90, note='(the friend stands on the site of the clinic)'); self.check('D12 somebody on a building site', bool(l), tail(l)); b = self.see('colony start', r'CHAT to %s: \[Base\]' % T, 15, note='(typed a second time)'); self.check('D13 buildings typed twice', bool(b[0] and 'running already' in b[0]), tail(b[0]))
-        b = self.see('colony start', r'CHAT to %s: ' % U, 15, U, '(the friend, no operator, types it)'); self.check('D14 a second player types it', not b[0] or 'another player' in b[0] or 'nknown' in b[0] or 'ncorrect' in b[0], tail(b[0])); self.goto(-1172.5, 69, 4866.5, U); time.sleep(10)
+        b = self.see('colony start', r'CHAT to %s: ' % U, 15, U, '(the friend, no operator, types it)'); self.check('D14 a second player types it', not b[0] or 'another player' in b[0] or 'nknown' in b[0] or 'ncorrect' in b[0], tail(b[0])); w = s.wait(r'CHAT to %s: \[Base\] The clinic has to wait' % T, 60, m0); g = s.wait(r'CHAT to %s: \[Base\] Building 3 of 13' % T, 40, m0); self.check('D12b he stays on the site: the others go on', bool(w and g), '%s; then %s' % (tail(w), tail(g))); self.goto(-1172.5, 69, 4866.5, U); time.sleep(10)
         m = s.size(); self.goto(100, 70, 100, dim='minecraft:the_nether'); l = s.wait(r'come back to the overworld', 40, m); self.check('D15 owner in the Nether during the buildings', bool(l), tail(l)); self.goto(*R.PAD); l = s.wait(r'people live here now', 240, m); time.sleep(3); st = self.colony_list('order'); n = len(st[0]['buildings']) if st else 0; self.check('D15 goes on when he is back', bool(l) and n == 13, '%s; buildings %d' % (tail(l), n))
         l, _ = self.see('colony start', r'CHAT to %s: \[Base\]' % T, 20, note='(typed again when finished)'); time.sleep(12); st = self.colony_list('order'); self.check('D16 buildings typed again when finished', bool(st) and len(st[0]['buildings']) == 13 and len(st) == 1, '%s; colonies %d, buildings %d, people %d' % (tail(l), len(st), len(st[0]['buildings']) if st else 0, len(st[0]['citizens']) if st else 0)); self.forced('at the end')
 
@@ -189,7 +190,7 @@ class M(R.Run):
                 if len(w) < 3 or abs(w[0] - x[0] - .5) > 1.2 or abs(w[1] - x[1]) > .6 or abs(w[2] - x[2] - .5) > 1.2 or wall: bad.append((q, w, 'in a wall' if wall else ''))
             self.safe(T); self.check('H1 the %d places of the handbook' % len(tp), not bad, 'typed as printed, looked where he stands: wrong %s' % (bad or 'none')); self.goto(*R.PAD)
             l, c = self.see('colony status', r'All 13 buildings stand', 20); self.check('H2 /colony status', bool(l) and sum('] + ' in b for a, b, k in c) == 13, '%d plus signs, %s' % (sum('] + ' in b for a, b, k in c), tail(l)))
-            s.ask('lab join %s survival' % U, r'LAB joined', 60); self.goto(-1183.5, 70, 4906.5, U); hall = (-1184, 69, 4906); rack = self.a_rack(); before = [did('dig %s %d %d %d' % (U, *hall)), did('put %s %d %d %d minecraft:oak_planks' % (U, *hall)), did('use %s %d %d %d' % (U, *rack))]; [self.log('      friend, before: ' + q) for q in before]
+            s.ask('lab join %s survival' % U, r'LAB joined', 60); self.goto(-1183.5, 70, 4906.5, U); hall = (-1184, 69, 4905); rack = self.a_rack(); before = [did('dig %s %d %d %d' % (U, *hall)), did('put %s %d %d %d minecraft:oak_planks' % (U, *hall)), did('use %s %d %d %d' % (U, *rack))]; [self.log('      friend, before: ' + q) for q in before]
             l, c = self.see('colony friends', r'CHAT to %s: \[Base\]' % T, 20); time.sleep(2); after = [did('use %s %d %d %d' % (U, *rack)), did('put %s %d %d %d minecraft:oak_planks' % (U, *hall)), did('dig %s %d %d %d' % (U, hall[0], hall[1] + 1, hall[2]))]; [self.log('      friend, after: ' + q) for q in after]
             self.check('H3 a friend before /colony friends', 'REFUSED' in before[0] and 'REFUSED' in before[1] and 'NO WINDOW' in before[2], 'break, place, open a shelf in the depot: %s' % [re.sub(r'.*(BROKEN|REFUSED|PLACED|WINDOW OPEN|NO WINDOW).*', r'\1', q) for q in before]); self.check('H4 a friend after /colony friends', 'WINDOW OPEN' in after[0] and 'PLACED' in after[1] and 'BROKEN' in after[2], '%s; open a shelf, place, break: %s' % (tail(l), [re.sub(r'.*(BROKEN|REFUSED|PLACED|WINDOW OPEN|NO WINDOW).*', r'\1', q) for q in after]))
             n0 = self.colony_list('hb')[0]['people']; l, c = self.see('colony people 21', r'CHAT to %s: \[Base\]' % T, 30); time.sleep(6); n1 = self.colony_list('hb')[0]['people']; self.check('H5 /colony people 21', n1 == 21, '%d people before, %d after; %s' % (n0, n1, tail(l)))
@@ -202,6 +203,18 @@ class M(R.Run):
                 if seen and not r_: break
             c0 = self.colony_list('hb'); self.check('H11 an attack on command', bool(c0) and c0[0]['people'] >= n1, '%s; most raiders at once %d; people afterwards %d of %d' % (tail(l), seen, c0[0]['people'] if c0 else -1, n1))
         finally: self.end('handbook')
+
+    def raid(self):
+        """an attack on command on the finished base: do the guards beat it here, where a hill stands between them; time runs faster with /tick sprint"""
+        s = self.srv
+        try:
+            self.opened(); self.safe(T); n0 = self.colony_list('raid')[0]['people']; l, c = self.see('minecolonies colony raid 1 now', r'CHAT to %s' % T, 20, note='(he wants a fight)'); k = 0; seen = 0; rows = []; f = self.r + '/ents_raid.txt'
+            while k < 14 and self.time_left(75):
+                m = s.size(); s.cmd('tick sprint 1200'); s.wait(r'[Ss]print completed', 90, m); k += 1; os.path.exists(f) and os.remove(f); s.ask('dress ents -1420 30 4560 -950 200 5130 ' + f, r'DRESS ents|failed', 30); e = [q.rstrip('\n').split('\t') for q in open(f)] if os.path.exists(f) else []
+                r_ = [(q[0].split(':')[1], round(float(q[1])), round(float(q[2])), round(float(q[3]))) for q in e if q[0].startswith('minecolonies:') and q[5] == 'MONSTER']; seen = max(seen, len(r_)); c0 = self.colony_list('raid'); g = [(z['job'].split(':')[1], z['at'], z['health'], z.get('work_ai')) for z in c0[0]['citizens'] if str(z.get('job')).split(':')[-1] in ('knight', 'ranger')] if c0 else []; rows.append((k, r_, g)); self.log('      minute %d: raiders %s; guards %s; people %d' % (k, r_, g, c0[0]['people'] if c0 else -1))
+                if seen and not r_: break
+            c0 = self.colony_list('raid'); self.check('R1 the guards beat the attack', bool(seen) and not rows[-1][1] and bool(c0) and c0[0]['people'] >= n0, '%s; raiders at most %d; after %d minutes of game time %s; people %d of %d' % (tail(l), seen, k, 'none left' if not rows[-1][1] else 'still there: %s' % rows[-1][1], c0[0]['people'] if c0 else -1, n0))
+        finally: self.end('raid')
 
     def a_rack(self):
         """a shelf in the supply depot, as the saved world has it"""
