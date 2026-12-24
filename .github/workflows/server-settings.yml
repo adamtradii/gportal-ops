@@ -1,0 +1,33 @@
+# Read-only: print eleven harmless keys of the server's server.properties, and nothing else of that file.
+# server.properties also holds the RCON password (the panel writes rcon.password into it on every start), so it is
+# never printed whole, never traced and never saved as an artifact. The copy goes to the runner's temp folder and is
+# deleted right after. The filter and its allowlist: scripts/props_keys.py (tests: scripts/test_props_keys.py).
+name: Server settings (safe read)
+on:
+  workflow_dispatch:
+    inputs:
+      keys:
+        description: "empty = all eleven keys; or some of them, space separated (any other key is refused)"
+        required: false
+        default: ""
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Print the allowed keys only
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+          KEYS: ${{ inputs.keys }}
+        run: python3 scripts/props_keys.py --fetch
