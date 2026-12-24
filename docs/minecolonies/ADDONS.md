@@ -20,6 +20,8 @@ How to connect the network to the Warehouse, step by step with pictures: **`CONN
 2. CurseForge app: the pack's profile, the three dots, **Open Folder**, then the folder `mods`.
 3. Put both files in there, as they are (do not unpack them). Start the game.
 4. In the CurseForge app never press **Update** on these two.
+5. Give the game at least **6 GB** of memory: in the CurseForge app the gear *Settings* at the bottom left, tab *Minecraft*, *Java Settings*, the slider for the memory; it saves by itself. With 4 GB
+   the first start of this pack ran out of memory in our test, with 6 GB everything worked. Not more than about three quarters of what the PC has.
 
 Without both files nobody gets into the server any more, and with other versions neither. The server looks normal in the list. After **Join Server** the game shows (seen in a real client):
 1. "Connection Lost" with a table: *Channel of mod "Compatibility addon for MineColonies" failed to connect: This channel is missing on the client side, but required on the server!*, and the same for
