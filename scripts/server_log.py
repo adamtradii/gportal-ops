@@ -39,7 +39,8 @@ LOG_RE = re.compile(r'latest\.log|[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{1,2}\.log\.gz
 WANTED = re.compile('|'.join((
     r'Starting minecraft server version', r'Preparing level "', r'Done \([0-9]',                    # the start
     r'(Found new|Missing) data pack', r'Missing metadata in pack', r'Failed to load (function|datapacks)',
-    r"Couldn't load (tag|function)", r'Whilst parsing command', r'[0-9]+ data pack\(s\)',            # the pack
+    r"Couldn't (load (tag|function)|read tag list)", r'Not all defined tags', r'Whilst parsing command',
+    r'[0-9]+ data pack\(s\)',                                                                        # the pack
     r'Running function', r'Function \S+ returned', r'Failed to execute function', r'Command execution stopped',
     r'\[Airbase\]', r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',           # the run
     r"Can't keep up!", r'A single server tick took', r'Considering it to be crashed',

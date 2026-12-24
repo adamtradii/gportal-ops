@@ -287,7 +287,8 @@ class T(unittest.TestCase):
         steps = self.e.summary_text().split('### What happens next\n')[1].strip().split('\n')
         self.assertEqual([l.split(':')[0] for l in steps], ['1. Owner', '2. Lead', '3. Owner'])
         self.assertIn('Do not type any command yet', steps[0])
-        for word in ('Found new data pack file/%s' % NEW, 'Failed to load function', 'pack is loaded'):
+        for word in ('Found new data pack file/%s' % NEW, 'Failed to load function', "Couldn't load tag", '`terra:`',
+                     'pack is loaded'):
             self.assertIn(word, steps[1])
         self.assertNotIn('/function', steps[0] + steps[1])
         self.assertIn('/function terra:start', steps[2])

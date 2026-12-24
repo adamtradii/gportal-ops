@@ -21,6 +21,10 @@ FOUND = ('[23Dec2026 22:39:34.319] [main/INFO] [net.minecraft.server.MinecraftSe
          'file/airport_to_grassland.zip, loading it automatically')
 TAG = ("[23Dec2026 22:40:43.716] [main/ERROR] [KubeJS/]: Couldn't load tag medieval_buildings:has_structure/tower as it is "
        'missing following references: ')
+READ_TAG = ("[23Dec2026 22:40:43.720] [main/ERROR] [KubeJS/]: Couldn't read tag list terra:ab_old from "
+            'terra:tags/block/ab_old.json in data pack file/airbase_terrain.zip')
+NO_TAG = ('[23Dec2026 22:40:43.730] [main/WARN] [net.minecraft.core.MappedRegistry/]: Not all defined tags for registry '
+          'ResourceKey[minecraft:root / minecraft:block] are present in data pack: terra:ab_old')
 DONE = ('[23Dec2026 22:41:01.792] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (11.068s)! '
         'For help, type "help"')
 JOIN = ('[23Dec2026 22:48:50.531] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: Selion[/%s:51443] logged '
@@ -34,7 +38,7 @@ LAG = ("[23Dec2026 23:12:53.996] [Server thread/WARN] [net.minecraft.server.Mine
        'overloaded? Running 38769ms or 775 ticks behind')
 SAID = '[23Dec2026 23:13:53.996] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [Airbase] Done.'
 NEW_ERROR = '[23Dec2026 23:13:00.000] [Server thread/ERROR] [net.minecraft.server.MinecraftServer/]: Failed to execute function terra:ab_c%d'
-REAL = '\n'.join([START, FOUND, TAG, DONE, JOIN % IP4, SABLE % (IP4, IP4), UDP % 0, UDP % 1, '\tat java.base/x.y(Z.java:1)', TYPED,
+REAL = '\n'.join([START, FOUND, TAG, READ_TAG, NO_TAG, DONE, JOIN % IP4, SABLE % (IP4, IP4), UDP % 0, UDP % 1, '\tat java.base/x.y(Z.java:1)', TYPED,
                   LAG, UDP % 2, NEW_ERROR % 3, NEW_ERROR % 4, SAID, ''])
 
 
@@ -59,7 +63,7 @@ class Report(unittest.TestCase):
         text = '\n'.join(out)
         self.assertIn('log lines from 23Dec2026 22:38:06.815 to 23Dec2026 23:13:53.996 (server time)', out[0])
         self.assertEqual(out[1], 'it begins with a server start')
-        want = [FOUND, TAG, DONE, TYPED, LAG, NEW_ERROR % 3, NEW_ERROR % 4, SAID]
+        want = [FOUND, TAG, READ_TAG, NO_TAG, DONE, TYPED, LAG, NEW_ERROR % 3, NEW_ERROR % 4, SAID]
         at = out.index('--- %d line(s) of interest' % len(want))
         self.assertEqual(out[at + 1:at + 1 + len(want)], want)
         for a in (IP4, 'logged in', 'at java.base'):

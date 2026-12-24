@@ -57,7 +57,8 @@ unless `replace_cus2=true`.
 - A new zip in `world4/datapacks` is enabled by the game at the next server start (log: `Found new data pack file/<zip>, loading it
   automatically`); it does nothing until an op types its `/function ...:start`. Sources and the full sequence: the run book.
 - Tests: `test_ftp_exact.py`, `test_datapack_guard.py`, `test_datapack_ftp.py`, `test_props_keys.py`, `test_server_log.py`,
-  `test_server_file.py`, `test_workflows.py` (they need lftp).
+  `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
+  until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
 
 ## Failsafes of the TFG auto-update (2026-11-29; owner turned the schedule back on 11-28 and said "please enable/write failsafes")
 All in `.github/workflows/tfg-update.yml` + `scripts/tfg_ftp.py` (new subcommands), `scripts/old_pack.py`, `scripts/crew_gate.py`,

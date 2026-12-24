@@ -380,11 +380,12 @@ def next_after_upload(name, also, functions):
     that did not load is left out by the game, and the command would then stop half way."""
     return ('1. Owner: start the server in the G-Portal panel and wait until you can join. Do not type any command yet.\n'
             '2. Lead: read the log (workflow "Server log (safe read)"). It must show `Found new data pack file/%s, loading '
-            'it automatically` and `Done (`, and no `Failed to load function` line%s. Then tell the owner "pack is '
-            'loaded".\n'
+            'it automatically` and `Done (`, no `Failed to load function` line, and no `Couldn\'t load tag` line that '
+            'names `%s:`%s. Then tell the owner "pack is loaded".\n'
             '3. Owner: only after that, go to the place the lead named and type `%s` ONCE. Tell the lead what the chat '
-            'shows.' % (name, '; one line `Missing data pack file/%s` is expected (the deleted old pack)' % also if also
-                        else '', G.start_command(functions) or 'the start command of this pack'))
+            'shows.' % (name, G.OWN[name],
+                        '; one line `Missing data pack file/%s` is expected (the deleted old pack)' % also if also else '',
+                        G.start_command(functions) or 'the start command of this pack'))
 
 
 def main():
