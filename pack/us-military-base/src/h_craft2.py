@@ -83,7 +83,7 @@ def sawmill(b, l, m):
     if l < 4: logs(b, 14, 4, pick(l, 6, 7, 7), pick(l, (3, 1), (3, 3), (3, 3, 1)))
     if l == 1: b.box(13, 14, 1, 1, 8, 9, 'spruce_planks')
     if l in (2, 3): lumber(b, 13, 15, 9, 11, 1)
-    if l == 3: lumber(b, 13, 15, 13, 15, 1, 'dark_oak')
+    if l == 3: lumber(b, 13, 15, 14, 16, 1, 'dark_oak')
     if l >= 4:                                                       # jib crane over the log pile
         logs(b, 14, 9, 12, (3, 3, 1)); posts(b, (14,), (14,), 7, 'yellow_concrete'); b.box(14, 14, 8, 8, 8, 15, 'yellow_concrete'); b.put(14, 8, 16, 'polished_deepslate')
         b.box(14, 14, 6, 7, 10, 10, 'chain[axis=y]'); b.box(14, 14, 5, 5, 9, 11, 'stripped_spruce_log[axis=z]'); lumber(b, 13, 15, 16, 18, 2)
@@ -315,7 +315,7 @@ def alchemist(b, l, m):
     if l >= 3: picture(b, 8, 11, 4, ('.gggg.', '..gg..', '..gg..', '.gppg.', 'gppppg', 'gggggg'), {'g': 'light_gray_concrete', 'p': 'purple_concrete'})             # flask on the roof edge
     # yard: tanks in a bund with a pipe to the lab, gas bottles, a herb bed that moves back when the tanks come
     if l >= 2: b.pad(11, 15, 5, 9 if l < 4 else 13, 'smooth_stone' if l < 3 else 'gray_concrete')
-    if l >= 4: b.shell(11, 15, 1, 1, 5, 13, m.edge)
+    if l >= 4: b.shell(11, 15, 1, 1, 5, 13, m.edge); b.box(11, 11, 1, 1, 6, 12, m.top)       # whole blocks beside the pipes: rule 14
     for z, h in ((7, pick(l, 0, 3, 4, 5, 6)), (11, pick(l, 0, 0, 0, 4, 6))):
         if h: vessel(b, 13, z, h, 'purple_concrete'); b.put(11, 2, z, 'light_gray_concrete')
     if l >= 3:

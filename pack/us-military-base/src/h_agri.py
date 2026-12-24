@@ -39,7 +39,7 @@ def leanto(b, x0, x1, z0, z1, m):
     """open shelter on four posts"""
     for x in (x0, x1):
         for z in (z0, z1): b.box(x, x, 1, 2, z, z, 'spruce_fence')
-    b.box(x0, x1, 3, 3, z0, z1, m.edge); b.box(x0+1, x1-1, 3, 3, z0+1, z1-1, m.roof)
+    b.box(x0, x1, 3, 3, z0, z1, m.edge); b.box(x0+1, x1-1, 3, 3, z0+1, z1-1, m.roof); [b.put(x, 3, z, m.top) for x in (x0, x1) for z in (z0, z1)]       # whole blocks on the corners: rule 14
 def bales(b, x, z, n):
     """hay stack that fills a 2 x 3 footprint two high"""
     for k in range(n): b.put(x+k % 2, 1+k//6, z+(k//2) % 3, f'hay_block[axis={"xz"[k//6]}]')
@@ -193,7 +193,8 @@ def stable(b, l, m):
     b.pad(5, X, 12, Z, 'grass_block'); ring(b, [(x1, 11), (X, 11), (X, Z), (5, Z), (5, 12)], [(12, Z, 'south'), (13, Z, 'south')], [(X, 15), (9, Z)]+[(5, Z), (X, Z), (17, Z)]*(l >= 3))
     b.pad(7, X-2, 14, Z-2, 'coarse_dirt' if l < 3 else 'sand'); trough(b, 9, 10, 12, 12)
     top = gable(b, 1, x1, 4, 11, m, hw=4, win=False)
-    quonset(b, 1, 5, 12, zb, m, 3, 1, 3, front='open'); door(b, 3, 11)                  # bunkhouse
+    quonset(b, 1, 5, 12, zb, m, 3, 1, 3, front='open', lights=False); door(b, 3, 11)    # bunkhouse, its lamps between the lockers: beside a bed they stop the builder (rule 14)
+    for z in range(14, zb, 3): b.put(3, 3, z, 'lantern[hanging=true]')
     for z in range(5, 11): b.box(5, 5, 1, top[z]-1, z, z, m.wall if z % 5 else m.rib)
     door(b, 5, 6, 'east'); b.box(6, 6, 1, 3, 11, 11, AIR); b.box(6, x1-1, 5, 5, 8, 8, m.top)
     # tack room

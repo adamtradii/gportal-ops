@@ -107,7 +107,7 @@ def corner_tower(b, l, m):
     if l == 1: b.shell(0, 7, 5, 5, 0, 7, 'spruce_fence'); posts(b, (0, 7), (0, 7), 5, 6, m.rib); b.put(0, 7, 0, 'lantern'); b.put(7, 7, 7, 'lantern')
     if l in (2, 3, 5): crenels(b, 0, 7, 0, 7, top+1, wall, m.rib if l > 2 else wall)
     if l == 2:                                                           # timber shelter over the outer corner
-        posts(b, (0, 4), (0, 4), 5, 7, m.rib); flatroof(b, 0, 4, 0, 4, 8, m); lamp(b, 2, 7, 2)
+        posts(b, (0, 4), (0, 4), 5, 7, m.rib); flatroof(b, 0, 4, 0, 4, 8, m); lamp(b, 2, 7, 3)               # not beside the bed that comes with level 3 (rule 14)
     if l == 3: b.box(0, 0, 9, 11, 0, 0, m.rib); b.put(0, 12, 0, 'lantern'); b.put(7, 10, 7, 'lantern')
     if l == 4:                                                           # roofed gun deck
         b.shell(0, 7, 9, 9, 0, 7, wall); posts(b, (0, 7), (0, 7), 9, 11, m.rib); flatroof(b, 0, 7, 0, 7, 12, m); lamp(b, 3, 11, 4)
@@ -146,7 +146,7 @@ def barracks(b, l, m):
     b.put(15, 1, z1-1, 'cartography_table'); b.put(16, 1, z1-1, 'lectern[facing=north]'); b.box(14, 17, 3, 3, z1, z1, m.glass)
     if l >= 2: posts(b, (13, 18), (9,), 1, 3, m.rib); b.box(13, 18, 4, 4, 9, 10, m.top)
     # ---- yard
-    for x, z in ((10, 2), (21, 2), (8, 30), (22, 30), (6, 9), (6, 22), (25, 12), (25, 23), (17, 24)): lamp_post(b, x, z)
+    for x, z in ((10, 2), (21, 2), (22, 30), (6, 9), (6, 22), (25, 12), (25, 22), (17, 24), (10, 30))[:8 if l == 5 else 9]: lamp_post(b, x, z)      # none right beside a tower plot: the fence would join the tower
     if l < 3:
         b.put(4, 1, 15, 'campfire'); b.box(3, 5, 1, 1, 13, 13, 'spruce_log[axis=x]'); b.box(3, 5, 1, 1, 17, 17, 'spruce_log[axis=x]'); b.box(6, 6, 1, 1, 14, 16, 'spruce_log[axis=z]')
         crates(b, 28, 12, pick(l, 3, 6))
@@ -158,7 +158,7 @@ def barracks(b, l, m):
     if l >= 4:
         flood(b, 8, 11, 9); flood(b, 23, 11, 9); b.frame(25, 17, 3, 3, 5); jeep(b, 0, 0); b.pop(); b.box(1, 1, 1, 1, 14, 18, 'polished_andesite'); b.put(1, 2, 16, 'lectern[facing=east]'); crates(b, 2, 21, 5, 1)
     if l >= 5:
-        truck(b, 27, 9); b.pad(9, 16, 23, 30, 'gray_concrete'); b.shell(9, 16, 0, 0, 23, 30, 'yellow_concrete')            # helipad behind the hall
+        truck(b, 27, 9); b.pad(9, 16, 23, 30, 'gray_concrete'); b.shell(9, 16, 0, 0, 23, 30, 'yellow_concrete'); [b.put(x, 0, z, 'glowstone') for x in (9, 16) for z in (23, 30)]            # helipad behind the hall
         for x in (11, 14): b.pad(x, x, 25, 28, WHITE)
         b.pad(12, 13, 26, 27, WHITE); radar(b, 15, 9, 13, 3); mast(b, 16, 20, 9, 5)
     for x, z in ((16, 2), (5, 10), (24, 14)): b.tag(x, 0, z, 'patrol_point')      # mounted patrols come here instead of a lot corner

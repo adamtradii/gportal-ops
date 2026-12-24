@@ -83,7 +83,7 @@ def residence(b, l, m):
     if two: barracks_floors(b, l, m, x0, x1)
     else:
         panes(b, m.glass, 2, 2, xs=pick(l, (7,), (6, 7, 8)), Z=(11,))
-        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); lamp(b, x, 3, 7 if l < 3 else 8)     # roof ties carry the lamps, never right in front of a seat
+        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); lamp(b, x, 3, 7 if l < 3 else 6 if x == w+1 else 8)     # roof ties carry the lamps, never right in front of a seat, nor of one that comes with level 4
         bunk(b, e, 9, 'south', l >= 2); b.put(e-1, 1, 10, 'barrel[facing=up]')
         if l == 1: b.put(5, 1, 9, m.desk); chair(b, 6, 9, 'east', m); b.put(5, 1, 10, 'barrel[facing=up]')
         else: b.put(e-1, 2, 10, 'barrel[facing=north]'); b.put(e, 1, 5, 'barrel[facing=up]')
@@ -267,7 +267,7 @@ def headquarters(b, l, m):
     b.box(13, 18, 1, 4, 22, 26, Q); b.box(14, 17, 1, 4, 23, 26, AIR); b.box(13, 13, 1, 2, 24, 25, AIR); wallmap(b, 13, 4, 22, ('wwggww', 'wgggrw', 'wwgyww'))
     if l == 3:
         b.box(14, 17, 1, 3, 26, 26, 'bookshelf'); b.box(17, 17, 1, 2, 23, 24, 'bookshelf'); b.put(15, 1, 23, m.desk); b.put(14, 1, 23, 'lectern[facing=south]'); lamp(b, 15, 4, 24)
-        b.box(14, 17, 5, 5, 13, 18, 'glass'); b.shell(13, 18, 6, 6, 12, 19, m.edge)      # skylight over the hall, later the second storey
+        b.box(14, 17, 5, 5, 13, 18, 'glass'); b.shell(13, 18, 6, 6, 12, 19, m.top)       # skylight over the hall, later the second storey. No slabs: the old ridge is still there while the builder is sent down (rule 14)
     # entrance hall and command desk
     b.pad(14, 17, 12, 19, 'smooth_stone'); b.box(15, 16, 1, 1, 12, 18, 'green_carpet')
     for x in (13, 18): b.put(x, 1, 20, m.desk); b.put(x, 2, 20, 'potted_fern')

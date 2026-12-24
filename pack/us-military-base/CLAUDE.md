@@ -29,13 +29,14 @@ python src/check.py [filter] [-v]         reachability, tight spots, beds, racks
 python src/audit/all.py                   file format, upgrades, barracks towers
 python src/pit_test.py                    quarry yard stacked on its pit, walked to the bottom
 python src/modwalk.py military/           second walking test with the mod's own path rules
+python src/between.py [filter]            half-built states: nothing that stops a builder in the middle of an upgrade
 python src/render.py out.png fundamentals/townhall5 military/barracks3
 python src/pack.py                        icons, pack.json, dist folder and zip
 python src/testtown.py [out.zip]          data pack that lays out every building along streets, by command
 python src/preview.py                     preview.png
 python src/mats.py fundamentals/builder1  material list
 ```
-After any change: build, check (0 problems), audit (all PASS), look at a render, raise `VERSION` in `src/pack.py`, pack. Players only download again when the version differs.
+After any change: build, check (0 problems), between (0 places), audit (all PASS), look at a render, raise `VERSION` in `src/pack.py`, pack. Players only download again when the version differs.
 In the repository there are more tools in `scripts/minecolonies/`: a second checker (`validate.py`), level pictures (`strip.py`), the site list
 (`manifest.py`) and the test server (`labtest.py`).
 Never edit `.blueprint` files by hand. Change the module and rebuild.
@@ -81,6 +82,13 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
     stands in front of it for good. A raised gate drops by itself when something beside it changes (`check.py` refuses both).
 13. No carpet right beside something two blocks high that can be climbed from another side, such as a shelf with a barrel next to it. The mod takes
     the carpet for a floor one block higher and jumps at the shelf for ever. Town Hall 3 to 5 had it (`check.py` refuses it).
+14. An upgrade goes through states that no finished level shows: solid blocks from the bottom up (beds, slabs, stairs and racks too), then the old rest is
+    cleared from the top down, then doors, lamps, carpets and ladders. So for a while new blocks stand among old ones, and two things stop a builder for good:
+    - A new bed, slab, stair or seat right beside a spot where a lamp of the old level hangs two blocks above the floor. He steps off the low block, his head
+      meets the lamp, his feet stay on the edge. It stopped a hired builder in Barracks Tower 2 to 3. Hang lamps where no later level puts such a block beside.
+    - A slab in front of a block one block higher, such as a new roof edge before the old ridge: 1.5 up, a body jumps 1.25. It stopped people on the roof of
+      Town Hall 2 to 3. Use whole blocks there.
+    `between.py` finds both.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.
