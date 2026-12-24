@@ -229,6 +229,8 @@ class Job:
         self.join(PLAYER, 'survival', self.stand)
         if not self.spec.get('mortal'):
             s.cmd('effect give %s minecraft:resistance infinite 4 true' % PLAYER, 'effect give %s minecraft:saturation infinite 0 true' % PLAYER)
+        if self.spec['base'].get('world') and s.n == 1:                   # he started the colony of this world; his mark lay in his player file, and that is never kept
+            s.cmd('execute if score #owned colony matches 1 run tag %s add colony_owner' % PLAYER)
         c = self.colony('start %d' % s.n)
         if self.first is None:
             self.first = c
