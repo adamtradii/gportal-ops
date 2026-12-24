@@ -7,6 +7,10 @@ on:
         description: space separated, e.g. "-3.8 -2.8 -3.9 -2.9"
         required: false
         default: ""
+      optional:
+        description: "space separated regions that may be missing; a missing one is skipped"
+        required: false
+        default: ""
       entities:
         description: "true = also the entities/ files of those regions"
         required: false
@@ -36,6 +40,7 @@ jobs:
           FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
           REGIONS: ${{ inputs.regions }}
+          OPTIONAL: ${{ inputs.optional }}
           ENTITIES: ${{ inputs.entities }}
           SABLE: ${{ inputs.sable }}
           SCHEM: ${{ inputs.schematics }}
@@ -48,8 +53,6 @@ jobs:
             [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
             G="$G
           get world4/region/r.$r.mca -o out/region/r.$r.mca"
-            if [ "$ENTITIES" = true ]; then G="$G
-          get world4/entities/r.$r.mca -o out/entities/r.$r.mca"; fi
           done
           if [ "$SABLE" = true ]; then
             LS() { lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" -e "set ftp:ssl-allow yes; set net:max-retries 3; set net:timeout 40; $1; bye"; }
@@ -66,6 +69,14 @@ jobs:
           $G
           bye
           EOF
+          T() { lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" -e "set ftp:ssl-allow yes; set net:max-retries 3; set net:timeout 40; get $1 -o $2; bye" || true; [ -s "$2" ] || { rm -f "$2"; echo "not copied: $1"; }; }
+          for r in $OPTIONAL; do
+            [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
+            T "world4/region/r.$r.mca" "out/region/r.$r.mca"
+          done
+          if [ "$ENTITIES" = true ]; then
+            for r in $REGIONS $OPTIONAL; do T "world4/entities/r.$r.mca" "out/entities/r.$r.mca"; done
+          fi
           if [ "$SCHEM" = true ]; then
             lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" -e "set ftp:ssl-allow yes; set net:max-retries 3; set net:timeout 40; find -l schematics; mirror schematics out/schematics; bye" || true
           fi
