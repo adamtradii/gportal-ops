@@ -1,5 +1,5 @@
 {
- "name": "real-try-2",
+ "name": "rel-f1",
  "base": {
   "world": 17804282442,
   "land": 17802808486,
@@ -9,17 +9,14 @@
   "name": "real"
  },
  "commands": [
-  "function hill:start",
-  "colony report",
-  "colony",
-  "wait 90",
-  "colony",
-  "console sable info @e"
+  "run rel/farmdrive.py evening,morning,day --typed --watch 60"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 50,
  "save_world": true,
- "files": [],
- "sent": "2026-12-24 22:16:24"
+ "files": [
+  "greathall_pack.zip"
+ ],
+ "sent": "2026-12-24 22:19:20"
 }
