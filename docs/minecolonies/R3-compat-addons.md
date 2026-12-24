@@ -36,9 +36,9 @@ Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1
    Round 2 then **boot-tested** it: the full 13.9.0 pack plus this pair starts, runs at 20 TPS and stops cleanly (section 10).
    Round 3 **tested it at work** with Refined Storage: couriers fetch goods for a builder out of the network, the network crafts what is
    missing, and what the colony makes ends up in the network (section 11). Still untested: a real client (the screens), AE2 and Create.
-6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki and in code**, with
-   two corrections: it is *network crafting* (RS, AE2 and Create alike), and plain item access through the link block works for
-   existing Warehouses too (section 6).
+6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki, in code and in a test**, with
+   three corrections: it is *network crafting* (RS, AE2 and Create alike); plain item access through the link block works for
+   existing Warehouses too; and one command gives an existing Warehouse the crafting as well (tested, section 11). **So the Warehouse may be built first.**
 7. Known issue that hits this pack on 3.60: with Polymorph installed (it is in the pack), opening the Chef's Farmer's Delight
    cutting-board teaching screen crashes the client (issue #208, fixed only in 3.61 which needs MineColonies >= 1.1.1411).
 
@@ -477,8 +477,8 @@ So the claim is right in substance, with these corrections:
 * "Built" means the hut block is placed and the building is created in the colony, not that construction is finished.
 * For an existing Warehouse, `/minecolonies colony requestsystem-reset <colonyID>` (`CommandRSReset`, permission level 4 or config
   `canPlayerUseResetCommand`) runs `StandardRequestManager.reset()` -> `setup()` (empty stores) -> `InitialUpdate`, which calls
-  `onProviderAddedToColony` for every building. By the code above this would register the module's resolvers too. **This is an
-  inference from code; it was not tested and the author does not document it.** A reset also drops the colony's open requests.
+  `onProviderAddedToColony` for every building, which registers the module's resolvers too. **Tested, it works** (section 11); the author does
+  not document it. A reset also drops the colony's open requests; in the test the builder asked again by itself.
 
 ### Does a custom Warehouse blueprint need anything for it?
 
@@ -541,7 +541,6 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
 * The Modrinth "not found" rests on searches and guessed slugs returning 404; a project under an unrelated name cannot be excluded.
 * GitHub issue comments, PRs and attached crash logs were not readable. Of the 225 issues, all titles were read, bodies only of
   the ones cited.
-* The request-system reset as a way to enable network crafting on an existing Warehouse is a code inference.
 * Whether the link block can be shipped inside a blueprint is a code inference; AE2 terminal placement by a builder is unknown.
 * Vanilla client classes (8 names in section 4.1) and client-only behaviour could not be checked from server-side jars.
 * Which optional modules are active was decided from jar file names in the server listing.
@@ -605,12 +604,17 @@ storage with a chest, for the second row an Autocrafter beside the controller. T
 | **Do couriers fetch from the network?** | **yes.** A builder was asked for a flagpole. Five of its eight materials lay only in the network; a courier took exactly the 13 iron bars, 12 blue wool, 19 red wool, 1 glowstone and 1 polished deepslate, and the flagpole stood after 7,000 ticks (6 minutes), complete |
 | **Does the network craft what is missing?** | **yes.** The same order, but bars, glowstone and deepslate only as patterns in the Autocrafter: the network made 16 bars from 6 ingots, 1 glowstone and 4 deepslate by itself, a courier took them, the flagpole was complete after 7,045 ticks. The Warehouse stood after the addon was installed, as the wiki asks |
 | **Does the colony store into the network?** | **yes.** Within half a day the couriers put in 171 planks, 219 cobblestone, iron, gold, copper and coal ore, wool, mutton, beef, milk, inferium essence and flowers, everything they brought back to the Warehouse |
+| **What if the Warehouse stood before the addons came?** | **fetching works at once, crafting after one command.** Small server (5 colony mods + Refined Storage), town at level 5 set up without the addons, stop, both jars in, start: the link connected after 675 ticks, a courier took the 12 blue and 19 red wool out of the network, but bars, glowstone and deepslate were not crafted in 16,000 ticks. After `/minecolonies colony requestsystem-reset 1` the network made them within 1,200 ticks, and the flagpole was complete 4,668 ticks after the command |
 | Does the link block survive an upgrade of the Warehouse? | yes from level 1 to 2, built by the town's own builder: link block and both cables in place, still connected. Levels 3 to 5 are being built while this is written |
 
 How to connect it to the "US Military Base" Warehouse: the framed square in the floor, 2 blocks in front of the hut block, is free at every level. Cable
 straight down through that floor cell and the block below it, sideways only from the layer below that: the builder fills the layer right under the floor
 with earth at every upgrade and would replace a cable there. Link block on top of the square. The *Grid for Colonist* is made from a Refined Storage grid,
 an advanced processor and a Warehouse hut block. The owner of the colony needs the right to use the network.
+
+**Warehouse first, addons later** is fine: put in the jars at any later stop, place cable and link block, press *Refresh* in the tab "Network Storage". Only for network
+crafting type once `/minecolonies colony requestsystem-reset 1` (1 = the number of the colony, `/minecolonies colony list` shows it; needs operator level 4 or the
+server console).
 
 What that means in practice: whatever couriers bring to the Warehouse goes into the network first, and only into the racks if the network does not take it. So the
 network needs room (or a whitelist on its storages), and food for the colony then lies in the network too, where only couriers get at it.

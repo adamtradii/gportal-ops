@@ -19,7 +19,7 @@ After that a real game client with MineColonies only. Not covered by any of this
 | **Guards** | 100,000 ticks at Barracks and towers of every level, on patrol and on the towers | nobody stuck or hurt |
 | **Quiet hours** | the full towns at levels 1 and 5 at normal game speed and sped up, every "stuck" and every hurt person counted | nobody hurt, nobody teleported; only people standing still at their place who are sent for a few steps |
 | **Complete server pack** | all 334 mods at once: every file placed, upgraded, turned and read back; the town at level 5 with 151 people for half a day; hired builders | all 340 files load, nothing missing, no fire. In 5 of the 134 families a fence, bar or wall joins a neighbour that it leaves alone without the mod Amendments (looks only). 6,642 of 6,642 ways found, happiness 9.9, nobody hurt or stuck. Builders: 22 levels (Gatehouse 1 to 3, Residence and Hospital 1 to 5, School, Library and Florist 1 to 3), all finished, nothing missing |
-| **Storage network** | the same town with Refined Storage and the two addon mods, a network under the hatch of the Warehouse | couriers fetch from it, it crafts what is missing, the colony stores into it: `R3-compat-addons.md` section 11 |
+| **Storage network** | the same town with Refined Storage and the two addon mods, a network under the hatch of the Warehouse | couriers fetch from it, it crafts what is missing, the colony stores into it; also with a Warehouse that stood before the addons came: `R3-compat-addons.md` section 11 |
 | **In the game** | a real client, single player: pack list, icons, preview; all 53 huts at level 5 from the front, the back and inside; the complete airbase by day and night; steps 1 and 2 of the guide by hand on natural land, a river across the lot included | no errors in the log, nothing missing or floating; the guide had five unclear spots, corrected |
 | **Does a body fit** | every step of those routes checked with the real block shapes for a person 0.6 wide and 1.8 high who jumps 1.25 | three seats with a lamp in front, fixed |
 
@@ -47,15 +47,20 @@ After that a real game client with MineColonies only. Not covered by any of this
 | 11 families | builders would replace the same blocks at every visit | walls beside stairs, note blocks, leaves and scarecrows saved in a state the game corrects |
 
 ## What is left
-Three places where a hired builder can stand still for good. All three are rare, the cause is the mod, and the way out is the hut window, *Recall Worker*:
+Four places where a hired builder can stand still for good. All four are rare, the cause is the mod, and the way out is the hut window, *Recall Worker*:
 - **Gatehouse 2**, while the iron gate goes in row by row: if he comes back from outside in exactly that moment, he waits in front of the lower half. Seen in one of eight directions in the
   dry run; hired builders finished it every time.
 - **Courier's Hut 1**, the way back into the pit under the hut block while its first three blocks are set: one of eight directions.
 - **Rabbit Hutch 1**, the gate of the run: the mod opens a fence gate only after a pause, now and then he gives up first. 1 of 10 tries.
+- **The gate of an animal pen, in any building of any pack.** Seen once with a hired builder, Beekeeper 3 to 4. The mod opens a gate and shuts it again at random until he is through. If that
+  takes more than 5 seconds it skips the next step of his way, he slides along the fence, and within 3 blocks of his goal the mod no longer looks after him. The dry run did not
+  look at fence gates, so there is no rate yet; it is being measured, and a cure is being tried.
 
 And one that only costs time, in any building of any pack: a builder works from the top of the wall he is raising, goes away for material and finds no way back up.
 He then stands beside the wall until the mod puts him back in his place, mostly after 1 to 2.5 minutes, after 3.5 at the latest (583 such walks, all arrived but one, and
-that one was a fault of the lab). No reason to worry, nothing to do.
+that one was a fault of the lab). No reason to worry, nothing to do. Counted for comparison, every fourth block, one direction: in 8 % of the ways in our whole pack, 268 of 341 levels
+have none; in the same 14 buildings 18 % in ours, 12 % in "Medieval Oak", a pack that ships with the mod. A builder is hardly slower for it (34.6 ticks a block in the levels with
+the most of them, 31.7 in those with none).
 
 Not covered by any test here: looks and light in the player's own game, raids and monsters in the middle of a build, hills and water (all ground in the lab is flat), a server
 restart in the middle of a build, a neighbour building right at the edge of the lot. In the lab the builder gets every material at once, in the game he waits for it.
