@@ -127,3 +127,24 @@ Started 2026-12-24 08:00 UTC. Brief: harden + prove $S/terra/airbase_terrain.zip
   (47 columns). Asserts: every keep-clear box lies over edited columns, ground below it, nothing non-natural inside.
 - Other changes for cycle 2: forceload in batches of 70 chunks (functions l0..l7, 10 ticks apart); 25,000 changed cells per step;
   placement.json carries route.option / route.version / route.file_sha256; routes.json is copied beside the zip.
+- CYCLE 2 (10:02..10:07 UTC, pack 7264362931, route "combined" v3, fixes of cycle 1): run 31 s; verify suite 35 PASS / 1 FAIL (E2) / 0 skipped.
+  E2 = ONE item, the porkchop of the pig the earlier pack buried: in the copy it stands ALIVE in a 1-high pocket (Pos -1127.78 67.0
+  5060.49, Health 2, a toadstool cell with dirt above); it dies when the pack turns the pocket to dirt. The suite explains such a drop
+  only within about 4 blocks of the mob's old place; this time the porkchop lay 4.7 away (cycle 1: 1.6). Lead: leave the pig.
+  My own drops are at ZERO (0 gravel, 0 kelp, 0 falling blocks). x/cmp_pred.py: 253 of 10.4 M cells differ from the prediction outside
+  airbase and new plants: 239 grass -> dirt under new tree trunks, 14 water cells of the buried flooded cave at x -971..-962, y 47,
+  z 4649..4659 ran dry. Ticks: 2.7 s once at the first batch of 70 chunks (the other 7 batches <= 0.45 s), building 0.2..0.6 s per
+  step, 1.9 s once at the end (airbase placement or the 300-feature tree step). Snapshot $S/runs/2 (+ audit, audit_before).
+  Audit on the newest copy with the final mask (runs/2/audit_before/report.md): section B "possibly the owner's" inside the mask: none,
+  block entities inside: none.
+- 10:15 changes for cycle 3 (pack 1cf676a038):
+  * tags renamed terra:ab_old / ab_open / ab_lplant / ab_loose / ab_junk, all with "replace": true; a copy of the junk list stays at
+    terra:junk for the verify suite (no command uses it). Reason: the game MERGES tags of all enabled packs by name and the earlier
+    terrain pack (still on the real server) has terra:old and terra:junk with a wide list.
+  * every function except start / reset is terra:ab_* (the earlier pack has terra:wait and terra:p0..: a step of this pack must
+    never resolve to one of those). Objectives abt / abt_run / abt_fl.
+  * wheel guard: after loading, ab_go stops the run (forceloads released, nothing changed, a `say` line) if any
+    offroad:borehead_contraption_entity is inside x -1164..-1140, y 60..110, z 4835..4880.
+  * storage marker terrain:1b after the last terrain step: a start after reset skips the terrain and only checks airbase, torches
+    and self-check again (so a second full pass can never take away the grass and sea plants the first one set).
+  * forceload in batches of 24 chunks growing outward from the gate, 8 ticks apart; plant steps of 100 features.
