@@ -38,7 +38,7 @@ All commands of the evening together: hill pack about 30 seconds, this one about
 8. Food: 2,560 cooked meals lie in the mess hall, enough for a long time. Later put cooked food into the shelves there; other dishes: right-click the hut block (-1230 69 4817), page "Menu".
 9. More people: children are born until the 21 beds are full. Faster: `/colony people 18`.
 10. Upgrades: these buildings stand at their top level already. A later building: right-click its hut block, "Build Options", "Upgrade". Then type `/colony supply`: whatever your people wait for comes into the depot, the couriers bring it. Use it also when somebody stands around and waits.
-11. Attacks are OFF. When you have more guards: `/colony raids on`. The first one comes after the tenth night at the earliest (3 hours and 20 minutes of play).
+11. Attacks are OFF. When you have more guards: `/colony raids on`. None comes before the tenth night of the colony (3 hours and 20 minutes of play). If you want a fight now: `/minecolonies colony raid 1 now`. In the lab two attackers came, the two guards beat them after six minutes, nobody died.
 12. Friends cannot build or open chests inside your border ("You do not have permission to do this in this colony!"). When they are online, type `/colony friends`, then they can. Explosions inside the border break no blocks any more, they only hurt.
 
 ## C. If something is refused
@@ -90,5 +90,6 @@ There is no undo command. The backup is the undo. One single building: right-cli
 | Friends: refused inside the border, allowed after `/colony friends`; guests in the tavern on the first evening | PASS | small lab |
 | Start at night | PASS: people go to bed first, work starts in the morning | small lab |
 | The windows and buttons of section D and "Your first evening" (names read from the mod's English file) | NOT tried by a real client | |
-| Looks in the owner's own game, sounds, a raid | NOT tried | |
+| A raid by command: message, two attackers walk into the crew quarters, the two guards beat them, nobody dies | PASS, one small raid | small lab |
+| Looks and sounds in the owner's own game, a big raid | NOT tried | |
 | Speed on the real server | NOT measured, assumed slower | |
