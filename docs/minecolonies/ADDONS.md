@@ -10,7 +10,10 @@ the base kit had gone up five minutes before, in the same stop). Research, tests
 | `MineColonies_Compatibility-1.21.1-3.60.jar` | 1,511,130 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-compatibility/files/9255068 |
 | `MineColonies_Tweaks-1.21.1-3.33.jar` | 793,271 | https://www.curseforge.com/minecraft/mc-mods/minecolonies-tweaks/files/8600087 |
 
-**Do not take the newest files.** They need a newer MineColonies than the one in this pack and stop the game while it starts.
+**Take neither newer nor older files.** The newest ones need a newer MineColonies than the one in this pack and stop the game while it starts. An older pair crashes it as well: see "The game
+crashes while it starts" below. MineColonies itself stays as the pack brings it (1.1.1368).
+
+How to connect the network to the Warehouse, step by step with pictures: **`CONNECT-STORAGE.md`**.
 
 ## Every player, once, before the next join
 1. Open both pages above and press **Download** on each.
@@ -26,6 +29,11 @@ Without both files nobody gets into the server any more, and with other versions
 With only **one** of the two files (seen as well):
 - Tweaks is missing: the game itself does not start. Red screen "Error loading mods": *Mod minecolonies_compatibility requires minecolonies_tweaks 3.33 or above*. Put the second file in too.
 - Compatibility is missing: the game starts, the join ends with the two screens above, the table then names only "Compatibility addon for MineColonies".
+
+**The game crashes while it starts** (happened on the owner's PC on 2026-12-24 with Compatibility 3.42 and Tweaks 3.30, twice in a row): the crash report then blames mods that have nothing to do with
+it, there it was *Waves* ("No value present", `waves.util.JsonHelpers.compareVersions`) with a hint about *Sable*. The real cause stands earlier in `logs/latest.log`: "Failed to register some entries"
+and "Adding duplicate value ... to registry". Cure: look into the folder `mods`, delete every `MineColonies_Compatibility...` and `MineColonies_Tweaks...` that is not one of the two files above, put those two in.
+With them the same game started and was on the server two minutes later.
 
 ## The server (lead)
 Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three modes:
