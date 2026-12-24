@@ -233,12 +233,13 @@ def gable_roof(c, x0, z0, x1, z1, y, ridge='x', overhang=1, roof=None, gable=Non
 
 
 def flat_roof(c, x0, z0, x1, z1, y, overhang=1, block=None, rim=None):
-    """Flat slab-edged roof like the HQ: a full layer at y overhanging the walls, a rim of slabs at y+1."""
+    """Flat roof like the motor pool: a full layer at y overhanging the walls by `overhang`, and a rim of slabs at y+1
+    on the wall line."""
     block = block or P['trim']
     rim = P['trim_slab'] if rim is None else rim
     c.fill((x0 - overhang, y, z0 - overhang), (x1 + overhang, y, z1 + overhang), block)
     if rim:
-        c.walls((x0 - overhang, y + 1, z0 - overhang), (x1 + overhang, y + 1, z1 + overhang), rim)
+        c.walls((x0, y + 1, z0), (x1, y + 1, z1), rim)          # the rim stands on the wall line, as on the motor pool
     return y + 1
 
 
@@ -536,3 +537,139 @@ def yard(c, x0, z0, x1, z1, g=0, height=3, post_every=4, gate=None, gate_w=3, fl
         for (x, z) in posts:
             c.fill((x, g + 1, z), (x, g + height + 1, z), P['trim'])
     return opening
+
+
+def bays_shell(c, x0, z0, x1, z1, g=0, bays=1, height=6, apron=1, front=3, floor=None):
+    """Motor-pool type (the airbase motor pool: two bays, height 8): a flat-roofed block whose whole south front (z1)
+    is open vehicle bays. Side and back walls cyan base + green terracotta up to g+height, full-height green partitions
+    between the bays, an iron-block lintel across each bay at g+height (so a bay opening is height-1 high), black/yellow
+    hazard threshold on the front line, polished-deepslate roof slab at g+height+1 with a slab rim.
+    The clear width x1-x0-1 must be bays*w + (bays-1). Returns {'roof': y, 'bays': [(xa, xb), ...], 'lintel': y}."""
+    inner = x1 - x0 - 1
+    w = (inner - (bays - 1)) // bays
+    if w * bays + (bays - 1) != inner:
+        raise ValueError('bays_shell: clear width %d does not divide into %d bays with 1-thick partitions' % (inner, bays))
+    roof_y = g + height + 1
+    ground(c, x0 - apron, z0 - apron, x1 + apron, z1 + max(apron, front), g, P['apron'], clear=roof_y - g + 2)
+    c.fill((x0, g, z0), (x1, g, z1), floor or P['apron'])
+    c.fill((x0 + 1, g + 1, z0 + 1), (x1 - 1, g + height, z1), AIR)
+    for x in (x0, x1):
+        c.fill((x, g + 1, z0), (x, g + 1, z1), P['base'])
+        c.fill((x, g + 2, z0), (x, g + height, z1), P['wall'])
+    c.fill((x0, g + 1, z0), (x1, g + 1, z0), P['base'])
+    c.fill((x0, g + 2, z0), (x1, g + height, z0), P['wall'])
+    spans, x = [], x0 + 1
+    for i in range(bays):
+        spans.append((x, x + w - 1))
+        x += w
+        if i < bays - 1:
+            c.fill((x, g + 1, z0), (x, g + height, z1), P['wall'])
+            x += 1
+    for (xa, xb) in spans:
+        c.fill((xa, g + height, z1), (xb, g + height, z1), P['metal'])
+        for xx in range(xa, xb + 1):
+            c.set(xx, g, z1, P['haz_b'] if (xx - x0 - 1) % 2 == 0 else P['haz_a'])
+    foundation(c, x0, z0, x1, z1, g)
+    flat_roof(c, x0, z0, x1, z1, roof_y)
+    return {'roof': roof_y, 'bays': spans, 'lintel': g + height}
+
+
+def bunker_shell(c, x0, z0, x1, z1, g=0, wall_h=3, front=2, cap=2, door_x=None):
+    """Ammunition-bunker type (the airbase bunkers: 7 x 11 outside, wall_h 3): a stone-brick room (floor at g, walls
+    g+1..g+wall_h, brick roof at g+wall_h+1 over the inside) buried under a stepped grass mound on the west, east and
+    north sides; the south front (z1) is a stepped polished-deepslate retaining wall with a wooden door in the middle.
+    The mound reaches wall_h cells out from the walls at its foot, so the footprint is (x0-wall_h .. x1+wall_h,
+    z0-wall_h .. z1+front). cap = grass layers above the roof (each one cell narrower). Inside: x0+1..x1-1,
+    z0+1..z1-1, y g+1..g+wall_h. Lighting is up to the caller (no windows). Returns {'top': highest y, 'door': (x, z)}."""
+    m = wall_h
+    # ground: keep the terrain under the mound, fill holes; pave a strip in front
+    c.fill((x0 - m, g, z0 - m), (x1 + m, g, z1), SOLID, over=False)
+    ground(c, x0 - m, z1 + 1, x1 + m, z1 + front, g, P['apron'], clear=wall_h + cap + 2)
+    foundation(c, x0 - m, z0 - m, x1 + m, z1, g)
+    # the room
+    c.fill((x0, g, z0), (x1, g, z1), P['heavy'])
+    c.fill((x0 + 1, g + 1, z0 + 1), (x1 - 1, g + wall_h, z1 - 1), AIR)
+    c.walls((x0, g + 1, z0), (x1, g + wall_h, z1), P['heavy'])
+    top = g + wall_h + 1
+    c.fill((x0 + 1, top, z0 + 1), (x1 - 1, top, z1 - 1), P['heavy'])
+    # the mound: slope on three sides, grass on the wall heads, cap layers over the roof
+    for k in range(1, wall_h + 1):
+        d = wall_h + 1 - k
+        y = g + k
+        c.fill((x0 - d, y, z0 - d), (x0 - 1, y, z1 - 1), P['grass'], over=False)
+        c.fill((x1 + 1, y, z0 - d), (x1 + d, y, z1 - 1), P['grass'], over=False)
+        c.fill((x0 - d, y, z0 - d), (x1 + d, y, z0 - 1), P['grass'], over=False)
+    for x in (x0, x1):
+        c.fill((x, top, z0), (x, top, z1 - 1), P['grass'])
+    c.fill((x0, top, z0), (x1, top, z0), P['grass'])
+    for j in range(1, cap + 1):
+        if x0 + j > x1 - j or z0 + j > z1 - 1:
+            break
+        c.fill((x0 + j, top + j, z0 + j), (x1 - j, top + j, z1 - 1), P['grass'])
+        hi = top + j
+    else:
+        hi = top + cap
+    c.fill((x0 - m, g + 1, z0 - m), (x1 + m, hi + 1, z1), AIR, over=False)      # open sky over the slopes
+    # the front: stepped deepslate retaining wall
+    for k in range(1, wall_h + 1):
+        d = wall_h + 1 - k
+        c.fill((x0 - d, g + k, z1), (x1 + d, g + k, z1), P['trim'])
+    c.fill((x0, top, z1), (x1, top, z1), P['trim'])
+    for j in range(1, cap + 1):
+        if x0 + j > x1 - j:
+            break
+        c.fill((x0 + j, top + j, z1), (x1 - j, top + j, z1), P['trim'])
+    dx = (x0 + x1) // 2 if door_x is None else door_x
+    c.fill((dx, g + 1, z1), (dx, g + 2, z1), AIR)
+    door(c, dx, g + 1, z1, 'north')
+    return {'top': hi, 'door': (dx, z1)}
+
+
+def tech_shell(c, x0, z0, x1, z1, g=0, wall_h=5, apron=1, front=2, floor=None, band=True):
+    """Technical type (fuel tanks, control-tower shaft): white concrete walls with one red band course directly under
+    the top course, polished-andesite floor, flat polished-deepslate roof slab with a slab rim.
+    Inside: x0+1..x1-1, z0+1..z1-1, y g+1..g+wall_h. Returns {'roof': y, 'band': y of the red course}."""
+    roof_y = g + wall_h + 1
+    ground(c, x0 - apron, z0 - apron, x1 + apron, z1 + max(apron, front), g, P['apron'], clear=roof_y - g + 2)
+    c.fill((x0, g, z0), (x1, g, z1), floor or P['floor_work'])
+    c.fill((x0 + 1, g + 1, z0 + 1), (x1 - 1, g + wall_h, z1 - 1), AIR)
+    c.walls((x0, g + 1, z0), (x1, g + wall_h, z1), P['tech'])
+    by = g + wall_h - 1
+    if band:
+        c.walls((x0, by, z0), (x1, by, z1), P['band'])
+    foundation(c, x0, z0, x1, z1, g)
+    flat_roof(c, x0, z0, x1, z1, roof_y)
+    return {'roof': roof_y, 'band': by}
+
+
+def disk(d):
+    """Cells (dx, dz) of a round footprint of odd diameter d, centred on (0, 0): 5 -> rows 3,5,5,5,3; 7 -> 3,5,7,7,7,5,3."""
+    if d % 2 != 1:
+        raise ValueError('disk: diameter must be odd')
+    r = (d - 1) // 2
+    lim = (r + 0.5) ** 2
+    return [(dx, dz) for dx in range(-r, r + 1) for dz in range(-r, r + 1) if dx * dx + dz * dz <= lim]
+
+
+def tank(c, cx, g, cz, d=7, h=7, ladder_side='west', vent=True, band=True, hollow=True):
+    """Round white storage tank or silo like the fuel farm's (d 7, h 7): stands on the ground layer g (courses g+1 ..
+    g+h), closed bottom and top, a red band one course under the top, a ladder up one side to the top, a smooth-stone
+    slab vent in the middle of the top. hollow=False fills it solid (cheaper to reason about, dearer to build).
+    Returns the list of top cells [(x, y, z)]."""
+    cells = set(disk(d))
+    ring = {p for p in cells if any((p[0] + a, p[1] + b) not in cells for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    for k in range(1, h + 1):
+        y = g + k
+        use = cells if (k in (1, h) or not hollow) else ring
+        for (dx, dz) in cells:
+            if (dx, dz) in use:
+                c.set(cx + dx, y, cz + dz, P['band'] if (band and k == h - 1 and (dx, dz) in ring) else P['tech'])
+            else:
+                c.set(cx + dx, y, cz + dz, AIR)
+    r = (d - 1) // 2
+    if ladder_side:
+        ox, _, oz = DIRS[ladder_side]
+        ladder(c, cx + ox * (r + 1), g + 1, g + h, cz + oz * (r + 1), ladder_side)
+    if vent:
+        slab(c, cx, g + h + 1, cz, P['apron_slab'])
+    return [(cx + dx, g + h, cz + dz) for (dx, dz) in sorted(cells)]
