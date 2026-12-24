@@ -1,20 +1,25 @@
 {
- "name": "proof-1",
+ "name": "base-phase1",
  "base": {
-  "land": 17800574430,
-  "about": "the real world on 24 Dec 1:14 PM Pacific, server stopped, finished phase 1; WITHOUT the colony's data and the packs' records",
-  "until": "2026-12-25T21:14:49Z",
-  "name": "land"
+  "land": 17796989277,
+  "about": "the real world on 24 Dec 12:00 PM Pacific, server stopped, before phase 1 (nothing of ours in it)",
+  "until": "2026-12-25T19:59:49Z",
+  "name": "before"
  },
  "commands": [
-  "console time query daytime => The time is",
-  "wait 30",
-  "console sable info @e"
+  "function terra:start",
+  "console save-all flush => Saved the game",
+  "function hill:start",
+  "console save-all flush => Saved the game",
+  "colony start",
+  "colony people 20",
+  "wait 150",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 20,
+ "minutes": 40,
  "save_world": true,
  "files": [],
- "sent": "2026-12-24 21:53:40"
+ "sent": "2026-12-24 21:56:28"
 }
