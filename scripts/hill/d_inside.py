@@ -85,6 +85,12 @@ class Inside:
             if lot['e']['where'] != 'underground': continue
             r = lot['rect']; m = (d.xx >= r[0]) & (d.xx <= r[2]) & (d.zz >= r[1]) & (d.zz <= r[3]); e = m & ((d.xx == r[0]) | (d.xx == r[2]) | (d.zz == r[1]) | (d.zz == r[3])); z, x = np.nonzero(e & (d.fy >= 0)); T[d.fy[z, x], z, x] = v.id('light_gray_concrete')
         d.paint_roads([r for r in d.roads if not r.get('outside')], d.fy, d.fy >= 0)
+        v = d.v; q = 69 - v.y0                                         # the owner's big torch stands in a street: a small light square round its foot, so that a driver sees it and it looks meant
+        for z, x in np.argwhere(v.sc.named(['torchmaster:megatorch', 'megatorch'])[v.B[q]] & d.roadmask).tolist():
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    if d.roadmask[z + a, x + b] and d.fy[z + a, x + b] == q - 1 and not d.PROT[q - 1, z + a, x + b] and v.T[q - 1, z + a, x + b] != v.id(STYLE['lamp']): v.T[q - 1, z + a, x + b] = v.id(STYLE['street']['edge'])
+            d.notes.append('a big torch stands in a street at %d 69 %d: it stays, a light square round its foot' % (x + v.x0, z + v.z0))
 
     def paint_roads(d, roads, fy, ok, half_y=None):
         """fy = index of the deck block per column; half_y (outside roads) marks columns whose deck is a bottom slab"""

@@ -31,8 +31,9 @@ LIFE = [  # things against the walls: (kind, x, z of the north-west corner, side
 PARKING = dict(x0=-1236, x1=-1226, rows=(4832, 4838, 4845))      # white lines of the parking bays in the south bay of tunnel 1
 SIGNS = [  # (x, y, z, side the sign looks to, lines): wall signs on the pillars
     (-1218, 71, 4848, 'west', ['MOTOR POOL', 'park here']), (-1207, 70, 4765, 'south', ['OLD RAILS', 'left as', 'they were']), (-1236, 71, 4777, 'east', ['OLD CELLAR', 'two chests', 'in the floor'])]
-VERGES = [(-1194, 4873, -1162, 4875, 69), (-1162, 4866, -1162, 4872, 69)]                       # the thin ridge of earth between the yard's plates and the headquarters street becomes a level green verge (x0, z0, x1, z1, y of the grass)
+VERGES = [(-1195, 4873, -1162, 4875, 69), (-1162, 4866, -1162, 4872, 69), (-1195, 4867, -1193, 4872, 68)]     # the thin ridge of earth between the yard's plates and the headquarters street becomes a level green verge (x0, z0, x1, z1, y of the grass)
 YARD_PATH = dict(x0=-1192, x1=-1190, z_step=4873, z=(4874, 4875), y=69)      # a short paved way across it, with a half step up from the yard
+CORNER = (-1195, 4867, -1193, 4872)                              # in front of the south end of the main gate: a wild shrub on a step of earth goes, the ground becomes level with the paving (x0, z0, x1, z1)
 HANGING = [(-1171, 71, 4872)]                                    # one block of natural grass that hangs in the air where the ridge was dug away: goes with the ridge
 GATE_PARK = (-1201, 4857, -1199, 4859)                         # the middle of the Humvee that stands in the main gate opening (copy of 04:22: -1199.4, 4858.8) and one block round it: nothing is built into it there
 STRIP = dict(x0=-1195, x1=-1189, z0=4853, z1=4866)               # between the main gate and the plates of the yard: natural ground becomes paving as wide as the gate; placed blocks stay

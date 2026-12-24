@@ -46,7 +46,7 @@ say "=== hill cycle $N ($MODE) start; pack $(python3 -c "import json;print(json.
 until mkdir $S/lab.lock.d 2>/dev/null; do sleep 5; done; echo "hill $(date -u +%T)" > $S/lab.lock.d/owner; MINE=1; say "lock taken"
 free -m | sed -n 2p; rm -f $R/console.txt
 rm -rf $D/world; mkdir -p $D/world/region $D/world/entities $D/world/sublevels $D/world/datapacks $D/world/data
-W=${WORLD:-$S/runs/6/world}; cp $W/region/*.mca $D/world/region/; cp $W/entities/*.mca $D/world/entities/; cp $W/sublevels/* $D/world/sublevels/ 2>/dev/null; cp -r $W/data/. $D/world/data/
+W=${WORLD:-$S/runs/6/world}; cp $W/region/*.mca $D/world/region/; cp $W/entities/*.mca $D/world/entities/; cp $W/sublevels/* $D/world/sublevels/ 2>/dev/null; cp -r $W/data/. $D/world/data/; rm -f $D/world/data/chunks.dat
 cp $S/fresh/level.dat $D/world/; cp $P/hill_pack.zip $D/world/datapacks/; cp ${AIRZIP:-$S/runs/6/airbase_terrain.zip} $D/world/datapacks/airbase_terrain.zip
 sed -i 's/^max-tick-time=.*/max-tick-time=60000/; s/^server-port=.*/server-port=25597/' $D/server.properties
 say "world = $W (after the airbase run); zip sha256 $(sha256sum $R/hill_pack.zip | cut -c1-64)"
@@ -72,9 +72,12 @@ expect(){ local label="$1" to="$2" pat="$3" cmd="$4" m t=0 hit=1 new
   return $hit
 }
 has(){ echo ",$MODE," | grep -q ",$1,"; }
-noforce(){ run "forceload query ($1)" 20 'orce loaded' 'forceload query'; echo "$OUT" | grep -aq 'No force loaded' && say "PASS: no chunk stays forced ($1)" || { say "TEST FAILED: FORCELOADS LEFT: $1"; RES=FAILED; }; }
+PAD='forceload add -1216 4848 -1169 4879'; PADLIST='[-74, 303][-74, 304][-75, 303][-75, 304][-76, 303][-76, 304]'       # six chunks round the owner's pad are loaded by hand, as if he stood there: the pack must leave exactly these
+noforce(){ run "forceload query ($1)" 20 'orce loaded' 'forceload query'; [ "$(echo "$OUT" | grep -a 'orce loaded' | grep -aoE '\[-?[0-9]+, -?[0-9]+\]' | sort | tr -d '\n')" = "$PADLIST" ] && say "PASS: only the owner's six chunks are forced ($1)" || { say "TEST FAILED: FORCELOADS WRONG: $1"; RES=FAILED; }; }
+unall(){ run "$1" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2; q "$PAD" 1; }
+vehicles(){ run "assembled vehicles ($1)" 20 'sub-levels' 'sable info @e[x=-1300..-900,z=4500..5150]' 24; VEH=$(echo "$OUT" | grep -ao 'Found [0-9]* sub-level' | grep -o '[0-9]*' | tail -1); VEH=${VEH:-0}; }
 run "datapack list" 20 'data pack' 'datapack list'; echo "$OUT" | grep -aq 'hill_pack' || { say "PACK NOT LISTED"; RES=FAILED; }
-noforce before
+run "the owner's pad is loaded by hand" 30 'Marked|orce load' "$PAD"; sleep 10; noforce before; vehicles before; V0=$VEH; say "vehicles before: $V0"
 # inner functions typed by hand must do nothing: a gravel cell of the first step stays gravel
 run "forceload a gravel cell" 30 'Marked|orce load' 'forceload add -1269 4873'; sleep 4; q 'function hill:s_g0' 1; q 'function hill:tick' 1
 run "gravel still there?" 20 'Test passed|Test failed' 'execute if block -1269 72 4873 minecraft:gravel'; echo "$OUT" | grep -aq 'Test passed' && say "PASS: an inner function typed by hand does nothing" || { say "TEST FAILED: an inner function typed by hand changed the world"; RES=FAILED; }
@@ -99,7 +102,7 @@ fi
 run "forceload zoo" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 15
 q 'summon minecraft:cow -1210.5 70 4800.5 {Tags:["hizoo"],PersistenceRequired:1b}'; q 'summon minecraft:pig -1225.5 70 4700.5 {Tags:["hizoo"],PersistenceRequired:1b}'; q 'summon minecraft:zombie -1250.5 70 4860.5 {Tags:["himon"],PersistenceRequired:1b,ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}'; q 'summon minecraft:skeleton -1211.5 70 4830.5 {Tags:["himon"],PersistenceRequired:1b}'
 run "items before" 20 'Test passed|Test failed' 'execute if entity @e[type=minecraft:item]'; I0=$(count); I0=${I0:-0}
-q 'data modify storage hilltest m set value 1b'; run "forceload remove zoo" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 3
+q 'data modify storage hilltest m set value 1b'; unall "forceload remove zoo"; sleep 1
 M0=$(stat -c %s $D/out.txt); T0=$(date +%s.%N)
 if has hard; then
   expect "start (the server will be killed right after the Done line)" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; sleep 2
@@ -107,9 +110,9 @@ if has hard; then
   boot 1; m0=$(stat -c %s $D/out.txt); for i in $(seq 1 90); do sleep 1; tail -c +$((m0+1)) $D/out.txt | grep -a '\[Hill\]' | grep -aqE 'Done\. Self-check passed|PROBLEM|STOPPED' && break; done
   say "what the pack says by itself after the restart (within $i s):"; grep -a '\[Hill\]' $D/out.txt | sed 's/.*\[Not Secure\] //' | cut -c1-300 | sed 's/^/    SAY: /' | head -20
   run "forceload to look at the record" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 12
-  expect "start after the crash: says that parts are missing, or that it is built" 30 'PROBLEM: my record says|Already built|Already running|Done\. Self-check passed' 'function hill:start'; run "forceload remove that" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
+  expect "start after the crash: says that parts are missing, or that it is built" 30 'PROBLEM: my record says|Already built|Already running|Done\. Self-check passed' 'function hill:start'; unall "forceload remove that"
   expect "reset after the power cut" 15 '\] Reset\.' 'function hill:reset'; expect "start again after the power cut" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
-  sleep 2; noforce "after the power cut"
+  q "$PAD" 2; noforce "after the power cut"
 elif has crash; then
   expect "start (to be interrupted)" 120 'Area loaded. Building' 'function hill:start'; sleep 4; run "step reached" 10 'has [0-9]+|none is set' 'scoreboard players get step hil'; stopserver
   say "--- the server is started again and left alone"; boot 1; expect "the interrupted run finishes by itself" 300 'Done\. Self-check passed|PROBLEM' ''; grep -aq 'Done\. Self-check passed' $D/out.txt || RES=FAILED
@@ -141,13 +144,13 @@ door(){ local n="$1" x=$2 z=$3 bx=$4 bz=$5 f=$6 top=$7
   run "door $n closed again?" 20 'Test passed|Test failed' "execute if block $x 69 $z minecraft:iron_door[open=false]"; echo "$OUT" | grep -aq 'Test passed' && say "PASS: and it closes again ($n)" || { say "TEST FAILED: the door stays open ($n)"; RES=FAILED; }
 }
 door "east, outside" -1164 4795 -1163 4795 north polished_deepslate; door "east, inside" -1164 4795 -1165 4796 west polished_deepslate; door "main, outside" -1197 4849 -1196 4849 north sea_lantern; door "main, inside" -1197 4849 -1198 4850 west sea_lantern
-run "forceload remove look" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
+unall "forceload remove look"; vehicles after; [ "$VEH" = "$V0" ] && say "PASS: $VEH vehicles as before" || { say "TEST FAILED: vehicles $V0 before, $VEH after"; RES=FAILED; }
 run "storage" 20 'storage|Storage' 'data get storage hill:base'
 if has second; then
   expect "second start must refuse" 15 'Already built' 'function hill:start'
   run "forceload the halls" 30 'Marked|orce load' 'forceload add -1312 4672 -1121 4927'; sleep 12; expect "second start with the halls loaded must refuse too" 15 'Already built' 'function hill:start'
   q 'setblock -1227 82 4730 minecraft:stone' 1; expect "a hill that is not there must not be called built" 15 'PROBLEM: my record says' 'function hill:start'; q 'setblock -1227 82 4730 minecraft:deepslate_tiles' 1
-  expect "with the block back it is built again" 15 'Already built' 'function hill:start'; run "forceload remove the halls" 30 'Unmarked|orce load' 'forceload remove -1312 4672 -1121 4927'; sleep 2
+  expect "with the block back it is built again" 15 'Already built' 'function hill:start'; unall "forceload remove the halls"
   expect "reset, typed in the Nether" 15 '\] Reset\.' 'execute in minecraft:the_nether run function hill:reset'
   expect "start again after reset only checks and repairs" 300 'Done\. Self-check passed|PROBLEM|STOPPED' 'function hill:start'; tail -30 $D/out.txt | grep -a '\[Hill\]' | grep -aq 'Done\. Self-check passed' || { say "TEST FAILED: no Done line"; RES=FAILED; }
   sleep 2; noforce "after the second run"

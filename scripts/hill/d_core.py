@@ -77,6 +77,7 @@ class Core:
         d.NOGO = (d.xx[None] >= LAY.YARD_X) & (d.xx[None] <= -1163) & (d.zz[None] >= 4843) & (d.zz[None] <= LAY.YARD_Z1) & (d.YW >= 40)
         d.NOGO |= (d.xx[None] >= LAY.TERRACE_X) & (d.xx[None] <= -1180) & (d.zz[None] >= 4812) & (d.zz[None] <= 4830) & (d.YW >= 75)
         q = LAY.STRIP; d.STRIP = (d.xx >= q['x0']) & (d.xx <= q['x1']) & (d.zz >= q['z0']) & (d.zz <= q['z1']); d.STRIP &= ~(built[v0(v, 68)] & ~d.PLUG[v0(v, 68)]); d.NOGO &= ~(d.STRIP[None] & (d.YW >= 66) & (d.YW <= 69))
+        q = LAY.CORNER; d.NOGO &= ~(((d.xx >= q[0]) & (d.zz >= q[1]) & (d.xx <= q[2]) & (d.zz <= q[3]))[None] & (d.YW >= 66) & (d.YW <= 80))
         for hx, hy_, hz in LAY.HANGING:
             if v.inside(hx, hy_, hz) and k[hy_ - v.y0, hz - v.z0, hx - v.x0] == C_GROUND and k[hy_ - 1 - v.y0, hz - v.z0, hx - v.x0] == C_AIR: d.NOGO[hy_ - v.y0, hz - v.z0, hx - v.x0] = False; d.gh[hz - v.z0, hx - v.x0] = max(np.nonzero(d.natural[:hy_ - v.y0, hz - v.z0, hx - v.x0])[0])
         d.ROAD0 = np.zeros((v.nz, v.nx), bool); d.road_old = {}

@@ -74,7 +74,20 @@ class Outside:
         for X in range(q['x0'], q['x1'] + 1):
             d.S_(X, q['y'], q['z_step'], SLAB('smooth_stone_slab'))
             for Z in q['z']: d.S_(X, q['y'], Z, 'smooth_stone')
-        d.apron_walls(); d.retain(); d.road_walls(); d.barriers_out(); d.furnish()
+        d.apron_walls(); d.retain(); d.road_walls(); d.barriers_out(); d.furnish(); d.branch_ends()
+
+    def branch_ends(d):
+        """the trees beside a gate lost the leaves in front of it (the airbase cut them): a bare end of a branch that looks at the viewer becomes leaves of the same tree"""
+        v = d.v; T = v.T; st = v.states; done = []
+        for g in LAY.GATES:
+            s = next(q for q in d.sp if q.id == g['door']); xf = s.box[3]; t0, t1 = g['span']; m = v.zeros(); v.box(m, [xf + 1, 74, t0 - 6, min(xf + 8, -1142), g['top'] + 14, t1 + 6])
+            for y, z, x in np.argwhere(m & (d.k == C_LOG) & (T == v.B) & ~d.PROT).tolist():
+                q = (0, 1) if 'axis=x' in st[T[y, z, x]] else (1, 0) if 'axis=z' in st[T[y, z, x]] else None
+                if q is None: continue
+                a, b = st[T[y, z + q[0], x + q[1]]], st[T[y, z - q[0], x - q[1]]]; near = [st[T[y + e, z + f, x + h]] for e, f, h in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+                leaf = [w for w in near if klass(w) == C_LEAF and 'persistent' in w]
+                if leaf and {klass(a), klass(b)} == {C_AIR, C_LOG}: T[y, z, x] = v.id(leaf[0].replace('persistent=false', 'persistent=true')); done.append((x + v.x0, y + v.y0, z + v.z0))
+        if done: d.notes.append('bare branch ends beside the gates turned to leaves: %s' % done)
 
     def apron_walls(d):
         """walls in front of the bare rock on both sides of the forecourt at the east gate, stepping down with the bank"""
