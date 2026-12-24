@@ -15,7 +15,7 @@ Land it started from ("before" for your checker): `S/base/phases/labfarm/base/ph
 **Commands**, typed by the test player (operator, survival, stands on the iron pad, cannot be hurt):
 | command | what happens |
 |---|---|
-| `function x:start`, `colony start` | typed, then waits (at most 15 min) for `[Name] Done` / `Already built` (colony: people moved in, all buildings stand); STOPPED, PROBLEM, Not started = FAIL. Time, longest tick and every chat line are written down |
+| `function x:start`, `colony start` | typed, then waits (at most 15 min) for `[Name] Done` / `Already built` (colony: people moved in, all buildings stand); STOPPED, PROBLEM, Not started, or 5 minutes without any line = FAIL. Time, longest tick and every chat line are written down |
 | `<command> => <regex>` | the same with your own end words: `colony start => Now stop the server` |
 | any other command | typed, 4 seconds for the answer; `expect <regex>` after it checks the answer |
 | `console <command>` | typed into the server console (also with ` => <regex>`) |
@@ -26,4 +26,5 @@ Land it started from ("before" for your checker): `S/base/phases/labfarm/base/ph
 | `snap one`, `dress sweep q.txt a.txt`, `run my.py`, `sh <line>` | keep the land as it is now; questions of the lab mod (sweep, cells, spawn, shapes, ents); your own driver (it gets `farm`); a shell line |
 **Options**: `--base phase1` (default: finished phase 1, living colony of 20) or `real` (land of the REAL server 1:37 PM with the owner's changes, colony alive on it; tests sent before 22:23 UTC had two chunks of the pump yard, x -1200..-1169 z 4864..4879, in a wrong place: repeat those), `before`, `land`, or the name of an earlier test (start phase 3 from your finished phase 2); `--stand x,y,z`; `--check "<shell line>"` after the stop (`$WORLD` `$BEFORE` `$OUT`, exit 0 = PASS, numpy is there); `--file <file or folder>`; `--style <folder>`; `--minutes 40`; `--no-wait`.
 **Always checked**: our files load without a line of trouble (with the game's reason), no chunk stays forced, the colony is complete, clean stop. `$F --list` = what runs, which worlds there are; all finished tests in one list: `S/base/phases/labfarm/all-tests.tsv`.
+**Faults that come only sometimes** (rel-a5: one evening in four stopped at a grass block that had turned to dirt): before you call a pack finished, send the same test 3 or 4 times under different names (`for i in 1 2 3 4; do nohup $F hall-9-$i ... & done`).
 **THE REPOSITORY IS PUBLIC.** farm.sh reads every file before it goes out and refuses player names, addresses, jars and world files. Never go round it, never put anything of the mods into a job. Trouble with the farm: one line into `S/base/phases/labfarm/trouble.md`. When the line is long, a rehearsal of the release tester (name `rel-...`) goes first: please keep that name for him, and put several questions into one test instead of many small ones.
