@@ -1,22 +1,31 @@
 {
- "name": "rel-f1",
+ "name": "colony-real-1",
  "base": {
   "world": 17804282442,
-  "land": 17802808486,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/live/real2",
-  "until": "2026-12-25T21:37:24Z",
-  "about": "the REAL land of 24 Dec 1:37 PM Pacific with everything the owner has changed, with the colony data and the records of phase1",
-  "name": "real"
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "run rel/farmdrive.py evening,morning,day --typed --watch 60"
+  "colony start => Make your base safe tonight",
+  "colony",
+  "colony report",
+  "console tick query",
+  "wait 60",
+  "colony start => All 57 buildings|Not complete|not begun yet"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
+ "minutes": 40,
  "save_world": true,
  "files": [
-  "greathall_pack.zip"
+  "colony_pack.zip",
+  "colony_base.js",
+  "camp_pack.zip",
+  "greathall_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-24 22:19:20"
+ "sent": "2026-12-24 22:20:46"
 }
