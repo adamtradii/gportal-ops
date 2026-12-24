@@ -13,7 +13,9 @@ from collections import deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpio  # noqa: E402
 from canvas import Canvas, REG, AIR, KEEP, SOLID, FLUID, DIRS, HORIZ, OPP, CW, parse, fmt  # noqa: E402
-from export import HUT_TE_ID  # noqa: E402
+
+HUT_TE_ID = {'minecolonies:blockhutwarehouse': 'minecolonies:warehouse', 'minecolonies:blockhutenchanter': 'minecolonies:enchanter',
+             'minecolonies:blockhutplantationfield': 'minecolonies:plantationfield', 'minecolonies:blockhutfield': 'minecolonies:scarecrow'}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLACEHOLDER = {KEEP, SOLID, FLUID, 'structurize:blocktagsubstitution'}
@@ -149,8 +151,8 @@ def check_structure(v):
         if n in (AIR,) or (n in PLACEHOLDER and n != 'structurize:blocktagsubstitution'):
             v.err('tile_entities', 'tile entity %s on %s' % (t.get('id'), n), pos)
     name = os.path.basename(v.rel)[:-len('.blueprint')]
-    if b.name != name:
-        v.warn('name', 'name tag %r != file base name %r' % (b.name, name))
+    if b.name and not (b.name == name or b.name.endswith('/' + v.rel)):      # the mod ignores this tag (R1), but it should not lie
+        v.warn('name', 'name tag %r is neither the file name nor its path in the pack' % b.name)
 
 
 def hut_tags(v):
