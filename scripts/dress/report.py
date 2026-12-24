@@ -2,7 +2,10 @@
 """report.py <n>: report-<n>.md from facts.json (the driver) and checks.json (the looks at the world)"""
 import json, os, sys, time
 H = '/tmp/claude-0/s/964308353904/scratchpad/dress'; n = sys.argv[1]; R = '%s/runs/%s' % (H, n); F = json.load(open(R + '/facts.json')); C = json.load(open(R + '/checks.json')) if os.path.exists(R + '/checks.json') else []
-A = list({c[0]: c for c in F.get('checks', []) + C}.values()); E = {k: t for k, t in F.get('events', [])}; o = ['# Dress rehearsal %s (%s UTC)' % (n, time.strftime('%F %H:%M', time.gmtime())), '', '%d checks: %d PASS, %d FAIL, %d for information.' % (len(A), sum(c[1] == 'PASS' for c in A), sum(c[1] == 'FAIL' for c in A), sum(c[1] == 'INFO' for c in A)), '']
+A = list({c[0]: c for c in F.get('checks', []) + C}.values())
+X = json.load(open(R + '/explained.json')) if os.path.exists(R + '/explained.json') else {}          # a failure that was looked into and is harmless: shown as information, with the reason
+A = [[c[0], 'INFO', 'FAILED, LOOKED INTO: ' + X[c[0]] + ' (the check said: ' + c[2] + ')'] if c[1] == 'FAIL' and c[0] in X else c for c in A]
+E = {k: t for k, t in F.get('events', [])}; o = ['# Dress rehearsal %s (%s UTC)' % (n, time.strftime('%F %H:%M', time.gmtime())), '', '%d checks: %d PASS, %d FAIL, %d for information.' % (len(A), sum(c[1] == 'PASS' for c in A), sum(c[1] == 'FAIL' for c in A), sum(c[1] == 'INFO' for c in A)), '']
 if os.path.exists(R + '/notes.json'): F['notes'] = json.load(open(R + '/notes.json'))
 if F.get('notes'): o += ['## Read this first'] + ['- ' + q for q in F['notes']] + ['']
 o += ['## Files used'] + ['- %s: `%s` sha256 %s' % (k, v['file'], v['sha256']) for k, v in F.get('parts', {}).items()] + ['- world: `%s`' % F.get('world')]

@@ -5,13 +5,14 @@
   stop1    the server is stopped in the middle of the airbase, started again; stopped in the middle of the hill, started again
   stop2    (goes on from stop1) stopped in the middle of the buildings, started again; the base must be complete
   killdone the server is cut off two seconds after the Done line of the hill, then: what the game says, repair, buildings
+  handbook everything the owner's handbook tells him to type, on the finished base, with a friend
   kill     the server is cut off (no save) in the middle of the airbase, then of the hill, then of the buildings"""
 import json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rehearse as R
 from labsrv import S
 
-T = R.PLAYER; U = 'Friend'
+T = R.PLAYER; U = 'Friend'; OUTSIDE = (-1180.5, 68, 5030.5)          # natural ground south of the colony's border
 
 
 class M(R.Run):
@@ -175,6 +176,50 @@ class M(R.Run):
             st = self.colony_list('killdone'); self.check('E3 the buildings after the crash', ok and bool(l) and bool(st) and len(st[0]['buildings']) == 13, '%s; buildings %d' % (tail(l), len(st[0]['buildings']) if st else 0)); l, _ = self.see('function terra:start', r'\[Airbase\] (Done\. Self-check|PROBLEM|STOPPED|Already built)', 300, note='(does he break something with it?)'); self.log('airbase command afterwards: ' + tail(l)); self.forced('after the crash')
         finally:
             self.end('killdone2'); shutil.rmtree(self.r + '/world_repaired', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_repaired')
+
+    def handbook(self):
+        """everything the owner's handbook tells him to type, on the finished base after the restart, with a friend beside him"""
+        import html; s = self.srv; shutil.copy(R.H + '/labmod/dresslab.jar', self.lab + '/mods/.new'); os.replace(self.lab + '/mods/.new', self.lab + '/mods/dresslab.jar')
+        book = html.unescape(re.sub(r'src="data:[^"]*"', '', open(S + '/handbook/index.html', encoding='utf-8').read())); tp = list(dict.fromkeys(re.findall(r'/tp @s (-?\d+ -?\d+ -?\d+)', book))); num = lambda l: [float(v) for v in re.findall(r'(-?\d+\.\d+)d', str(l))[-3:]]
+        did = lambda q: str(s.ask('dress ' + q, r'DRESS (?:dig|put|use) .*(?:BROKEN|REFUSED|PLACED|WINDOW)|failed', 10)).split('DRESS/]: ')[-1].strip()
+        try:
+            self.opened(); self.recorder(False) if getattr(self, 'rec', None) else None; bad = []
+            for q in tp:
+                s.cmd('lab as %s tp @s %s' % (T, q)); time.sleep(1.6); w = num(s.ask('data get entity %s Pos' % T, r'entity data', 10)); x = [int(v) for v in q.split()]; f = self.r + '/ents_tp.txt'; os.path.exists(f) and os.remove(f); s.ask('dress ents -1320 30 4560 -950 200 5130 ' + f, r'DRESS ents|failed', 30); e = [l.rstrip('\n').split('\t') for l in open(f)] if os.path.exists(f) else []; wall = any(len(k) > 7 and k[7] == T and k[6] == 'in_wall' for k in e)
+                if len(w) < 3 or abs(w[0] - x[0] - .5) > 1.2 or abs(w[1] - x[1]) > .6 or abs(w[2] - x[2] - .5) > 1.2 or wall: bad.append((q, w, 'in a wall' if wall else ''))
+            self.safe(T); self.check('H1 the %d places of the handbook' % len(tp), not bad, 'typed as printed, looked where he stands: wrong %s' % (bad or 'none')); self.goto(*R.PAD)
+            l, c = self.see('colony status', r'All 13 buildings stand', 20); self.check('H2 /colony status', bool(l) and sum('] + ' in b for a, b, k in c) == 13, '%d plus signs, %s' % (sum('] + ' in b for a, b, k in c), tail(l)))
+            s.ask('lab join %s survival' % U, r'LAB joined', 60); self.goto(-1183.5, 70, 4906.5, U); hall = (-1184, 69, 4906); rack = self.a_rack(); before = [did('dig %s %d %d %d' % (U, *hall)), did('put %s %d %d %d minecraft:oak_planks' % (U, *hall)), did('use %s %d %d %d' % (U, *rack))]; [self.log('      friend, before: ' + q) for q in before]
+            l, c = self.see('colony friends', r'CHAT to %s: \[Base\]' % T, 20); time.sleep(2); after = [did('use %s %d %d %d' % (U, *rack)), did('put %s %d %d %d minecraft:oak_planks' % (U, *hall)), did('dig %s %d %d %d' % (U, hall[0], hall[1] + 1, hall[2]))]; [self.log('      friend, after: ' + q) for q in after]
+            self.check('H3 a friend before /colony friends', 'REFUSED' in before[0] and 'REFUSED' in before[1] and 'NO WINDOW' in before[2], 'break, place, open a shelf in the depot: %s' % [re.sub(r'.*(BROKEN|REFUSED|PLACED|WINDOW OPEN|NO WINDOW).*', r'\1', q) for q in before]); self.check('H4 a friend after /colony friends', 'WINDOW OPEN' in after[0] and 'PLACED' in after[1] and 'BROKEN' in after[2], '%s; open a shelf, place, break: %s' % (tail(l), [re.sub(r'.*(BROKEN|REFUSED|PLACED|WINDOW OPEN|NO WINDOW).*', r'\1', q) for q in after]))
+            n0 = self.colony_list('hb')[0]['people']; l, c = self.see('colony people 21', r'CHAT to %s: \[Base\]' % T, 30); time.sleep(6); n1 = self.colony_list('hb')[0]['people']; self.check('H5 /colony people 21', n1 == 21, '%d people before, %d after; %s' % (n0, n1, tail(l)))
+            l, c = self.see('colony supply', r'CHAT to %s: \[Base\]' % T, 30); self.check('H6 /colony supply', bool(l), tail(l)); l, c = self.see('colony raids on', r'CHAT to %s: \[Base\]' % T, 20); l2, c2 = self.see('colony raids off', r'CHAT to %s: \[Base\]' % T, 20); self.check('H7 raids on and off', bool(l and l2), tail(l) + ' ' + tail(l2))
+            l, c = self.see('minecolonies colony claim 1 2 true', r'CHAT to %s' % T, 20); self.check('H8 the border command', bool(l) and 'nknown' not in l and 'ncorrect' not in l, tail(l))
+            self.boom('H9 no craters inside the border', -1180.5, 69, 4926.5, False); self.boom('H9b outside the border TNT does break blocks (the counter-test)', *OUTSIDE, True); self.goto(*R.PAD); m = s.size(); s.cmd('lab as %s function grassland:start' % T); time.sleep(3); q = [b for a, b, k in self.chat(m)]; self.check('H10 the old command is gone after the second stop', any('nknown function' in b or 'nknown' in b for b in q) and not any('rassland]' in b for b in q), '%s' % (q[:3] or 'no answer'))
+            l, c = self.see('colony report', r'Crew quarters', 20); self.goto(*R.PAD); l, c = self.see('minecolonies colony raid 1 now', r'CHAT to %s' % T, 20, note='(he wants a fight)'); t0 = time.time(); seen = 0; low = {}
+            while time.time() - t0 < 170 and self.time_left(60):
+                time.sleep(20); f = self.r + '/ents_raid.txt'; os.path.exists(f) and os.remove(f); s.ask('dress ents -1420 30 4560 -950 200 5130 ' + f, r'DRESS ents|failed', 30); e = [k.split('\t')[0] for k in open(f)] if os.path.exists(f) else []; r_ = [k for k in e if k.startswith('minecolonies:') and k.split(':')[1] not in ('citizen', 'visitor', 'mc_normal_arrow', 'sittingentity', 'fishhook')]; seen = max(seen, len(r_)); c0 = self.colony_list('hb'); self.log('      %d s: raiders %d %s, people %d' % (time.time() - t0, len(r_), sorted(set(r_)), c0[0]['people'] if c0 else -1))
+                if seen and not r_: break
+            c0 = self.colony_list('hb'); self.check('H11 an attack on command', bool(c0) and c0[0]['people'] >= n1, '%s; most raiders at once %d; people afterwards %d of %d' % (tail(l), seen, c0[0]['people'] if c0 else -1, n1))
+        finally: self.end('handbook')
+
+    def a_rack(self):
+        """a shelf in the supply depot, as the saved world has it"""
+        sys.path.insert(0, S + '/colony-cmd'); f = os.path.dirname(self.a.colony) + '/huts.json'; b = [q for q in json.load(open(f))['buildings'] if q['name'] == 'Supply depot'][0]['box']; import anvil as A2
+        p = A2.Palette(); x = A2.Box(A2.Regions(self.lab + '/world4/region'), p, b[0], b[3], b[1], b[4], b[2], b[5], False, False)
+        for y in range(b[1], b[4] + 1):
+            for z in range(b[2], b[5] + 1):
+                for q in range(b[0], b[3] + 1):
+                    if 'rack' in x.at(q, y, z): return (q, y, z)
+        return (b[0], b[1], b[2])
+
+    def boom(self, name, x, y, z, crater):
+        """a charge of TNT inside the border: does it break blocks"""
+        s = self.srv; f = self.r + '/q_boom'; c = [(int(x) + i, int(y) + j, int(z) + k) for i in range(-4, 5) for j in range(-4, 5) for k in range(-4, 5)]; open(f, 'w').write('\n'.join('%d %d %d' % q for q in c) + '\n'); r = []
+        for n in (1, 2):
+            o = '%s/a_boom%d%s.txt' % (self.r, n, '_out' if crater else ''); crater and n == 1 and self.goto(x + 12, y + 3, z); s.ask('dress cells %s %s' % (f, o), r'DRESS cells|failed', 30); r.append([l.split('\t')[:2] for l in open(o)] if os.path.exists(o) else [])
+            if n == 1: s.cmd('summon minecraft:tnt %.1f %.1f %.1f {fuse:30}' % (x, y + 1, z)); time.sleep(5)
+        d = [(a, b) for a, b in zip(*r) if a != b]; solid = sum('air' not in q[1] for q in r[0]); self.check(name, bool(r[0]) and bool(d) == crater and solid > 20, 'TNT at %d %d %d: %d solid blocks looked at, changed: %d %s' % (x, y, z, solid, len(d), d[:3]))
 
     PADCAR, LOT = '@e[x=-1190..-1165,z=4845..4870]', '@e[x=-1240..-1210,z=4778..4808]'
 

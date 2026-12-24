@@ -33,7 +33,7 @@ public class DressLab {
     static void commands(RegisterCommandsEvent e) {
         var root = Commands.literal("dress").requires(q -> q.hasPermission(4));
         Map<String, Do> m = new LinkedHashMap<>();
-        m.put("shapes", DressLab::shapes); m.put("sweep", DressLab::sweep); m.put("ents", DressLab::ents); m.put("spawn", DressLab::spawn); m.put("cells", DressLab::cells); m.put("hunger", DressLab::hunger);
+        m.put("shapes", DressLab::shapes); m.put("sweep", DressLab::sweep); m.put("ents", DressLab::ents); m.put("spawn", DressLab::spawn); m.put("cells", DressLab::cells); m.put("hunger", DressLab::hunger); m.put("dig", DressLab::dig); m.put("put", DressLab::put); m.put("use", DressLab::use);
         m.forEach((k, d) -> root.then(Commands.literal(k).then(Commands.argument("a", StringArgumentType.greedyString()).executes(c -> {
             try { return d.run(c, StringArgumentType.getString(c, "a").trim().split("\\s+")); } catch (Throwable t) { LOG.error("DRESS " + k + " failed", t); return 0; } }))));
         e.getDispatcher().register(root);
@@ -133,5 +133,28 @@ public class DressLab {
         double v = Double.parseDouble(a[0]); int n = 0;
         for (var col : com.minecolonies.api.IMinecoloniesAPI.getInstance().getColonyManager().getAllColonies()) for (var q : col.getCitizenManager().getCitizens()) { q.setSaturation(v); n++; }
         LOG.info("DRESS hunger {} people have {} points of food now", n, v); return n;
+    }
+
+    static BlockPos at(String[] a) { return new BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3])); }
+    static ServerPlayer who(CommandContext<CommandSourceStack> c, String n) { ServerPlayer p = c.getSource().getServer().getPlayerList().getPlayerByName(n); if (p == null) throw new IllegalArgumentException("no player " + n); return p; }
+
+    /** dig <player> <x> <y> <z>: he breaks this block, at once; the game's own rules (the rights in a colony) say yes or no */
+    static int dig(CommandContext<CommandSourceStack> c, String[] a) {
+        ServerPlayer p = who(c, a[0]); BlockPos q = at(a); ServerLevel l = p.serverLevel(); String was = name(l.getBlockState(q)); boolean ok = p.gameMode.destroyBlock(q);
+        LOG.info("DRESS dig {} {}: was {}, {}, now {}", a[0], q.toShortString(), was, ok ? "BROKEN" : "REFUSED", name(l.getBlockState(q))); return ok ? 1 : 0;
+    }
+
+    /** put <player> <x> <y> <z> <item>: he places this block on top of the block at x y z */
+    static int put(CommandContext<CommandSourceStack> c, String[] a) {
+        ServerPlayer p = who(c, a[0]); BlockPos q = at(a); ServerLevel l = p.serverLevel(); var h = net.minecraft.world.InteractionHand.MAIN_HAND; var s = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(a[4])), 1); p.setItemInHand(h, s); String was = name(l.getBlockState(q.above()));
+        var r = p.gameMode.useItemOn(p, l, s, h, new BlockHitResult(Vec3.atCenterOf(q).add(0, .5, 0), Direction.UP, q, false)); String now = name(l.getBlockState(q.above()));
+        LOG.info("DRESS put {} {} {}: was {}, {}, now {} ({})", a[0], q.above().toShortString(), a[4], was, now.equals(was) ? "REFUSED" : "PLACED", now, r); p.setItemInHand(h, net.minecraft.world.item.ItemStack.EMPTY); return now.equals(was) ? 0 : 1;
+    }
+
+    /** use <player> <x> <y> <z>: he right-clicks this block with an empty hand; which window opens */
+    static int use(CommandContext<CommandSourceStack> c, String[] a) {
+        ServerPlayer p = who(c, a[0]); BlockPos q = at(a); ServerLevel l = p.serverLevel(); var h = net.minecraft.world.InteractionHand.MAIN_HAND; p.setItemInHand(h, net.minecraft.world.item.ItemStack.EMPTY); p.closeContainer();
+        var r = p.gameMode.useItemOn(p, l, net.minecraft.world.item.ItemStack.EMPTY, h, new BlockHitResult(Vec3.atCenterOf(q).add(0, .5, 0), Direction.UP, q, false)); boolean open = p.containerMenu != p.inventoryMenu;
+        LOG.info("DRESS use {} {} {}: {} ({}, {})", a[0], q.toShortString(), name(l.getBlockState(q)), open ? "WINDOW OPEN" : "NO WINDOW", r, p.containerMenu.getClass().getSimpleName()); p.closeContainer(); return open ? 1 : 0;
     }
 }
