@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Tests for scripts/datapack_ftp.py: the real lftp against a throw-away folder (file:// backend), FTP failures
+injected by scripts/fake_lftp.py. Needs lftp installed.   Run: python3 scripts/test_datapack_ftp.py"""
+import hashlib
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL = os.path.join(HERE, 'datapack_ftp.py')
+sys.path.insert(0, HERE)
+import datapack_ftp as D  # noqa: E402
+
+META = json.dumps({'pack': {'pack_format': 48, 'description': 'test pack'}})
+NEW, OLD, NAT = 'airbase_terrain.zip', 'airport_to_grassland.zip', 'natural_terrain.zip'
+DIR = 'world4/datapacks'
+
+
+def zip_bytes(functions, extra=b''):
+    """A small datapack with the given function names ('terra:start', ...)."""
+    path = os.path.join(tempfile.mkdtemp(), 'z.zip')
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('pack.mcmeta', META)
+        for f in functions:
+            ns, name = f.split(':')
+            z.writestr('data/%s/function/%s.mcfunction' % (ns, name), 'say %s\n' % f)
+        if extra:
+            z.writestr('data/extra.bin', extra)
+    with open(path, 'rb') as f:
+        data = f.read()
+    shutil.rmtree(os.path.dirname(path))
+    return data
+
+
+AIRBASE = zip_bytes(['terra:start', 'terra:wait', 'terra:p0'])
+AIRBASE_OLD_BUILD = zip_bytes(['terra:start', 'terra:wait'], extra=b'an earlier build')
+GRASS = zip_bytes(['grassland:start', 'grassland:s0'])
+NATURAL = zip_bytes(['terra:start', 'terra:wait', 'terra:p1'], extra=b'natural')
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+class Env:
+    def __init__(self):
+        self.w = tempfile.mkdtemp()
+        self.srv = os.path.join(self.w, 'srv')
+        self.cwd = os.path.join(self.w, 'run')
+        self.log = os.path.join(self.w, 'lftp.log')
+        self.summary = os.path.join(self.w, 'summary.md')
+        os.makedirs(os.path.join(self.srv, DIR))
+        os.makedirs(os.path.join(self.cwd, 'pack', 'datapacks'))
+        for name, data in ((NEW, AIRBASE), (OLD, GRASS), (NAT, NATURAL)):
+            self.repo(name, data)
+        self.server('world4/level.dat', b'LEVEL')                  # things that must never change
+        self.server('world4/region/r.0.0.mca', b'REGION')
+        self.server('server.properties', b'rcon.password=hunter2\n')
+
+    def repo(self, name, data):
+        with open(os.path.join(self.cwd, 'pack', 'datapacks', name), 'wb') as f:
+            f.write(data)
+
+    def server(self, rel, data):
+        p = os.path.join(self.srv, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(data)
+
+    def read(self, rel):
+        p = os.path.join(self.srv, rel)
+        if not os.path.exists(p):
+            return None
+        with open(p, 'rb') as f:
+            return f.read()
+
+    def tree(self):
+        out = {}
+        for dp, _, fns in os.walk(self.srv):
+            for fn in fns:
+                rel = os.path.relpath(os.path.join(dp, fn), self.srv).replace(os.sep, '/')
+                out[rel] = self.read(rel)
+        return out
+
+    def run(self, mode='upload', zip_name=NEW, confirm='STOPPED', expected=None, also='none', **extra):
+        env = dict(os.environ, SLEEP='0', HOST='h', FPASS='secretpw', FUSER='u', MODE=mode, ZIP=zip_name,
+                   CONFIRM=confirm, ALSO_REMOVE=also, EXPECTED_SHA256=sha(AIRBASE) if expected is None else expected,
+                   LFTP_CMD=json.dumps([sys.executable, os.path.join(HERE, 'fake_lftp.py'), 'file://' + self.srv]),
+                   FAKE_STATE=os.path.join(self.w, 'state.json'), FAKE_LOG=self.log,
+                   GITHUB_STEP_SUMMARY=self.summary, **extra)
+        p = subprocess.run([sys.executable, TOOL], cwd=self.cwd, env=env, capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def sent(self):
+        """Every command line that reached lftp, without settings and 'bye'."""
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log) as f:
+            lines = [l.strip() for l in f]
+        return [l for l in lines if l and not l.startswith(('set ', '--- end', 'bye'))]
+
+    def words(self, cmd):
+        return [shlex.split(l) for l in self.sent() if shlex.split(l)[0] == cmd]
+
+    def summary_text(self):
+        if not os.path.exists(self.summary):
+            return ''
+        with open(self.summary) as f:
+            return f.read()
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self.e = Env()
+        self.addCleanup(shutil.rmtree, self.e.w, True)
+
+    def assert_writes_only(self, names):
+        """Whatever happened: every rm and put named an allowed zip of world4/datapacks from `names`, nothing else;
+        no recursive delete, no resume, no folder was created."""
+        ok = {'%s/%s' % (DIR, n) for n in names}
+        for w in self.e.words('rm'):
+            self.assertTrue(all(x in ('-f',) or x in ok for x in w[1:]), w)
+            self.assertEqual(len([x for x in w[1:] if not x.startswith('-')]), 1, w)
+        for w in self.e.words('put'):
+            self.assertNotIn('-c', w)
+            self.assertIn(w[w.index('-o') + 1], ok, w)
+        for cmd in ('mkdir', 'mirror', 'mv', 'rmdir', 'chmod', 'mrm', 'glob'):
+            self.assertEqual(self.e.words(cmd), [], cmd)
+        for l in self.e.sent():
+            self.assertNotIn('*', l)
+
+    # ---------------------------------------------------------------- check
+    def test_check_lists_names_and_sizes_and_changes_nothing(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.e.server(DIR + '/someone elses pack.zip', b'x' * 77)
+        os.makedirs(os.path.join(self.e.srv, DIR, 'folderpack'))
+        before = self.e.tree()
+        rc, out = self.e.run(mode='check', confirm='')
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
+        self.assertIn('%s: on the server, %d bytes, sha256 %s, the same file as in this repo'
+                      % (OLD, len(GRASS), sha(GRASS)), out)
+        self.assertIn('%s: not on the server' % NEW, out)
+        self.assertIn('someone elses pack.zip (77 bytes)', out)
+        self.assertIn('folderpack (a folder)', out)
+        self.assertIn('Nothing was changed', self.e.summary_text())
+        self.assertNotIn('secretpw', out)
+        self.assertNotIn('hunter2', out)
+
+    def test_check_of_an_empty_folder(self):
+        rc, out = self.e.run(mode='check', confirm='')
+        self.assertEqual(rc, 0, out)
+        for n in (NEW, OLD, NAT):
+            self.assertIn('%s: not on the server' % n, out)
+        self.assertIn('nothing else is in the folder', out)
+
+    def test_check_says_when_the_server_copy_is_another_build(self):
+        self.e.server(DIR + '/' + NEW, AIRBASE_OLD_BUILD)
+        rc, out = self.e.run(mode='check', confirm='')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('sha256 %s, NOT the file this repo holds' % sha(AIRBASE_OLD_BUILD), out)
+
+    def test_check_names_two_packs_with_the_same_functions(self):
+        self.e.server(DIR + '/' + NEW, AIRBASE)
+        self.e.server(DIR + '/' + NAT, NATURAL)
+        rc, out = self.e.run(mode='check', confirm='')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('both define 2 function name(s) (terra:start, terra:wait)', out)
+
+    def test_check_with_a_network_error_is_not_read_as_absent(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(mode='check', confirm='', FAKE_GETERR=json.dumps([DIR + '/' + OLD]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn('%s: could not be read' % OLD, out)
+        self.assertNotIn('%s: not on the server' % OLD, out)
+
+    def test_parse_listing_reads_the_servers_own_format(self):
+        # lines as G-Portal printed them for world4 (workflow run 51536430271, 2026-12-24)
+        lines = ['drwxrwxrwx 2 none none 4096 Dec 23 22:35 datapacks',
+                 '-rw-rw-rw- 1 none none 708 Dec 23 13:49 mfix_stronghold_cache_v2.nbt',
+                 '-rw------- 1 none none 8035 Dec 23 23:26 level.dat',
+                 'drwxrwxrwx 18 none none 4096 Dec 23 23:26 lootr',
+                 '-rw-rw-rw- 1 none none 21325 Dec 23 22:35 airport_to_grassland.zip',
+                 '-rw-rw-rw- 1 none none 12 Jan  5  2026 name with spaces.zip',
+                 'total 12', '', 'something else']
+        entries, other = D.parse_listing(lines)
+        self.assertEqual(entries, [('dir', 'datapacks', 4096), ('file', 'mfix_stronghold_cache_v2.nbt', 708),
+                                   ('file', 'level.dat', 8035), ('dir', 'lootr', 4096),
+                                   ('file', 'airport_to_grassland.zip', 21325), ('file', 'name with spaces.zip', 12)])
+        self.assertEqual(other, ['something else'])
+
+    # ---------------------------------------------------------------- upload
+    def test_upload_then_remove_the_old_zip(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.e.server(DIR + '/keep me.zip', b'KEEP')
+        rc, out = self.e.run(also=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertIsNone(self.e.read(DIR + '/' + OLD))
+        self.assertEqual(self.e.read(DIR + '/keep me.zip'), b'KEEP')
+        self.assertEqual(self.e.read('world4/level.dat'), b'LEVEL')
+        self.assertEqual(self.e.read('server.properties'), b'rcon.password=hunter2\n')
+        self.assert_writes_only([NEW, OLD])
+        self.assertIn('%d bytes, sha256 %s, identical' % (len(AIRBASE), sha(AIRBASE)), out)
+        s = self.e.summary_text()
+        self.assertIn('Upload done and verified', s)
+        self.assertIn('/function terra:start', s)
+        self.assertIn('Found new data pack file/%s' % NEW, s)
+        self.assertNotIn('secretpw', out)
+        sent = self.e.sent()                                       # the old zip goes only AFTER the new one is up
+        put_at = max(i for i, l in enumerate(sent) if l.startswith('put '))
+        rm_old = [i for i, l in enumerate(sent) if l.startswith('rm ') and OLD in l]
+        self.assertTrue(rm_old and min(rm_old) > put_at, sent)
+
+    def test_upload_without_also_remove_deletes_nothing(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+        self.assert_writes_only([NEW])
+
+    def test_upload_when_the_old_zip_is_not_there(self):
+        rc, out = self.e.run(also=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertIn('was not on the server: nothing to delete', out)
+        self.assert_writes_only([NEW])
+
+    def test_upload_is_safe_to_repeat(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.assertEqual(self.e.run(also=OLD)[0], 0)
+        os.remove(self.e.log)
+        rc, out = self.e.run(also=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertIn('Not uploaded again', out)
+        self.assertEqual(self.e.words('put') + self.e.words('rm'), [])      # the second run changed nothing
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+
+    def test_upload_replaces_an_earlier_build_and_keeps_a_copy_of_it(self):
+        self.e.server(DIR + '/' + NEW, AIRBASE_OLD_BUILD)
+        rc, out = self.e.run()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        with open(os.path.join(self.e.cwd, 'removed', 'previous-' + NEW), 'rb') as f:
+            self.assertEqual(f.read(), AIRBASE_OLD_BUILD)
+
+    def test_a_failed_put_is_retried(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(also=OLD, FAKE_FAIL=json.dumps({DIR + '/' + NEW: 1}))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertIsNone(self.e.read(DIR + '/' + OLD))
+
+    def test_a_silently_wrong_upload_is_caught_by_the_read_back_and_retried(self):
+        rc, out = self.e.run(FAKE_CORRUPT=json.dumps({DIR + '/' + NEW: 2}))
+        self.assertEqual(rc, 0, out)
+        self.assertIn('the size is right but the content differs', out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+
+    def test_upload_that_never_works_deletes_nothing_and_leaves_no_partial_file(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        rc, out = self.e.run(also=OLD, FAKE_FAIL=json.dumps({DIR + '/' + NEW: 99}))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.tree(), before)                    # old zip still there, no new zip
+        self.assertEqual([w for w in self.e.words('rm') if OLD in ' '.join(w)], [])
+        self.assertIn('Nothing else was deleted', out)
+        self.assertIn('%s was not touched' % OLD, out)
+        self.assertIn('Upload FAILED', self.e.summary_text())
+        self.assertNotIn('/function', self.e.summary_text())       # nobody is told to run anything
+        self.assert_writes_only([NEW])
+
+    def test_upload_that_always_arrives_wrong_is_cleaned_up_and_the_old_zip_stays(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        rc, out = self.e.run(also=OLD, FAKE_CORRUPT=json.dumps({DIR + '/' + NEW: 99}))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertIn('No part of the failed upload is left on the server', out)
+
+    def test_failed_replacement_puts_the_earlier_file_back(self):
+        self.e.server(DIR + '/' + NEW, AIRBASE_OLD_BUILD)
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        rc, out = self.e.run(also=OLD, FAKE_CORRUPT=json.dumps({DIR + '/' + NEW: 3}))    # 3 tries fail, then it works
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertIn('is back in place', out)
+
+    def test_unreadable_state_changes_nothing(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        for bad in (NEW, OLD, NAT):
+            rc, out = self.e.run(also=OLD, FAKE_GETERR=json.dumps([DIR + '/' + bad]))
+            self.assertEqual(rc, 1, out)
+            self.assertIn('Nothing was changed', out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
+
+    def test_old_zip_that_will_not_go_is_reported_and_the_new_zip_stays(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(also=OLD, FAKE_NORM=json.dumps([DIR + '/' + OLD]))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+        self.assertIn('could NOT be deleted (still-there)', out)
+        self.assertIn('do NOT start the server yet', self.e.summary_text())
+
+    def test_refused_when_another_pack_with_the_same_functions_stays(self):
+        self.e.server(DIR + '/' + NAT, NATURAL)
+        before = self.e.tree()
+        for also in ('none', OLD):
+            rc, out = self.e.run(also=also)
+            self.assertEqual(rc, 1, out)
+            self.assertIn('defines 2 of the same function name(s) (terra:start, terra:wait)', out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertEqual(self.e.words('rm') + self.e.words('put'), [])
+        rc, out = self.e.run(also=NAT)                             # removing that pack in the same run is fine
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(self.e.read(DIR + '/' + NAT))
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+
+    def test_a_pack_with_other_function_names_may_stay(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run()
+        self.assertEqual(rc, 0, out)
+
+    def test_missing_folder_stops_the_run_and_nothing_is_created(self):
+        shutil.rmtree(os.path.join(self.e.srv, 'world4', 'datapacks'))
+        before = self.e.tree()
+        for mode in ('check', 'upload', 'remove'):
+            rc, out = self.e.run(mode=mode)
+            self.assertEqual(rc, 1, out)
+            self.assertIn('does not exist on the server', out)
+        self.assertEqual(self.e.tree(), before)
+        self.assertFalse(os.path.exists(os.path.join(self.e.srv, 'world4', 'datapacks')))
+        self.assertEqual(self.e.words('rm') + self.e.words('put') + self.e.words('mkdir'), [])
+
+    # ---------------------------------------------------------------- refused before any FTP command
+    def test_refused_requests_never_reach_the_server(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        before = self.e.tree()
+        for kw in (dict(expected='0' * 64), dict(expected=''), dict(confirm=''), dict(confirm='stopped'),
+                   dict(also=NEW), dict(zip_name='level.dat'), dict(mode='remove', also=OLD),
+                   dict(mode='remove', confirm='yes'), dict(mode='wipe'), dict(also='everything')):
+            rc, out = self.e.run(**kw)
+            self.assertEqual(rc, 1, (kw, out))
+            self.assertIn('REFUSED', out)
+        self.assertFalse(os.path.exists(self.e.log), 'an lftp session was started for a refused request')
+        self.assertEqual(self.e.tree(), before)
+
+    def test_stale_repo_build_is_refused_before_any_ftp(self):
+        self.e.repo(NEW, AIRBASE_OLD_BUILD)                        # the repo holds another build than the proven one
+        rc, out = self.e.run(expected=sha(AIRBASE))
+        self.assertEqual(rc, 1, out)
+        self.assertIn('not the expected build', out)
+        self.assertFalse(os.path.exists(self.e.log))
+
+    # ---------------------------------------------------------------- remove
+    def test_remove_deletes_exactly_that_zip(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        self.e.server(DIR + '/' + NEW, AIRBASE)
+        self.e.server(DIR + '/keep me.zip', b'KEEP')
+        rc, out = self.e.run(mode='remove', zip_name=OLD)
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(self.e.read(DIR + '/' + OLD))
+        self.assertEqual(self.e.read(DIR + '/' + NEW), AIRBASE)
+        self.assertEqual(self.e.read(DIR + '/keep me.zip'), b'KEEP')
+        self.assert_writes_only([OLD])
+        self.assertEqual(self.e.words('put'), [])
+        self.assertFalse(os.path.exists(os.path.join(self.e.cwd, 'removed')))      # the repo holds that exact file
+
+    def test_remove_of_a_zip_the_repo_does_not_hold_keeps_a_copy(self):
+        self.e.server(DIR + '/' + NEW, AIRBASE_OLD_BUILD)
+        rc, out = self.e.run(mode='remove')
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(self.e.read(DIR + '/' + NEW))
+        with open(os.path.join(self.e.cwd, 'removed', NEW), 'rb') as f:
+            self.assertEqual(f.read(), AIRBASE_OLD_BUILD)
+
+    def test_remove_of_a_zip_that_is_not_there_is_fine(self):
+        rc, out = self.e.run(mode='remove', zip_name=NAT)
+        self.assertEqual(rc, 0, out)
+        self.assertIn('is not on the server. Nothing was changed', out)
+        self.assertEqual(self.e.words('rm'), [])
+
+    def test_remove_that_does_not_happen_is_a_failure(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(mode='remove', zip_name=OLD, FAKE_NORM=json.dumps([DIR + '/' + OLD]))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+        self.assertIn('Remove FAILED', self.e.summary_text())
+
+    def test_remove_with_unreadable_state_changes_nothing(self):
+        self.e.server(DIR + '/' + OLD, GRASS)
+        rc, out = self.e.run(mode='remove', zip_name=OLD, FAKE_GETERR=json.dumps([DIR + '/' + OLD]))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(self.e.read(DIR + '/' + OLD), GRASS)
+        self.assertEqual(self.e.words('rm'), [])
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=1)
