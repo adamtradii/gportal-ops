@@ -1,0 +1,3283 @@
+[
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "bamboo",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 16,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "cactus",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "cocoa",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "crimson_fungus",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "glow_berries",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "kelp",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 7,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "sea_pickles",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 3,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "seagrass",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 3,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "sugar_cane",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "twisting_vines",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 15,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "vines",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "warped_fungus",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/fields",
+  "name": "weeping_vines",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:blockhutplantationfield",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/horticulture",
+  "name": "composter",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcomposter",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 9,
+  "built_height": 5,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 13,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/horticulture",
+  "name": "farmer",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutfarmer",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   9
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/horticulture",
+  "name": "florist",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutflorist",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 6,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "south",
+  "path_on_front_edge": [
+   2,
+   12
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/horticulture",
+  "name": "plantation",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutplantation",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "beekeeper",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutbeekeeper",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 10,
+  "built_height": 5,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   7
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "chickenherder",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutchickenherder",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   7
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "cowboy",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcowboy",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   10
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "fisherman",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutfisherman",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 9,
+  "layers_below_ground_surface": 3,
+  "hut_from_west": 3,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   9
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "rabbithutch",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutrabbithutch",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 5,
+  "hut_from_front": 20,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "shepherd",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutshepherd",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 6,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   5,
+   14
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "stable",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutstable",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   22
+  ]
+ },
+ {
+  "category": "agriculture",
+  "folder": "agriculture/husbandry",
+  "name": "swineherder",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutswineherder",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 5,
+  "hut_from_front": 8,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   2,
+   13
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/carpentry",
+  "name": "fletcher",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutfletcher",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   9
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/carpentry",
+  "name": "sawmill",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutsawmill",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   15
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "alchemist",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutalchemist",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   10
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "baker",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutbaker",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 12,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 10,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   1,
+   11
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "concretemixer",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutconcretemixer",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 14,
+  "built_height": 12,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   15
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "dyer",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutdyer",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 6,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   9
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "glassblower",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutglassblower",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   11
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/luxury",
+  "name": "kitchen",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutkitchen",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   12
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/masonry",
+  "name": "crusher",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcrusher",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   15
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/masonry",
+  "name": "sifter",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutsifter",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   15
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/masonry",
+  "name": "stonemason",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutstonemason",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 12,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   15
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/masonry",
+  "name": "stonesmeltery",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutstonesmeltery",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 15,
+  "built_height": 13,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   12
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/metallurgy",
+  "name": "blacksmith",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutblacksmith",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/metallurgy",
+  "name": "mechanic",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutmechanic",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 12,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 8,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   3,
+   23
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/metallurgy",
+  "name": "smeltery",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutsmeltery",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 17,
+  "built_height": 14,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 12,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   2,
+   13
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/storage",
+  "name": "deliveryman",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutdeliveryman",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 8,
+  "hut_from_front": 7,
+  "hut_above_ground": 1,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   2,
+   14
+  ]
+ },
+ {
+  "category": "craftsmanship",
+  "folder": "craftsmanship/storage",
+  "name": "warehouse",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutwarehouse",
+  "lot": [
+   32,
+   40
+  ],
+  "height_above_ground": 17,
+  "built_height": 13,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 8,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   29
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "control_tower",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 35,
+  "built_height": 32,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 1,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "fuel_depot",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 8,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "hangar",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   40,
+   48
+  ],
+  "height_above_ground": 17,
+  "built_height": 15,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   37
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "helipad",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "helipad_large",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   56,
+   32
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   55
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "runway_end",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "runway_middle",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "taxiway_corner",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "taxiway_straight",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "taxiway_tee",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 5,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "vehicle_garage",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/airfield",
+  "name": "windsock",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   7,
+   3
+  ],
+  "height_above_ground": 8,
+  "built_height": 7,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 1,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   1,
+   1
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "break_area",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 7,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "comms_mast",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 23,
+  "built_height": 22,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   6
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "crate_stack",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   6,
+   5
+  ],
+  "height_above_ground": 4,
+  "built_height": 2,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   5
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "flagpole",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   13,
+   5
+  ],
+  "height_above_ground": 15,
+  "built_height": 14,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 8,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   8,
+   12
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "floodlight",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   3,
+   4
+  ],
+  "height_above_ground": 10,
+  "built_height": 9,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 1,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "lamp_post",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   1,
+   2
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   0
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "parade_ground",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   32,
+   24
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 1,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   31
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "parked_jeep",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   5,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 3,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   4
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "parked_truck",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   5,
+   9
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 8,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   4
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "radar_station",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 15,
+  "built_height": 13,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 5,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/base",
+  "name": "water_tower",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   11,
+   11
+  ],
+  "height_above_ground": 16,
+  "built_height": 15,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 5,
+  "hut_from_front": 2,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/defences",
+  "name": "ammo_bunker",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 8,
+  "built_height": 6,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 9,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "south",
+  "path_on_front_edge": [
+   6,
+   8
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/defences",
+  "name": "barriers",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   2
+  ],
+  "height_above_ground": 2,
+  "built_height": 1,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/defences",
+  "name": "sandbag_post",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 7,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/defences",
+  "name": "vehicle_checkpoint",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   8
+  ],
+  "height_above_ground": 7,
+  "built_height": 6,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 15,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/supplies",
+  "name": "supplycamp",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 8,
+  "built_height": 7,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 8,
+  "hut_from_front": 8,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "decorations",
+  "folder": "decorations/supplies",
+  "name": "supplyship",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   15,
+   32
+  ],
+  "height_above_ground": 13,
+  "built_height": 12,
+  "layers_below_ground_surface": 2,
+  "hut_from_west": 7,
+  "hut_from_front": 17,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": [
+   0,
+   14
+  ]
+ },
+ {
+  "category": "education",
+  "folder": "education",
+  "name": "library",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutlibrary",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 12,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 7,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   10,
+   13
+  ]
+ },
+ {
+  "category": "education",
+  "folder": "education",
+  "name": "school",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutschool",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 16,
+  "built_height": 14,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 7,
+  "hut_above_ground": 1,
+  "hut_facing": "south",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "education",
+  "folder": "education",
+  "name": "university",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutuniversity",
+  "lot": [
+   32,
+   32
+  ],
+  "height_above_ground": 25,
+  "built_height": 20,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 18,
+  "hut_from_front": 10,
+  "hut_above_ground": 1,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   14,
+   29
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "builder",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutbuilder",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   12
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "cook",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcook",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 12,
+  "hut_from_front": 16,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   2,
+   21
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "hospital",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhuthospital",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 9,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 11,
+  "hut_from_front": 9,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   9,
+   14
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "lumberjack",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutlumberjack",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 11,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   14
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "miner",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutminer",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 13,
+  "layers_below_ground_surface": 6,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "residence",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcitizen",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 11,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 5,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "south",
+  "path_on_front_edge": [
+   6,
+   8
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "residencealt",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcitizen",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 11,
+  "built_height": 6,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   7,
+   9
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "tavern",
+  "levels": [
+   1,
+   2,
+   3
+  ],
+  "hut_block": "minecolonies:blockhuttavern",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 13,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 3,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   2,
+   21
+  ]
+ },
+ {
+  "category": "fundamentals",
+  "folder": "fundamentals",
+  "name": "townhall",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhuttownhall",
+  "lot": [
+   32,
+   32
+  ],
+  "height_above_ground": 33,
+  "built_height": 32,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 16,
+  "hut_from_front": 20,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   14,
+   28
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/bridge",
+  "name": "bridge_pier",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 7,
+  "built_height": 6,
+  "layers_below_ground_surface": 4,
+  "hut_from_west": 1,
+  "hut_from_front": 0,
+  "hut_above_ground": 5,
+  "hut_facing": "down",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/bridge",
+  "name": "bridge_span",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   16
+  ],
+  "height_above_ground": 7,
+  "built_height": 7,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 1,
+  "hut_from_front": 0,
+  "hut_above_ground": 5,
+  "hut_facing": "down",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/fields",
+  "name": "field_large",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 4,
+  "built_height": 3,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 11,
+  "hut_from_front": 0,
+  "hut_above_ground": 2,
+  "hut_facing": "west",
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/fields",
+  "name": "field_small",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 6,
+  "hut_from_front": 3,
+  "hut_above_ground": 2,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   0,
+   15
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "mediumquarry",
+  "levels": [
+   1
+  ],
+  "hut_block": "minecolonies:mediumquarry",
+  "lot": [
+   32,
+   40
+  ],
+  "height_above_ground": 14,
+  "built_height": 14,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 2,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   31
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "mediumquarryshaft1",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   32,
+   40
+  ],
+  "height_above_ground": 1,
+  "built_height": 1,
+  "layers_below_ground_surface": 62,
+  "hut_from_west": 2,
+  "hut_from_front": 6,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minermainshaft",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   9,
+   9
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 4,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": [
+   2,
+   6
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx2left",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx2right",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx2top",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx3leftright",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx3topleft",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx3topright",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "minerx4",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   7,
+   7
+  ],
+  "height_above_ground": 5,
+  "built_height": 5,
+  "layers_below_ground_surface": -1,
+  "hut_from_west": 3,
+  "hut_from_front": 3,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "simplequarry",
+  "levels": [
+   1
+  ],
+  "hut_block": "minecolonies:simplequarry",
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 8,
+  "built_height": 7,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   3,
+   15
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/mineshafts",
+  "name": "simplequarryshaft1",
+  "levels": [
+   0
+  ],
+  "hut_block": null,
+  "lot": [
+   16,
+   24
+  ],
+  "height_above_ground": 1,
+  "built_height": 1,
+  "layers_below_ground_surface": 30,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": null,
+  "path_on_front_edge": null
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "corner",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "crosswalk",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "dead_end",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "intersection",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "parking_lot",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   16
+  ],
+  "height_above_ground": 4,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 15,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "ramp",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 8,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "straight",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "straight_long",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   24
+  ],
+  "height_above_ground": 5,
+  "built_height": 4,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "infrastructure",
+  "folder": "infrastructure/roads",
+  "name": "tjunction",
+  "levels": [
+   1,
+   2
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 4,
+  "built_height": 1,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 0,
+  "hut_from_front": 0,
+  "hut_above_ground": 1,
+  "hut_facing": "down",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "archery",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutarchery",
+  "lot": [
+   24,
+   32
+  ],
+  "height_above_ground": 11,
+  "built_height": 8,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   22
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "barracks",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutbarracks",
+  "lot": [
+   32,
+   32
+  ],
+  "height_above_ground": 23,
+  "built_height": 14,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 11,
+  "hut_from_front": 14,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   8,
+   23
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "barrackstower",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutbarrackstower",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 23,
+  "built_height": 21,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "south",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "combatacademy",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutcombatacademy",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 10,
+  "built_height": 10,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   9
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "gatehouse",
+  "levels": [
+   1,
+   2,
+   3
+  ],
+  "hut_block": "minecolonies:blockhutgatehouse",
+  "lot": [
+   24,
+   16
+  ],
+  "height_above_ground": 13,
+  "built_height": 12,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 5,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   8,
+   15
+  ]
+ },
+ {
+  "category": "military",
+  "folder": "military",
+  "name": "guardtower",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutguardtower",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 23,
+  "built_height": 22,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 5,
+  "hut_from_front": 2,
+  "hut_above_ground": 1,
+  "hut_facing": "west",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "mystic",
+  "folder": "mystic",
+  "name": "enchanter",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutenchanter",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 23,
+  "built_height": 21,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   11
+  ]
+ },
+ {
+  "category": "mystic",
+  "folder": "mystic",
+  "name": "graveyard",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutgraveyard",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 15,
+  "built_height": 13,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 2,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   4,
+   12
+  ]
+ },
+ {
+  "category": "mystic",
+  "folder": "mystic",
+  "name": "mysticalsite",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutmysticalsite",
+  "lot": [
+   24,
+   24
+  ],
+  "height_above_ground": 19,
+  "built_height": 18,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 11,
+  "hut_from_front": 9,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   10,
+   13
+  ]
+ },
+ {
+  "category": "mystic",
+  "folder": "mystic",
+  "name": "netherworker",
+  "levels": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hut_block": "minecolonies:blockhutnetherworker",
+  "lot": [
+   16,
+   16
+  ],
+  "height_above_ground": 14,
+  "built_height": 12,
+  "layers_below_ground_surface": 1,
+  "hut_from_west": 4,
+  "hut_from_front": 4,
+  "hut_above_ground": 1,
+  "hut_facing": "east",
+  "path_on_front_edge": [
+   1,
+   14
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/blast_wall",
+  "name": "wall_corner",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 1,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/blast_wall",
+  "name": "wall_doorway",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/blast_wall",
+  "name": "wall_long",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/blast_wall",
+  "name": "wall_post",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   1,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   0
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/blast_wall",
+  "name": "wall_straight",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_corner",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 1,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_gate",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 2,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_light",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   4
+  ],
+  "height_above_ground": 11,
+  "built_height": 9,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_long",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   24,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   23
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_post",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   1,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   0
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_straight",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   2
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 0,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ },
+ {
+  "category": "walls",
+  "folder": "walls/chain_link",
+  "name": "fence_tee",
+  "levels": [
+   0
+  ],
+  "hut_block": "minecolonies:decorationcontroller",
+  "lot": [
+   8,
+   8
+  ],
+  "height_above_ground": 6,
+  "built_height": 5,
+  "layers_below_ground_surface": 0,
+  "hut_from_west": 5,
+  "hut_from_front": 1,
+  "hut_above_ground": 1,
+  "hut_facing": "north",
+  "path_on_front_edge": [
+   0,
+   7
+  ]
+ }
+]

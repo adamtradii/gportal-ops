@@ -1,7 +1,7 @@
 # "Compatibility addon for MineColonies" + "Tweaks addon for MineColonies" on the CUS2 13.9.0 server
 
-Research only. Nothing was installed anywhere, no downloaded jar was executed (only unzipped, parsed and decompiled),
-and nothing outside `/tmp/claude-0/s/443615287592/scratchpad/mc/compat/` was modified. All times are UTC unless said otherwise.
+Round 1 (sections 1-9) was research only: no downloaded jar was executed (only unzipped, parsed and decompiled). Round 2 (section 10,
+same day) booted the pair on a throwaway lab server with the full pack. Nothing was installed on the real server, and nothing outside `/tmp/claude-0/s/443615287592/scratchpad/mc/compat/` was modified. All times are UTC unless said otherwise.
 Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1.21.1.jar`, `structurize-1.0.832-1.21.1.jar`,
 `blockui-1.0.209-1.21.1.jar`, `domum-ornamentum-1.0.231-main.jar`, `multipiston-1.2.58-1.21.1.jar`, and (from
 `/tmp/claude-0/s/443615287592/scratchpad/mc/jars/_listing.txt`) `refinedstorage-neoforge-2.0.9.jar`, `appliedenergistics2-19.2.20.jar`,
@@ -32,7 +32,8 @@ Server facts used: Minecraft 1.21.1, NeoForge 21.1.268, `minecolonies-1.1.1368-1
 3. Not on Modrinth. CurseForge only, source on GitHub (GPL-3.0).
 4. Client and server both, identical versions (registries + a network channel versioned by the mod version).
 5. Static checks of this pair against the server's real jars found no missing class, member or mixin target (section 4).
-   It was **not boot-tested** (jars were not executed, by instruction).
+   Round 2 then **boot-tested** it: the full 13.9.0 pack plus this pair starts, runs at 20 TPS and stops cleanly (section 10).
+   Still untested: a real client, and couriers really fetching from a storage network in the game.
 6. "Refined Storage crafting only works in Warehouses built after the mod is in": **confirmed in the author's wiki and in code**, with
    two corrections: it is *network crafting* (RS, AE2 and Create alike), and plain item access through the link block works for
    existing Warehouses too (section 6).
@@ -531,7 +532,7 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
 
 ## 8. Not verified
 
-* No boot test and no in-game test. Jars were not executed (instruction). Everything in section 4 is static.
+* No in-game test with a client: screens, the link block in use, couriers fetching, network crafting. (The boot test came later: section 10.)
 * CurseForge itself was unreadable (403). Project facts come from CFWidget, downloads from CurseMaven, both third parties. Official
   CurseForge hashes were not obtained; the local hashes are cross-checked only against the CDN ETag (MD5), size and upload time.
 * The Modrinth "not found" rests on searches and guessed slugs returning 404; a project under an unrelated name cannot be excluded.
@@ -541,12 +542,14 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
 * Whether the link block can be shipped inside a blueprint is a code inference; AE2 terminal placement by a builder is unknown.
 * Vanilla client classes (8 names in section 4.1) and client-only behaviour could not be checked from server-side jars.
 * Which optional modules are active was decided from jar file names in the server listing.
-* The pack's configs and KubeJS scripts were not available: recipe changes, tag unification or settings that touch these mods are unknown.
+* Recipe changes, tag unification or settings in the pack's configs and KubeJS scripts that touch these mods were not reviewed (they were
+  present in the section 10 boots, which logged no error about these mods).
 * The server's own jars for RS, AE2, Create, JEI, Jade, Farmer's Delight, Ars Nouveau, Polymorph and Curios were not available;
   Modrinth files with the same file name and byte size as the server listing were used instead.
 * That MineColonies `1.1.1368-1.21.1` (the pack's jar) and `1.1.1368-1.21.1-snapshot` (the addon's build dependency) are the same
   build is inferred from the build number; the link and mixin checks were run against the pack's jar itself.
-* Interaction with C2ME, Sable, Smarter Farmers and the rest of the pack's 336 jars is untested.
+* Interaction with C2ME, Sable, Smarter Farmers and the rest of the pack: starts and idles fine together (section 10); real colony work with all
+  of them running is untested.
 * Picking up and re-placing an existing Warehouse hut block should make it a new building with the new resolvers; that follows
   from the code path above and was not tested.
 * Updating MineColonies to >= 1.1.1446 in order to use 3.63 / 3.37 was not investigated (the addon's own build then uses Structurize
@@ -563,3 +566,25 @@ Crash reports "with MineColonies 1.1.13xx on 1.21.1": Tweaks #97 (old 3.30 on 1.
 | extracted / decompiled | `x/` (unzipped jars), `decomp/compat-3.60`, `decomp/tweaks-3.33`, `decomp/minecolonies-1.1.1368` (Vineflower) |
 | checks | `rangecheck_maven385.txt`, `linkcheck_*.txt`, `mixincheck_*.txt`, `refns_*.txt`, `server_enabled_jars.txt`, `libs_all.txt` |
 | tools | `scripts/classfile.py`, `scripts/linkcheck.py`, `scripts/mixincheck.py`, `scripts/modstoml.py`, `scripts/deptable.py`, `scripts/mr_find.py`, `scripts/issue_show.py`, `scripts/refns.py`, `scripts/java/RangeCheck.java` |
+
+## 10. Boot tests (round 2, 2026-12-24, throwaway lab servers, NeoForge 21.1.268)
+
+Same two jars as in the verdict (sha256 checked before each copy). The full pack was staged with the owner's own
+`scripts/build_cus2.py` from the pinned server pack (334 server jars); each run had a fresh world unless noted.
+
+| run | jars | result |
+|---|---|---|
+| A1 | 13: the 5 colony mods, both addons, RS 2.0.9, AE2 19.2.20, GuideME, Create 6.0.10, Polymorph, Farmer's Delight | started in 18 s, 20 TPS, 2 ERROR lines, clean stop |
+| A2 | same world, plus a test agent that forces every server-side class the addons change to load | 80 classes asked, 72 loaded; 6 belong to absent optional mods, 1 is client-only, 1 needs JEI (present in the full pack) |
+| B0 | 334: full pack without the addons (baseline) | started in 2 min 11 s |
+| **B1** | **336: full pack + both addons** | **started in 2 min 5 s, 20 TPS (5.4 ms per tick), 0 FATAL, no crash report, clean stop** |
+| B2 | same world as B1, with the test agent | 73 of 80 loaded; the other 7 = 6 absent optional mods + the client-only class; Tweaks 53 and Compatibility 30 changes applied, none failed; 1022 ERROR lines, 0 FATAL |
+
+- The three addon blocks (`minecolonies_compatibility:common_network_storage`, `citizen_grid`, `citizen_stock_keeper`) were placed from the
+  console next to a warehouse hut block, ticked for 75 s, and came back from disk after a restart.
+- **What the addons add to the log (B1 against B0, line by line):** 3 ERROR lines, all harmless: two from Cristel Lib, which prints every mod
+  name as an error, and one "Attempted to load class .../jei/GenericRecipeCategory for invalid dist DEDICATED_SERVER" (the addon lists a
+  client-only class; the server skips it at every start). About 21 WARN lines: classes of absent optional mods, and MineColonies' own banner:
+  "Minecolonies has detected an addon mod that alters Minecolonies core code recklessly ... the Official Minecolonies Team will not be able
+  to provide you any support". That banner is the price of the addon: bugs go to the addon's author, not to the MineColonies team.
+- Every other error line of the pack (about 1,018) is there without the addons too.
