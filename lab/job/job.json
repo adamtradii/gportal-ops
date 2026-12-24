@@ -1,5 +1,5 @@
 {
- "name": "colony-crash-3",
+ "name": "hall-d1",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -8,23 +8,18 @@
   "name": "phase1"
  },
  "commands": [
-  "crash 75 colony start => Make your base safe tonight|is not finished",
-  "colony",
-  "colony status => All 57|Not complete|not begun yet",
-  "colony report"
+  "function camp:start",
+  "run drv1.py",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 40,
  "save_world": true,
  "files": [
-  "colony_pack.zip",
-  "colony_base.js",
   "camp_pack.zip",
   "greathall_pack.zip",
-  "works_pack.zip",
-  "garrison_pack.zip",
-  "hilltop_pack.zip"
+  "drv1.py"
  ],
- "sent": "2026-12-24 22:53:10"
+ "sent": "2026-12-24 22:54:00"
 }
