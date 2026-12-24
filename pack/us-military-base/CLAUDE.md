@@ -62,15 +62,20 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 9. A wall that closes all the way round needs a gate on two opposite sides. The mod stops searching for a way after about 1,000 to 8,000 spots, then
    sends people to the nearest point outside the wall and they stand there. Barracks 4 and 5 had only the front gate; now there is a back gate.
 10. One of the four spots right beside the hut block stays free, at every level (`check.py` refuses otherwise).
-11. Ladders. Whoever hangs at the top of a ladder hangs there for good, the mod never frees a builder. `check.py` refuses all of these:
-    - Nobody from the colony has to go up? Leave out the lowest rung (`jumpladder()`). The mod plans no way up there, a player jumps on.
+11. Where people from the colony go up, build a winding stair (`winding()`, a shaft of 2 x 2), not a ladder. Whoever hangs at the end of a ladder hangs there
+    for good, the mod never frees a builder. Ladders stopped hired builders in Guard Tower 3 to 5, the Barracks Towers and the cab of Town Hall 5; those
+    have stairs now. For the ladders that are left, `check.py` refuses all of these:
+    - Nobody from the colony has to go up? Leave out the lowest rung (`jumpladder()`). The mod plans no way up there, a player jumps on. Keep everything
+      one block high, such as a barrel, away from the foot: from there the mod does send people on.
     - People go up? Then at most 4 blocks from one floor or landing to the next. Else the builder has no place to stand near the last rungs, and the
       mod sends him up over the rung that is still missing. That stopped the Fuel Depot.
     - They rise 0.12 a tick and get off only in a tick that sees them 0 to 0.1 above the last rung. So the top rung stands an odd number of blocks above
       the floor. Does not fit? Put a step under and around the foot (`foothold()`). Or set one more rung level with the upper floor and a block behind it
       (`climb(..., post=)`): from there they walk off sideways at any height. An even climb kept Gatehouse 1 from ever being finished.
-    - The wall behind the ladder changes from one level to the next? Then change the block behind the lowest rung too. The builder takes the old wall
-      away first and the rungs on it drop. A stump that still starts at the floor is a trap: that stopped Guard Tower 3 to 4.
+    - The wall behind the ladder changes from one level to the next? Then behind every rung or behind none. The builder takes the old wall away first and
+      the rungs on it drop. If a piece of the ladder stays, he walks onto it, from below or from an upper floor, and hangs.
+    `check.py` does not see this one, the lab does (`lab/tests/tops.py` and `dry.py`): the top of a wall or post right beside the ladder, one block above the
+    last rung. If the builder has to set a block near it, he goes there over the end of the ladder.
 12. A gate keeps its place and its kind, wood or iron, at every level, and it goes into the blueprint raised (`portcullis()`). The builder sets it row by
     row. One or two rows never open, from three on they do, and rows of two kinds do not open together. The path search takes every gate for open, so he
     stands in front of it for good. A raised gate drops by itself when something beside it changes (`check.py` refuses both).

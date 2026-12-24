@@ -104,6 +104,9 @@ colony stops working** (seen in the test town).
 - **Ladders that start one block up** are for you, colonists stay off them on purpose: jump on. They are at the Fuel Depot, Radar Station, Water Tower, Control
   Tower and Supply Ship, at the helipad of Hospital 5, the tower of the Archery and the training wall of the Combat Academy.
 - **Gatehouse:** if a gate stands open after building, or its top row looks different, right-click it once.
+- **How long it takes:** with all material at hand a new builder needs about 1 game day (20 minutes) for a Residence or Guard Tower at level 1, 2 for the
+  Builder's Hut, 3 for the Warehouse, 7 for the Barracks and 30 for the Hangar. More builders share the orders. One Quarrier digs the simple pit in about
+  25 days, the medium one in about 90.
 - **Couriers:** one Courier's Hut for every 8 to 10 huts, and the Warehouse in the middle. In the test town 2 couriers for 76 huts left everybody waiting; a
   Warehouse can use up to 10 at level 5.
 - **Warehouse:** the square with the yellow and black frame on the floor is the hatch for a network cable or link block. Until you use it, it simply
