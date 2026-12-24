@@ -217,7 +217,7 @@ def warehouse(b, l, m):
 def deliveryman(b, l, m):
     z1 = pick(l, 11, 12, 12, 13, 13); g = pick(l, 'gravel', 'gravel', 'smooth_stone')
     if l >= 2:                                                      # dispatch office beside the bay
-        flat(b, 9, 14, 6, z1, m, 3, step=5, lights=False); lamp(b, 11, 3, 9)
+        flat(b, 9, 14, 6, z1, m, 3, step=5, lights=False); hang(b, 11, 3, 9)
         b.box(10, 13, 1, 3, 6, 6, m.wall); b.put(10, 2, 6, m.glass); door(b, 12, 6); sign(b, 13, 2, 5)
     if l == 1:                                                      # timber shed, open to the front and one side
         gable(b, 2, 9, 4, z1, m, 'z', 4, open_=True, floor=g); b.box(6, 6, 1, 3, 4, 4, AIR); sign(b, 9, 2, 3)
@@ -274,8 +274,8 @@ def blacksmith(b, l, m):
         b.box(4, 11, 1, 3, 15, 15, 'iron_bars'); b.box(4, 11, 4, 4, 15, 15, m.rib); b.box(6, 9, 1, 3, 15, 15, m.rib); b.box(7, 8, 1, 3, 15, 15, AIR)
     if l >= 5: pallet(b, 7, 18, 2, 3)
     for z in range(7, z1, 4):
-        if l < 4: b.put(8, 4, z, 'lantern[hanging=true]')
-        else: b.box(7, 8, 5, 5, z, z, m.sky)
+        if l < 4: hang(b, 8, 4, z)
+        else: b.box(7, 8, 5, 5, z-1, z-1, m.sky)                    # never where a lamp of the level before hangs (rule 15)
     # yard and roof
     for x in (2, 13):
         if l in (2, 3): lamp_post(b, x, 2)
@@ -296,7 +296,7 @@ def mechanic(b, l, m):
         for x in (7, 15):
             for z in (6, 14):
                 if l < 4: b.put(x, 6, z, 'lantern[hanging=true]')
-                else: b.box(x, x+1, 7, 7, z, z, m.sky)
+                else: b.box(x, x+1, 7, 7, z+1, z+1, m.sky)       # never where a lamp of the level before hangs (rule 15)
     for k, x in enumerate((3, 12) if l > 2 else (3,)):
         b.pad(x, x+7, 0, 4, m.road); portal(b, x, x+7, 5 if l > 2 else 4, 5, m)
         if l > 2: text(b, str(k+1), x+3, 0)
@@ -358,7 +358,7 @@ def smeltery(b, l, m):
 @hut('craftsmanship/masonry/stonesmeltery', 16, 24, 16)
 def stonesmeltery(b, l, m):
     z1 = 8+2*l; low = l < 3; q = 'cobblestone' if low else 'mud_bricks'; w = 'cobblestone' if low else 'bricks'; band = 'white_concrete' if l >= 4 else None
-    top = gable(b, 2, 12, 4, z1, m, 'z', 4, step=6); b.put(7, 7, z1-1, 'lantern[hanging=true]')
+    top = gable(b, 2, 12, 4, z1, m, 'z', 4, step=6); b.put(7, 7, z1-1, 'lantern[hanging=true]' if l != 3 else AIR)     # level 3 would hang it from a skylight that is swapped at level 4 (rule 15)
     if l >= 2:
         b.shell(2, 12, 1, 1, 4, z1, 'stone_bricks')
         for z in range(8, z1, 5): b.put(7, top[7], z, m.sky)
@@ -409,7 +409,7 @@ def crusher(b, l, m):
     z1 = 8+2*l; low = l < 3; H = l+2; y = max(H-1, 3)
     if low: gable(b, 1, 8, 4, z1, m, 'z', 3, step=6)
     else: flat(b, 1, 8, 4, z1, m, 4, step=6); vent(b, 3, 6, 8); vent(b, 6, 6, 11)
-    if l >= 4: b.box(4, 5, 5, 5, 7, 7, m.sky); b.box(4, 5, 5, 5, 12, 12, m.sky)
+    if l >= 4: b.box(4, 5, 5, 5, 8, 8, m.sky); b.box(4, 5, 5, 5, 13, 13, m.sky)     # beside the lamps (rule 15)
     fdoor(b, 4, 4, m); sign(b, 5, 2, 3); apron(b, l, m, 1, 15, 3, 3, 5); door(b, 8, 8, 'west'); b.pad(9, 15, 3, 22, 'gravel' if low else m.pad)
     Row(b, 'W', 2, 7, 5, z1-1, m).add('H@crusher C _ R3 _ R5 _ D4', l); Row(b, 'E', 2, 7, 5, z1-1, m).add('R _ _ b2 R2 _ R4 _ R5', l); seat(b, 2, 7, 'west', m); b.tag(9, 1, 14, 'stand_out')
     # crushing tower on four legs: housing and chute under the deck, feed funnel on top

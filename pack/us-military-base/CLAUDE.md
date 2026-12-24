@@ -64,15 +64,15 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
    sends people to the nearest point outside the wall and they stand there. Barracks 4 and 5 had only the front gate; now there is a back gate.
 10. One of the four spots right beside the hut block stays free, at every level (`check.py` refuses otherwise).
 11. Where people from the colony go up, build a winding stair (`winding()`, a shaft of 2 x 2), not a ladder. Whoever hangs at the end of a ladder hangs there
-    for good, the mod never frees a builder. Ladders stopped hired builders in Guard Tower 3 to 5, the Barracks Towers and the cab of Town Hall 5; those
-    have stairs now. For the ladders that are left, `check.py` refuses all of these:
+    for good, the mod never frees a builder. Ladders stopped hired builders in Guard Tower 3 to 5, the Barracks Towers, the Gatehouse and the cab of
+    Town Hall 5; those have stairs now. For the ladders that are left, `check.py` refuses all of these:
     - Nobody from the colony has to go up? Leave out the lowest rung (`jumpladder()`). The mod plans no way up there, a player jumps on. Keep everything
       one block high, such as a barrel, away from the foot: from there the mod does send people on.
     - People go up? Then at most 4 blocks from one floor or landing to the next. Else the builder has no place to stand near the last rungs, and the
       mod sends him up over the rung that is still missing. That stopped the Fuel Depot.
     - They rise 0.12 a tick and get off only in a tick that sees them 0 to 0.1 above the last rung. So the top rung stands an odd number of blocks above
-      the floor. Does not fit? Put a step under and around the foot (`foothold()`). Or set one more rung level with the upper floor and a block behind it
-      (`climb(..., post=)`): from there they walk off sideways at any height. An even climb kept Gatehouse 1 from ever being finished.
+      the floor. Does not fit? Set one more rung level with the upper floor and a block behind it (`climb(..., post=)`): from there they walk off sideways
+      at any height. An even climb kept the first Gatehouse 1 from ever being finished.
     - The wall behind the ladder changes from one level to the next? Then behind every rung or behind none. The builder takes the old wall away first and
       the rungs on it drop. If a piece of the ladder stays, he walks onto it, from below or from an upper floor, and hangs.
     `check.py` does not see this one, the lab does (`lab/tests/tops.py` and `dry.py`): the top of a wall or post right beside the ladder, one block above the
@@ -90,10 +90,16 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
       Town Hall 2 to 3. Use whole blocks there.
     `between.py` finds both. A third one it does not see, the lab does: a builder on top of a wall or tank he is just raising goes away for material and
     comes back over a bed or slab beside it, again 1.5 up. So no bed right beside an outer wall (a locker there), and whole blocks round a tank.
-15. The server pack has the mod Amendments: a hanging lamp that loses its hold falls, and from more than 2.4 blocks it sets a fire where it lands. An upgrade
-    clears from the top down, so the block above an old lamp goes first. Keep the lamp's place through the next level, put a solid block of the next level
-    there, or hang it on a chain two blocks above whatever stands below. `between.py` finds these (FIRE).
+15. The server pack has the mod Amendments: a hanging lamp that loses its hold falls, and from more than 2.4 blocks it sets a fire where it lands. In an upgrade
+    that happens in two ways, with a hired builder as well as with a paste, and `between.py` finds both (FIRE):
+    - The old rest is cleared from the top down, so the block above an old lamp goes first. Put a solid block of the next level in the lamp's place, or hang the
+      lamp on a chain two blocks above whatever stands below.
+    - A block that is swapped for another kind is gone for a moment. So the block above a lamp stays the same kind at every level: `hang()` sets a plate of
+      stone bricks there, in a quonset the lamps hang beside the ribs under the skin, and no skylight comes where the level before has a lamp.
 16. A ladder that colonists climb every day has walls on both sides (Miner pit). Beside a free one they slide off now and then: a minute instead of ten seconds.
+17. The server pack has the mod HopoBetterMineshaft, which makes chains climbable, and colonists climb whatever can be climbed once the colony has researched
+    vines. They get caught on a loose chain. So chains only where nobody gets at them; ropes and nets within reach are iron bars. `check.py` walks every
+    building a second time with chains that can be climbed and refuses such places.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.

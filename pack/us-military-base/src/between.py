@@ -6,7 +6,8 @@ Two things stop him for good although both finished levels are fine (rule 14 in 
         down by one for a way back up as well, so it sends him there again and again
 A step that lasts one or two layers is left out: by the time he gets there it is gone.
 And one thing that sets the house on fire where the mod Amendments is installed, as in the owner's pack (rule 15):
-  FIRE  the old rest is cleared from the top down, so a hanging lamp of the old level loses its hold first. It falls, and from more than 2.4 blocks it burns
+  FIRE  a hanging lamp of the old level loses its hold: the old rest is cleared from the top down, and a ceiling block that is swapped for another kind is
+        gone for a moment. The lamp falls, and from more than 2.4 blocks it burns
 usage: python src/between.py [filter ...]      about a minute for all upgrades"""
 import collections, os, re, sys
 from multiprocessing import Pool
@@ -95,11 +96,11 @@ def holds(q):
     return b[2] == 0 and b[0] < .44 and b[1] > .56 and b[4] < .44 and b[5] > .56
 def fire(A, B):
     """[(state, lamp, blocks it falls, what it lands on)]"""
-    out = []; gone = set()
-    for name, m in Mix(A, B).states():
-        w = modwalk.W(m)
+    out = []; gone = set(); M = Mix(A, B); kind = np.unique([q[0] for q in M.pal], return_inverse=True)[1]; old = M.b.copy()
+    for name, m in M.states():
+        w = modwalk.W(m); swap = kind[old] != kind[m.b]; old = m.b.copy()
         for x, y, z in m.find(lambda k, p: k in ('lantern', 'soul_lantern') and p.get('hanging') == 'true'):
-            if (x, y, z) in gone or holds(w.q(x, y+1, z)): continue
+            if (x, y, z) in gone or holds(w.q(x, y+1, z)) and (swap[y, z, x] or not swap[y+1, z, x]): continue
             gone.add((x, y, z)); g = y-1
             while g > 0 and not ((b := w.q(x, g, z)[2]) and b[0] < .69 and b[1] > .31 and b[4] < .69 and b[5] > .31): g -= 1
             b = w.q(x, g, z)[2]; d = y-g-(b[3] if b else 1)

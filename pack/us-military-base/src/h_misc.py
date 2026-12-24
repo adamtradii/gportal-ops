@@ -113,7 +113,7 @@ def school(b, l, m):
         if big: b.box(x, x, 1, H, mid, mid, m.rib); b.put(x, H+2, mid, 'iron_bars')
     lamps = [(x, z) for x in ((5, 10) if l < 2 else (4, 11)) for z in ((9,) if l < 2 else (8, 12) if l < 4 else (8, 12, 16))]
     for x, z in lamps:
-        y = top[z]-1 if l < 2 else 4; b.box(x, x, y+1, top[z]-1, z, z, 'chain[axis=y]'); b.put(x, y, z, 'lantern[hanging=true]')
+        y = top[z]-1 if l < 2 else 4; b.box(x, x, y+1, top[z]-1, z, z, 'chain[axis=y]' if z > 8 else m.roof); b.put(x, y, z, 'lantern[hanging=true]')     # z 8: under the roof itself at level 2 (rule 15)
     b.put(11 if l > 1 else 8, H, z1+1, 'lantern[hanging=true]')               # under the back eave
     # class: rows of desks facing the blackboard on the back wall
     b.hut(4, 7, 'school', 'south'); b.put(10, 1, 7, 'barrel[facing=up]')
@@ -167,7 +167,7 @@ def library(b, l, m):
         for z in range(6, z1-2):
             if z % 4 in (2, 3): b.put(x0, 2, z, m.glass); b.put(x1, 2, z, m.glass)
         for x in (8, 15):
-            for z in ((7,) if l < 2 else (6, 10)): b.put(x, top[x]-1, z, 'lantern[hanging=true]')
+            for z in ((7,) if l < 2 else (8, 11)): k = x if l < 2 else x-1 if x < 9 else x+1; b.put(k, top[k]-1, z, 'lantern[hanging=true]')     # level 2: where the pillars of level 3 come (rule 15)
         for x in range(x0+1, x1):                                          # shelves along the back, plants by the window
             if x < 9 or x > 14: b.box(x, x, 1, 2, zb, zb, 'bookshelf')
             elif x in (10, 13): b.put(x, 1, zb, 'barrel[facing=up]')
@@ -260,7 +260,7 @@ def rocket(b, x, z):
 def university(b, l, m):
     b.pad(14, 17, 0, 7, m.pad)
     if l < 3:                                                              # arched field laboratory
-        x0, x1, z1 = pick(l, (10, 21, 15), (8, 23, 18)); quonset(b, x0, x1, 8, z1, m, 3, pick(l, 3, 4), 4 if l == 1 else 5); fdoor(b, 15, 8, m, n=2); sign(b, 17, 2, 7); zb = z1-1
+        x0, x1, z1 = pick(l, (10, 21, 15), (8, 23, 18)); quonset(b, x0, x1, 8, z1, m, 3, pick(l, 3, 4), 4 if l == 1 else 5, lights=l > 1); fdoor(b, 15, 8, m, n=2); sign(b, 17, 2, 7); zb = z1-1
         if l == 1: b.put(15, 5, 12, 'chain[axis=y]'); b.put(15, 4, 12, 'lantern[hanging=true]')
         bench(b, x0+1, 10, 'south', 'Cfw_*m' if l == 1 else 'Cfw_*-_mf'[:zb-9]); bench(b, x1-1, zb-3, 'south', 'KK' if l == 1 else 'KKK')
         b.box(15, 16, 1, 1, zb, zb, m.desk); b.box(14, 17, 2, 3, zb, zb, 'black_concrete'); bench(b, 14, zb, 'west', 'S' if l == 1 else 'SK'); bench(b, 17, zb, 'east', 'S' if l == 1 else 'SK')
@@ -297,7 +297,9 @@ def labs(b, l, m):
     for z in (10, 11): b.put(13, 1, z, 'blockminecoloniesrack[facing=east]')
     fdoor(b, 18, 21, m, 'north'); b.pad(14, 19, 22, 23, m.pad)              # back door to the radar yard
     b.put(18, 1, 15, 'cartography_table'); b.put(18, 1, 14, m.desk); b.put(18, 2, 14, 'potted_fern'); b.put(18, 1, 16, 'barrel[facing=up]')
-    for x, z in ((6, 11), (6, 16), (10, 14), (10, 19), (15, 11), (16, 18), (21, 12), (24, 12), (21, 18), (25, 18)): b.put(x, 5, z, 'lantern[hanging=true]')
+    for x, z in ((6, 12), (6, 16), (10, 14), (10, 19), (15, 11), (16, 18), (21, 12), (24, 12), (21, 18), (25, 17)):
+        b.put(x, 5, z, 'lantern[hanging=true]')
+        if l == 3 and 9 <= x <= 22: b.put(x, 6, z, 'polished_andesite')     # the floor of the upper storey later on (rule 15)
     # grounds and roof
     b.box(13, 18, 4, 4, 5, 7, m.top); ribs(b, [(13, 5), (18, 5)], 1, 3, m)
     for x in (5, 6, 7, 9, 10, 11, 20, 21, 22, 24, 25, 26): b.put(x, 0, 7, 'grass_block'); b.put(x, 1, 7, LEAF)
@@ -377,6 +379,7 @@ def enchanter(b, l, m):
     if 3 <= l < 5: b.box(9, 9, 2, 3, 8, 9, m.glass)
     if l >= 4: b.put(2, 1, 8, 'blockminecoloniesrack[facing=east]'); b.put(2, 1, 9, 'barrel[facing=up]')
     if l >= 5: bench(b, 8, 8, 'south', 'KKKK'); b.put(6, 1, 10, 'enchanting_table')   # shelves two steps away on two sides give it full power
+    if big: b.put(4, 5, 5, m.roof); b.put(6, 5, 7, m.roof if l == 3 else m.top)      # where the lamps of level 2 hang under the green roof (rule 15)
     for x, z in ((4, 5), (6, 7)) if l < 3 else ((4, 5), (6, 8)) if l < 5 else ((4, 5), (4, 9), (7, 11)): y = H if big else top[z]-1; b.put(x, y, z, 'lantern[hanging=true]')
     # aerial yard
     b.pad(11, 15, 5, 11, m.pad)
@@ -426,7 +429,7 @@ def graveyard(b, l, m):
         for x in (17, 20): seat(b, x, 3, 'north', m, 'sit_out')
         low_lamp(b, 22, 5)
     if l >= 4:
-        b.box(4, 6, 7, 7, 3, 5, m.top); ribs(b, [(x, z) for x in (4, 6) for z in (3, 5)], 8, 9, m); b.put(5, 9, 4, 'lantern[hanging=true]')   # bell turret, lit
+        b.box(4, 6, 7, 7, 3, 5, m.top); b.put(5, 7, 4, m.roof); ribs(b, [(x, z) for x in (4, 6) for z in (3, 5)], 8, 9, m); b.put(5, 9, 4, 'lantern[hanging=true]')   # bell turret, lit
         b.box(3, 7, 10, 10, 2, 6, m.edge); b.box(4, 6, 10, 10, 3, 5, m.roof); b.put(5, 11, 4, m.edge)
         for z in (0, 1, 2, 6, 7, 8): b.put(13, 0, z, 'grass_block'); b.put(13, 1, z, LEAF)
         conifer(b, 22, 1, 6); conifer(b, 16, 1, 6)
@@ -521,7 +524,7 @@ def netherworker(b, l, m):
     for x in (5, 10): b.box(x, x, 1, 4, 2, 2, m.post)
     b.box(5, 10, 5, 5, 2, 2, m.top)
     for x in (3, 4, 11, 12) if l == 1 else (): b.put(x, 1, 1, 'packed_mud')
-    if l >= 2: b.put(6, 4, 2, 'lantern[hanging=true]')
+    if l >= 2: b.put(6, 5, 2, 'black_concrete'); b.put(6, 4, 2, 'lantern[hanging=true]')      # part of the hazard stripe later on (rule 15)
     if big: hazard(b, 5, 10, 2, 5); vent(b, 5, 8, 7 if l < 5 else 8); vent(b, 10, 8, 10)
     if l >= 4:
         for x in (6, 9): b.put(x, 4, 2, 'glowstone')

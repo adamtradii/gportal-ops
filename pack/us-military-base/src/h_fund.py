@@ -83,7 +83,7 @@ def residence(b, l, m):
     if two: barracks_floors(b, l, m, x0, x1)
     else:
         panes(b, m.glass, 2, 2, xs=pick(l, (7,), (6, 7, 8)), Z=(11,))
-        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); lamp(b, x, 3, 7 if l < 3 else 6 if x == w+1 else 8)     # roof ties carry the lamps, never right in front of a seat, nor of one that comes with level 4
+        for x in pick(l, (7,), (w+1, 7, e-1)): b.box(x, x, 4, 4, 5, 10, m.top); hang(b, x, 3, 7 if l < 3 else 6 if x == w+1 else 8)     # roof ties carry the lamps, never right in front of a seat, nor of one that comes with level 4
         bunk(b, e, 9, 'south', l >= 2); b.put(e-1, 1, 10, 'barrel[facing=up]')
         if l == 1: b.put(5, 1, 9, m.desk); chair(b, 6, 9, 'east', m); b.put(5, 1, 10, 'barrel[facing=up]')
         else: b.put(e-1, 2, 10, 'barrel[facing=north]'); b.put(e, 1, 5, 'barrel[facing=up]')
@@ -155,7 +155,7 @@ def lumberjack(b, l, m):
     z1 = pick(l, 10, 11, 12, 13, 14); q = z1-1; top = gable(b, 2, 10, 4, z1, m, 'z', lights=False)
     b.pad(5, 7, 0, 3, m.pad); fdoor(b, 6, 4, m); sign(b, 7, 2, 3)
     Row(b, 'W', 3, 9, 5, q, m).add('H@lumberjack C _ R3 _ R5', l); Row(b, 'E', 3, 9, 5, q, m).add('_ r2 _ R2 _ R4', l)
-    for z in (7, q): b.box(3, 9, 4, 4, z, z, m.top); lamp(b, 6, 3, z)              # roof ties carry the lamps
+    for z in (7, q): b.box(3, 9, 4, 4, z, z, m.top); hang(b, 6, 3, z)              # roof ties carry the lamps
     b.tag(4, 1, 6, 'work'); b.tag(5, 1, 7, 'stand_in'); b.put(9, 1, 5, 'stonecutter[facing=west]' if l >= 3 else 'barrel[facing=up]')
     if l >= 2: b.box(6, 6, 1, 1, 8, 8 if l < 4 else 9, 'stripped_spruce_log[axis=z]')     # trunk on the saw bench
     b.put(5, 1, q, m.desk); chair(b, 6, q, 'east', m)
@@ -183,7 +183,7 @@ def miner(b, l, m):
     z1 = pick(l, 8, 9, 10, 11, 11); flat(b, 1, 9, 3, z1, m, 4, lights=False)
     b.pad(4, 6, 0, 2, m.pad); fdoor(b, 5, 3, m); sign(b, 6, 2, 2); b.pad(2, 14, z1+1, 23, m.pad); door(b, 5, z1, 'south')
     Row(b, 'W', 2, 8, 4, z1-1, m).add('H@miner C b R3 B3 F4', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('_ R _ R4 r5', l)
-    b.put(8, 1, 4, m.desk); chair(b, 7, 4, 'west', m); b.tag(4, 1, 5, 'stand_in'); lamp(b, 5, 4, 5)
+    b.put(8, 1, 4, m.desk); chair(b, 7, 4, 'west', m); b.tag(4, 1, 5, 'stand_in'); hang(b, 5, 4, 5)
     if l >= 3: lamp(b, 5, 4, z1-2); vent(b, 3, 6, 6); vent(b, 7, 6, 6)
     # shaft: lined walls, collar level with the floor, top rung flush with it so the miner steps on from the south
     X, Z = 8, 20; b.pad(4, 12, 13, 21, 'cobblestone' if l < 3 else 'smooth_stone')
@@ -284,6 +284,7 @@ def headquarters(b, l, m):
     rack(b, 25, 26); b.put(27, 1, 22, 'crafting_table'); [b.put(x, 1, z, 'barrel[facing=up]') for x, z in ((24, 26), (27, 26), (26, 22))]
     if l >= 4: rack(b, 27, 23, 'south'); b.put(27, 1, 25, 'barrel[facing=up]')
     for x, z in ((7, 13), (7, 17), (7, 24), (13, 14), (18, 14), (15, 21), (12, 24), (19, 24), (24, 13), (24, 18), (24, 24)): lamp(b, x, 4, z)
+    if l == 3: [b.put(x, 5, z, 'spruce_planks') for x, z in ((15, 21), (12, 24), (19, 24))]     # these hang from the upper floor later on (rule 15)
     # portico, flag, car park
     b.pad(10, 21, 7, 10, m.pad); b.box(10, 21, 5, 5, 7, 10, m.top); b.box(10, 21, 6, 6, 7, 7, m.edge); [b.box(x, x, 6, 6, 8, 10, m.edge) for x in (10, 21)]
     for x in (11, 14, 17, 20): b.box(x, x, 1, 4, 8, 8, m.rib)
@@ -365,7 +366,7 @@ def cook(b, l, m):
     b.pad(10, 13, 0, 3, m.pad); fdoor(b, 11, 4, m, n=2); sign(b, 13, 2, 3); b.pad(w, e, 13, 16, 'smooth_stone')
     pair = lambda *d: [x for k in d for x in (11-k, 12+k) if w <= x <= e]      # columns mirrored about the door
     panes(b, m.glass, 2, 2, xs=pair(3, 4, 6, 7), Z=(4,)); panes(b, m.glass, 2, 2, zs=(6, 7, 10, 11, 14), X=(x0, x1)); panes(b, m.glass, 2, 2, xs=(9, 10, 13, 14), Z=(17,))
-    for x in pair(2, *pick(l, (), (), (6,))): b.box(x, x, 4, 4, 5, 16, m.top); lamp(b, x, 3, 8); lamp(b, x, 3, 14)     # roof ties carry the lamps
+    for x in pair(2, *pick(l, (), (), (6,))): b.box(x, x, 4, 4, 5, 16, m.top); hang(b, x, 3, 8); hang(b, x, 3, 14)     # roof ties carry the lamps
     # kitchen
     b.hut(12, 16, 'cook', 'north')
     for x in (11, 13, 10, 14, 9)[:l]: b.put(x, 1, 16, 'furnace[facing=north]')
@@ -415,9 +416,9 @@ def tavern(b, l, m):
         for x, y in ((6, 6), (5, 5), (6, 4)): b.put(x, y, 4, 'yellow_concrete')
     # guest wing: corridor in the middle, a room on either side
     flat(b, 15, 22, 6, 16, m, 4, win=False, lights=False); b.box(14, 15, 1, 2, 11, 11, AIR); b.box(14, 15, 3, 3, 11, 11, m.top); [b.put(14, 2, z, m.wall) for z in (6, 10, 14)]
-    panes(b, m.glass, 2, 3, xs=(18, 19), Z=(6, 16)); panes(b, m.glass, 2, 3, zs=(8, 11, 14), X=(22,)); lamp(b, 18, 4, 11); b.put(21, 1, 11, D)
+    panes(b, m.glass, 2, 3, xs=(18, 19), Z=(6, 16)); panes(b, m.glass, 2, 3, zs=(8, 11, 14), X=(22,)); hang(b, 18, 4, 11); b.put(21, 1, 11, D)
     for z, h, s in ((8, 'north', -1), (14, 'south', 1)):
-        b.box(16, 21, 1, 4, z-2*s, z-2*s, m.wall); door(b, 18, z-2*s, h); lamp(b, 18, 4, z)
+        b.box(16, 21, 1, 4, z-2*s, z-2*s, m.wall); door(b, 18, z-2*s, h); hang(b, 18, 4, z)
         for x in (16, 21): bed(b, x, z, h)
         for x in (17, 20): b.put(x, 1, z+s, 'barrel[facing=up]')
         b.put(19, 1, z+s, D); chair(b, 19, z, OPP[h], m, None); b.box(18, 18, 1, 1, min(z, z-s), max(z, z-s), 'green_carpet')
@@ -442,7 +443,10 @@ def hospital(b, l, m):
     if l >= 2: rack(b, 11, 12)
     if l >= 3: b.put(12, 2, 9, 'potted_fern'); b.put(11, 1, 14, 'water_cauldron[level=3]'); b.put(12, 1, 14, 'polished_andesite'); [b.put(x, 1, z1-1, 'barrel[facing=up]') for x in (10, 13)]; b.box(11, 12, 1, 1, z1-1, z1-1, 'smooth_stone_slab[type=top]')
     if l >= 4: b.put(12, 2, 14, 'brewing_stand'); b.box(11, 12, 1, 2, 16, 16, 'bookshelf')
-    for z in range(7, z1, 4): [lamp(b, x, 4, z) if l < 4 else b.put(x, 5, z, 'glowstone') for x in (9, 14)]
+    for z in range(7, z1, 4):
+        for x in (9, 14):
+            if l < 4: hang(b, x, 4, z)
+            else: b.put(x, 5, z, PLATE); b.put(x, 5, z-1, 'glowstone')  # beside the place of the old lamp (rule 15)
     # canopy, road and ambulance
     if l <= 2: lamp_post(b, 8, 2); lamp_post(b, 15, 2)
     else: b.box(8, 15, 4, 4, 1, 4, m.top); [b.box(x, x, 1, 3, 1, 1, m.rib) for x in (8, 15)]; lamp(b, 10, 3, 2); lamp(b, 13, 3, 2)

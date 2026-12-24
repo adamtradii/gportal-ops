@@ -60,6 +60,11 @@ def hazard(b, x0, x1, z, y=0):
 def sign(b, x, y, z, face='north', wood='spruce'):
     b.put(x, y, z, f'{wood}_wall_sign[facing={face}]'); b.tag(x, y, z, 'building_sign')
 
+PLATE = 'stone_bricks'
+def hang(b, x, y, z):
+    """lamp under a ceiling that is built of something else at the next level: its plate stays the same, so the lamp keeps its hold (rule 15)"""
+    b.put(x, y+1, z, PLATE); b.put(x, y, z, 'lantern[hanging=true]')
+
 # ---------- buildings
 def arch(w, hw, hr):
     r = (w-1)/2; o = []
@@ -79,8 +84,8 @@ def quonset(b, x0, x1, z0, z1, m, hw=3, hr=3, step=4, front='wall', back='wall',
                 b.put(x, y, z, q)
         if not rib and (z-z0) % step == step//2 and m.l >= 2:
             for x in {x0+(w-1)//2, x0+w//2}: b.put(x, pr[-1], z, m.sky)
-        if lights and (z-z0) % step == 0 and z0 < z < z1: b.put(x0+(w-1)//2, pr[-1]-1, z, 'lantern[hanging=true]')
-    if lights and z1-z0 <= step: b.put(x0+(w-1)//2, pr[-1]-1, (z0+z1)//2+(1 if (z0+z1)//2-z0 == step//2 and m.l >= 2 else 0), 'lantern[hanging=true]')
+        if z in lights if isinstance(lights, tuple) else lights and (z-z0+1) % step == 0 and z0 < z < z1-1: b.put(x0+(w-1)//2, pr[-1]-1, z, 'lantern[hanging=true]')     # beside a rib: the skin there is the same at every level (rule 15)
+    if lights is True and z1-z0 <= step: b.put(x0+(w-1)//2, pr[-1]-1, (z0+z1)//2+(1 if (z0+z1)//2-z0 == step//2 and m.l >= 2 else 0), 'lantern[hanging=true]')
     for z, kind in ((z0, front), (z1, back)):
         if kind == 'open': continue
         for i in range(1, w-1):
@@ -142,7 +147,7 @@ def flat(b, x0, x1, z0, z1, m, h=4, wall=None, base=None, win=True, floor=None, 
     if parapet: b.shell(x0, x1, h+2, h+2, z0, z1, m.edge)
     if lights:
         for x in range(x0+3, x1-1, 5):
-            for z in range(z0+3, z1-1, 5): b.put(x, h, z, 'lantern[hanging=true]')
+            for z in range(z0+3, z1-1, 5): hang(b, x, h, z)
 def bunker(b, x0, x1, z0, z1, m, h=4, slope=3, floor=None):
     """earth-covered: solid box with grass banks on the sides and roof, dark face to the north"""
     b.pad(x0, x1, z0, z1, floor or m.floor)
@@ -285,10 +290,6 @@ def jumpladder(b, x, z, y1, f, y=2):
     """ladder for players only, where nobody from the colony has to go: the lowest rung is missing. The mod sends people up a ladder only from a
     spot that has a rung in it, a player jumps on. So no colonist and no builder ever hangs at its upper end (rule 11 in CLAUDE.md)"""
     b.box(x, x, y, y1, z, z, f'ladder[facing={f}]')
-def foothold(b, x0, x1, z0, z1, q, y=1):
-    """step at the foot of a ladder: under the ladder, in front of it and on every open side. It makes the climb one block shorter, because
-    nobody gets off the top of an even climb (rule 11 in CLAUDE.md)"""
-    b.box(x0, x1, y, y, z0, z1, q)
 def table(b, x, z, m, seats=(), tag='sit'):
     """one-block table, chairs on the listed sides"""
     b.put(x, 1, z, m.desk)

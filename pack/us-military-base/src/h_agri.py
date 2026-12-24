@@ -194,7 +194,7 @@ def stable(b, l, m):
     b.pad(7, X-2, 14, Z-2, 'coarse_dirt' if l < 3 else 'sand'); trough(b, 9, 10, 12, 12)
     top = gable(b, 1, x1, 4, 11, m, hw=4, win=False)
     quonset(b, 1, 5, 12, zb, m, 3, 1, 3, front='open', lights=False); door(b, 3, 11)    # bunkhouse, its lamps between the lockers: beside a bed they stop the builder (rule 14)
-    for z in range(12, zb, 3): b.put(3, 3, z, 'lantern[hanging=true]')
+    for z in range(12, zb, 3): b.put(3, 4, z, m.roof); b.put(3, 3, z, 'lantern[hanging=true]')
     for z in range(5, 11): b.box(5, 5, 1, top[z]-1, z, z, m.wall if z % 5 else m.rib)
     door(b, 5, 6, 'east'); b.box(6, 6, 1, 3, 11, 11, AIR); b.box(6, x1-1, 5, 5, 8, 8, m.top)
     # tack room
@@ -211,7 +211,7 @@ def stable(b, l, m):
     # stalls
     for i in range(l):
         x = 8+3*i; b.pad(x, x+1, 8, 10, 'coarse_dirt'); b.tag(x, 1, 9, 'stall'); b.box(x-1, x-1, 1, 4, 8, 8, m.post); b.box(x-1, x-1, 1, 1, 9, 10, 'spruce_planks'); b.box(x-1, x-1, 2, 2, 9, 10, 'spruce_fence')
-        each(b, 1, 'hay_block', (x+1, 10)); each(b, 1, 'composter[level=5]' if l < 4 else 'water_cauldron[level=3]', (x, 10)); each(b, 3, m.glass, (x, 11), (x+1, 11)); b.put(x, 4, 8, 'lantern[hanging=true]')
+        each(b, 1, 'hay_block', (x+1, 10)); each(b, 1, 'composter[level=5]' if l < 4 else 'water_cauldron[level=3]', (x, 10)); each(b, 3, m.glass, (x, 11), (x+1, 11)); hang(b, x, 4, 8)
     # open bays to the road, one more every second level, hazard-striped posts from level 4
     for x in (7, 13, 19)[:(l+1)//2]:
         b.box(x, x+2, 1, 3, 4, 4, AIR); b.box(x-1, x+3, 4, 4, 4, 4, m.top)
@@ -315,7 +315,7 @@ def trailer(b, x, z):
 @hut('agriculture/horticulture/farmer', 16, 24, 14)
 def farmer(b, l, m):
     """arched field barn with grain silos, a hay shelter and, later, a tractor and trailer in the yard"""
-    z1, st = pick(l, (11, 4), (13, 5), (15, 4), (18, 5), (19, 4)); quonset(b, 1, 9, 3, z1, m, 4, 3, st); front(b, l, m, 1, 9, 2, 4, 6); fdoor(b, 5, 3, m); folded(b, (2, 3, 7, 8), 2, m); sign(b, 5, 3, 2); bracket(b, 5, 6, 2)
+    z1, st = pick(l, (11, 4), (13, 5), (15, 4), (18, 5), (19, 4)); quonset(b, 1, 9, 3, z1, m, 4, 3, st, lights=pick(l, (6,), (6,), (6, 12), (6, 12), (6, 10, 14))); front(b, l, m, 1, 9, 2, 4, 6); fdoor(b, 5, 3, m); folded(b, (2, 3, 7, 8), 2, m); sign(b, 5, 3, 2); bracket(b, 5, 6, 2)     # lamps where no rib or skylight comes at the next level (rule 15)
     b.hut(2, 4, 'farmer', 'east'); each(b, 1, 'crafting_table', (2, 5)); b.tag(3, 1, 5, 'work'); racks(b, 2, 7, 'south'); each(b, 1, 'composter[level=8]', (2, 9)); each(b, 1, 'barrel[facing=up]', (8, 4))
     b.put(8, 1, 6, m.desk); b.put(8, 1, 7, f'{m.chair}_stairs[facing=south]'); b.tag(8, 1, 7, 'sit_in'); each(b, 1, 'hay_block', (8, 9), (8, 10), (7, 10)); each(b, 2, 'hay_block', (8, 10))
     if l >= 2: racks(b, 2, 11, 'south'); each(b, 1, 'composter[level=8]', (2, 10)); each(b, 1, 'barrel[facing=up]', (8, 12)); each(b, 2, 'lantern', (8, 6))
@@ -374,7 +374,7 @@ def bed(b, x, z0, z1, rows):
 def florist(b, l, m):
     """glasshouse with a solid potting room in front; four plots of composted soil per level either side of the middle walk"""
     z1, st = pick(l, (11, 4), (13, 5), (15, 4), (18, 5), (21, 6)); pr = arch(11, 3, 3)
-    quonset(b, 2, 12, 3, z1, m, 3, 3, st, win=False, skin='glass'); front(b, l, m, 2, 12, 2, 6, 8); fdoor(b, 7, 3, m); folded(b, (4, 5, 9, 10), 2, m); sign(b, 7, 3, 2); bracket(b, 7, 5, 2)
+    quonset(b, 2, 12, 3, z1, m, 3, 3, st, win=False, skin='glass', lights=pick(l, (6,), (6,), (6, 12), (6, 11), (8, 14))); front(b, l, m, 2, 12, 2, 6, 8); fdoor(b, 7, 3, m); folded(b, (4, 5, 9, 10), 2, m); sign(b, 7, 3, 2); bracket(b, 7, 5, 2)
     for z in range(4, 3+st):
         for x in range(3, 12): d = min(x-2, 12-x); b.box(x, x, min(pr[d-1]+1, pr[d]), pr[d], z, z, m.roof)
     for z in range(4+st, z1):
@@ -393,7 +393,7 @@ def florist(b, l, m):
 @hut('agriculture/horticulture/plantation', 24, 24, 11)
 def plantation(b, l, m):
     """work barn on the west side; cane along a ditch, a cactus yard and a bamboo strip to the east"""
-    z1, st = pick(l, (11, 4), (13, 5), (15, 4), (15, 4), (19, 4)); quonset(b, 1, 9, 3, z1, m, 3, 3, st); front(b, l, m, 1, 9, 2, 4, 6); fdoor(b, 5, 3, m); folded(b, (2, 3, 7, 8), 2, m); sign(b, 5, 3, 2); bracket(b, 5, 5, 2); door(b, 9, 9, 'east')
+    z1, st = pick(l, (11, 4), (13, 5), (15, 4), (15, 4), (19, 4)); quonset(b, 1, 9, 3, z1, m, 3, 3, st, lights=pick(l, (6,), (6,), (6, 10), (6, 10), (6, 10, 14))); front(b, l, m, 1, 9, 2, 4, 6); fdoor(b, 5, 3, m); folded(b, (2, 3, 7, 8), 2, m); sign(b, 5, 3, 2); bracket(b, 5, 5, 2); door(b, 9, 9, 'east')
     b.pad(10, 11, 2, 22, m.pad)
     b.hut(2, 4, 'plantation', 'east'); each(b, 1, 'crafting_table', (2, 5)); b.tag(3, 1, 5, 'work'); rack(b, 8, 4, 'west'); each(b, 1, 'barrel[facing=up]', (2, 6), (8, 5))
     b.put(8, 1, 7, m.desk); b.put(8, 1, 6, f'{m.chair}_stairs[facing=north]'); b.tag(8, 1, 6, 'sit_in')

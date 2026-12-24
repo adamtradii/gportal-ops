@@ -47,7 +47,7 @@ def guardtower(b, l, m):
     b.shell(1, 6, 1, 3, 1, 6, m.wall); b.shell(1, 6, 1, 1, 1, 6, m.base); posts(b, (1, 6), (1, 6), 1, 3, m.rib); b.box(1, 6, 4, 4, 1, 6, m.top)
     for z in (3, 4): b.put(1, 2, z, m.glass); b.put(6, 2, z, m.glass)
     fdoor(b, 3, 1, m); sign(b, 4, 2, 0); b.box(3, 3, 1, 3, 5, 5, m.rib)
-    b.hut(5, 2, 'guardtower', 'west'); bed(b, 5, 5, 'south'); b.put(4, 1, 5, 'crafting_table'); b.put(2, 1, 5, 'barrel[facing=up]'); lamp(b, *((4, 3, 3) if l < 3 else (5, 3, 3)))
+    b.hut(5, 2, 'guardtower', 'west'); bed(b, 5, 5, 'south'); b.put(4, 1, 5, 'crafting_table'); b.put(2, 1, 5, 'barrel[facing=up]'); hang(b, *((4, 3, 3) if l < 3 else (5, 3, 3)))
     if l >= 3: rack(b, 2, 1, 3, 'east'); b.put(2, 1, 4, 'barrel[facing=up]')     # fills the dead corner beside the ladder
     # ---- legs or shaft
     if l == 2:
@@ -87,7 +87,7 @@ def corner_tower(b, l, m):
     for y in range(0, top, 4):                                           # storeys: three clear blocks and a floor above
         b.shell(0, 7, y+1, y+3, 0, 7, wall)
         if y == 0: b.shell(0, 7, 1, 1, 0, 7, m.base)
-        posts(b, (0, 7), (0, 7), y+1, y+3, m.rib); b.box(0, 7, y+4, y+4, 0, 7, m.top); lamp(b, 3, y+3, 4)
+        posts(b, (0, 7), (0, 7), y+1, y+3, m.rib); b.box(0, 7, y+4, y+4, 0, 7, m.top); hang(b, 3, y+3, 4)
         for a in (3, 4): b.put(a, y+2, 0, m.glass); b.put(0, y+2, a, m.glass); b.put(7, y+2, a, m.glass); b.put(a, y+2, 7, m.glass)
     fdoor(b, 4, 7, m, 'north'); b.put(6, 1, 1, m.base)
     winding(b, ((6, 2), (6, 1), (5, 1), (5, 2)), top, pick(l, 'spruce', 'dark_oak', 'polished_deepslate'))
@@ -110,7 +110,7 @@ def corner_tower(b, l, m):
         posts(b, (0, 4), (0, 4), 5, 7, m.rib); flatroof(b, 0, 4, 0, 4, 8, m); lamp(b, 2, 7, 3)               # not beside the bed that comes with level 3 (rule 14)
     if l == 3: b.box(0, 0, 9, 11, 0, 0, m.rib); b.put(0, 12, 0, 'lantern'); b.put(7, 10, 7, 'lantern')
     if l == 4:                                                           # roofed gun deck
-        b.shell(0, 7, 9, 9, 0, 7, wall); posts(b, (0, 7), (0, 7), 9, 11, m.rib); flatroof(b, 0, 7, 0, 7, 12, m); lamp(b, 3, 11, 4)
+        b.shell(0, 7, 9, 9, 0, 7, wall); posts(b, (0, 7), (0, 7), 9, 11, m.rib); flatroof(b, 0, 7, 0, 7, 12, m); hang(b, 3, 11, 4)
         for a in (3, 4): b.put(a, 12, 0, 'glowstone'); b.put(0, 12, a, 'glowstone')
     if l == 5:                                                           # glazed post on the outer corner, mast on top
         b.shell(0, 4, 13, 13, 0, 4, m.rib); b.shell(0, 4, 14, 15, 0, 4, m.glass); posts(b, (0, 4), (0, 4), 13, 15, m.rib); b.box(4, 4, 13, 14, 2, 2, AIR); flatroof(b, 0, 4, 0, 4, 16, m)
@@ -134,7 +134,7 @@ def barracks(b, l, m):
         for x in (14, 17): b.box(x, x, 1, hi, 31, 31, m.rib); b.put(x, hi+1, 31, m.edge)
     # ---- gate and road
     b.pad(12, 19, 0, 10, m.road); posts(b, (12, 19), (0,), 1, 6, m.rib); b.box(12, 19, 6, 6, 0, 0, m.top); hazard(b, 13, 18, 0)
-    if l < 3: lamp(b, 14, 5, 0); lamp(b, 17, 5, 0)
+    if l < 3: hang(b, 14, 5, 0); hang(b, 17, 5, 0)
     else: hazard(b, 13, 18, 0, 5); b.box(12, 19, 7, 7, 0, 0, m.edge); text(b, 'HQ', 12, 3)
     # ---- headquarters hall
     z1 = pick(l, 18, 19, 20, 21, 22); gable(b, 10, 21, 11, z1, m, 'z', 4); fdoor(b, 15, 11, m, n=2); sign(b, 17, 2, 10); b.pad(14, 17, 10, 10, m.pad)
@@ -185,12 +185,12 @@ def gatehouse(b, l, _):
     b.pad(1, 22, 1, 14, m.pad); b.pad(8, 15, 0, 15, pick(l, 'gravel', 'gray_concrete'))
     for x in (8, 15): b.pad(x, x, 0, 15, pick(l, 'coarse_dirt', GRAY))
     if l >= 2: b.pad(11, 12, 2, 4, 'yellow_concrete'); b.pad(11, 12, 11, 13, 'yellow_concrete')
-    # ---- guard rooms: stores and hut on the left, bunks on the right, a ladder to the roof in each
-    for x0, x1, out, inn, lx, f in ((1, 6, 1, 6, 2, 'west'), (17, 22, 22, 17, 21, 'east')):
+    # ---- guard rooms: stores and hut on the left, bunks on the right, a winding stair to the roof in each
+    for x0, x1, out, inn, f in ((1, 6, 1, 6, 'west'), (17, 22, 22, 17, 'east')):
         flat(b, x0, x1, 4, 11, m, 4, floor=m.floor, lights=False, win=False)
         for z in (4, 11): b.box(x0+2, x0+3, 2, 3, z, z, m.glass)
         b.box(out, out, 2, 3, 5, 6, m.glass); b.box(inn, inn, 2, 3, 5, 6, m.glass)
-        door(b, inn, 9, f); lamp(b, x0+2, 4, 7); climb(b, lx, 10, 5, 'north'); foothold(b, *((2, 3) if x0 == 1 else (20, 21)), 9, 10, m.top)
+        door(b, inn, 9, f); hang(b, x0+2, 4, 7); i, o = (3, 2) if x0 == 1 else (20, 21); winding(b, ((i, 9), (o, 9), (o, 10), (i, 10)), 5, pick(l, 'spruce', 'dark_oak', 'polished_deepslate'))
         wing = 0 if x0 == 1 else 23; b.box(wing, wing, 0, 0, 7, 8, 'stone_bricks'); b.box(wing, wing, 1, 4, 7, 8, wall); b.box(wing, wing, 5, 5, 7, 8, m.edge)      # stub for the perimeter wall to meet
     b.hut(2, 5, 'gatehouse', 'east'); sign(b, 2, 2, 3); b.put(2, 1, 6, 'crafting_table'); rack(b, 2, 1, 7, 'east'); b.put(5, 1, 5, m.desk); chair(b, 5, 1, 6, m, 'south')
     bed(b, 21, 5, 'north'); bed(b, 19, 5, 'north'); b.put(20, 1, 5, 'barrel[facing=up]')
@@ -200,7 +200,7 @@ def gatehouse(b, l, _):
     b.pad(11, 12, 5, 10, 'stone_bricks'); b.box(11, 12, 1, 1, 5, 10, pick(l, 'cobblestone', 'stone_bricks', GRAY))
     for x in (7, 11, 12, 16):
         for y in range(1, 5): b.box(x, x, y, y, 7, 8, m.rib if l < 3 or y > 2 else 'yellow_concrete' if y == 1 else 'black_concrete')
-    b.box(7, 16, 5, 5, 5, 10, m.top); lamp(b, 9, 4, 9); lamp(b, 14, 4, 9)
+    b.box(7, 16, 5, 5, 5, 10, m.top); hang(b, 9, 4, 9); hang(b, 14, 4, 9)
     for x in (6, 17): b.box(x, x, 6, 6, 5, 10, AIR)
     for z in (5, 10): b.box(6, 17, 6, 6, z, z, pick(l, 'spruce_fence', wall))
     if l == 1:                                                           # raised barrier poles, no gates yet
@@ -276,6 +276,7 @@ DUMMIES = [(13, 5), (19, 5), (16, 8), (13, 11), (19, 11)]                 # one 
 def combatacademy(b, l, m):
     z1 = pick(l, 12, 13, 15, 17, 19); quonset(b, 1, 9, 3, z1, m); fdoor(b, 5, 3, m); sign(b, 6, 2, 2); apron(b, l, m, 1, 9, 2, 4, 6); door(b, 9, 8, 'west')
     Row(b, 'W', 2, 8, 4, z1-1, m).add('H@combatacademy C r _ X _ X3 _ X5 _ RR4 _ S5', l); Row(b, 'E', 2, 8, 4, z1-1, m).add('b G3 _ _ _ _ X2 _ X4 _ R5 _ KK5', l)
+    if l == 1: b.put(2, 1, 8, 'barrel[facing=up]'); bed(b, 3, 8, 'west')     # a locker at the wall: from a bed the builder tries to get up on the half-built wall (rule 14)
     if l >= 3:                                                           # mess table at the back
         for z in range(14, l+12): b.put(5, 1, z, m.desk); chair(b, 4, 1, z, m, 'west'); chair(b, 6, 1, z, m, 'east')
     # ---- training yard

@@ -63,7 +63,7 @@ def sawmill(b, l, m):
     gable(b, 2, 11, 3, z1, m, 'z', 4, open_=True, floor=floor); b.shell(2, 11, 1, 1, 3, z1, m.base)
     for z in (3, z1):                                                # both gable ends are open gates, so logs go in at the front and lumber out at the back
         b.box(3, 10, 2, 3, z, z, AIR); b.box(5, 8, 1, 1, z, z, AIR); posts(b, (4, 9), (z,), 3, m.post)
-        for x in (3, 10): b.put(x, 3, z, 'lantern[hanging=true]')
+        for x in (3, 10): hang(b, x, 3, z)
         if l >= 2:
             k = 'dark_oak' if l == 2 else 'polished_deepslate'; b.put(5, 3, z, k+'_stairs[facing=west,half=top]'); b.put(8, 3, z, k+'_stairs[facing=east,half=top]')
         if l >= 4:
@@ -228,7 +228,7 @@ def glassblower(b, l, m):
     for k, c in enumerate(('', 'white_stained_', 'light_blue_stained_', 'orange_stained_')[:l]): b.put(4+k, 1, z1-1, c+'glass')                                  # finished glass
     if l >= 4: b.box(4, 6, 2, 2, z1-1, z1-1, 'glass')
     # roof light: a flush strip first, a raised glass lantern from level 3
-    if l < 3: b.box(4, 8, 5, 5, z1-1-l, z1-2, 'glass')
+    if l < 3: b.box(5, 8, 5, 5, z1-1-l, z1-2, 'glass')               # between the lamps (rule 15)
     else:
         z2 = z1-2; y = pick(l-2, 6, 7, 7); b.box(5, 7, 5, 5, 8, z2-1, AIR); b.shell(4, 8, 6, y, 7, z2, 'light_blue_stained_glass')
         posts(b, (4, 8), (7, z2), y, m.rib, 6); b.box(5, 7, y+1, y+1, 8, z2-1, 'glass'); b.shell(4, 8, y+1, y+1, 7, z2, m.top)
@@ -305,7 +305,7 @@ def alchemist(b, l, m):
     for z in range(13, z1+1):
         rib = (z-13) % 3 == 0 or z == z1; q = m.rib if rib else 'glass'
         posts(b, (1, 10), (z,), 1, m.rib if rib else m.base); posts(b, (1, 10), (z,), 3, q, 2); posts(b, (2, 9), (z,), 4, m.top if rib else 'glass', 4); b.box(3, 8, 5, 5, z, z, m.top if rib else 'glass')
-        if rib and z < z1: b.put(5, 4, z, 'lantern[hanging=true]')
+        if rib and z < z1: b.put(5, 4, z+1, 'lantern[hanging=true]')      # under the glass, not under the rib, which is built of something else at the next level (rule 15)
     b.box(2, 9, 1, 1, z1, z1, m.base); b.box(2, 9, 2, 3, z1, z1, 'glass'); b.box(3, 8, 4, 4, z1, z1, 'glass')
     b.box(2, 3, 1, 1, 14, pick(l, 14, 15, 17, 18, 21), 'soul_sand')
     shrub = 'spruce_leaves[persistent=true]'                         # mistletoe: the mod wants leaves to shear from level 1 on
