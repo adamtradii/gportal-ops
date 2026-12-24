@@ -26,6 +26,11 @@ except FileNotFoundError:
     REQ = {}
 
 
+# max building level per hut block (docs/minecolonies/R1-mechanics.md A8); every level file 1..max must exist
+MAX_LEVEL = {'minecolonies:blockhuttavern': 3, 'minecolonies:blockhutgatehouse': 3,
+             'minecolonies:simplequarry': 1, 'minecolonies:mediumquarry': 1}
+
+
 def info(name):
     return INFO.get(name) or {}
 
@@ -519,17 +524,33 @@ def validate_levels(pack_dir, rels):
     for base, lst in groups.items():
         lst.sort()
         ref = None
+        hut_levels = []
         for lvl, rel in lst:
             with open(os.path.join(pack_dir, rel), 'rb') as f:
                 b = bpio.read(f.read())
-            key = ((b.sx, b.sy, b.sz), b.anchor)
+            hut_state = bpio.at(b, *b.anchor) if b.anchor else None
+            if hut_state is None or not (hut_state[0].startswith('minecolonies:blockhut') or hut_state[0].endswith('quarry')):
+                continue            # not a hut building (decoration with a digit in its name)
+            key = ((b.sx, b.sy, b.sz), b.anchor, hut_state)
             if ref is None:
                 ref = key
             elif key != ref:
-                msgs.append(('ERROR', 'levels', '%s: size/anchor %r differs from level %d %r' % (rel, key, lst[0][0], ref), None))
-        levels = [l for l, _ in lst]
-        if levels != list(range(1, len(levels) + 1)):
-            msgs.append(('ERROR', 'levels', '%s: levels present %r are not 1..n' % (base, levels), None))
+                msgs.append(('ERROR', 'levels', '%s: size/anchor/hut state %r differs from level %d %r (the hut block must '
+                             'not move or turn between levels)' % (rel, key, lst[0][0], ref), None))
+            hut_levels.append(lvl)
+        if not hut_levels:
+            continue
+        name = os.path.basename(base)
+        if any(ch.isdigit() for ch in name):
+            msgs.append(('ERROR', 'name', '%s: a hut blueprint name may hold no digit except the final level digit' % base, None))
+        if 'null' in base:
+            msgs.append(('ERROR', 'name', '%s: "null" inside a hut path is replaced by the mod with a default path' % base, None))
+        if hut_levels != list(range(1, len(hut_levels) + 1)):
+            msgs.append(('ERROR', 'levels', '%s: levels present %r are not 1..n' % (base, hut_levels), None))
+        want = MAX_LEVEL.get(ref[2][0], 5)
+        if len(hut_levels) != want:
+            msgs.append(('ERROR', 'levels', '%s: %d level files, %s needs %d (a missing level hides the build button)'
+                         % (base, len(hut_levels), ref[2][0], want), None))
     return msgs
 
 

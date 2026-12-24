@@ -18,35 +18,39 @@ HUT_TE_ID = {'minecolonies:blockhutwarehouse': 'minecolonies:warehouse',
              'minecolonies:blockhutenchanter': 'minecolonies:enchanter'}
 
 
-def hut_block_entity(building_type, pack_name, rel_path, schematic_name, corner1, corner2, tags,
-                     te_id='minecolonies:colonybuilding'):
-    """Block-entity NBT of the hut block at the anchor, as the official blueprints carry it.
+def _pos(x, y, z):
+    c = Compound()
+    c['x'], c['y'], c['z'] = Int(x), Int(y), Int(z)
+    return c
 
+
+def hut_block_entity(schematic_name, corner1, corner2, tags, te_id='minecolonies:colonybuilding'):
+    """Block-entity NBT of the hut block at the anchor: the minimal form the mods need
+    (docs/minecolonies/R1-mechanics.md B2/B5): id + blueprintDataProvider {schematicName, corner1, corner2, posTagMap}.
+    The building level is read from the LAST character of schematicName, which must equal the file base name.
     corner1/corner2: box corners relative to the anchor. tags: {(dx, dy, dz) relative to the anchor: [names]}."""
     te = Compound()
     te['id'] = String(te_id)
-    te['type'] = String(building_type)
-    te['pack'] = String(pack_name)
-    te['path'] = String(rel_path)
-    te['mirror'] = Byte(0)
-    te['version'] = Int(0)
     dp = Compound()
-    c1 = Compound(); c1['x'], c1['y'], c1['z'] = Int(corner1[0]), Int(corner1[1]), Int(corner1[2])
-    c2 = Compound(); c2['x'], c2['y'], c2['z'] = Int(corner2[0]), Int(corner2[1]), Int(corner2[2])
-    dp['corner1'], dp['corner2'] = c1, c2
     dp['schematicName'] = String(schematic_name)
-    dp['pack'] = String(pack_name)
-    dp['path'] = String(rel_path)
+    dp['corner1'], dp['corner2'] = _pos(*corner1), _pos(*corner2)
     ptm = List([], 10)
     for (dx, dy, dz) in sorted(tags):
         e = Compound()
-        tp = Compound(); tp['x'], tp['y'], tp['z'] = Int(dx), Int(dy), Int(dz)
-        e['tagPos'] = tp
+        e['tagPos'] = _pos(dx, dy, dz)
         e['tagNameList'] = List([Compound({'tagName': String(n)}) for n in tags[(dx, dy, dz)]], 10)
         ptm.append(e)
     dp['posTagMap'] = ptm
     te['blueprintDataProvider'] = dp
     return te
+
+
+def child_hut_te(schematic_name, te_id='minecolonies:colonybuilding'):
+    """Block entity for a hut block INSIDE another building's blueprint (e.g. the barracks towers of a barracks).
+    schematic_name '<base>0' = an unbuilt child: the builder later builds <parent folder>/<base>1.blueprint there,
+    turned by the difference between this hut's facing and the facing of the hut in <base>1.blueprint
+    (R1-mechanics.md B6). Use with canvas.te(x, y, z, child_hut_te('barrackstower0'))."""
+    return hut_block_entity(schematic_name, (0, 0, 0), (0, 0, 0), {}, te_id)
 
 
 def common_box(canvases, margin=0):
@@ -119,8 +123,8 @@ def write_building(pack_dir, pack_name, rel_dir, base_name, levels, building_typ
         hut_name = cells[anchor].split('[', 1)[0]
         if not (hut_name.startswith('minecolonies:blockhut') or hut_name.endswith('quarry')):
             raise ValueError('%s: the hut position holds %s, not a hut block' % (fname, hut_name))
-        tes.append((anchor, hut_block_entity(building_type, pack_name, rel_path, '%s%d' % (base_name, n), corner1, corner2,
-                                             tags, HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'))))
+        tes.append((anchor, hut_block_entity('%s%d' % (base_name, n), corner1, corner2, tags,
+                                             HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'))))
         root = bpio.build(size, cells, tes, anchor, fname, required_mods, architects, fill=KEEP)
         path = os.path.join(pack_dir, rel_dir, fname)
         bpio.write(path, root)
@@ -133,6 +137,8 @@ def write_decoration(pack_dir, rel_dir, name, canvas, anchor=None, architects=('
                      required_mods=('structurize',)):
     """A plain blueprint without a hut block. anchor: canvas position used as the placement point
     (default: centre of the bottom layer)."""
+    if anchor is not None and tuple(anchor) not in canvas.blocks:
+        canvas.blocks[tuple(anchor)] = AIR           # the anchor must lie inside the box
     lo, hi = canvas.bounds()
     size = tuple(hi[i] - lo[i] + 1 for i in range(3))
     cells = {(p[0] - lo[0], p[1] - lo[1], p[2] - lo[2]): st for p, st in canvas.blocks.items()}
