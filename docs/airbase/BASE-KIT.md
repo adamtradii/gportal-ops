@@ -11,7 +11,7 @@ section 7. Times are Pacific, UTC in brackets.
 
 | part | goes to | entry in `pack/basekit/kit.json` |
 |---|---|---|
-| style pack "US Military Base", version 2, 360 files, 0.6 MB, exactly commit f267b75 **[V: S1]** | `blueprints/us-military-base/` | there |
+| style pack "US Military Base", version 3, 360 files, 0.6 MB **[V: S1]**. Version 2, which was here first, had faults: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 7 | `blueprints/us-military-base/` | there |
 | `hill_pack.zip`, `colony_pack.zip` | `world4/datapacks/` | to be added, section 2 |
 | `colony_base.js` (KubeJS) | `kubejs/server_scripts/` | to be added, section 2 |
 | `maxOperationsPerTick` 1000 -> 50 in `config/structurize-server.toml` | one value, no other byte | there, a proposal: take the line out if it is not wanted |
@@ -154,8 +154,8 @@ Good to know:
    the first `check` shows the real ones.
 
 ## 8. Sources
-- **S1** `git rev-parse "f267b75:pack/us-military-base/dist/US Military Base"` and the same for this branch give the same tree,
-  d3c4125f886ccb38e35cba8e9938c614712b4005.
+- **S1** `git rev-parse "HEAD:pack/us-military-base/dist/US Military Base"` gives 135f89f707e970bc34f721ed981b253cdc8a9c46, the same tree as commit
+  d2e31c0 on the branch where the pack is made and tested (`docs/minecolonies/LAB.md`).
 - **S2** Run 51583514219, 2026-12-24: the server's `latest.log` begins at 04:00:32 with a server start.
 - **S3** structurize-1.0.832-1.21.1.jar, read with javap: `ServerStructurePackLoader.onServerStarting` lists the folders in `blueprints/`;
   `StructurePacks.discoverPackAtPath` skips a folder without `pack.json` and puts packs into a map by their `name` (the last one wins);
