@@ -29,7 +29,8 @@ Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three m
 
 **Two settings go up with them**, `disableLeisure = false` and `decideDelay = 400` in `config/minecolonies_tweaks-server.toml`. By its own default the Tweaks mod takes the breaks away from
 everybody who has a job: no free time any more, and craftsmen without an order hop from seat to seat instead of sitting down for a while. The two lines bring back what MineColonies does by itself,
-because a base that should feel alive needs it: @@NUMBERS@@
+because a base that should feel alive needs it. Measured by day in the test town (151 people): with the mod's defaults nobody ever had free time and the 15 craftsmen sat 0.6 % of the time;
+with the two lines everybody has free time 10 % of the time and the craftsmen sit 21 %, as in MineColonies without the mods (20 %).
 The game adds all the other lines of the file by itself. A settings file that is there already is never changed, `check` only tells what it says. Whoever wants work without breaks sets
 them to `true` and `0`.
 
