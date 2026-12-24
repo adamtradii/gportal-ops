@@ -2,9 +2,11 @@
 """The base kit (.github/workflows/base-kit.yml): one run puts everything that one stop of the server needs on the G-Portal
 server and proves it by reading it back; another run takes exactly that away again. How to use it: docs/airbase/BASE-KIT.md
 
-  base_kit.py manifest   at the desk: write pack/basekit/manifest.json from pack/basekit/kit.json and the files it names
-  base_kit.py guard      look at the request and at the files of this repo: no server contact, no secrets needed
-  base_kit.py run        look again, then do it.   MODE=check (read-only) | upload | undo
+  base_kit.py add WHAT ...   at the desk: put finished files into the kit and write the manifest. WHAT is a zip, a .js file or the
+                             folder of a style pack: a path on this machine, or <commit or branch>:<path in it>
+  base_kit.py manifest       at the desk: write pack/basekit/manifest.json again, after kit.json was changed by hand
+  base_kit.py guard          look at the request and at the files of this repo: no server contact, no secrets needed
+  base_kit.py run            look again, then do it.   MODE=check (read-only) | upload | undo
 
 What a kit may hold (closed lists, KINDS below):
   blueprint  the files of ONE MineColonies style pack   -> blueprints/<its folder>/...
@@ -34,12 +36,16 @@ How it stays safe (tests: python3 scripts/test_base_kit.py):
 Environment: MODE CONFIRM MANIFEST_SHA256 GITHUB_RUN_ATTEMPT, HOST PORT FUSER FPASS (secrets, `run` only), LIMIT_S, and those
 of ftp_exact.py.
 """
+import datetime
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import tomllib
@@ -83,6 +89,7 @@ PROPERTY = {                                # key: (the game's default = what it
     'resource-pack': ('', re.compile(r'https://[A-Za-z0-9.-]+/[A-Za-z0-9._~/?=&%+-]+')),
     'resource-pack-sha1': ('', re.compile(r'[0-9a-f]{40}')), 'require-resource-pack': ('false', re.compile(r'true'))}
 MAX_BYTES = 64 << 20
+STARTS = {'.blueprint': b'\x1f\x8b', '.png': b'\x89PNG', '.zip': b'PK'}      # the first bytes: gzip, PNG, zip
 Refused = G.Refused
 q, summary, HIDE = F.q, F.summary, set()    # HIDE: words read from the server that must never be printed
 
@@ -201,6 +208,11 @@ def check_entries(entries, repo='.'):
         if kind in FILES:
             if not 0 < e['size'] <= MAX_BYTES:
                 raise Refused('%s has %d bytes.' % (e['source'], e['size']))
+            with open(os.path.join(repo, e['source']), 'rb') as f:
+                first = STARTS.get(os.path.splitext(dst)[1], b'')
+                if f.read(len(first)) != first:
+                    raise Refused('%s is not what its name says: it does not begin like a %s file.' % (
+                        e['source'], os.path.splitext(dst)[1]))
             if e.get('replace', True) is not True:
                 raise Refused('%s: "replace" may only be true.' % dst)
         elif kind == 'setting':
@@ -296,6 +308,84 @@ def load_kit(repo='.'):
     return dict(check_entries(entries, repo), entries=entries, sha256=hashlib.sha256(have).hexdigest())
 
 
+def git(*args):
+    p = subprocess.run(('git',) + args, capture_output=True)
+    if p.returncode:
+        raise Refused('git %s: %s' % (' '.join(args[:2]), p.stderr.decode('utf-8', 'replace').strip()))
+    return p.stdout
+
+
+def take(what):
+    """The files behind one WHAT of `add`: ({relative name: bytes}, its last name, its place in this repo or None, a sentence).
+    From a commit every file is compared with the id git has for it: what is taken is exactly what was committed."""
+    if os.path.exists(what):
+        path = os.path.normpath(what)
+        data = {rel: read(os.path.join(path, rel)) for rel in files_below(path)} if os.path.isdir(path) else {'': read(path)}
+        here = os.path.relpath(path).replace(os.sep, '/')
+        return data, os.path.basename(path), here if here.startswith('pack/') else None, path
+    ref, _, path = what.partition(':')
+    if not path.strip('/'):
+        raise Refused('there is no file or folder %r here; from another branch take it with <branch>:<path>.' % what)
+    path, commit = path.strip('/'), git('rev-parse', '--verify', ref + '^{commit}').decode().strip()
+    at = '%s:%s' % (commit, path)
+    if git('cat-file', '-t', at).strip() == b'blob':
+        data, ids = {'': git('cat-file', 'blob', at)}, {'': git('rev-parse', at).decode().strip()}
+    else:
+        with tarfile.open(fileobj=io.BytesIO(git('archive', '--format=tar', at))) as t:
+            data = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
+        ids = {}
+        for line in git('ls-tree', '-r', '-z', at).decode('utf-8').split('\0')[:-1]:      # "100644 blob <id>\t<name>"
+            ids[line.split('\t', 1)[1]] = line.split('\t', 1)[0].split(' ')[2]
+    if {n: hashlib.sha1(b'blob %d\0' % len(d) + d).hexdigest() for n, d in data.items()} != ids:
+        raise Refused('%s could not be taken from git exactly as it was committed.' % what)
+    return data, os.path.basename(path), path if path.startswith('pack/') else None, 'commit %s, %s' % (commit, path)
+
+
+def add(names):
+    """Put finished files into the kit: copy them to pack/ (a zip to pack/datapacks/, a script to pack/basekit/, what lies below
+    pack/ in its own commit to the same place), write their entries into kit.json (an entry with the same destination is replaced,
+    all others stay), then write the manifest."""
+    kit, lines = json.loads(read(KIT).decode('utf-8')) if os.path.exists(KIT) else {}, []
+    entries = kit.setdefault('entries', [])
+    for what in names:
+        data, name, here, origin = take(what)
+        if 'pack.json' in data:
+            try:
+                style = str(json.loads(data['pack.json'].decode('utf-8'))['name'])
+            except (ValueError, KeyError, TypeError):
+                raise Refused('the pack.json of %s cannot be read.' % what)
+            e = {'kind': 'blueprint', 'source': here or 'pack/basekit/' + name,
+                 'destination': 'blueprints/' + re.sub(r'[^a-z0-9]+', '-', style.lower()).strip('-')}
+        elif set(data) == {''} and name.endswith('.zip'):
+            e = {'kind': 'datapack', 'source': here or 'pack/datapacks/' + name, 'destination': G.REMOTE_DIR + '/' + name}
+        elif set(data) == {''} and name.endswith('.js'):
+            e = {'kind': 'script', 'source': here or 'pack/basekit/' + name, 'destination': SCRIPTS + '/' + name}
+        else:
+            raise Refused('%s is neither a zip, nor a .js file, nor a folder with a pack.json directly in it.' % what)
+        if os.path.abspath(what) != os.path.abspath(e['source']):
+            if os.path.isdir(e['source']):
+                if '' in data or not os.path.isfile(e['source'] + '/pack.json'):
+                    raise Refused('%s is a folder in this repo and no style pack: it is not overwritten.' % e['source'])
+                shutil.rmtree(e['source'])                    # a file that the new version does not have must not stay
+            for rel, content in data.items():
+                path = e['source'] + ('/' + rel if rel else '')
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(content)
+        lines.append('%s: %d file(s) from %s' % (e['source'], len(data), origin))
+        there = [n for n, i in enumerate(entries) if i.get('destination') == e['destination']]
+        if there:
+            entries[there[0]] = {**e, **{k: v for k, v in entries[there[0]].items() if k in ('replace', 'reviewed')}}
+        else:
+            entries.append(e)
+    entries.sort(key=lambda i: list(KINDS).index(i['kind']) if i.get('kind') in KINDS else 9)
+    with open(KIT, 'w', newline='\n') as f:
+        f.write('{\n%s "entries": [\n%s\n ]\n}\n' % (''.join(' %s: %s,\n' % (json.dumps(k), json.dumps(v)) for k, v in kit.items()
+                                                          if k != 'entries'), ',\n'.join('  ' + json.dumps(i) for i in entries)))
+    say('\n'.join(lines))
+    return write_manifest()
+
+
 def label(e):
     if e['kind'] == 'setting':
         return '%s [%s] %s' % (e['destination'], e['section'], e['key'])
@@ -322,7 +412,7 @@ def review(kit):
     return out
 
 
-def fetch_offer(kit):
+def try_offer(kit):
     """The offered resource pack must be there for everybody, with the sha1 the server will name: the game does not load one
     that differs, and with require-resource-pack nobody could join."""
     offer = {e['key']: e['new'] for e in kit['entries'] if e['kind'] == 'property'}
@@ -344,6 +434,19 @@ def fetch_offer(kit):
     return 'the offered resource pack was downloaded: %d bytes, its sha1 is the one the kit names' % n
 
 
+def near_restart():
+    """'' or why no write may begin now. The server restarts by itself at 4:00 AM and probably at 4:00 PM Pacific (its log of
+    2026-12-24). Nobody knows whether that also starts a server that was stopped; at a start the panel writes server.properties."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if os.environ.get('NOW_UTC'):                             # tests only
+        now = datetime.datetime.fromisoformat(os.environ['NOW_UTC']).replace(tzinfo=datetime.timezone.utc)
+    for r in F.restarts_around(now):
+        if -20 * 60 < (now - r).total_seconds() < 10 * 60:
+            return ('the server restarts by itself at %s UTC (4:00 Pacific), and that must not fall into a run that writes. Start it '
+                    'again 10 minutes after that time, with the server stopped.' % r.strftime('%H:%M'))
+    return ''
+
+
 def request(env, repo='.'):
     """Check one request: {'mode', and what load_kit gives}. Refused before anything touches the server."""
     mode, attempt = env.get('MODE', '').strip(), (env.get('GITHUB_RUN_ATTEMPT') or '1').strip()
@@ -355,6 +458,8 @@ def request(env, repo='.'):
     if mode in WRITE_MODES and attempt != '1':
         raise Refused('this is a re-run (attempt %s) of an old run. It repeats the old inputs, so nobody has said now that the '
                       'server is stopped. Start a NEW run and type %s again.' % (attempt, CONFIRM_WORD))
+    if mode in WRITE_MODES and near_restart():
+        raise Refused(near_restart())
     kit, typed = load_kit(repo), env.get('MANIFEST_SHA256', '').strip().lower()
     if mode in WRITE_MODES and not typed:
         raise Refused('manifest_sha256 is empty. Type the sha256 that was written down when this manifest was reviewed.')
@@ -910,20 +1015,16 @@ def finish(kit, st, title, happened, nxt, rc):
     for (s, _), e in zip(table, kit['entries']):
         part = count.setdefault(KINDS[e['kind']][3], {})
         part[s] = part.get(s, 0) + 1
-    totals = ['%s: %s' % (k, ', '.join('%d %s' % (n, s) for s, n in sorted(v.items()))) for k, v in count.items()]
+    lines = happened + ['ON THE SERVER NOW: ' + '; '.join(
+        '%s: %s' % (k, ', '.join('%d %s' % (n, s) for s, n in sorted(v.items()))) for k, v in count.items())]
     say('=== ' + title)
-    for l in happened + totals:
+    for l in lines:
         say('  ' + l)
     say('=== What happens next')
     say(nxt)
-    tell('## %s\n%s\n\n### On the server\n%s\n\n### What happens next\n%s\n\n<details><summary>every entry of the manifest</summary>'
-         '\n\n```\n%s\n```\n</details>\n' % (title, bullets(happened), bullets(totals), nxt,
-                                            '\n'.join('%-9s %s' % t for t in table)))
+    tell('## %s\n%s\n\n### What happens next\n%s\n\n<details><summary>every entry of the manifest</summary>\n\n```\n%s\n```\n'
+         '</details>\n' % (title, '\n'.join('- ' + l for l in lines), nxt, '\n'.join('%-9s %s' % t for t in table)))
     return rc
-
-
-def bullets(lines):
-    return '\n'.join('- ' + l for l in lines)
 
 
 NEXT_NOTHING = 'Nothing. This run only looked.'
@@ -1133,7 +1234,7 @@ def do_undo(kit, st, work):
         bad = '' if drop(MARK, work) else '%s is not proven gone' % MARK
     if not bad and st['own']:
         about_to_write(kit)
-        rest = remove_empty(st['own'], kit)
+        rest = remove_empty(st, kit)
         happened.append('folders of the style pack that are still there: %s (without pack.json the game ignores them)' % few(rest)
                         if rest else 'the empty folders of the style pack were removed')
     happened += ['LEFT ALONE: ' + s for s in stay]
@@ -1144,20 +1245,22 @@ def do_undo(kit, st, work):
         F.gha('error', 'left alone: %s' % '; '.join(stay))
         return finish(kit, st, 'Undo done, but something was left alone', happened,
                       'Lead: look at what was left alone. It is not what this kit has put there.', 1)
-    return finish(kit, st, 'Undo done and verified', happened, 'Owner: the server can be started. Lead: the first start after this '
-                  'logs `Missing data pack file/...` once for each data pack that the server knew; that is expected.', 0)
+    return finish(kit, st, 'Undo done and verified', happened, 'Owner: the server can be started. What commands of the kit have built '
+                  'in the world stays: only the backup takes that back. Lead: the first start after this logs `Missing data pack '
+                  'file/...` once for each data pack that the server knew; that is expected.', 0)
 
 
-def remove_empty(folders, kit):
-    """Remove the folders of the style pack, the deepest first, each only when the server lists nothing in it: nobody knows what
-    this server does with an `rmdir` of a folder that is not empty. Returns those that are still there."""
-    for d in sorted(folders, key=lambda d: -d.count('/')):
-        if inside(d, 1) == []:
+def remove_empty(st, kit):
+    """Remove the folders of the style pack, the deepest first, each only when nothing foreign was in it and the server lists
+    nothing in it now: nobody knows what this server does with an `rmdir` of a folder that is not empty. Returns those that are
+    still there."""
+    for d in sorted(st['own'], key=lambda d: -d.count('/')):
+        if not any(s.startswith(d + '/') for s in st['strangers']) and inside(d, 1) == []:
             X.session('rmdir %s\n' % q(d))
     top = inside('blueprints')
     if top is not None and kit['folder'].split('/')[1] not in [n for _, n, _ in top]:
         return []
-    return [d for d in folders if inside(d, 1) is not None]
+    return [d for d in st['own'] if inside(d, 1) is not None]
 
 
 # ---------------------------------------------------------------- command line
@@ -1168,33 +1271,32 @@ def refuse(e):
 
 
 def write_manifest():
-    try:
-        entries = expand(json.loads(read(KIT).decode('utf-8')))
-        check_entries(entries)
-        with open(MANIFEST, 'w', newline='\n') as f:
-            f.write(dump(entries))
-        kit = load_kit()
-    except (Refused, OSError, ValueError) as e:
-        say('REFUSED: %s' % e)
-        return 1
-    say('\n'.join(review(kit)))
-    say('Written. Read it, commit it together with every file it names, and write the sha256 down: the upload asks for it.')
+    entries = expand(json.loads(read(KIT).decode('utf-8')))
+    check_entries(entries)
+    with open(MANIFEST, 'w', newline='\n') as f:
+        f.write(dump(entries))
+    say('\n'.join(review(load_kit())))
+    say('Written. Read the lines above, then commit pack/ and write the sha256 down: the upload asks for it.')
     return 0
 
 
 def main(argv):
     sys.stdout, sys.stderr = PublicLog(sys.stdout), PublicLog(sys.stderr)
-    if argv == ['manifest']:
-        return write_manifest()
-    if argv not in (['guard'], ['run']):
-        say('usage: base_kit.py manifest | guard | run')
+    if argv not in (['manifest'], ['guard'], ['run']) and (len(argv) < 2 or argv[0] != 'add'):
+        say(__doc__.split('\n\n')[1])
         return 2
+    if argv[0] in ('add', 'manifest'):
+        try:
+            return add(argv[1:]) if argv[0] == 'add' else write_manifest()
+        except (Refused, OSError, ValueError) as e:
+            say('REFUSED: %s' % e)
+            return 1
     try:
         kit = request(os.environ)
         if argv == ['guard']:
             say('\n'.join(review(kit)))
             if kit['mode'] != 'undo':
-                say(fetch_offer(kit) or 'no resource pack is offered')
+                say(try_offer(kit) or 'no resource pack is offered')
             say('request OK: mode=%s, %d entries' % (kit['mode'], len(kit['entries'])))
             return 0
     except Refused as e:

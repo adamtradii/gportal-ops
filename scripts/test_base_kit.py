@@ -182,7 +182,7 @@ class Env:
                                                     'mods': ['structurize', 'minecolonies']}))
         for n, name in enumerate(('icon.png', 'military/barracks1.blueprint', 'military/barracks2.blueprint',
                                   'agriculture/fields/vines.blueprint')):
-            self.here(STYLE + '/' + name, bytes([31, 139, n]) * (300 + 100 * n))
+            self.here(STYLE + '/' + name, (b'\x1f\x8b' if n else b'\x89PNG') + bytes([31, 139, n]) * (300 + 100 * n))
         self.here('pack/datapacks/hill_pack.zip', zip_bytes({'data/hill/function/start.mcfunction': 'say hill'}))
         self.here('pack/datapacks/colony_pack.zip', zip_bytes({'data/colony/function/start.mcfunction': 'say colony'}))
         self.here('pack/basekit/colony_base.js', "ServerEvents.basicCommand('colony', event => {})\n")
@@ -238,7 +238,7 @@ class Env:
     def env(self, mode, confirm='STOPPED', manifest_sha=None, **more):
         return dict(MODE=mode, CONFIRM=confirm, MANIFEST_SHA256=self.sha() if manifest_sha is None else manifest_sha,
                     GITHUB_RUN_ATTEMPT='1', HOST='ftp.secret.example', FUSER='gp_user_77', FPASS='ftp-secret-pw', SLEEP='0',
-                    RUNNER_TEMP=self.tmp, GITHUB_STEP_SUMMARY=self.summary, **more)
+                    RUNNER_TEMP=self.tmp, GITHUB_STEP_SUMMARY=self.summary, NOW_UTC='2026-12-24T18:30', **more)
 
     def run(self, mode, what='run', rc=None, real=None, **more):
         """One run in this process against self.server, or as a program of its own (real = its extra environment). Returns the
@@ -429,6 +429,16 @@ class Manifest(Case):
         os.symlink('/etc/passwd', os.path.join(self.e.repo, STYLE, 'link.png'))
         self.kit_refused('not a plain file', n=0)
 
+    def test_a_file_is_what_its_name_says(self):
+        for name in ('military/barracks1.blueprint', 'icon.png'):
+            path = os.path.join(self.e.repo, STYLE, name)
+            old = B.read(path)
+            self.e.write(path, b'version https://git-lfs.github.com/spec/v1\n')      # what a file is when its content was not fetched
+            self.kit_refused('is not what its name says', n=0)
+            self.e.write(path, b'')
+            self.kit_refused('has 0 bytes', n=0)
+            self.e.write(path, old)
+
     def test_the_style_pack_needs_a_pack_json_the_game_accepts(self):
         path = os.path.join(self.e.repo, STYLE, 'pack.json')
         good = json.loads(B.read(path))
@@ -451,7 +461,7 @@ class Manifest(Case):
                             ({'pack.mcmeta': '{}'}, 'pack.mcmeta')):
             self.e.here(name, zip_bytes(files))
             self.kit_refused(word, n=1)
-        self.e.here(name, b'not a zip')
+        self.e.here(name, b'PK but not a zip')
         self.kit_refused('not a readable zip', n=1)
         self.e.here(name, zip_bytes({'data/hill/function/start.mcfunction': 'x'}))
         self.kit_refused('is not uploaded any more', n=2, destination='world4/datapacks/airport_to_grassland.zip')
@@ -468,14 +478,97 @@ class Manifest(Case):
         self.kit_refused('needs both', more=OFFER[:1])
         self.kit_refused('is not a text file' if self.e.here('pack/basekit/colony_base.js', b'\xff\xfe\x00') else 'text file', n=3)
 
-    def test_the_draft_kit_in_this_repo_is_well_formed(self):
-        """pack/basekit/kit.json of this branch: only the files that other people still have to deliver may be missing."""
-        kit = json.loads(B.read(os.path.join(ROOT, B.KIT)).decode())
-        for e in kit['entries']:
-            self.assertIn(e['kind'], B.KINDS)
-            self.assertFalse(set(e) - B.FIELDS[e['kind']], e)
-            if e['kind'] != 'blueprint':
-                self.assertRegex(e.get('destination', B.PROPS), '^(?:%s)$' % B.KINDS[e['kind']][0])
+    def test_the_manifest_in_this_repo_fits_its_files(self):
+        """The real kit: somebody changed a file of it, or kit.json, and has not written the manifest again."""
+        kit = B.load_kit(ROOT)
+        self.assertEqual(kit['style']['name'], 'US Military Base')
+        self.assertEqual(kit['folder'], OWN)
+
+
+class Add(Case):
+    """base_kit.py add: finished files come in with one command, from a path or from a commit."""
+    def setUp(self):
+        super().setUp()
+        self.other = os.path.join(self.e.w, 'elsewhere')
+        self.git('init', '-q', '-b', 'main')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'kit')
+
+    def git(self, *args):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', *args],
+                              cwd=self.e.repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def add(self, *names, rc=0):
+        out = io.StringIO()
+        with self.e.inside(out):
+            got = B.main(['add', *names])
+        self.assertEqual(got, rc, out.getvalue())
+        return out.getvalue()
+
+    def test_two_zips_and_a_script_from_disk_with_one_command(self):
+        self.e.kit['entries'] = [e for e in self.e.kit['entries'] if e['kind'] in ('setting', 'blueprint')]
+        self.e.kit['entries'][0]['replace'] = True
+        self.e.manifest()
+        files = {'hill_pack.zip': zip_bytes({'data/hill/function/start.mcfunction': 'new'}),
+                 'colony_pack.zip': zip_bytes({'data/colony/function/start.mcfunction': 'new'}), 'colony_base.js': b'console.info(1)\n'}
+        for n, data in files.items():
+            self.e.write(os.path.join(self.other, n), data)
+        out = self.add(*(os.path.join(self.other, n) for n in files))
+        entries = {e['destination']: e for e in self.e.entries()}
+        for dst, n, place in ((HILL, 'hill_pack.zip', 'pack/datapacks/'), (COLONY, 'colony_pack.zip', 'pack/datapacks/'),
+                              (SCRIPT, 'colony_base.js', 'pack/basekit/')):
+            self.assertEqual(entries[dst]['source'], place + n)
+            self.assertEqual(entries[dst]['sha256'], sha(files[n]))
+            self.assertEqual(B.read(os.path.join(self.e.repo, place + n)), files[n])
+        self.assertIn('sha256 ' + self.e.sha(), out)
+        kit = json.loads(B.read(os.path.join(self.e.repo, B.KIT)))['entries']
+        self.assertEqual([e['kind'] for e in kit], ['blueprint', 'datapack', 'datapack', 'script', 'setting', 'setting'])
+        self.assertTrue(kit[0]['replace'])                                          # what was there stays as it was
+        self.assertEqual((kit[4]['old'], kit[5]['new']), (1000, True))
+        self.e.write(os.path.join(self.other, 'hill_pack.zip'), zip_bytes({'data/hill/function/start.mcfunction': 'newer'}))
+        self.add(os.path.join(self.other, 'hill_pack.zip'))                         # a second time: replaced, not doubled
+        self.assertEqual(len(json.loads(B.read(os.path.join(self.e.repo, B.KIT)))['entries']), 6)
+        self.e.run('upload', rc=0)
+
+    def test_a_style_pack_exactly_as_it_was_committed(self):
+        self.git('checkout', '-q', '-b', 'other')
+        self.git('rm', '-q', STYLE + '/military/barracks2.blueprint')
+        self.e.here(STYLE + '/military/barracks7.blueprint', b'\x1f\x8b\r\nno line ends are changed\r\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'version 2')
+        commit = self.git('rev-parse', 'HEAD')
+        self.git('checkout', '-q', 'main')
+        self.e.here(STYLE + '/military/barracks8.blueprint', b'\x1f\x8bnever committed')
+        for what in ('other:' + STYLE, commit[:9] + ':' + STYLE + '/'):
+            self.assertIn('5 file(s) from commit %s, %s' % (commit, STYLE), self.add(what))
+            self.git('add', '-A')
+            self.assertEqual(self.git('write-tree', '--prefix=%s/' % STYLE), self.git('rev-parse', '%s:%s' % (commit, STYLE)))
+        names = [e['destination'] for e in self.e.entries()]
+        self.assertIn(OWN + '/military/barracks7.blueprint', names)
+        for gone in ('2', '8'):
+            self.assertNotIn(OWN + '/military/barracks%s.blueprint' % gone, names)
+
+    def test_a_script_from_another_place_of_a_branch(self):
+        self.git('checkout', '-q', '-b', 'other')
+        self.e.here('scripts/colony/colony_base.js', 'console.info("proven")\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'script')
+        self.git('checkout', '-q', 'main')
+        self.add('other:scripts/colony/colony_base.js')
+        self.assertEqual(B.read(os.path.join(self.e.repo, 'pack/basekit/colony_base.js')), b'console.info("proven")\n')
+
+    def test_what_cannot_be_added(self):
+        for name, data in (('x.jar', b'x'), ('folder/readme.txt', b'x'), ('bad.zip', b'PK no zip'), ('second.js', b'x'), ('Big Name.zip', b'PK')):
+            self.e.write(os.path.join(self.other, name), data)
+        for what, word in (('nothing.zip', 'there is no file or folder'), ('nobranch:pack/x.zip', 'git rev-parse'), ('main:pack/x.zip', 'git cat-file'),
+                           (self.other + '/x.jar', 'is neither a zip'), (self.other + '/folder', 'is neither a zip'), ('main:pack/basekit', 'is neither a zip'),
+                           (self.other + '/bad.zip', 'not a readable zip'), (self.other + '/second.js', 'more than 1 entries of the kind script'),
+                           (self.other + '/Big Name.zip', 'may not go to')):
+            self.git('checkout', '-q', '-f', 'main')
+            self.git('clean', '-q', '-f', '-d')
+            self.assertIn(word, self.add(what, rc=1))
+        self.git('checkout', '-q', '-f', 'main')
+        self.assertIn('base_kit.py add WHAT', self.add(rc=2))
 
 
 class Request(Case):
@@ -487,12 +580,25 @@ class Request(Case):
                              ({'manifest_sha': good[:-1]}, 'is not the one you mean')):
                 for what in ('guard', 'run'):
                     self.assertIn(word, self.e.run(mode, what, rc=1, **kw))
-        with mock.patch.object(Env, 'env', lambda s, m, **k: {**dict(MODE=m, CONFIRM='STOPPED', MANIFEST_SHA256=good, FPASS='',
-                                                                   RUNNER_TEMP=s.tmp, GITHUB_STEP_SUMMARY=s.summary), 'GITHUB_RUN_ATTEMPT': '2'}):
+        env = self.e.env
+        with mock.patch.object(self.e, 'env', lambda mode, **k: {**env(mode, **k), 'GITHUB_RUN_ATTEMPT': '2'}):
             self.assertIn('Start a NEW run', self.e.run('upload', rc=1))
         self.assertIn('mode must be one of', self.e.run('install', rc=1))
         self.assertEqual(self.e.server.log, [])
         self.assertIn('request OK: mode=upload', self.e.run('upload', 'guard', rc=0, manifest_sha=' %s ' % good.upper()))
+
+    def test_nothing_is_written_around_the_restart_of_the_server(self):
+        for now, near in (('2026-12-24T11:39', False), ('2026-12-24T11:41', True), ('2026-12-24T12:09', True), ('2026-12-24T12:11', False),
+                          ('2026-12-24T18:30', False), ('2026-12-24T20:00', False), ('2026-12-24T23:50', True), ('2026-12-25T00:05', True),
+                          ('2026-07-01T11:00', True), ('2026-07-01T12:00', False)):             # 4 o'clock in summer time
+            env = {**self.e.env('upload'), 'NOW_UTC': now}
+            with self.e.inside(io.StringIO(), **env):
+                self.assertEqual(bool(B.near_restart()), near, now)
+                if near:
+                    for mode in B.WRITE_MODES:
+                        with self.assertRaisesRegex(B.Refused, 'restarts by itself at'):
+                            B.request({**env, 'MODE': mode})
+                    B.request({**env, 'MODE': 'check'})
 
     def test_check_needs_neither_but_a_typed_sha_must_fit(self):
         self.e.run('check', rc=0, confirm='', manifest_sha='')
@@ -1097,6 +1203,21 @@ class OverFtp(Case):
 
 def e_dir(e, name):
     return os.path.join(e.srv, name)
+
+
+class AfterTheStart(unittest.TestCase):
+    def test_the_safe_log_reader_shows_the_lines_the_lead_needs(self):
+        """Lines of the lab servers of 2026-12-24."""
+        lines = ['[24Dec2026 12:21:51.100] [Structurize IO Worker #0/INFO] [structurize/]: Registered structure pack: US Military Base',
+                 '[24Dec2026 12:21:51.100] [Structurize IO Worker #0/WARN] [structurize/]: Wrong Pack Format: US Military Base',
+                 '[24Dec2026 12:21:53.100] [main/INFO] [KubeJS Server/]: Loaded script server_scripts:colony_base.js in 0.094 s',
+                 '[24Dec2026 12:21:53.200] [main/INFO] [KubeJS Server/]: Loaded 2/2 KubeJS server scripts in 0.204 s with 0 errors and 0 warnings',
+                 '[24Dec2026 12:21:54.100] [main/INFO] [net.minecraft.server.MinecraftServer/]: Found new data pack file/hill_pack.zip, loading it automatically',
+                 '[24Dec2026 12:22:54.100] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (11.068s)! For help, type "help"']
+        out = B.L.report('\n'.join(lines + ['[24Dec2026 12:22:55.100] [Server thread/INFO] [x/]: something else']))
+        for l in lines:
+            self.assertIn(l, out)
+        self.assertIn('--- 6 line(s) of interest', out)
 
 
 class Workflow(unittest.TestCase):
