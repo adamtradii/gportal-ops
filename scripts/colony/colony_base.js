@@ -4,7 +4,7 @@
 //   /colony found <x> <y> <z> <name>        founds the colony at a placed headquarters: the same two server calls as the button "Sign Covenant and Found Colony"
 //   /colony look <x0 y0 z0 x1 y1 z1>        looks into a building box before it is overwritten: answers 1 = free, 2 = something of a player is in there (named in the chat)
 //   /colony known <x y z>                   does the colony know the building there: 1 yes, 2 the hut block stands but the colony does not know it, 0 nothing there
-//   /colony save                            the same as /save-all flush; the data pack calls it before the first and after the last building
+//   /colony save [last]                     the same as /save-all flush; the data pack calls it before the first and after the last building
 //   /colony firstday                        menu, first food, fuel, tools and people (each part only once per building)
 //   /colony supply                          puts into the depot what the people ask for right now (building material, tools, medicine)
 //   /colony round <x y z> [id:count,...]    called by the data pack a few times in the first minutes: supply, and the engineer's first job
@@ -93,11 +93,13 @@ ServerEvents.commandRegistry(event => {
     return c && c.getServerBuildingManager().getBuilding(pos) ? 1 : 2
   }
 
-  // the same server call as /save-all flush: before the first building (airbase and halls are on the disk then) and after the last one
-  let save = (player, level) => {
+  // the same server call as /save-all flush, before the first building and after the last one. It writes much, but with the saving mods of this pack not everything:
+  // only a clean stop of the server does that (measured in the lab), so after the last building it says what to do
+  let save = (player, level, text) => {
     let t = Date.now()
-    if (!level.getServer().saveEverything(true, true, true)) { warn(player, 'The world could not be saved. Please type /save-all flush'); return 0 }
-    say(player, 'The world is saved (' + Math.max(0.1, (Date.now() - t) / 1000).toFixed(1) + ' seconds).')
+    if (!level.getServer().saveEverything(true, true, true)) { warn(player, 'The game could not be saved. Please type /save-all flush'); return 0 }
+    say(player, 'Saved the game (' + Math.max(0.1, (Date.now() - t) / 1000).toFixed(1) + ' seconds).')
+    if (String(text).trim() == 'last') say(player, 'Make your base safe tonight: stop the server in the panel, make a backup, start it again. Only a clean stop writes everything to the disk.')
     return 1
   }
 
@@ -254,7 +256,7 @@ ServerEvents.commandRegistry(event => {
   let withText = (name, job, bare) => (bare ? named(name, job) : Commands.literal(name)).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(withText('known', known)).then(named('save', save)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
+  root.then(withText('found', found)).then(withText('look', look)).then(withText('known', known)).then(withText('save', save, true)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })

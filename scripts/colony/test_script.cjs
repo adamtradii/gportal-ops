@@ -18,7 +18,8 @@ const player = { uuid: 'u', level: level, tell: t => chat.push(t.t) }
 const type = cmd => { const who = player; chat = []; log = []; calls = []; const w = cmd.split(' '), n = root.kids[w[0]], c = { text: w.slice(1).join(' '), source: { getPlayer: () => who, getLevel: () => level, getServer: () => null } }; if (!n) return 'unknown'; const f = w.length > 1 ? n.arg && n.arg.run : n.run; return f ? f(c) : 'unknown' }
 check('only operators', root.req({ hasPermission: n => n <= 2 }) && !root.req({ hasPermission: n => n <= 1 }))
 check('all commands are there', ['start', 'stop', 'go', 'status', 'found', 'look', 'known', 'save', 'firstday', 'supply', 'round', 'raids', 'people', 'friends', 'report'].every(q => root.kids[q]), Object.keys(root.kids).join(' '))
-let r = type('save'); check('save: the same call as /save-all flush, says so', r === 1 && JSON.stringify(calls) === '[["save",true,true,true]]' && /^\[Base\] The world is saved \(\d+\.\d seconds\)\.$/.test(chat[0]), chat[0])
+let r = type('save'); check('save: the same call as /save-all flush, says so', r === 1 && JSON.stringify(calls) === '[["save",true,true,true]]' && /^\[Base\] Saved the game \(\d+\.\d seconds\)\.$/.test(chat[0]) && chat.length === 1, chat[0])
+r = type('save last'); check('save after the last building: also says that only a clean stop writes everything', r === 1 && chat.length === 2 && /stop the server in the panel, make a backup/.test(chat[1]), chat[1])
 saveOk = false; r = type('save'); check('save fails: asks for /save-all flush, answers 0', r === 0 && /save-all flush/.test(chat[0]), chat[0])
 saveOk = 'boom'; r = type('save'); check('save throws: caught, answers 0', r === 0 && /disk full/.test(chat[0]), chat[0]); saveOk = true
 const HQ = '-1184 70 4904', K = '-1155 70 4895'
