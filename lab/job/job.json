@@ -1,46 +1,28 @@
 {
- "name": "colony-grow-2",
+ "name": "hall-g1",
  "base": {
-  "name": "colony-cut-2",
-  "world": 17809559470
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "wait 60",
-  "console scoreboard players get #care colony",
-  "console tick query",
-  "day 24000",
-  "day 24000",
-  "colony",
-  "day 24000",
-  "day 24000",
-  "colony",
-  "colony report",
-  "day 24000",
-  "colony",
-  "console tick query",
-  "day 24000",
-  "colony",
-  "colony report",
-  "console scoreboard players get #care colony",
+  "function camp:start",
+  "run drv1.py",
+  "function greathall:start",
+  "day 3000",
   "restart",
-  "wait 90",
-  "console tick query",
-  "day 12000",
-  "colony",
-  "colony status => All 57 buildings|Not complete"
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 62,
+ "minutes": 40,
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
   "greathall_pack.zip",
-  "hilltop_pack.zip",
-  "works_pack.zip",
-  "colony_base.js"
+  "drv1.py"
  ],
- "sent": "2026-12-24 23:48:36"
+ "sent": "2026-12-24 23:50:53"
 }
