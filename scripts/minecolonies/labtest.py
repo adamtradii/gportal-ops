@@ -7,6 +7,8 @@
 <pack dir> is any folder with a pack.json and *.blueprint files below it (or a folder that holds exactly one such
 folder). Nothing else is needed. --only takes a family ("fundamentals/builder"), the last part of its path
 ("builder"), one file ("fundamentals/builder3"), or a folder ("military/").
+<lab dir> is the folder with the test server: --lab, else the environment variable MC_LAB, else ~/mc-lab. lab/setup.py makes
+one on a fresh machine (lab/README.md); the server is started when it does not run.
 Exit code: 0 = everything passed, 1 = findings, 2 = something was not tested (the reason is printed).
 
 What it does for every family (= all files with the same name up to the level digit)
@@ -73,7 +75,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpio  # noqa: E402
 
-DEFAULT_LAB = "/tmp/claude-0/s/443615287592/scratchpad/lab"
+DEFAULT_LAB = os.path.join(os.path.expanduser("~"), "mc-lab")
 ANCHOR_PACK, ANCHOR_TOWNHALL = "Medieval Oak", "fundamentals/townhall1"
 SITES, PITCH = 24, 512                 # sites with a colony of their own; colonies must be 128+ blocks apart
 SITE_X, SITE_Z, BARE_Z = 2048, 0, -2048  # bare sites (no colony) are for testing town halls
@@ -1006,11 +1008,12 @@ def joined_fences(out, file):
     """Fences and walls of the barracks that end at a tower join it once it stands (two blueprints meet there): notes, not findings."""
     keep = []
     for i in out.items:
-        (en, ep), (wn, wp) = parse(str(i["expected"])), parse(str(i["found"]))
-        if i["file"] == file and en == wn and i["kind"] in ("STATE", "KEEP", "SHAPE") and all(k in SIDES for k in ep if ep[k] != wp.get(k)):
-            out.notes["barracks fences that join a tower"] += 1
-        else:
-            keep.append(i)
+        if i["file"] == file and i["kind"] in ("STATE", "KEEP", "SHAPE"):
+            (en, ep), (wn, wp) = parse(str(i["expected"])), parse(str(i["found"]))
+            if en == wn and all(k in SIDES for k in ep if ep[k] != wp.get(k)):
+                out.notes["barracks fences that join a tower"] += 1
+                continue
+        keep.append(i)
     out.items = keep
 
 
@@ -1314,6 +1317,8 @@ def main(argv=None):
                 print(k, " ".join(str(l) for l, _ in v))
             return 0
         lab = os.path.abspath(args.lab)
+        if not os.path.isfile(os.path.join(lab, "labctl.py")):
+            raise Skip("no lab in %s: make one with lab/setup.py, or name yours with --lab or MC_LAB" % lab)
         ctl = load_labctl(lab)
         os.makedirs(os.path.join(lab, "srv", "labtest"), exist_ok=True)
         with flock(os.path.join(lab, "srv", "labtest", "start.lock"), 600):
@@ -1322,6 +1327,8 @@ def main(argv=None):
                 ctl.start()
         ctl.send("tick rate 100")            # the checks wait for ticks, not for the clock
         sv = Server(lab, ctl)
+        if not os.path.isfile(os.path.join(lab, "registry.json")):
+            sv.call("registry %s" % os.path.join(lab, "registry.json"), 300)
         pack, lease = stage_pack(sv, root, args.as_shipped)
         line = sv.call("loadall %s %s" % (q(pack), sv.file("loadall.json")), 300)
         loaded = sv.load("loadall.json")

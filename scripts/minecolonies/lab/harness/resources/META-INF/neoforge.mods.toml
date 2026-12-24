@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Lab use only - not for distribution"
+
+[[mods]]
+modId="labharness"
+version="1.0"
+displayName="Lab Harness"
+description='''LAB ONLY. Console commands (/lab ...) to exercise MineColonies blueprint packs on a headless test server. Never install on a real server.'''
+
+[[dependencies.labharness]]
+modId="minecolonies"
+type="required"
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.labharness]]
+modId="structurize"
+type="required"
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
