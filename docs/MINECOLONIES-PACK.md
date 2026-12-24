@@ -46,9 +46,9 @@ the pack, the addon check). **The split is right.**
 4. **Your yard road** (9 wide + kerbs = 11, polished deepslate, yellow centre marks 3 on / 3 off, smooth stone kerbs, half-slab steps) is
    agreed; the matching pieces are in the pack: `infrastructure/roads/main…`, with a junction to the pack's 8-wide roads.
 5. **Order of the one planned stop:** your terrain and airbase run first; then the folder `blueprints/US Military Base`; the two addons in the same
-   stop, only if the owner says yes to them; then the town hall. Two reasons: the town hall itself is a building of this pack, so the pack
-   must be there first; and network crafting only works in warehouses built after the addon is installed, so the addon decision comes before
-   the warehouse is BUILT, not before the town hall.
+   stop, only if the owner says yes to them; then the town hall. The town hall itself is a building of this pack, so the pack must be there first.
+   **The addons do not have to come before the Warehouse** (tested, corrected 2026-12-24): one that already stands fetches and stores at once, and after
+   `/minecolonies colony requestsystem-reset 1` it crafts too (`docs/minecolonies/R3-compat-addons.md` section 11). So your start today does not wait for that decision.
 6. **Keep in mind:** builders clear everything inside a box except bedrock and colony blocks, so no plot may overlap your roads or the airbase. A Miner
    digs straight down under its hut, a quarry pit is 32 or 64 deep: none of them above your tunnels (floor y 68). The town hall claims 9 x 9
    chunks at once (mod default `initialColonySize` 4 = 4 chunks to each side; the next colony must be 8 chunks away). Raids are on by default.
@@ -69,7 +69,8 @@ the pack, the addon check). **The split is right.**
 - **Automation through the warehouse.** The owner may add the "Compatibility addon for MineColonies" (Refined Storage, AE2, Create). Its link
   block is put down by hand inside the warehouse, so the warehouse has one marked free floor cell for it at every level, the hatch: cable up through the
   cell, link block on top. Tested at work on the full server pack with 151 colonists and Refined Storage: couriers fetch from the network, the network
-  crafts what is missing, the colony stores into it (`docs/minecolonies/R3-compat-addons.md` section 11). The newest files do NOT load on this
+  crafts what is missing, the colony stores into it (`docs/minecolonies/R3-compat-addons.md` section 11). A Warehouse that stood before the addons came can do all
+  of it too, for the crafting after one command. The newest files do NOT load on this
   server; the pair that fits is Compatibility **3.60** + Tweaks **3.33**. Owner decision: pending. The base kit does not contain them.
 - **A living base.** Seats, signs, patrol points and work spots per building are what makes colonists use the rooms; the review checks them per level.
 
