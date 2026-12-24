@@ -112,9 +112,10 @@ colony stops working** (seen in the test town).
 - **Couriers:** one Courier's Hut for every 8 to 10 huts, and the Warehouse in the middle. In the test town 2 couriers for 76 huts left everybody waiting; a
   Warehouse can use up to 10 at level 5.
 - **Warehouse:** the square with the yellow and black frame on the floor is the hatch for a storage network. Until you use it, it simply shows the ground
-  below; over a hole or a cave put any block into it. To use it you need the two addon mods (ask Claude first, they go on the server and every PC). Then:
+  below; over a hole or a cave put any block into it. To use it you need the two add-on mods, on the server and on every PC: `ADDONS.md` says which files and how. Then:
   the cable comes up through that square, the *Grid for Colonist* stands on top of it, and in the Warehouse window, tab *Network Storage*, press
   *Refresh* by day. Lead the cable straight down through two blocks and only then to the side: builders fill the layer right under the floor with earth.
+- **Barracks:** turn it as you like, but do not mirror it. The mod does not mirror the four towers in it, so they would stand one block off.
 - **Homes** close to work and a guard tower near each quarter keep colonists happy; that was all they complained about in the test town.
 - **Guard tower next to the Nether Mine:** zombified piglins come through while the portal is open.
 - A colony lives only while you are inside its land or close by.

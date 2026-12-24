@@ -74,6 +74,8 @@ final class LabCommands {
         lab.then(chain(List.of(Commands.literal("mine"), num("x"), num("y"), num("z"), greedy("outfile")), c -> run("mine", c, BuildCmds::mine)));
         lab.then(chain(List.of(Commands.literal("walk"), num("id"), num("x1"), num("y1"), num("z1"), num("x2"), num("y2"), num("z2"),
             Commands.argument("ticks", IntegerArgumentType.integer(1, 72000)), greedy("outfile")), c -> run("walk", c, BuildCmds::walk)));
+        lab.then(chain(List.of(Commands.literal("honey"), num("x"), num("y"), num("z")), c -> run("honey", c, BuildCmds::honey)));
+        lab.then(chain(List.of(Commands.literal("gatelate"), Commands.argument("ticks", IntegerArgumentType.integer(0, 10000))), c -> run("gatelate", c, BuildCmds::gateLate)));
         lab.then(chain(List.of(Commands.literal("dry"), num("id"), str("pack"), str("path"), num("x"), num("y"), num("z"), word("rotmir"), num("clear"), num("tries"),
             num("comes"), num("sample"), num("every"), greedy("outfile")), c -> run("dry", c, DryCmds::dry)));
         lab.then(chain(List.of(Commands.literal("foundhall"), str("pack"), str("path"), num("x"), num("y"), num("z"), word("rotmir"), word("owner")),

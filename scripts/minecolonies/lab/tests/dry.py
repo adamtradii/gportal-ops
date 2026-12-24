@@ -14,7 +14,9 @@ HANG = somebody does not get to his place within 6000 ticks, or stands still for
 him). LATE = he arrives after more than 1000 ticks, as a rule because the mod freed him: it lets somebody who is stuck turn round, moves him a few
 places along his way and at last, after 2400 ticks at the earliest, straight to the goal ("leaps" in the JSON).
 FAR = blocks that the search found no place for within reach; the mod lets him set them from wherever the search ends (listed when that
-is more than 10 blocks away). All cells are printed as x,y,z of the blueprint file. Exit code 0 = nobody hangs."""
+is more than 10 blocks away).
+WAYS BACK that do not reach his place: he fetched material and his own wall has grown so high that nobody comes up from outside any more. The mod
+needs 1000 to 3200 ticks for each of them, then it gives him another place or sets him down on the old one ("cut_off" in the JSON has the places). All cells are printed as x,y,z of the blueprint file. Exit code 0 = nobody hangs."""
 import argparse, json, queue, sys, threading, time, traceback, collections
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -121,8 +123,9 @@ def main():
         hang = [c for c in walked if c["hang"]]
         far = [b for b in r["far"] if b["flat"] > args.far]
         ways = [c for c in r["cases"] if not c["kind"].startswith("sample")]
-        lines = ["DRY %-40s %5d placed %4d removed %5d searches %3d suspicious ways, %3d walked, %d hang, %d blocks without a place in reach, %d of them more than %d away | %s" % (
-            label, r["placed"], r["removed"], r["searches"], len(ways), r["walks"], len(hang), r["unreachable"] + r["nowhere"], len(far), args.far, line.split(" ms=")[1].split(" ")[0] + " ms")]
+        lines = ["DRY %-40s %5d placed %4d removed %5d searches %3d suspicious ways, %3d walked, %d hang, %d blocks without a place in reach, %d of them more than %d away, %d of %d ways back do not reach his place | %s" % (
+            label, r["placed"], r["removed"], r["searches"], len(ways), r["walks"], len(hang), r["unreachable"] + r["nowhere"], len(far), args.far, r["no_way_back"], r["ways_back"],
+            line.split(" ms=")[1].split(" ")[0] + " ms")]
         for b in r["far"]:
             b["file_block"], b["file_from"] = cell(b["block"]), cell(b["from"])
         for c in r["cases"]:
@@ -153,6 +156,7 @@ def main():
         with lock:
             print("\n".join(lines), flush=True)
             total["levels"] += 1; total["placed"] += r["placed"]; total["searches"] += r["searches"]; total["walks"] += r["walks"]
+            total["backs"] += r["ways_back"]; total["lost"] += r["no_way_back"]
             total["ways"] += len(ways); total["hang"] += len(hang); total["far"] += len(far)
             result[label] = r
             if args.json:
@@ -218,8 +222,8 @@ def main():
             run(n, t, m)
     ts = [threading.Thread(target=work) for _ in range(min(args.jobs, todo.qsize()))]
     [t.start() for t in ts]; [t.join() for t in ts]
-    print("DRY RUN: %d levels, %d blocks placed, %d path searches, %d suspicious ways, %d walks, %d ways where a citizen hangs, %d where the mod has to free him, %d blocks set from more than %d away, %d broken" % (
-        total["levels"], total["placed"], total["searches"], total["ways"], total["walks"], total["hang"], total["late"], total["far"], args.far, total["broken"]), flush=True)
+    print("DRY RUN: %d levels, %d blocks placed, %d path searches, %d suspicious ways, %d walks, %d ways where a citizen hangs, %d where the mod has to free him, %d blocks set from more than %d away, %d of %d ways back with material do not reach his place, %d broken" % (
+        total["levels"], total["placed"], total["searches"], total["ways"], total["walks"], total["hang"], total["late"], total["far"], args.far, total["lost"], total["backs"], total["broken"]), flush=True)
     return 2 if total["broken"] else 1 if total["hang"] else 0
 
 
