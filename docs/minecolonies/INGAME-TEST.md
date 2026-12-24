@@ -18,7 +18,7 @@ along with your own game and your terrain.
 | in the game itself: menus, icons, preview, step 2 below clicked through, every building at level 5 seen from outside and inside | |
 
 ## Before you start (10 minutes)
-1. **Pack:** unpack `US Military Base v3.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
+1. **Pack:** unpack `US Military Base v4.zip` and drag its folder `blueprints` into the game folder, so that `pack.json` ends up directly inside
    `blueprints\US Military Base\`. The game folder is `%USERPROFILE%\curseforge\minecraft\Instances\<pack name>\`. Restart the game, the folder is
    read only once at the start.
 2. **World A, the look-at-everything world:** Create New World, Creative. Tab *World*: World Type *Superflat*, Generate Structures *OFF*, *Customize*,
