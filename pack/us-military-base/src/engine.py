@@ -1,6 +1,7 @@
 """Blueprint writer: local coords x=west->east, z=front(north)->back, y=0 is the ground layer."""
 import json, collections, os
 import numpy as np, nbtlib
+import connect
 from nbtlib import Compound, List, Int, Short, Byte, String, IntArray
 
 PACK = 'US Military Base'
@@ -51,12 +52,10 @@ def rot(b, r):
         _rc[k] = mk(n, p)
     return _rc[k]
 
-NOFULL = ('tagsub', 'slab', 'stairs', 'fence', 'wall', 'bars', 'pane', 'door', 'lantern', 'torch', 'carpet', 'ladder', 'bed', 'button', 'sign', 'chain', 'rail', 'lever', 'rod', 'air', 'water', 'plate', 'banner', 'cauldron', 'anvil', 'hopper', 'stand', 'grindstone', 'stonecutter', 'lectern', 'campfire', 'chest', 'pot', 'sapling', 'cane', 'bamboo', 'cactus', 'dandelion', 'poppy', 'bluet', 'daisy', 'cornflower', 'fern', 'grass', 'vine', 'namedgrave', 'substitution', 'controller', 'enchanting', 'bell', 'scaffolding', 'cocoa', 'pickle', 'kelp', 'fungus', 'candle', 'snow', 'path', 'farmland', 'hutfield', 'gate', 'minecoloniesrack', 'composter', 'sugar', 'tall_', 'lava', 'web')
+FULL = set(json.load(open(_S+'full_cubes.json')))            # blocks with full side faces, dumped from the running game (hut blocks are not, racks are)
 def full(b):
-    n = parse(b)[0].split(':')[1]
-    if n in ('grass_block', 'snow_block', 'bamboo_block', 'grass_path', 'air_'): return True
-    if n.endswith('slab'): return parse(b)[1].get('type') == 'double'
-    return not any(t in n for t in NOFULL)
+    n, p = parse(b)
+    return p.get('type') == 'double' if n.endswith('_slab') else n in FULL
 
 class BP:
     def __init__(s, path, w, d, h, f=1):
@@ -96,28 +95,7 @@ class BP:
         """starter supplies: hidden marker block as anchor"""
         s.anchor = s.g(x, y, z); s.put(x, y, z, 'structurize:blocktagsubstitution'); s.tag(x, y, z, 'invisible'); s.tag(x, ground, z, 'groundlevel')
     # -- finishing
-    def connect(s):
-        out = {}
-        for (x, y, z), b in s.b.items():
-            n, p = parse(b); k = n.split(':')[1]
-            kind = 'fence' if k.endswith('_fence') else 'bars' if k == 'iron_bars' or k.endswith('_pane') else 'wall' if k.endswith('_wall') and 'north' in p else None
-            if not kind: continue
-            for d, (dx, dz) in STEP.items():
-                q = s.b.get((x+dx, y, z+dz)); c = False
-                if q:
-                    qn, qp = parse(q); qk = qn.split(':')[1]
-                    same = (kind == 'fence' and qk.endswith('_fence')) or (kind in ('bars', 'wall') and (qk == 'iron_bars' or qk.endswith('_pane') or (qk.endswith('_wall') and 'north' in qp)))
-                    gate = qk.endswith('_fence_gate') and (qp['facing'] in ('north', 'south')) == (d in ('east', 'west'))
-                    c = same or gate or (full(q) and 'leaves' not in qk)
-                p[d] = ('true' if c else 'false') if kind != 'wall' else ('low' if c else 'none')
-            if kind == 'wall':
-                a = [p[d] != 'none' for d in DIRS]; up = s.b.get((x, y+1, z))
-                straight = a in ([True, False, True, False], [False, True, False, True]); p['up'] = 'false' if straight and (up is None or up == AIR) else 'true'
-                if up and full(up):
-                    for d in DIRS:
-                        if p[d] == 'low': p[d] = 'tall'
-            out[(x, y, z)] = mk(n, p)
-        s.b.update(out)
+    def connect(s): connect.apply(s.b, full)
     def grid(s, default_ground=SOLID):
         """palette + index array (y,z,x) including foundation layers"""
         H = s.h+s.f; pal = [AIR]; idx = {AIR: 0}; a = np.zeros((H, s.d, s.w), dtype=np.int64)

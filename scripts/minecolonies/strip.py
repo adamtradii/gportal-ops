@@ -4,6 +4,7 @@ from the back (north-east), and with the roof cut off to look into the ground fl
   python3 strip.py <pack dir> <name> [-o out.png] [--cut 3] [--floors 3,8] [--render <render.py>] [--width 2400]
 
 <name> = file base name without the level digit (builder), or a full decoration name (base_flagpole).
+--front: which side the front door is on (north for this pack).
 --cut N: the cut view shows everything up to N blocks above the floor (default 3 = head height).
 --floors: extra cut rows, the same way, for upper storeys. The drawing itself is done by render.py (see
 docs/MINECOLONIES-PACK.md for where it lives; environment variable MC_RENDER overrides the default).
@@ -49,6 +50,7 @@ def main(argv=None):
     ap.add_argument('-o', '--out')
     ap.add_argument('--cut', type=int, default=3)
     ap.add_argument('--floors', default='')
+    ap.add_argument('--front', choices=('south', 'north'), default='north', help='side the front door is on')
     ap.add_argument('--render', default=os.environ.get('MC_RENDER', DEFAULT_RENDER))
     ap.add_argument('--width', type=int, default=2400)
     a = ap.parse_args(argv)
@@ -61,8 +63,10 @@ def main(argv=None):
         b = bpio.read(f.read())
     floor = (b.anchor[1] - 1) if b.anchor else 0
     cuts = [a.cut] + [int(v) for v in a.floors.split(',') if v]
-    rows = [('front (from the south-west)', ['--view', 'sw']), ('back (from the north-east)', ['--view', 'ne'])] + \
-           [('cut %d above the floor' % n, ['--view', 'sw', '--cut-y', str(floor + n)]) for n in cuts]
+    f, r = ('ne', 'sw') if a.front == 'north' else ('sw', 'ne')
+    side = {'ne': 'north-east', 'sw': 'south-west'}
+    rows = [('front (from the %s)' % side[f], ['--view', f]), ('back (from the %s)' % side[r], ['--view', r])] + \
+           [('cut %d above the floor' % n, ['--view', f, '--cut-y', str(floor + n)]) for n in cuts]
     bg = (238, 240, 243)
     tmp = tempfile.mkdtemp(prefix='strip_')
 
