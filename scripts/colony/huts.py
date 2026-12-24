@@ -240,8 +240,7 @@ def material(root, job):
 
 HILL = 'data storage hill:state {done:1b}'                                                      # left by the hill pack together with its Done message
 RECORD = 'The record says the hill is finished, but it is not there. Send this line to Claude.'
-HOLES = 'The hill is not complete. Send this line to Claude.'
-TODO = 'The halls in the hill are not finished yet. First type /function hill:start and wait for its Done message, then type /colony start again.'
+TODO = 'The hill is not finished yet. Type /function hill:start and wait for its Done message (if it is running already, just wait). Then type /colony start again.'
 FREE = '#minecraft:replaceable'                                                                 # air, plants, snow, water: everything a hall may hold
 
 
@@ -250,6 +249,7 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
     who = player or '@a[tag=colony_owner]'; run = 'execute in minecraft:overworld run '
     say = lambda t, c='green', **k: tell(t, c, who, **k)
     small = lambda b: b['name'][0].lower() + b['name'][1:]
+    mark = lambda b: '#s_' + b['id']                                                             # 1 = this lot was built once (the id of the plan, so a later pack with more lots reads the same marks)
     box = lambda b: '%d %d %d %d' % (b['box'][0], b['box'][2], b['box'][3], b['box'][5])
     zero = lambda *v: ['scoreboard players set #%s colony 0' % q for q in v]
 
@@ -270,17 +270,22 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
         'execute if score #owned colony matches 1 unless entity @s[tag=colony_owner] run return run ' + tell('This base was started by another player. Only that player can go on with it. (An operator can forget that with /function colony:reset)', 'gold', '@s'),
         '# it is running already: do not begin anew, only make sure that it goes on',
         'execute if score #busy colony matches 1 if score #stop colony matches 0 run return run function colony:zz/running',
-        '# ALWAYS look at the building sites themselves. The record of the hill pack (storage hill:state) only decides which words are used:',
-        '# after a crash the record can be on the disk while the halls are not',
+        '# 1. the hill pack must have finished: it leaves {done:1b} in the storage hill:state together with its Done message',
+        'execute unless %s run return run function colony:zz/nohill' % HILL,
+        '# 2. and the building sites themselves must be ready: after a crash the record can be on the disk while the halls are not',
         run + 'function colony:zz/sites',
         'execute if score #dark colony matches 1.. run return run ' + tell('I cannot look at the building sites yet. Nothing was built. Please type /colony start again in a few seconds.', 'gold', '@s'),
         'execute if score #site colony matches 1.. run return run function colony:zz/nosites',
+        '# 3. may this player found a colony there? (the helper script answers 2 = no, and says why; without the script the game itself decides later)',
+        'scoreboard players set #may colony 1', run + 'execute store result score #may colony run function colony:zz/may', 'execute if score #may colony matches 2 run return 0',
         'tag @a remove colony_owner', 'tag @s add colony_owner', 'scoreboard players set #owned colony 1', 'scoreboard players set #busy colony 1',
         'scoreboard players set #stop colony 0', 'scoreboard players set #step colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0',
-        'scoreboard players set #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #away colony 0',
+        'scoreboard players set #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #away colony 0', 'scoreboard players set #occ colony 0', 'scoreboard players set #nohill colony 0',
         tell('Your base is coming: %d buildings, one every %d seconds. What stands already stays. Please stay online, in the overworld, and off the building sites.' % (n, seconds), who='@s', more=[{'text': ' '}, click('[Stop]', '/function colony:stop', 'red')]),
         'schedule function colony:loop 1s replace',
         '# the helper script does the same as /save-all flush before the first house comes (that writes much, not everything: only a clean stop of the server does)', 'function colony:zz/save']
+    F['zz/nohill'] = [tell('Nothing was built.', 'gold', '@s'), tell(TODO, 'gold', '@s')]
+    F['zz/may'] = ['# loads only when the helper script colony_base.js is installed; run as the player who typed', 'return run colony may %s' % P(hq)]
     F['zz/save'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony save' % owner]
     F['zz/save_last'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony save last' % owner]
     F['zz/running'] = ['schedule function colony:loop 1s replace', tell('It is running already. The next building comes in a moment.', 'gold', '@s')]
@@ -288,58 +293,73 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
 
     # ---- are the halls carved and the lots levelled? For each lot one function; #bad = chunks that are still as they were, #blind = chunks that cannot be read
     F['zz/sites'] = ['# %d test cells in %d chunks of %d lots: rock (or a hole) before the hill pack, free (or ground) after it' % (sum(len(q['cells']) for b in B for q in b.get('site', [])), sum(len(b.get('site', [])) for b in B), n)] + zero('site', 'dark', 'up')
-    F['zz/sites'] += ['forceload add ' + box(b) for b in B]
+    F['zz/sites'] += ['forceload add ' + box(b) for b in B] + ['scoreboard players set #forced colony 1']
     for i, b in enumerate(B, 1):
         F['b/%02d_site' % i] = ['# %s: is its site ready? Nothing is changed here.' % b['name']] + zero('bad', 'blind') + [l for q in b.get('site', []) for l in ['# chunk %d %d' % tuple(q['chunk'])] + probe(q['cells'], False)]
         F['zz/sites'] += ['# ' + b['name'], 'scoreboard players set #bad colony 0', 'scoreboard players set #blind colony 1', 'execute if block %s %s run scoreboard players set #blind colony 0' % (P(b), b['block']), 'execute if block %s %s run scoreboard players add #up colony 1' % (P(b), b['block']),
-                          'execute unless block %s %s run function colony:b/%02d_site' % (P(b), b['block'], i), 'execute if score #blind colony matches 1.. run scoreboard players add #dark colony 1',
+                          'execute if score %s colony matches 1 run scoreboard players set #blind colony 0' % mark(b),
+                          'execute unless score %s colony matches 1 unless block %s %s run function colony:b/%02d_site' % (mark(b), P(b), b['block'], i), 'execute if score #blind colony matches 1.. run scoreboard players add #dark colony 1',
                           'execute if score #bad colony matches 1.. run scoreboard players add #site colony 1', 'execute if score #bad colony matches 1.. run ' + tell('Not ready: the site of the %s.' % small(b), 'gray', '@s')]
-    F['zz/sites'] += ['# leave the chunks loaded when they could not be read: the next try works then'] + ['execute if score #dark colony matches 0 run forceload remove ' + box(b) for b in B]
+    F['zz/sites'] += ['# leave the chunks loaded when they could not be read: the next try works then'] + ['execute if score #dark colony matches 0 run function colony:zz/release']
     F['zz/nosites'] = [tell('Nothing was built.', 'gold', '@s'), '# houses stand already: the hill pack refuses to work then, so nobody is sent there; the way back is the backup',
                        'execute if score #up colony matches 1.. run ' + tell('Houses stand already, so the hill command cannot repair it.', 'gold', '@s'),
-                       'execute if %s run return run ' % HILL + tell(RECORD, 'red', '@s'), 'execute if score #up colony matches 1.. run return run ' + tell(HOLES, 'red', '@s'), tell(TODO, 'gold', '@s')]
+                       tell(RECORD, 'red', '@s')]
 
     F['stop'] = ['schedule clear colony:loop'] + ['schedule clear colony:zz/round%d' % k for k in range(1, len(ROUNDS) + 1)] + ['scoreboard objectives add colony dummy', 'scoreboard players set #stop colony 1', 'scoreboard players set #busy colony 0',
                  run + 'function colony:zz/release', say('Stopped. What stands, stands. ', 'gold', more=[click('[Go on]', '/function colony:go')])]
-    F['go'] = ['execute unless entity @s[tag=colony_owner] run return run function colony:start', 'scoreboard players set #stop colony 0', 'scoreboard players set #busy colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'schedule function colony:loop 1s replace', say('Going on.')]
+    F['go'] = ['execute unless entity @s[tag=colony_owner] run return run function colony:start', 'scoreboard players set #stop colony 0', 'scoreboard players set #busy colony 1', 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0', 'schedule function colony:loop 1s replace', say('Going on.')]
 
     # ---- the heart: every few seconds one look at the building whose turn it is (runs from the schedule: server, overworld)
     L = ['# runs every %d seconds until all buildings stand' % seconds, 'execute if score #stop colony matches 1 run return 0', 'schedule function colony:loop %dt replace' % T,
          '# the owner must be there, and in the overworld (the game pastes into the world HE is in)', 'execute unless entity %s run return 0' % owner,
          'scoreboard players set #here colony 0', 'execute as %s at @s if dimension minecraft:overworld run scoreboard players set #here colony 1' % owner,
-         'execute if score #here colony matches 0 run return run function colony:zz/world', 'scoreboard players set #away colony 0']
+         'execute if score #here colony matches 0 run return run function colony:zz/world', 'scoreboard players set #away colony 0',
+         '# the record of the finished hill is gone (a crash, or somebody typed hill:reset): the hill may be at work, so wait', 'execute unless %s run return run function colony:zz/hillgone' % HILL, 'scoreboard players set #nohill colony 0']
     for i, b in enumerate(B, 1): L.append('execute if score #step colony matches %d run return run function colony:b/%02d' % (i, i))
     F['loop'] = L + ['execute if score #step colony matches %d.. run return run function colony:zz/end' % last]
     F['zz/world'] = ['scoreboard players add #away colony 1', 'execute if score #away colony matches 1 run ' + say('Please come back to the overworld, the building goes on there.', 'gold'), 'execute if score #away colony matches 12.. run scoreboard players set #away colony 0']
+    F['zz/hillgone'] = ['scoreboard players add #nohill colony 1', 'execute if score #nohill colony matches 1 run ' + say('I wait: the record of the finished hill is gone. Send this line to Claude.', 'red'), 'execute if score #nohill colony matches 24.. run scoreboard players set #nohill colony 0']
     R = lambda b: 'x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (b['box'][0], b['box'][1], b['box'][2], b['box'][3] - b['box'][0], b['box'][4] - b['box'][1], b['box'][5] - b['box'][2])
-    F['zz/release'] = ['forceload remove ' + box(b) for b in B]
+    F['zz/release'] = ['# only what this pack has loaded itself: another pack may be at work on the same ground', 'execute unless score #forced colony matches 1 run return 0', 'scoreboard players set #forced colony 0'] + ['forceload remove ' + box(b) for b in B]
     for i, b in enumerate(B, 1):
         k = '%02d' % i; label = small(b) if not b['name'].startswith('HQ') else b['name']; stands = 'execute if block %s %s' % (P(b), b['block'])
         paste = 'execute store result score #ok colony run structurize paste %s "%s" "%s" %s true %s' % (P(b), PACK_NAME, b['path'], b['turn'], owner)
-        body = ['# %d of %d: %s, level %d (%s, turn %s, lot x %d..%d, y %d..%d, z %d..%d)' % (i, n, b['name'], b['level'], b['path'], b['turn'], b['box'][0], b['box'][3], b['box'][1], b['box'][4], b['box'][2], b['box'][5]), 'forceload add ' + box(b)]
+        body = ['# %d of %d: %s, level %d (%s, turn %s, lot x %d..%d, y %d..%d, z %d..%d)' % (i, n, b['name'], b['level'], b['path'], b['turn'], b['box'][0], b['box'][3], b['box'][1], b['box'][4], b['box'][2], b['box'][5]), 'forceload add ' + box(b), 'scoreboard players set #forced colony 1']
         body.append(stands + (' run return run function colony:b/%s_done' % k if i == 1 else ' unless data block %s {colony:0} run return run function colony:b/%s_done' % (P(b), k)))
-        body += ['execute if entity @a[%s] run return run function colony:b/%s_people' % (R(b), k),
+        body += ['# it stood here once and is gone: the owner took it away. Never build it again by itself', 'execute if score %s colony matches 1 run return run function colony:b/%s_gone' % (mark(b), k)]
+        if i > 1: body += ['# the hut block stands, but it belongs to no colony: do not paste again and again', stands + ' run return run function colony:b/%s_alien' % k]
+        body += [
+                 'execute if entity @a[%s] run return run function colony:b/%s_people' % (R(b), k),
                  '# look at the site once more, right before the paste: also after a crash and a restart no house goes into rock', 'function colony:b/%s_site' % k,
                  'execute if score #blind colony matches 1.. run return 0', 'execute if score #bad colony matches 1.. run return run function colony:b/%s_rock' % k,
                  '# the helper script (if it is installed) looks for chests, machines and vehicles in the box: 2 = something is there',
-                 'scoreboard players set #look colony 0', 'execute store result score #look colony run function colony:b/%s_look' % k, 'execute if score #look colony matches 2 run return 0',
+                 'scoreboard players set #look colony 0', 'execute store result score #look colony run function colony:b/%s_look' % k, 'execute if score #look colony matches 2 run return run function colony:b/%s_taken' % k,
                  '# the hill pack marks the hut block with yellow concrete and a sign: take both away without dropping items',
                  'execute if block %s minecraft:yellow_concrete run setblock %d %d %d minecraft:air' % (P(b), b['hut'][0], b['hut'][1] + 1, b['hut'][2]), 'execute if block %s minecraft:yellow_concrete run setblock %s minecraft:air' % (P(b), P(b)),
                  'scoreboard players add #try colony 1', 'scoreboard players set #ok colony 0', paste, 'execute if score #ok colony matches 0 run return run function colony:b/%s_no' % k,
-                 'scoreboard players set #wait colony 0', say('Building %d of %d: %s' % (i, n, label)), 'execute as %s at @s run playsound minecraft:block.anvil.place master @s ~ ~ ~ 0.4 0.8' % owner]
+                 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0', say('Building %d of %d: %s' % (i, n, label)), 'execute as %s at @s run playsound minecraft:block.anvil.place master @s ~ ~ ~ 0.4 0.8' % owner]
         F['b/' + k] = body
-        F['b/%s_look' % k] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s run colony look %d %d %d %d %d %d' % (owner, *b['box'])]
+        F['b/%s_look' % k] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s run colony look %d %d %d %d %d %d %s' % (owner, *b['box'], label)]
         F['b/%s_known' % k] = ['# loads only when the helper script is installed: 1 = the colony knows this building, 2 = the hut block stands but the colony does not know it', 'return run execute as %s run colony known %s' % (owner, P(b))]
         F['b/%s_whole' % k] = ['# %s: is every part of it there? Nothing is changed here.' % b['name']] + zero('bad', 'blind') + [l for q in b.get('whole', []) for l in ['# chunk %d %d' % tuple(q['chunk'])] + probe(q['cells'], True)]
-        F['b/%s_rock' % k] = ['# rock where this building goes: stop the chain, change nothing', 'schedule clear colony:loop', 'scoreboard players set #busy colony 0', 'function colony:zz/release', say('I stopped before the %s: its site is not ready.' % label, 'gold'),
-                              'execute if %s run return run ' % HILL + say(RECORD, 'red'), say(HOLES, 'red')]
-        F['b/%s_people' % k] = ['scoreboard players add #wait colony 1', 'execute if score #wait colony matches 1 run ' + say('Someone stands where the %s goes. Please step off the site, it comes a few seconds later.' % label, 'gold'), 'execute if score #wait colony matches 6.. run scoreboard players set #wait colony 0']
+        F['b/%s_rock' % k] = ['# rock where this building goes: stop the chain, change nothing', 'schedule clear colony:loop', 'scoreboard players set #busy colony 0', 'function colony:zz/release', say('I stopped before the %s: its site is not ready.' % label, 'gold'), say(RECORD, 'red')]
+        later = 'execute if score #occ colony matches 6.. run ' + ('scoreboard players set #occ colony 0' if i == 1 else 'return run function colony:b/%s_later' % k)
+        F['b/%s_people' % k] = ['scoreboard players add #occ colony 1', 'execute if score #occ colony matches 1 run ' + say('Someone stands where the %s goes. Please step off the site, it comes a few seconds later.' % label, 'gold'), later]
+        F['b/%s_taken' % k] = ['# the helper script has told what stands there', 'scoreboard players add #occ colony 1', later]
+        F['b/%s_gone' % k] = ['execute if score #pass colony matches 1 run ' + say('The %s was built before and is gone. I leave the place alone.' % label, 'gold'), 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0',
+                              'scoreboard players set #step colony %d' % (i + 1), 'function colony:%s' % ('b/%02d' % (i + 1) if i < n else 'zz/end')]
+        if i > 1: F['b/%s_alien' % k] = ['execute if score #pass colony matches 1 run ' + say('The %s stands, but it does not belong to the colony. I go on. Send this line to Claude.' % label, 'red'), 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0',
+                                         'scoreboard players set #step colony %d' % (i + 1)]
+        if i > 1: F['b/%s_later' % k] = ['# occupied for 30 seconds: everything else goes on, this one gets another try at the end', say('The %s has to wait, its site is not free. I go on and come back to it at the end.' % label, 'gold'), 'scoreboard players add #left colony 1',
+                                         'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0', 'scoreboard players set #step colony %d' % (i + 1)]
         F['again/' + k] = ['# ONLY WHEN CLAUDE ASKS FOR IT (repair after a crash): places the %s once more, over everything that stands in its box' % label,
                            'execute unless entity @s[tag=colony_owner] run return run ' + tell('Only the owner of the base can do that, after /colony start.', 'gold', '@s'), 'execute unless dimension minecraft:overworld run return run ' + tell('Please come back to the overworld first.', 'gold', '@s'),
                            'execute if score #busy colony matches 1 run return run ' + tell('The buildings are still coming. Type it again when the list is there.', 'gold', '@s'),
-                           'execute if entity @a[%s] run return run ' % R(b) + tell('Someone stands on the site. Please step off and type it again.', 'gold', '@s'), 'forceload add ' + box(b), 'scoreboard players set #ok colony 0', paste, 'schedule function colony:zz/release 60s replace',
-                           'execute if score #ok colony matches 0 run return run ' + tell('The game did not accept the %s.' % label, 'red', '@s'), tell('Once more: %s.' % label, who='@s')]
-        nxt = ['scoreboard players set #s%s colony 1' % k, 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0']
+                           'execute if entity @a[%s] run return run ' % R(b) + tell('Someone stands on the site. Please step off and type it again.', 'gold', '@s'),
+                           '# the paste command refuses a player who is not in creative mode: let the server do it, one tick later', 'schedule function colony:b/%s_again 1t replace' % k]
+        F['b/%s_again' % k] = ['# placed by the server, not by the player (see colony:again/%s)' % k, 'forceload add ' + box(b), 'scoreboard players set #forced colony 1', 'scoreboard players set #ok colony 0', paste, 'schedule function colony:zz/release 60s replace',
+                               'execute if score #ok colony matches 0 run return run ' + say('The game did not accept the %s.' % label, 'red'), 'scoreboard players set %s colony 1' % mark(b), say('Once more: %s.' % label)]
+        nxt = ['scoreboard players set %s colony 1' % mark(b), 'scoreboard players set #try colony 0', 'scoreboard players set #wait colony 0', 'scoreboard players set #occ colony 0']
         if i == 1:
             F['b/01_done'] = ['# the headquarters stands. Is the colony founded? The helper script knows it, and founds it if not (asked once every two minutes)',
                               'scoreboard players set #ok colony 0', 'execute if score #wait colony matches 0 store result score #ok colony run function colony:b/01_found', 'execute if score #ok colony matches 1 run return run function colony:b/01_founded',
@@ -355,14 +375,14 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
             F['b/01_no'] = ['execute if score #try colony matches 1 run ' + say('The game did not accept the headquarters. Is the style pack "%s" on the server, and was the server restarted after the upload? I try again every %d seconds.' % (PACK_NAME, seconds), 'red')]
         else:
             F['b/%s_done' % k] = nxt + ['scoreboard players set #step colony %d' % (i + 1), 'function colony:%s' % ('b/%02d' % (i + 1) if i < n else 'zz/end')]
-            F['b/%s_no' % k] = ['execute if score #try colony matches ..2 run return 0', '# refused three times: go on, come back to it at the end', 'scoreboard players set #s%s colony 0' % k, 'scoreboard players add #left colony 1',
+            F['b/%s_no' % k] = ['execute if score #try colony matches ..2 run return 0', '# refused three times: go on, come back to it at the end', 'scoreboard players add #left colony 1',
                                 say('The game does not accept the %s yet. I go on and try it again at the end.' % label, 'gold'), 'scoreboard players set #try colony 0', 'scoreboard players set #step colony %d' % (i + 1)]
     F['zz/end'] = ['# all had their turn. Anything left? then two more rounds', 'execute if score #left colony matches 1.. if score #pass colony matches ..2 run return run function colony:zz/again', 'schedule clear colony:loop', 'scoreboard players set #busy colony 0',
                    'function colony:status', 'function colony:zz/release', 'scoreboard players set #ok colony 0', 'execute store result score #ok colony run function colony:zz/firstday',
                    'execute if score #ok colony matches 0 run function colony:zz/firstday_byhand'] + ['schedule function colony:zz/round%d %ds replace' % (k, t) for k, t in enumerate(ROUNDS, 1)] + ['function colony:zz/save_last']
     for k in range(1, len(ROUNDS) + 1):
         F['zz/round%d' % k] = ['# the first minutes: what the people ask for goes into the depot, the engineer gets his first job. Loads only when the helper script is installed', 'execute as %s at @s run colony round%s' % (owner, ' %d %d %d %s' % (*job['hut'], job['material']) if job else ' -')]
-    F['zz/again'] = ['scoreboard players add #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #step colony 1', say('Trying the missing ones again.', 'gold')]
+    F['zz/again'] = ['scoreboard players add #pass colony 1', 'scoreboard players set #left colony 0', 'scoreboard players set #try colony 0', 'scoreboard players set #occ colony 0', 'scoreboard players set #step colony 1', say('Trying the missing ones again.', 'gold')]
     F['zz/firstday'] = ['# loads only when the helper script colony_base.js is installed', 'return run execute as %s at @s run colony firstday %d%s' % (owner, people, ' noraids' if noraids else '')]
     F['zz/firstday_byhand'] = [say('Now by hand: 1. mess hall: put food into its racks and tick it on the page "Menu". 2. Colonists come by themselves (four), more with /minecolonies citizens spawnNew 1.', 'yellow')]
 
@@ -371,21 +391,23 @@ def functions(B, name, seconds, people, player, job=None, noraids=True):
     F['status'] = ['execute if entity @s[type=minecraft:player] unless entity @a[tag=colony_owner] run return run ' + tell('Nothing was started yet. /colony start begins.', 'gold', '@s'),
                    'tag @a remove colony_ask', 'execute if entity @s[type=minecraft:player] run tag @s add colony_ask', 'execute unless entity @s[type=minecraft:player] run tag %s add colony_ask' % who,
                    'scoreboard objectives add colony dummy', run + 'function colony:zz/list', 'tag @a remove colony_ask']
-    S = ['# #sum = hut blocks that stand, #far = too far away to look, #odd = something is wrong with it'] + zero('sum', 'far', 'odd')
+    S = ['# #sum = hut blocks that stand, #far = too far away to look, #odd = something is wrong with it, #mis = never built, #tak = built once and taken away by the owner'] + zero('sum', 'far', 'odd', 'mis', 'tak')
     for i, b in enumerate(B, 1):
         at = ' (%d %d %d)' % b['hut']; if_ = 'execute if score #is colony matches %s run '
-        S += ['scoreboard players set #is colony 0', 'execute if loaded %s if block %s %s unless data block %s {colony:0} run scoreboard players set #is colony 1' % (P(b), P(b), b['block'], P(b)), 'execute unless loaded %s run scoreboard players set #is colony 2' % P(b),
-              '# it stands: does the colony know it, and is every part of it there?', 'scoreboard players set #k colony 1', if_ % 1 + 'execute store result score #k colony run function colony:b/%02d_known' % i,
+        S += ['scoreboard players set #is colony 0', 'execute if loaded %s if block %s %s run scoreboard players set #is colony 1' % (P(b), P(b), b['block']), 'execute unless loaded %s run scoreboard players set #is colony 2' % P(b),
+              'execute if score #is colony matches 0 if score %s colony matches 1 run scoreboard players set #is colony 5' % mark(b),
+              '# it stands: does the colony know it, and is every part of it there?', 'scoreboard players set #k colony 1', if_ % 1 + 'execute store result score #k colony run function colony:b/%02d_known' % i, if_ % 1 + 'execute if data block %s {colony:0} run scoreboard players set #k colony 2' % P(b),
               'scoreboard players set #bad colony 0', if_ % 1 + 'function colony:b/%02d_whole' % i,
-              if_ % 1 + 'scoreboard players add #sum colony 1', if_ % 2 + 'scoreboard players add #far colony 1',
+              if_ % 1 + 'scoreboard players add #sum colony 1', if_ % 2 + 'scoreboard players add #far colony 1', if_ % 0 + 'scoreboard players add #mis colony 1', if_ % 5 + 'scoreboard players add #tak colony 1',
               'execute if score #is colony matches 1 if score #bad colony matches 1.. run scoreboard players set #is colony 3', 'execute if score #is colony matches 1 if score #k colony matches 2 run scoreboard players set #is colony 4',
               'execute if score #is colony matches 3..4 run scoreboard players add #odd colony 1',
-              if_ % 1 + ask('+ %s, level %d' % (b['name'], b['level'])), if_ % 0 + ask('- missing: %s%s' % (b['name'], at), 'red'), if_ % 2 + ask('? too far away to look: %s%s' % (b['name'], at), 'gray'),
+              if_ % 1 + ask('+ %s, level %d' % (b['name'], b['level'])), if_ % 0 + ask('- missing: %s%s' % (b['name'], at), 'red'), if_ % 5 + ask('taken away: %s%s' % (b['name'], at), 'gray'), if_ % 2 + ask('? too far away to look: %s%s' % (b['name'], at), 'gray'),
               if_ % 3 + ask('! a part of it is missing: %s%s. Send this line to Claude.' % (b['name'], at), 'red'), if_ % 4 + ask('! the colony does not know it: %s%s. Send this line to Claude.' % (b['name'], at), 'red')]
     F['zz/list'] = S + ['execute if score #odd colony matches 1.. run ' + ask('Please send the lines with ! to Claude.', 'red'),
                         'execute if score #sum colony matches %d if score #odd colony matches 0 run ' % n + ask('All %d buildings stand.' % n, bold=True),
-                        'execute unless score #sum colony matches %d if score #far colony matches 1.. run ' % n + ask('Come nearer, then I can see the rest.', 'gold'),
-                        'execute unless score #sum colony matches %d if score #far colony matches 0 run ' % n + ask('Not complete yet. ', 'gold', more=[click('[Try the missing ones again]', '/function colony:start')])]
+                        'execute if score #mis colony matches 1.. run ' + ask('Not complete yet. ', 'gold', more=[click('[Try the missing ones again]', '/function colony:start')]),
+                        'execute if score #mis colony matches 0 if score #far colony matches 1.. run ' + ask('Come nearer, then I can see the rest.', 'gold'),
+                        'execute if score #mis colony matches 0 if score #far colony matches 0 if score #odd colony matches 0 if score #tak colony matches 1.. run ' + ask('Everything else stands.')]
     return F
 
 

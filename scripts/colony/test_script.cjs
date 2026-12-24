@@ -17,12 +17,16 @@ vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx)
 const player = { uuid: 'u', level: level, tell: t => chat.push(t.t) }
 const type = cmd => { const who = player; chat = []; log = []; calls = []; const w = cmd.split(' '), n = root.kids[w[0]], c = { text: w.slice(1).join(' '), source: { getPlayer: () => who, getLevel: () => level, getServer: () => null } }; if (!n) return 'unknown'; const f = w.length > 1 ? n.arg && n.arg.run : n.run; return f ? f(c) : 'unknown' }
 check('only operators', root.req({ hasPermission: n => n <= 2 }) && !root.req({ hasPermission: n => n <= 1 }))
-check('all commands are there', ['start', 'stop', 'go', 'status', 'found', 'look', 'known', 'save', 'firstday', 'supply', 'round', 'raids', 'people', 'friends', 'report'].every(q => root.kids[q]), Object.keys(root.kids).join(' '))
+check('all commands are there', ['start', 'stop', 'go', 'status', 'found', 'look', 'known', 'may', 'save', 'firstday', 'supply', 'round', 'raids', 'people', 'friends', 'report'].every(q => root.kids[q]), Object.keys(root.kids).join(' '))
 let r = type('save'); check('save: the same call as /save-all flush, says so', r === 1 && JSON.stringify(calls) === '[["save",true,true,true]]' && /^\[Base\] Saved the game \(\d+\.\d seconds\)\.$/.test(chat[0]) && chat.length === 1, chat[0])
 r = type('save last'); check('save after the last building: also says that only a clean stop writes everything', r === 1 && chat.length === 2 && /stop the server in the panel, make a backup/.test(chat[1]), chat[1])
 saveOk = false; r = type('save'); check('save fails: asks for /save-all flush, answers 0', r === 0 && /save-all flush/.test(chat[0]), chat[0])
 saveOk = 'boom'; r = type('save'); check('save throws: caught, answers 0', r === 0 && /disk full/.test(chat[0]), chat[0]); saveOk = true
 const HQ = '-1184 70 4904', K = '-1155 70 4895'
+check('may: free land = 1, no words', type('may ' + HQ) === 1 && !chat.length)
+owned = mk(); r = type('may ' + HQ); check('may: he owns a colony elsewhere = 2', r === 2 && /Nothing was built.*already own.*Send this line to Claude/.test(chat[0]), chat[0]); owned = null
+let far = true; manager.isFarEnoughFromColonies = () => far; far = false; r = type('may ' + HQ); check('may: another colony too close = 2', r === 2 && /too close/.test(chat[0]), chat[0]); far = true
+colony = mk(); r = type('may ' + HQ); check('may: inside somebody else\'s colony = 2', r === 2 && /inside the colony/.test(chat[0]), chat[0]); colony = null
 check('known: nothing there = 0', type('known ' + K) === 0 && !chat.length); world[K] = 'minecolonies:blockhuthospital'
 check('known: hut block, no colony = 2', type('known ' + K) === 2 && !chat.length)
 check('found: no headquarters block = 0 and a line', type('found ' + HQ + ' US Military Base') === 0 && /no headquarters block/.test(chat[0])); world[HQ] = 'minecolonies:blockhuttownhall'
@@ -30,6 +34,19 @@ r = type('found ' + HQ + ' US Military Base'); check('found: founds the colony',
 r = type('found ' + HQ + ' US Military Base'); check('found again: answers 1, says nothing, makes nothing', r === 1 && !chat.length && !calls.length)
 check('known: hut block, colony does not know it = 2', type('known ' + K) === 2); buildings[K] = {}; check('known: 1', type('known ' + K) === 1 && !chat.length)
 delete buildings[HQ]; r = type('found ' + HQ + ' US Military Base'); check('found: the player owns a colony that lost its headquarters: no second colony', r === 0 && !calls.length && /already own/.test(chat[0]), chat[0])
+check('may: his own headquarters stands there = 1', (buildings[HQ] = {}, type('may ' + HQ)) === 1 && !chat.length); delete buildings[HQ]
+// ---- looking into a box
+let things = [], blocksIn = []
+classes['net.minecraft.world.phys.AABB'] = function () {}; level.getEntities = () => things; level.getBlockState = () => null
+level.getChunk = (cx, cz) => ({ getBlockEntities: () => ({ keySet: () => ({ toArray: () => blocksIn.filter(p => p.getX() >> 4 == cx && p.getZ() >> 4 == cz) }) }) })
+const thing = (type_, name, p, living) => ({ isLiving: () => !!living, getType: () => 'entity.' + type_, getName: () => ({ getString: () => name }), blockPosition: () => p })
+const BOX = '-1237 67 4781 -1214 81 4804 tavern'
+check('look: empty box = 1', type('look ' + BOX) === 1 && !chat.length)
+things = [thing('create.super_glue', 'Super Glue', pos(-1226, 69, 4790)), thing('minecraft.cow', 'Cow', pos(-1226, 69, 4790), true)]; check('look: glue in the air and animals do not matter = 1', type('look ' + BOX) === 1 && !chat.length)
+things = [thing('simulated.honey_glue', 'Honey Glue', pos(20481033, 128, 20481035))]; r = type('look ' + BOX); check('look: a parked vehicle = 2, said in plain words', r === 2 && chat[0] === '[Base] A vehicle is parked where the tavern goes. Please drive it away, I look again every few seconds.', chat[0])
+r = type('look ' + BOX); check('look: asked again at once = 2, not said twice', r === 2 && !chat.length)
+things = []; world['-1220 69 4790'] = 'minecraft:chest'; blocksIn = [pos(-1220, 69, 4790)]; r = type('look ' + BOX + ' again'); check('look: a chest = 2, named with its place', r === 2 && /where the tavern again goes: chest at -1220, 69, 4790/.test(chat[0]), chat[0])
+world['-1220 69 4790'] = 'minecraft:oak_sign'; world['-1220 68 4790'] = 'minecraft:yellow_concrete'; check('look: the hill pack\'s sign does not matter = 1', type('look ' + BOX) === 1)
 // ---- the first day: a small colony of stand-ins
 const bag = {}; level.persistentData = { getBoolean: k => !!bag[k], putBoolean: (k, v) => { bag[k] = v } }; level.getDayTime = () => 24000 * 3 + 5000
 const stack = (id, n0) => { const n = n0 === undefined ? 1 : n0; return { id: id, n: n, getMaxStackSize: () => /sword|shield|bow$|axe|shovel|hoe|shears|helmet|chestplate|leggings|boots/.test(id) ? 1 : 64, getCount: () => n, getId: () => id, isEmpty: () => n < 1 } }

@@ -2,7 +2,8 @@
 // It only adds the command /colony ... for operators. Delete the file and /reload, and everything it adds is gone.
 //   /colony start | stop | go | status      short names for the functions of the data pack "colony"
 //   /colony found <x> <y> <z> <name>        founds the colony at a placed headquarters: the same two server calls as the button "Sign Covenant and Found Colony"
-//   /colony look <x0 y0 z0 x1 y1 z1>        looks into a building box before it is overwritten: answers 1 = free, 2 = something of a player is in there (named in the chat)
+//   /colony may <x y z>                     may the player found a colony there? 1 = yes, 2 = no (owns one already, or another one is too close)
+//   /colony look <x0 y0 z0 x1 y1 z1> [name]  looks into a building box before it is overwritten: answers 1 = free, 2 = something of a player or a vehicle is in there (named in the chat)
 //   /colony known <x y z>                   does the colony know the building there: 1 yes, 2 the hut block stands but the colony does not know it, 0 nothing there
 //   /colony save [last]                     the same as /save-all flush; the data pack calls it before the first and after the last building
 //   /colony firstday                        menu, first food, fuel, tools and people (each part only once per building)
@@ -103,20 +104,37 @@ ServerEvents.commandRegistry(event => {
     return 1
   }
 
+  // may this player found a colony at the headquarters' place? Asked before anything is built: 1 = yes (or it is his already), 2 = no, and the chat says why
+  let may = (player, level, text) => {
+    let n = nums(text), pos = at(n[0], n[1], n[2]), mgr = manager(), here = mgr.getColonyByPosFromWorld(level, pos)
+    if (here && here.getServerBuildingManager().getBuilding(pos)) return 1
+    let own = player ? mgr.getIColonyByOwner(level, player.uuid) : null, why = null
+    if (own) why = 'You already own the colony "' + own.getName() + '" at ' + own.getCenter().toShortString() + ', and only one colony per player is allowed.'
+    else if (here) why = 'The headquarters would stand inside the colony "' + here.getName() + '".'
+    else if (!mgr.isFarEnoughFromColonies(level, pos)) why = 'Another colony is too close to the place of the headquarters.'
+    if (!why) return 1
+    warn(player, 'Nothing was built. ' + why + ' Send this line to Claude.')
+    return 2
+  }
+
+  // is the box of a building free? 1 = yes, 2 = no, and the chat says what is there. The words behind the six numbers are the building's name
   let look = (player, level, text) => {
-    let n = nums(text), hits = [], count = 0
+    let n = nums(text), goes = String(text).trim().split(/\s+/).slice(6).join(' ') || 'next building', hits = [], count = 0, vehicle = false
     inBox(level, n, (p, s) => {
       if (idAt(level, p).endsWith('_sign') && idAt(level, p.below()) == 'minecraft:yellow_concrete') return                 // the hill pack's mark for this lot
-      count++; if (hits.length < 3) hits.push(idAt(level, p).split(':')[1].replaceAll('_', ' ') + ' at ' + p.toShortString()) })
+      count++; if (hits.length < 3) hits.push(idAt(level, p).split(':')[1].replace(/_/g, ' ') + ' at ' + p.toShortString()) })
     let AABB = cls('net.minecraft.world.phys.AABB'), box = new AABB(n[0], n[1], n[2], n[3] + 1, n[4] + 1, n[5] + 1)
     level.getEntities(null, box).forEach(q => {
       if (q.isLiving() || HARMLESS.test(String(q.getType()).replace(/^entity\./, '').replace(/\./g, ':'))) return
-      count++; if (hits.length < 3) hits.push(String(q.getName().getString()) + ' at ' + q.blockPosition().toShortString())
+      let w = q.blockPosition()
+      if (Math.abs(w.getX()) > 1000000 || Math.abs(w.getZ()) > 1000000) { vehicle = true; return }                          // the parts of an assembled vehicle live far outside the world, only their picture is here
+      count++; if (hits.length < 3) hits.push(String(q.getName().getString()) + ' at ' + w.toShortString())
     })
-    if (count == 0) return 1
+    if (count == 0 && !vehicle) return 1
     let now = Date.now(); if (told[text] && now - told[text] < 30000) return 2
     told[text] = now
-    warn(player, 'Something stands where this building goes: ' + hits.join(', ') + (count > hits.length ? ' and ' + (count - hits.length) + ' more' : '') + '. Move it away, I look again every few seconds.')
+    if (vehicle) warn(player, 'A vehicle is parked where the ' + goes + ' goes. Please drive it away, I look again every few seconds.')
+    if (count) warn(player, 'Something stands where the ' + goes + ' goes: ' + hits.join(', ') + (count > hits.length ? ' and ' + (count - hits.length) + ' more' : '') + '. Please move it away, I look again every few seconds.')
     return 2
   }
 
@@ -256,7 +274,7 @@ ServerEvents.commandRegistry(event => {
   let withText = (name, job, bare) => (bare ? named(name, job) : Commands.literal(name)).then(Commands.argument('rest', Arguments.GREEDY_STRING.create(event)).executes(ctx => run(ctx, name, (p, l) => job(p, l, Arguments.GREEDY_STRING.getResult(ctx, 'rest')))))
   let pack = f => Commands.literal(f).executes(ctx => run(ctx, f, () => { ctx.source.getServer().getCommands().performPrefixedCommand(ctx.source, 'function colony:' + f); return 1 }))
   let root = Commands.literal('colony').requires(s => s.hasPermission(2))
-  root.then(withText('found', found)).then(withText('look', look)).then(withText('known', known)).then(withText('save', save, true)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
+  root.then(withText('found', found)).then(withText('look', look)).then(withText('may', may)).then(withText('known', known)).then(withText('save', save, true)).then(named('report', report)).then(withText('firstday', firstday, true)).then(withText('round', round)).then(named('supply', supply)).then(named('friends', friends)).then(withText('raids', raids, true)).then(withText('people', (p, l, t) => people(p, l, parseInt(t)), true))
   root.then(pack('start')).then(pack('stop')).then(pack('go')).then(pack('status'))
   event.register(root)
 })
