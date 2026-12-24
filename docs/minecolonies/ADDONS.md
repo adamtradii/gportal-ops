@@ -44,7 +44,8 @@ still the version the two were tested with; the tool refuses otherwise.
 After the start the log must show `Done (` and no error that names `minecolonies_compatibility` or `minecolonies_tweaks`.
 
 ## Known problems
-- Do not teach recipes to the **Chef's cutting board**: with the mod Polymorph in the pack that screen crashes the game (addon issue #208).
+- **Never swap the mod Polymorph for "Polymorph+"** while these files are in: with that other mod the game crashes when a recipe is taught to the Chef's cutting board (addon issue #208). With the
+  original Polymorph 1.1.0 of this pack it does not: teaching cutting, cooking, plating, crafting and bucket recipes was tried in a real client on 2026-12-24, no crash and no error.
 - A line in the game says that MineColonies gives no support while these addons are installed. That is normal.
 - **Leave the two mods in.** A test server that was started without them after it had run with them: the link block was gone, 10 colonists stopped with errors within two minutes, 5 of their orders
   could not be read any more. Way back: only the backup from before.
