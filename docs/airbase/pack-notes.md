@@ -242,3 +242,89 @@ Also known now, for the reviewers and the run book:
 - Both wheel walls must be gone, not only the east one (the pack kills both now; the messages must say 48 + 48 or "already gone").
 - The template manager looks at <world>/generated/terra/structures/ BEFORE the pack: the lead checks on the real server that this folder does not exist.
 - The live world changes between copies: 3 of the owner's mega torches were taken away at x -1229..-1167, z 4829..4858 and the vehicle that was a Sable sub-level is parked as blocks now.
+
+## LEAD NOTE (04:25 PT): NEW WORLD COPY, build and prove the final pack from it
+$S/live/now0422 (region/, entities/, sable/, level.dat; fetched 04:21 PT, server running, nobody online since about 01:08 PT). Audit against $S/fresh: $S/live/now0422/audit/report.md.
+What changed since the copy you built on ($S/fresh, 23:52 PT):
+- inside the mask somebody dug 37 blocks at x -1160..-1157, y 66..70, z 4841..4848 (dirt and grass to air): exactly under the new yard road. A pack generated from the old copy takes that
+  ground for granted, so the hole would stay under the road. => THE FINAL ZIP MUST BE GENERATED FROM $S/live/now0422 and proven in a lab cycle on that copy.
+- the Humvee is assembled again: a Sable sub-level at x -1185..-1171, y 69..75, z 4852..4861 (blocks x -1184..-1173 gone from the region file). It stands on the pad, outside the mask: the pack must
+  still run with it there (your "vehicle in the work area" stop must not fire for it) and must not touch it. Prove it in the cycle (copy sable/ as before).
+- gravel fell in a cave at x -1162..-1157, y -5..1, z 4957..4963; the rest is grass growing.
+Also make the generator robust against such small changes for the day of the run: cells that must be solid under roads, torches and airbase edges are SET by the pack, not assumed; and write
+the exact command line that regenerates the pack from a new copy (one line), because the lead runs it again while the server is stopped, followed by replay2.py and one lab cycle.
+LIVE SETTINGS read at 04:20 PT: max-tick-time 600000, view and simulation distance 10, function-permission-level 2, megaTorchRadius 64. Restart at 04:00 AM.
+
+# FIX ROUND 2026-12-24 (from 12:55 UTC; cycles 7 and later; pack engineer) - replaces older lines above where they differ
+## THE TWO LINES FOR THE LEAD (server stopped, new copy fetched)
+    bash /tmp/claude-0/s/964308353904/scratchpad/terra/rebuild.sh <world copy folder>
+    bash /tmp/claude-0/s/964308353904/scratchpad/terra/cycle7.sh <next free number> second <world copy folder>   ; then   bash /tmp/claude-0/s/964308353904/scratchpad/terra/x4/post7.sh <that number>
+- rebuild.sh makes the pack from the copy (same copy = byte-identical zip) and runs, offline: the replay of every fill command on the copy with 3 and 6 ticks between the steps (gravity, falls, water:
+  all must be 0), the staged failures in the simulator (82 checks, 0 may be WRONG), and precheck.py against the copy of the last proven pack ($S/terra/proven.json). About 5 minutes, about 1.5 GB.
+  The generator STOPS by itself when something of somebody's stands in the work area (built blocks, block entities, a vehicle, a wheel). A FAIL of precheck.py for changed blocks is judged by a person.
+- In git the same files are scripts/terrain/airbase_terrain_gen.py (gen2.py), airbase_veg_source.py, airbase_world_array.py and scripts/terrain/airbase_lab/ (rebuild.sh, lab_cycle.sh = cycle7.sh,
+  post_cycle.sh = post7.sh, precheck.py, sim/, data/routes.json, data/tunnels.json).
+- `--pad-strip no` = the strip beside the pad stays exactly as it is (then the old 5-high wall stays there).
+## What changed in the pack
+- BUILT FROM $S/live/now0422 (lead note 04:25 PT). 0 rock-cutting wheels in that copy, so there is NO kill line in the pack any more; a wheel in the work area is now one of the things that stop the start.
+- CELLS THAT MUST BE THERE ARE SET (O1): the last 4 blocks of every finished column (3 under roads, y 65..68 under the airbase) are filled where they are open (`replace #terra:ab_open`; about 4,900
+  commands that change nothing on this copy). The hole at x -1160..-1157, z 4841..4848 (37 blocks, dug by somebody) is right beside the yard road and is closed. The whole room of the airbase
+  (58 boxes, y 69..103) is cleared of natural leftovers first.
+- STRIP BESIDE THE PAD (L1): x -1162..-1157, z 4837..4880 was kept as it was and stood as a dead straight wall 5 high beside the pad. It is shaped now: 64 at x -1162, then 1 higher per column to 68;
+  natural blocks only, grass only, NOTHING at x <= -1163 is touched (the pad starts there). Your yes was asked for by the reviewer; undo = `--pad-strip no`.
+- THE AIRBASE IS PLACED ONLY WHEN ITS PLACE IS EMPTY (FF-1): 58 `execute if blocks ... all` against the empty sky (y 200). Anything there = "Something stands in the place of the airbase: between ..." and
+  STOPPED: the land stays, the airbase is not placed, the thing is not touched. Taken away + /function terra:start = it goes on.
+- ASSEMBLED VEHICLES (FF-2, CMD-1, O3): a Sable vehicle is no entity, so the old list could never see one. `execute centered_in_sub_level @e[x=-1174..-930,z=4560..5115]` looks at the vehicles' own
+  positions (middle of the vehicle). One there = STOPPED, nothing changed. The two on and beside the pad (middles at -1178.2 71.6 4856.5 and -1199.4 71.6 4858.8) do not stop it. A failed look also stops ("the check ... did not run").
+- LOST BLOCKS (FF-3): after the land steps 808 single blocks (108 of the 130 land steps) are looked at; a step whose blocks are not there is laid again (up to 4 rounds). So a server that saved the
+  record but not the blocks no longer ends in "Done" with half a landscape. `start` says PROBLEM when the record says "finished" but the airbase is not there.
+- FAIL CLOSED (FF-4): nothing is built unless the check of the work area said yes in this run (score `full`), and each check first proves that it ran.
+- CMD-4: every step function answers nothing outside a run (first line). Typed alone by mistake it changes nothing. CMD-7: no id in the messages.
+- PLAYER INSIDE (FF-5): asked again every 30 s before the start; during the build he is named every 30 s and gets resistance (also for the 60 s after). He is not moved: a teleport can put him
+  into a wall and he should see why. FF-6: an airbase without a record gets its own message. FF-7: after Done the second line says what to type. FF-8: animals from a bucket count as somebody's.
+- EVERY STOPPED / PROBLEM line now ends with "Send this line (these lines) to the lead. Do not type anything else yet." (FF-9)
+- LOOKS: L2 the half fir at the edge is a whole tree with ground under it; L3 / L4 coast in patches (sand, gravel, grass, rock) with gaps, no long straight sand | gravel edge; L5 grass colour line
+  wavy; L6 the floating lantern is gone; L7 trees in the bare lane; L8 bare rock faces instead of stripes of dirt.
+- Numbers: pack 0ab781069b, zip sha256 9314c1857a75e4afc14d8045fb9104183fae0d3832ea4d587decb7f4262a6f74, 617,727 bytes; 525 chunks (528 before: the wheel walls are not loaded any more, so run book 4.7 does not need the line
+  `forceload remove -1200 4832 -1185 4879`), 204 driver steps, 410 trees.
+- Corrected numbers from the last round (CMD-6, O6): 158 (not 172) leaves outside the mask stored another distance in cycle 6; the 96 wheel entities held 288 wheels and 192 barrels; nearest change to the
+  vehicle: 5.4 blocks in the 23:52 copy (not 28.9: that number was its engine), 4 blocks on now0422 (first road block at x -1168, the vehicle ends at x -1172).
+## Lab cycles 7 to 10 (copy $S/live/now0422, watchdog on, driver $S/terra/cycle7.sh, checks $S/terra/x4/post7.sh; ALL FOUR WITH THE SAME ZIP, pack 0ab781069b)
+- Machines and nobody online: read in the game's own code (ServerLevel.tick: with no player and no forced chunk, block entities tick for 300 ticks and then stop).
+- Both Humvees are in the world as Sable vehicles and live (pad chunks loaded by hand, `sable info` finds 2 before and after).
+- CYCLE 7 (14:08..14:27 UTC, all special tests, first two tries ended by the machine: overloaded boot, then the kernel's out-of-memory killer because another job took 4 GB): start from the Nether and the
+  End refused; 104 kinds of wild animals, none taken for somebody's; 9 of somebody's things (named, tame, from a bucket, trader, boat, item display, armor stand) all listed, nothing changed;
+  a vehicle assembled on the slab: named and STOPPED, after `sable remove` it goes on; a LAB PLAYER in the area: asked to leave, asked again after 30 s, the build began by itself one second after he
+  stood on the pad, he walked in during the land work: named at once, resistance on, health 20 of 20; a CHEST in a hangar's place: land finished, airbase not placed, chest and its 7 diamonds still
+  there, taken away and started again: goes on; server stopped while planting and started again: finished by itself; 40 of 40 test animals alive; refused start, reset, re-check; six failure paths.
+  Suite there 32 of 36, the four differences made by the test set-up: 2 kelp cells grew and lava met water in a far cave (long run), seeds dug by the test sniffer, the test cod, the test bee.
+- CYCLE 8 (14:27..14:34, clean run by day): Done after 71 s, longest tick 1.60 s (placing the airbase), all others below 0.55 s, no error, no "Can't keep up". Suite 33 of 36: P2, P4 and P5 all count THE SAME
+  ONE CELL, the owner's solar panel -1191 81 4827 that went from inactive to active. Not the pack: with nobody online and no chunk forced the game stops all machines after 15 s; the copy was made with
+  nobody online, so the panel was still in its night state; as soon as anybody is online or any chunk is forced it switches on by day and off by night (off again at the end of cycle 7, at night).
+- CYCLE 9 (14:34..14:44, blocks lost): stopped at step 105, all region files of the copy put back, data files kept = what a crash can leave behind. The run noticed it, laid the land again and finished
+  with Done. Against the plan 844 of 20,675,075 cells differ: 843 of them 8 to 18 blocks under water in the south-east corner (sand and gravel that slid into a hollow before the hollow was closed),
+  1 grass block on land (-1156 64 4940). So after a crash in the middle the result is whole and passes the self-check, but it is not perfect; the backup is still the better way after a crash.
+- CYCLE 10 = THE FINAL ONE (14:44..14:50, clean run, clock stopped at midnight so that the panel stays as in the copy): start 14:47:19, area loaded 14:47:33, land finished 14:48:12, airbase 14:48:15,
+  Done 14:48:30 = 71 s; longest tick 1.26 s (the airbase), all others up to 0.50 s; no error, no "Can't keep up", no chunk stays forced, no falling block, no item.
+  SUITE 36 OF 36 PASS. Plan against world: equal except 14 water cells of a buried cave (x -971..-962, y 47, z 4649..4659; known since cycle 2); 44,432 plant cells with the planned state.
+  Second start "Already built. Nothing to do."; reset + start: only checks, Done after 31 s, longest tick 0.19 s. Both vehicles untouched (206 blocks each, moved less than 0.01).
+  BIOME PROOF LINE: 1,970 columns outside the mask got another biome value (x -1164..-985, z 4568..5107), all their own natural value again; 0 cells further out; 0 BLOCKS changed outside the mask
+  except the listed road cells (201 leaves just west of the edge only store another distance to the next log: no visible change).
+- OFFLINE on the same zip: rebuild.sh gives the byte-identical zip again; replay with 3 and 6 ticks between the steps: gravity 0, falls 0, fluid 0, sea inflow 0; 82 staged failures, 0 wrong; precheck.py: its only
+  FAIL was "no game time between the copies" because old and new copy were the same one.
+- PICTURES from the world of cycle 10: $S/runs/10/pictures/ (whole.png from above; wall, tree, coast, south, line, lane, pond, road, air = 4 views each). Longest straight sand | gravel edge 11 (26 before,
+  nature 9); longest straight grass colour line 32 (72 before, nature 32); new coast 28 % sand, 41 % gravel, 30 % grass (78 / 21 / 0 before); beach on 325 of 460 rows of the east side; tree cover in the
+  bare lane at least 34 % (19 % before).
+## MESSAGES of the pack (all begin with "[Airbase] "; every STOPPED, PROBLEM and Not started line ends with "Send this line to the lead." or "Send these lines to the lead." + "Do not type anything else yet.")
+Started (pack 0ab781069b). Loading the area; this takes about half a minute. Stay on your iron pad until the Done message. / Area loaded. Building; this takes a minute or two. / The land is finished. Placing the
+airbase. / The airbase is placed. Planting trees and grass. / Done. Self-check passed: the airbase stands, 12 of 12 mega torches are in place, land, road and trees are finished. / Now type /save-all flush and
+wait for "Saved the game". Wait 10 seconds, then type it once more. / Already built. Nothing to do. / Already running. Wait for the Done message. No message for 10 minutes: tell the lead, do not type anything.
+/ Reset. /function terra:start checks everything again; finished terrain, trees and grass are not laid twice. / <player> is standing in the work area. Please walk west onto your iron pad; the build starts by
+itself when the area is empty. / <player> is in the work area while it is being built. Walk west onto your iron pad now. / In the work area: <name> at x y z / In the work area or right beside it: an assembled
+vehicle (Humvee, aircraft). Its middle is at x -1174 or further east. / Something stands in the place of the airbase: between x a and b, z c and d / check failed: <what> at x y z / step <name> did not finish
+## Left for the lead (not in the pack)
+- The hill pack's base world is now $S/runs/10/world. - natural_terrain.zip (the older grassland pack) into RETIRED of scripts/datapack_guard.py on main. - The world copy job must accept a missing level.dat
+  (level.dat_old is there) and every stop needs `save-all flush` + 15 s before it (the game writes level.dat in a thread of its own that a stop cuts off: seen twice in the lab). - Ask the owner whether anybody
+  else ever was on this world (the world spawn lies in the work area). - Card for the owner: do not use the Schematicannon until told; it is idle in the copy. - Run book 4.7: the line
+  `forceload remove -1200 4832 -1185 4879` is not needed any more (525 chunks instead of 528).
+- The foot of the under-water slope along the east and south rims is still straight, 15 blocks and more under water.

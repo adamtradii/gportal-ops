@@ -4,7 +4,7 @@ python3 bio5.py <run dir>      proof line: columns outside the mask whose biome 
 import sys,collections,gzip,pickle
 S='/tmp/claude-0/s/964308353904/scratchpad'; sys.path.insert(0,S); sys.path.insert(0,S+'/terra/x4')
 import numpy as np, rimcells as rc
-R=sys.argv[1]; names={}; nid=lambda n: names.setdefault(n,len(names))
+R=sys.argv[1]; BEFORE=open(R+'/before.txt').read().strip() if __import__('os').path.exists(R+'/before.txt') else S+'/fresh'; names={}; nid=lambda n: names.setdefault(n,len(names))
 def cube(d,cx,cz):
     rc.cache.clear(); rc.D=d; c=rc.chunk(cx,cz)
     if not c: return None
@@ -17,7 +17,7 @@ P=np.load(R+'/pred.npz'); Q=pickle.loads(gzip.open(R+'/pred.pkl.gz').read()); bi
 tot=0; ins=0; strad=0; out=0; ys=collections.Counter(); notnat=0; wrongin=0; colsout=collections.Counter(); kinds=collections.Counter(); miss=0
 for cx in range(-1216>>4,(-896>>4)+1):
     for cz in range(4544>>4,(5135>>4)+1):
-        a=cube(S+'/fresh/region',cx,cz); b=cube(R+'/world/region',cx,cz)
+        a=cube(BEFORE+'/region',cx,cz); b=cube(R+'/world/region',cx,cz)
         if a is None or b is None: miss+=1; continue
         for k,j,i in zip(*np.nonzero(a!=b)):
             y=-64+4*k; z=cz*16+4*j; x=cx*16+4*i; tot+=1; ys[y]+=1

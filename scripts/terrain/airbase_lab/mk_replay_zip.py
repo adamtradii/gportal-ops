@@ -19,10 +19,10 @@ other=collections.Counter(); nf=0
 for k,n in enumerate(ter):
     out=[]
     for l in rd('ab_'+n):
-        if l.startswith('fill '): out.append(l.replace('#terra:ab_','#terra:')); nf+=1
+        if l.startswith('fill '): out.append(l.replace('#terra:ab_rest','#terra:ab_old').replace('#terra:ab_','#terra:')); nf+=1       # `rest` is `old` without air (air -> air changes nothing)
         elif l: other[re.sub(r'-?\d+','N',l)[:70]]+=1
     if k+1<len(ter): out.append('schedule function terra:%s 3t replace'%('d%d'%k if GAP6 else ter[k+1]))
     o.writestr('data/terra/function/%s.mcfunction'%n,'\n'.join(out)+'\n')
     if GAP6 and k+1<len(ter): o.writestr('data/terra/function/d%d.mcfunction'%k,'fill -1260 105 4540 -1260 105 4540 minecraft:%s replace #terra:old\nschedule function terra:%s 3t replace\n'%('stone' if k%2==0 else 'air',ter[k+1]))
-for t in ('old','open','lplant','loose','junk'): o.writestr('data/terra/tags/block/%s.json'%t,z.read('data/terra/tags/block/ab_%s.json'%t))
+for t in sorted(f[len('data/terra/tags/block/ab_'):-5] for f in z.namelist() if f.startswith('data/terra/tags/block/ab_')): o.writestr('data/terra/tags/block/%s.json'%t,z.read('data/terra/tags/block/ab_%s.json'%t))
 o.close(); print('terrain steps',len(ter),'fills passed through',nf,'| other lines left out:',dict(other)); print('all steps in order:',' '.join(order[:3]),'..',len(order))
