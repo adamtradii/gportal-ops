@@ -1,0 +1,420 @@
+"""Building kit in the look of the airbase (military_airbase.nbt): shared palette and parts.
+
+Conventions (all functions take the Canvas first):
+- +x east, +z south, +y up. A building's FRONT faces south (+z) unless said otherwise.
+- "ground y" g = the layer of the walking surface outside (apron/floor blocks replace the terrain's top block
+  at y = g); rooms stand on a floor at y = g, their first air layer is g + 1.
+- facing names: north/south/east/west.
+"""
+from canvas import Canvas, AIR, KEEP, SOLID, DIRS, CW, CCW, OPP, HORIZ, AXIS, REG, parse, fmt
+
+# ---- palette: every id is checked against the 1.21.1 registry when this module is imported ----------------
+P = dict(
+    wall='minecraft:green_terracotta',        # normal walls
+    base='minecraft:cyan_terracotta',         # base course of every wall (1 high, 3 on hangars)
+    roof='minecraft:green_concrete',          # gable and arched roofs
+    trim='minecraft:polished_deepslate',      # flat roofs, parapets, pilasters, door frames, ribs
+    trim_slab='minecraft:polished_deepslate_slab',
+    trim_stairs='minecraft:polished_deepslate_stairs',
+    trim_wall='minecraft:polished_deepslate_wall',
+    glass='minecraft:gray_stained_glass',     # windows: 2 wide x 2 high
+    glass_cab='minecraft:light_blue_stained_glass',  # tower cabs only
+    floor='minecraft:spruce_planks',          # living/office floors
+    floor_work='minecraft:polished_andesite',  # workshop/hangar floors
+    apron='minecraft:smooth_stone',           # sidewalks and aprons around buildings
+    apron_slab='minecraft:smooth_stone_slab',
+    road='minecraft:gray_concrete',
+    pad='minecraft:light_gray_concrete',
+    line='minecraft:yellow_concrete',         # floor markings
+    haz_a='minecraft:yellow_concrete',        # hazard stripes: 2 yellow, 2 black
+    haz_b='minecraft:black_concrete',
+    heavy='minecraft:stone_bricks',           # secure/heavy buildings, fence base, tower footings
+    tech='minecraft:white_concrete',          # technical: towers, tanks
+    band='minecraft:red_concrete',            # red band on technical buildings
+    bars='minecraft:iron_bars',
+    light='minecraft:sea_lantern',            # roof lights (level 3+ only: hard to get early)
+    lantern='minecraft:lantern',
+    door='minecraft:spruce_door',
+    door_secure='minecraft:iron_door',
+    button='minecraft:stone_button',
+    log='minecraft:spruce_log',
+    plank='minecraft:spruce_planks',
+    plank_slab='minecraft:spruce_slab',
+    plank_stairs='minecraft:spruce_stairs',
+    fence='minecraft:spruce_fence',
+    gate='minecraft:spruce_fence_gate',
+    trapdoor='minecraft:spruce_trapdoor',
+    dark='minecraft:dark_oak_planks',         # tower rails and roofs
+    dark_slab='minecraft:dark_oak_slab',
+    dark_stairs='minecraft:dark_oak_stairs',
+    bed='minecraft:green_bed',
+    locker='minecraft:barrel',
+    chest='minecraft:chest',
+    metal='minecraft:iron_block',
+    ladder='minecraft:ladder',
+    grass='minecraft:grass_block',
+    dirt='minecraft:dirt',
+    gravel='minecraft:gravel',
+    sand='minecraft:sand',
+    wool_r='minecraft:red_wool', wool_w='minecraft:white_wool', wool_b='minecraft:blue_wool', wool_o='minecraft:orange_wool',
+    wool_g='minecraft:green_wool',
+    carpet_g='minecraft:green_carpet',
+    table='minecraft:spruce_slab',
+    bookshelf='minecraft:bookshelf',
+    crafting='minecraft:crafting_table',
+    furnace='minecraft:furnace',
+    water='minecraft:water',
+)
+for _k, _v in P.items():
+    REG.norm(_v)
+
+
+def B(name, **props):
+    """'spruce_stairs', facing='north' -> validated state string. Unknown ids/properties raise."""
+    if ':' not in name:
+        name = 'minecraft:' + name
+    return REG.norm(fmt(name, {k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in props.items()}))
+
+
+def rng(a, b):
+    return range(min(a, b), max(a, b) + 1)
+
+
+# ---- ground ----------------------------------------------------------------------------------------------
+def foundation(c, x0, z0, x1, z1, g, depth=2):
+    """Solid-ground placeholder under a footprint (layers g-1 .. g-depth): filled only where the terrain has holes."""
+    c.fill((x0, g - depth, z0), (x1, g - 1, z1), SOLID, over=False)
+
+
+def ground(c, x0, z0, x1, z1, g, block=None, clear=4, depth=2):
+    """A paved patch at ground level with `clear` layers of air above it and foundation below."""
+    c.fill((x0, g, z0), (x1, g, z1), block or P['apron'])
+    if clear:
+        c.fill((x0, g + 1, z0), (x1, g + clear, z1), AIR, over=False)
+    if depth:
+        foundation(c, x0, z0, x1, z1, g, depth)
+
+
+# ---- walls, openings -------------------------------------------------------------------------------------
+def walls(c, x0, z0, x1, z1, y0, h, base_h=1, wall=None, base=None, corners=None):
+    """Perimeter walls of the rectangle, y0 .. y0+h-1; the lowest base_h courses in the base colour.
+    corners: block for the four corner columns (e.g. P['trim'] pilasters)."""
+    wall = wall or P['wall']
+    base = base or P['base']
+    if base_h:
+        c.walls((x0, y0, z0), (x1, y0 + base_h - 1, z1), base)
+    if h > base_h:
+        c.walls((x0, y0 + base_h, z0), (x1, y0 + h - 1, z1), wall)
+    if corners:
+        for x in (x0, x1):
+            for z in (z0, z1):
+                c.fill((x, y0, z), (x, y0 + h - 1, z), corners)
+
+
+def room(c, x0, z0, x1, z1, g, h, floor=None, **kw):
+    """Floor at g, walls g+1 .. g+h, air inside, foundation below. Interior is x0+1..x1-1, z0+1..z1-1."""
+    c.fill((x0, g, z0), (x1, g, z1), floor or P['floor'])
+    c.fill((x0 + 1, g + 1, z0 + 1), (x1 - 1, g + h, z1 - 1), AIR)
+    walls(c, x0, z0, x1, z1, g + 1, h, **kw)
+    foundation(c, x0, z0, x1, z1, g)
+
+
+def window(c, x, y, z, along, w=2, h=2, glass=None):
+    """Window starting at (x, y, z), w wide along axis 'x' or 'z', h high."""
+    glass = glass or P['glass']
+    for i in range(w):
+        for j in range(h):
+            if along == 'x':
+                c.set(x + i, y + j, z, glass)
+            else:
+                c.set(x, y + j, z + i, glass)
+
+
+def windows_row(c, a, b, fixed, y, along, w=2, h=2, gap=3, margin=2, skip=(), glass=None):
+    """Evenly spaced windows on a straight wall. along='x': wall cells (a..b, fixed=z); along='z': (fixed=x, a..b).
+    margin: wall cells kept solid at both ends; gap: minimum wall cells between windows;
+    skip: coordinates along the wall that must stay solid (doors and their frames)."""
+    lo, hi = min(a, b) + margin, max(a, b) - margin
+    n = hi - lo + 1
+    if n < w:
+        return []
+    count = max(1, (n + gap) // (w + gap))
+    used = count * w + (count - 1) * gap
+    start = lo + (n - used) // 2
+    out = []
+    for i in range(count):
+        s = start + i * (w + gap)
+        cells = list(range(s, s + w))
+        if any(t in skip for t in cells):
+            continue
+        if along == 'x':
+            window(c, s, y, fixed, 'x', w, h, glass)
+        else:
+            window(c, fixed, y, s, 'z', w, h, glass)
+        out.append(s)
+    return out
+
+
+def door(c, x, y, z, facing, block=None, hinge='left', open_=False):
+    """Two-block door with its lower half at (x, y, z). `facing` = the direction a player looks when walking IN
+    through it from outside (the door panel sits on the outside edge). Clears nothing else."""
+    block = block or P['door']
+    c.set(x, y, z, B(block, facing=facing, half='lower', hinge=hinge, open=open_))
+    c.set(x, y + 1, z, B(block, facing=facing, half='upper', hinge=hinge, open=open_))
+
+
+def secure_door(c, x, y, z, facing, hinge='left'):
+    """Iron door with a stone button beside it outside and inside (iron doors need a button)."""
+    door(c, x, y, z, facing, P['door_secure'], hinge)
+
+
+def hazard_frame(c, cells):
+    """Paint an ordered list of cells with 2-yellow / 2-black hazard stripes (door frames, thresholds)."""
+    for i, (x, y, z) in enumerate(cells):
+        c.set(x, y, z, P['haz_b'] if (i // 2) % 2 == 0 else P['haz_a'])
+
+
+# ---- roofs -----------------------------------------------------------------------------------------------
+def gable_courses(span):
+    """Shallow stepped gable (2 run : 1 rise) over `span` cells: list of (rise, [offsets])."""
+    out = []
+    i = 0
+    while True:
+        lo, hi = 2 * i, span - 1 - 2 * i
+        if lo > hi:
+            break
+        if hi - lo + 1 <= 4:
+            out.append((i, list(range(lo, hi + 1))))
+            break
+        out.append((i, [lo, lo + 1, hi - 1, hi]))
+        i += 1
+    return out
+
+
+def gable_roof(c, x0, z0, x1, z1, y, ridge='x', overhang=1, roof=None, gable=None, eave=None):
+    """Stepped gable roof over the wall rectangle x0..x1, z0..z1 (outer wall lines). The first course sits at y
+    (walls end at y-1) and overhangs by `overhang` on all sides. ridge='x': the ridge runs east-west.
+    The gable end walls are filled with `gable` (default wall colour) up to the roof. Returns the ridge y."""
+    roof = roof or P['roof']
+    gable = gable or P['wall']
+    if ridge == 'x':
+        a0, a1, b0, b1 = x0, x1, z0, z1
+    else:
+        a0, a1, b0, b1 = z0, z1, x0, x1
+    span = (b1 - b0 + 1) + 2 * overhang
+    top = y
+    for rise, offs in gable_courses(span):
+        yy = y + rise
+        top = yy
+        for o in offs:
+            b = b0 - overhang + o
+            for a in range(a0 - overhang, a1 + overhang + 1):
+                p = (a, yy, b) if ridge == 'x' else (b, yy, a)
+                c.set(*p, roof)
+        # gable end walls: the cells between the two sides of this course, on the two end wall lines
+        inner = [b0 - overhang + o for o in range(min(offs), max(offs) + 1)]
+        lo, hi = min(offs), max(offs)
+        between = [b0 - overhang + o for o in range(lo, hi + 1) if o not in offs]
+        for b in between:
+            if b0 <= b <= b1:
+                for a in (a0, a1):
+                    p = (a, yy, b) if ridge == 'x' else (b, yy, a)
+                    c.set(*p, gable)
+                # air inside under the roof
+                for a in range(a0 + 1, a1):
+                    p = (a, yy, b) if ridge == 'x' else (b, yy, a)
+                    c.set(*p, AIR, over=False)
+    if eave:
+        for a in range(a0 - overhang, a1 + overhang + 1):
+            for b in (b0 - overhang - 1, b1 + overhang + 1):
+                p = (a, y, b) if ridge == 'x' else (b, y, a)
+                c.set(*p, eave, over=False)
+    return top
+
+
+def flat_roof(c, x0, z0, x1, z1, y, overhang=1, block=None, rim=None):
+    """Flat slab-edged roof like the HQ: a full layer at y overhanging the walls, a rim of slabs at y+1."""
+    block = block or P['trim']
+    rim = P['trim_slab'] if rim is None else rim
+    c.fill((x0 - overhang, y, z0 - overhang), (x1 + overhang, y, z1 + overhang), block)
+    if rim:
+        c.walls((x0 - overhang, y + 1, z0 - overhang), (x1 + overhang, y + 1, z1 + overhang), rim)
+    return y + 1
+
+
+def arch_profile(width, rise):
+    """Barrel arch over `width` cells rising `rise` above the springing line: list of heights (1..rise) per cell,
+    flat on top like the hangars."""
+    out = []
+    half = (width - 1) / 2.0
+    for i in range(width):
+        t = abs(i - half) / (half + 0.5)
+        h = rise * (1 - t ** 2.2) ** (1 / 2.2)
+        out.append(max(1, min(rise, int(round(h + 0.35)))))
+    return out
+
+
+def arch_roof(c, x0, z0, x1, z1, y, rise, along='z', roof=None, rib=None, rib_every=6, light=None, light_every=3):
+    """Barrel roof between the side walls. along='z': the vault runs north-south, the arch spans x0..x1.
+    The roof skin starts at y (walls end at y-1). Ribs of `rib` every rib_every cells (and at both ends) and
+    optional lights in the crown between ribs. Returns the crown y."""
+    roof = roof or P['roof']
+    rib = P['trim'] if rib is None else rib
+    if along == 'z':
+        s0, s1, l0, l1 = x0, x1, z0, z1
+    else:
+        s0, s1, l0, l1 = z0, z1, x0, x1
+    prof = arch_profile(s1 - s0 + 1, rise)
+    crown = y + rise - 1
+    for li in range(l0, l1 + 1):
+        is_rib = rib and ((li - l0) % rib_every == 0 or li == l1)
+        for i, h in enumerate(prof):
+            s = s0 + i
+            top = y + h - 1
+            # close vertical gaps to the neighbouring column so the skin has no holes
+            lowest = top
+            for j in (i - 1, i + 1):
+                if 0 <= j < len(prof) and prof[j] < h:
+                    lowest = min(lowest, y + prof[j])
+            for yy in range(lowest, top + 1):
+                p = (s, yy, li) if along == 'z' else (li, yy, s)
+                c.set(*p, rib if is_rib else roof)
+            for yy in range(y, lowest):
+                p = (s, yy, li) if along == 'z' else (li, yy, s)
+                c.set(*p, AIR, over=False)
+        if light and not is_rib and (li - l0) % rib_every == light_every:
+            mid = (s0 + s1) // 2
+            p = (mid, crown, li) if along == 'z' else (li, crown, mid)
+            c.set(*p, light)
+    return crown
+
+
+def arch_end(c, x0, z0, x1, z1, y, rise, along='z', at=None, block=None):
+    """Fill the lunette (end wall under the arch) at one end; `at` = the z (or x) of that end."""
+    block = block or P['wall']
+    if along == 'z':
+        s0, s1 = x0, x1
+    else:
+        s0, s1 = z0, z1
+    prof = arch_profile(s1 - s0 + 1, rise)
+    for i, h in enumerate(prof):
+        s = s0 + i
+        for yy in range(y, y + h - 1):
+            p = (s, yy, at) if along == 'z' else (at, yy, s)
+            c.set(*p, block)
+
+
+# ---- furniture and fittings ------------------------------------------------------------------------------
+def bed(c, x, y, z, facing, color='green'):
+    """Bed with its FOOT at (x, y, z) and its head one block further in `facing`. Returns the head position."""
+    dx, dy, dz = DIRS[facing]
+    blk = 'minecraft:%s_bed' % color
+    c.set(x, y, z, B(blk, facing=facing, part='foot'))
+    c.set(x + dx, y, z + dz, B(blk, facing=facing, part='head'))
+    return (x + dx, y, z + dz)
+
+
+def barrel(c, x, y, z, facing='up'):
+    c.set(x, y, z, B(P['locker'], facing=facing))
+
+
+def chest(c, x, y, z, facing):
+    c.set(x, y, z, B(P['chest'], facing=facing, type='single'))
+
+
+def lantern(c, x, y, z, hanging=True):
+    c.set(x, y, z, B(P['lantern'], hanging=hanging))
+
+
+def ladder(c, x, y0, y1, z, facing):
+    """Ladder column; `facing` = the side the climber is on (the ladder hangs on the block opposite)."""
+    for y in rng(y0, y1):
+        c.set(x, y, z, B(P['ladder'], facing=facing))
+
+
+def button(c, x, y, z, facing, face='wall'):
+    c.set(x, y, z, B(P['button'], facing=facing, face=face))
+
+
+def stairs(c, x, y, z, block, facing, half='bottom'):
+    """`facing` = the direction you walk when going UP the stairs."""
+    c.set(x, y, z, B(block, facing=facing, half=half))
+
+
+def slab(c, x, y, z, block, type_='bottom'):
+    c.set(x, y, z, B(block, type=type_))
+
+
+def trapdoor(c, x, y, z, facing, half='top', open_=False, block=None):
+    c.set(x, y, z, B(block or P['trapdoor'], facing=facing, half=half, open=open_))
+
+
+def table(c, x, y, z):
+    """A small table: fence post with a pressure-plate-thin top is fiddly for builders; use a top slab."""
+    c.set(x, y, z, B(P['plank_slab'], type='top'))
+
+
+def stool(c, x, y, z, facing):
+    """Seat = a stair; `facing` = the direction the sitter looks."""
+    c.set(x, y, z, B(P['plank_stairs'], facing=OPP[facing], half='bottom'))
+
+
+def floodlight(c, x, g, z, h=8, light=None):
+    """Mast of deepslate walls from g+1 with a light on top (like the apron floodlights)."""
+    c.set(x, g, z, P['trim'])
+    c.fill((x, g + 1, z), (x, g + h, z), P['trim_wall'])
+    c.set(x, g + h + 1, z, light or P['light'])
+
+
+def flagpole(c, x, g, z, h=9, flag='us'):
+    """Flagpole (deepslate wall mast on a deepslate foot) with a small wool flag flying east."""
+    c.set(x, g, z, P['trim'])
+    c.fill((x, g + 1, z), (x, g + h, z), P['trim_wall'])
+    c.set(x, g + h + 1, z, B('minecraft:lightning_rod', facing='up'))
+    if flag == 'us':
+        # 5 wide x 3 high: blue canton (2x2) at the hoist, red/white stripes
+        top = g + h
+        rows = [['b', 'b', 'r', 'r', 'r'], ['b', 'b', 'w', 'w', 'w'], ['r', 'r', 'r', 'r', 'r']]
+        colour = {'b': P['wool_b'], 'r': P['wool_r'], 'w': P['wool_w']}
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                c.set(x + 1 + i, top - j, z, colour[ch])
+
+
+def fence_run(c, x0, z0, x1, z1, g, height=3, post_every=4, base=True):
+    """Perimeter fence on a straight line: stone-brick base at g+1 (if base), iron bars above, deepslate posts."""
+    assert x0 == x1 or z0 == z1
+    cells = [(x, z) for x in rng(x0, x1) for z in rng(z0, z1)]
+    n = len(cells)
+    for i, (x, z) in enumerate(cells):
+        post = i % post_every == 0 or i == n - 1
+        y = g + 1
+        if post:
+            c.fill((x, y, z), (x, y + height, z), P['trim'])
+            continue
+        if base:
+            c.set(x, y, z, P['heavy'])
+            c.fill((x, y + 1, z), (x, y + height - 1, z), P['bars'])
+        else:
+            c.fill((x, y, z), (x, y + height - 1, z), P['bars'])
+
+
+def sandbags(c, cells, g, height=1):
+    """Low sandbag wall (sandstone-coloured smooth sandstone would not match; the airbase uses none):
+    use stone-brick walls? Kept simple: light-gray concrete 'jersey barrier' blocks."""
+    for (x, z) in cells:
+        c.fill((x, g + 1, z), (x, g + height, z), P['pad'])
+
+
+def crate(c, x, y, z):
+    barrel(c, x, y, z, 'up')
+
+
+def us_flag_wall(c, x, y, z, along='x'):
+    """7 x 4 flag painted on a wall (cells replace wall blocks); (x, y, z) = lower-left corner seen from outside."""
+    rows = ['bbbrrrr', 'bbbwwww', 'rrrrrrr', 'wwwwwww']
+    colour = {'b': P['wool_b'], 'r': P['wool_r'], 'w': P['wool_w']}
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            p = (x + i, y + 3 - j, z) if along == 'x' else (x, y + 3 - j, z + i)
+            c.set(*p, colour[ch])

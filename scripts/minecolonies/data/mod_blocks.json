@@ -1,0 +1,1472 @@
+{
+"_provisional": "from palettes of official blueprints; replaced by the lab registry dump",
+"blocks": {
+"domum_ornamentum:beige_bricks": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:blockbarreldeco_onside": {
+"p": {
+"waterlogged": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"waterlogged": "false",
+"facing": "east"
+}
+},
+"domum_ornamentum:blockbarreldeco_standing": {
+"p": {
+"waterlogged": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"waterlogged": "false",
+"facing": "north"
+}
+},
+"domum_ornamentum:blockpaperwall": {
+"p": {
+"east": [
+"false",
+"true"
+],
+"waterlogged": [
+"false"
+],
+"south": [
+"false",
+"true"
+],
+"north": [
+"false",
+"true"
+],
+"west": [
+"false",
+"true"
+]
+},
+"d": {
+"east": "false",
+"waterlogged": "false",
+"south": "false",
+"north": "false",
+"west": "true"
+}
+},
+"domum_ornamentum:blockypillar": {
+"p": {
+"column": [
+"full_pillar"
+]
+},
+"d": {
+"column": "full_pillar"
+}
+},
+"domum_ornamentum:blue_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:brown_bricks": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:cactus_extra": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:center_light": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:cobblestone_extra": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:cream_bricks": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:double_crossed": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:down_gated": {
+"p": {
+"facing": [
+"east",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "up"
+}
+},
+"domum_ornamentum:fancy_door": {
+"p": {
+"hinge": [
+"left",
+"right"
+],
+"half": [
+"lower",
+"upper"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"type": [
+"creeper",
+"full"
+],
+"open": [
+"false",
+"true"
+]
+},
+"d": {
+"hinge": "right",
+"half": "lower",
+"powered": "false",
+"facing": "south",
+"type": "full",
+"open": "false"
+}
+},
+"domum_ornamentum:fancy_light": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:fancy_trapdoors": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east"
+],
+"type": [
+"creeper"
+],
+"open": [
+"true"
+]
+},
+"d": {
+"half": "top",
+"waterlogged": "false",
+"powered": "false",
+"facing": "east",
+"type": "creeper",
+"open": "true"
+}
+},
+"domum_ornamentum:framed": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:green_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:horizontal_light": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:horizontal_plain": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:magenta_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:one_crossed_lr": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:one_crossed_rl": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:orange_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:panel": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false",
+"true"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"type": [
+"full",
+"horizontal_bars",
+"horizontally_squiggly_striped",
+"horizontally_striped",
+"vertical_bars",
+"vertically_striped",
+"waffle"
+],
+"open": [
+"false",
+"true"
+]
+},
+"d": {
+"half": "top",
+"waterlogged": "false",
+"facing": "north",
+"type": "full",
+"open": "false"
+}
+},
+"domum_ornamentum:plain": {
+"p": {
+"facing": [
+"down",
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"domum_ornamentum:purple_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:shingle": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false"
+],
+"shape": [
+"inner_left",
+"inner_right",
+"outer_left",
+"outer_right",
+"straight"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"half": "bottom",
+"waterlogged": "false",
+"shape": "straight",
+"facing": "east"
+}
+},
+"domum_ornamentum:shingle_flat": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false"
+],
+"shape": [
+"inner_left",
+"inner_right",
+"outer_left",
+"outer_right",
+"straight"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"half": "bottom",
+"waterlogged": "false",
+"shape": "straight",
+"facing": "south"
+}
+},
+"domum_ornamentum:shingle_flat_lower": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false"
+],
+"shape": [
+"inner_left",
+"inner_right",
+"outer_left",
+"outer_right",
+"straight"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"half": "bottom",
+"waterlogged": "false",
+"shape": "straight",
+"facing": "west"
+}
+},
+"domum_ornamentum:shingle_slab": {
+"p": {
+"waterlogged": [
+"false"
+],
+"shape": [
+"curved",
+"four_way",
+"one_way",
+"three_way",
+"top",
+"two_way"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"waterlogged": "false",
+"shape": "one_way",
+"facing": "north"
+}
+},
+"domum_ornamentum:side_framed": {
+"p": {
+"facing": [
+"east",
+"north",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"domum_ornamentum:side_framed_horizontal": {
+"p": {
+"facing": [
+"up"
+]
+},
+"d": {
+"facing": "up"
+}
+},
+"domum_ornamentum:squarepillar": {
+"p": {
+"column": [
+"full_pillar",
+"pillar_base",
+"pillar_capital",
+"pillar_column"
+]
+},
+"d": {
+"column": "pillar_base"
+}
+},
+"domum_ornamentum:up_gated": {
+"p": {
+"facing": [
+"east",
+"south",
+"up",
+"west"
+]
+},
+"d": {
+"facing": "up"
+}
+},
+"domum_ornamentum:vanilla_doors_compat": {
+"p": {
+"hinge": [
+"left",
+"right"
+],
+"half": [
+"lower",
+"upper"
+],
+"powered": [
+"false"
+],
+"facing": [
+"south"
+],
+"type": [
+"full"
+],
+"open": [
+"false"
+]
+},
+"d": {
+"hinge": "right",
+"half": "lower",
+"powered": "false",
+"facing": "south",
+"type": "full",
+"open": "false"
+}
+},
+"domum_ornamentum:vanilla_fence_compat": {
+"p": {
+"east": [
+"false",
+"true"
+],
+"waterlogged": [
+"false"
+],
+"south": [
+"false",
+"true"
+],
+"north": [
+"false",
+"true"
+],
+"west": [
+"false",
+"true"
+]
+},
+"d": {
+"east": "false",
+"waterlogged": "false",
+"south": "false",
+"north": "false",
+"west": "false"
+}
+},
+"domum_ornamentum:vanilla_fence_gate_compat": {
+"p": {
+"in_wall": [
+"false",
+"true"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"open": [
+"false"
+]
+},
+"d": {
+"in_wall": "false",
+"powered": "false",
+"facing": "south",
+"open": "false"
+}
+},
+"domum_ornamentum:vanilla_slab_compat": {
+"p": {
+"waterlogged": [
+"false"
+],
+"type": [
+"bottom",
+"double",
+"top"
+]
+},
+"d": {
+"waterlogged": "false",
+"type": "bottom"
+}
+},
+"domum_ornamentum:vanilla_stairs_compat": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false"
+],
+"shape": [
+"inner_left",
+"inner_right",
+"outer_left",
+"outer_right",
+"straight"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"half": "bottom",
+"waterlogged": "false",
+"shape": "straight",
+"facing": "east"
+}
+},
+"domum_ornamentum:vanilla_trapdoors_compat": {
+"p": {
+"half": [
+"bottom",
+"top"
+],
+"waterlogged": [
+"false",
+"true"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"type": [
+"full",
+"horizontally_squiggly_striped",
+"port_manteau",
+"vertically_striped",
+"waffle"
+],
+"open": [
+"false",
+"true"
+]
+},
+"d": {
+"half": "bottom",
+"waterlogged": "false",
+"powered": "false",
+"facing": "north",
+"type": "port_manteau",
+"open": "true"
+}
+},
+"domum_ornamentum:vanilla_wall_compat": {
+"p": {
+"east": [
+"low",
+"none",
+"tall"
+],
+"waterlogged": [
+"false"
+],
+"south": [
+"low",
+"none",
+"tall"
+],
+"north": [
+"low",
+"none",
+"tall"
+],
+"west": [
+"low",
+"none",
+"tall"
+],
+"up": [
+"false",
+"true"
+]
+},
+"d": {
+"east": "none",
+"waterlogged": "false",
+"south": "none",
+"north": "none",
+"west": "none",
+"up": "true"
+}
+},
+"domum_ornamentum:white_floating_carpet": {
+"p": {},
+"d": {}
+},
+"domum_ornamentum:yellow_floating_carpet": {
+"p": {},
+"d": {}
+},
+"minecolonies:barrel_block": {
+"p": {
+"variant": [
+"0perc"
+],
+"facing": [
+"east",
+"south",
+"west"
+]
+},
+"d": {
+"variant": "0perc",
+"facing": "east"
+}
+},
+"minecolonies:blockhutarchery": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutbaker": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutbarracks": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutbarrackstower": {
+"p": {
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutbeekeeper": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutblacksmith": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutbuilder": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutchickenherder": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutcitizen": {
+"p": {
+"facing": [
+"north",
+"west"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutcombatacademy": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutcomposter": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutconcretemixer": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutcook": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutcowboy": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutcrusher": {
+"p": {
+"facing": [
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutdeliveryman": {
+"p": {
+"facing": [
+"east",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutdyer": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutenchanter": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutfarmer": {
+"p": {
+"facing": [
+"east",
+"west"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutfield": {
+"p": {
+"half": [
+"lower",
+"upper"
+],
+"facing": [
+"east",
+"west"
+]
+},
+"d": {
+"half": "lower",
+"facing": "west"
+}
+},
+"minecolonies:blockhutfisherman": {
+"p": {
+"facing": [
+"east",
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutfletcher": {
+"p": {
+"facing": [
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutflorist": {
+"p": {
+"facing": [
+"south",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutgatehouse": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutglassblower": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutgraveyard": {
+"p": {
+"facing": [
+"south",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutguardtower": {
+"p": {
+"facing": [
+"east",
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhuthospital": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutkitchen": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutlibrary": {
+"p": {
+"facing": [
+"east",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutlumberjack": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutmechanic": {
+"p": {
+"facing": [
+"east"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutminer": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutmysticalsite": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutnetherworker": {
+"p": {
+"facing": [
+"north",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhutplantation": {
+"p": {
+"facing": [
+"south",
+"west"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutplantationfield": {
+"p": {
+"mirror": [
+"false"
+],
+"facing": [
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"mirror": "false",
+"facing": "west"
+}
+},
+"minecolonies:blockhutrabbithutch": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutsawmill": {
+"p": {
+"facing": [
+"east",
+"north"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutschool": {
+"p": {
+"facing": [
+"east"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockhutshepherd": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutsifter": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutsmeltery": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutstonemason": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutstonesmeltery": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhutswineherder": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockhuttavern": {
+"p": {
+"facing": [
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockhuttownhall": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutuniversity": {
+"p": {
+"facing": [
+"north",
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:blockhutwarehouse": {
+"p": {
+"facing": [
+"south",
+"west"
+]
+},
+"d": {
+"facing": "west"
+}
+},
+"minecolonies:blockminecoloniesnamedgrave": {
+"p": {
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"facing": "east"
+}
+},
+"minecolonies:blockminecoloniesrack": {
+"p": {
+"variant": [
+"blockrackair",
+"blockrackempty",
+"blockrackemptysingle"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"variant": "blockrackemptysingle",
+"facing": "west"
+}
+},
+"minecolonies:blockstash": {
+"p": {
+"facing": [
+"north"
+]
+},
+"d": {
+"facing": "north"
+}
+},
+"minecolonies:blockwaypoint": {
+"p": {},
+"d": {}
+},
+"minecolonies:colony_wall_banner": {
+"p": {
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:composted_dirt": {
+"p": {},
+"d": {}
+},
+"minecolonies:decorationcontroller": {
+"p": {
+"mirror": [
+"false"
+],
+"waterlogged": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+]
+},
+"d": {
+"mirror": "false",
+"waterlogged": "false",
+"facing": "west"
+}
+},
+"minecolonies:gate_iron": {
+"p": {
+"hinge": [
+"left",
+"right"
+],
+"half": [
+"lower"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"open": [
+"false",
+"true"
+]
+},
+"d": {
+"hinge": "left",
+"half": "lower",
+"powered": "false",
+"facing": "west",
+"open": "false"
+}
+},
+"minecolonies:gate_wood": {
+"p": {
+"hinge": [
+"left",
+"right"
+],
+"half": [
+"lower"
+],
+"powered": [
+"false"
+],
+"facing": [
+"east",
+"north",
+"south",
+"west"
+],
+"open": [
+"false",
+"true"
+]
+},
+"d": {
+"hinge": "left",
+"half": "lower",
+"powered": "false",
+"facing": "south",
+"open": "false"
+}
+},
+"minecolonies:mediumquarry": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"minecolonies:simplequarry": {
+"p": {
+"facing": [
+"south"
+]
+},
+"d": {
+"facing": "south"
+}
+},
+"multipiston:multipistonblock": {
+"p": {},
+"d": {}
+},
+"structurize:blockfluidsubstitution": {
+"p": {},
+"d": {}
+},
+"structurize:blocksolidsubstitution": {
+"p": {},
+"d": {}
+},
+"structurize:blocksubstitution": {
+"p": {},
+"d": {}
+},
+"structurize:blocktagsubstitution": {
+"p": {},
+"d": {}
+}
+}
+}
