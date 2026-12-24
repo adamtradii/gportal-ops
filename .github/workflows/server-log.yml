@@ -1,0 +1,29 @@
+# Read-only: the lines of the server's log that the run book asks for, with every network address hidden.
+# This repository is public, so the log is never printed as it is: the server writes the address of everybody who joins
+# into it. What is printed, and why a log can begin late: scripts/server_log.py (tests: scripts/test_server_log.py).
+name: Server log (safe read)
+on:
+  workflow_dispatch:
+    inputs:
+      log:
+        description: "latest.log, or an older one by the name the last run listed, e.g. 2026-12-23-1.log.gz"
+        required: false
+        default: latest.log
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Print the lines that matter, without addresses
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+          LOGFILE: ${{ inputs.log }}
+        run: python3 scripts/server_log.py --fetch

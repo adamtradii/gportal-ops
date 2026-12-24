@@ -2,15 +2,20 @@
 # single file on the G-Portal server without a redeploy. Claude dispatches
 # this with inputs - config tweaks never need another PR after this lands.
 #
-#   action=get     print the file in the job log (diagnostics)
+#   action=get     print the file in the job log (network addresses hidden). For the server log rather use
+#                  server-log.yml, for settings server-settings.yml.
 #   action=append  set `content` line(s): a key=value line replaces an existing
 #                  line with that key, anything else is appended once (idempotent)
 #   action=put     replace/create the file with exactly `content`
 #   action=delete  remove the file
 #
+# THIS REPOSITORY IS PUBLIC: any signed-in GitHub account can read the job log, and GitHub prints the typed inputs into
+# it. So never type a password here. server.properties holds the RCON password: it is never printed, and append is the
+# only action that works for it.
 # The server should be STOPPED for append/put/delete so it can't overwrite
 # the file on shutdown. `path` is relative to the server root, forward
 # slashes, no leading slash (e.g. config/modernfix-mixins.properties).
+# All rules are in scripts/server_file.py (tests: scripts/test_server_file.py).
 name: Server file toolbox
 on:
   workflow_dispatch:
@@ -23,86 +28,32 @@ on:
         description: file path relative to the server root
         required: true
       content:
-        description: line(s) for append/put; use \n for newlines
+        description: 'line(s) for append/put; use \n for newlines. Everybody can read this in the job log: never type a password'
         required: false
         default: ""
-
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
 jobs:
   file:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ACTION: ${{ inputs.action }}
+      FPATH: ${{ inputs.path }}
+      CONTENT: ${{ inputs.content }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Check the request (no server contact, no FTP secrets in this step)
+        run: python3 scripts/server_file.py --check
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
       - name: Run FTP file action
         env:
           HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
           PORT: ${{ secrets.GPORTAL_FTP_PORT }}
           FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
-          ACTION: ${{ inputs.action }}
-          FPATH: ${{ inputs.path }}
-          CONTENT: ${{ inputs.content }}
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          case "$FPATH" in
-            /*|*..*) echo "refusing path: $FPATH"; exit 1;;
-          esac
-          ftp() {
-            lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
-          set ftp:ssl-allow yes
-          set ftp:use-site-chmod no
-          set ftp:use-mlsd true
-          set net:max-retries 8
-          set net:reconnect-interval-base 5
-          set net:timeout 40
-          $1
-          bye
-          EOF
-          }
-          case "$ACTION" in
-            get)
-              ftp "get \"$FPATH\" -o local.file"
-              echo "================= $FPATH ================="
-              cat local.file
-              ;;
-            append)
-              ftp "get \"$FPATH\" -o local.file" || true
-              touch local.file
-              # ensure trailing newline before appending
-              [ -s local.file ] && [ -n "$(tail -c1 local.file)" ] && echo >> local.file
-              added=0
-              # key=value lines REPLACE an existing line with the same key
-              # (properties files must not carry duplicate keys); other
-              # lines are appended once.
-              printf '%b\n' "$CONTENT" | while IFS= read -r line; do
-                [ -z "$line" ] && continue
-                if grep -qxF "$line" local.file; then
-                  echo "already present: $line"; continue
-                fi
-                key="${line%%=*}"
-                if [ "$key" != "$line" ] && grep -q "^${key}=" local.file; then
-                  grep -v "^${key}=" local.file > local.tmp; mv local.tmp local.file
-                  echo "$line" >> local.file
-                  echo "replaced: $key -> $line"
-                else
-                  echo "$line" >> local.file
-                  echo "appended: $line"
-                fi
-              done
-              ftp "put local.file -o \"$FPATH\""
-              echo "saved $FPATH"
-              ftp "get \"$FPATH\" -o verify.file"
-              echo "================= $FPATH (after) ================="
-              tail -n 20 verify.file
-              ;;
-            put)
-              printf '%b\n' "$CONTENT" > local.file
-              ftp "put local.file -o \"$FPATH\""
-              echo "wrote $FPATH:"
-              cat local.file
-              ;;
-            delete)
-              ftp "rm \"$FPATH\""
-              echo "deleted $FPATH"
-              ;;
-            *)
-              echo "unknown action: $ACTION"; exit 1;;
-          esac
+        run: python3 scripts/server_file.py
