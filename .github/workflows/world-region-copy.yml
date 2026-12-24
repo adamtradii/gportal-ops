@@ -5,7 +5,16 @@ on:
     inputs:
       regions:
         description: space separated, e.g. "-3.8 -2.8 -3.9 -2.9"
-        required: true
+        required: false
+        default: ""
+      entities:
+        description: "true = also the entities/ files of those regions"
+        required: false
+        default: "false"
+      sable:
+        description: "true = also list world4 and copy its Sable sub-level data (vehicles)"
+        required: false
+        default: "false"
 concurrency:
   group: tfg-update
   cancel-in-progress: false
@@ -23,6 +32,8 @@ jobs:
           FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
           FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
           REGIONS: ${{ inputs.regions }}
+          ENTITIES: ${{ inputs.entities }}
+          SABLE: ${{ inputs.sable }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
@@ -32,7 +43,16 @@ jobs:
             [[ "$r" =~ ^-?[0-9]+\.-?[0-9]+$ ]] || { echo "bad region $r"; exit 1; }
             G="$G
           get world4/region/r.$r.mca -o out/region/r.$r.mca"
+            if [ "$ENTITIES" = true ]; then G="$G
+          get world4/entities/r.$r.mca -o out/entities/r.$r.mca"; fi
           done
+          if [ "$SABLE" = true ]; then
+            LS() { lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" -e "set ftp:ssl-allow yes; set net:max-retries 3; set net:timeout 40; $1; bye"; }
+            LS "cd world4; ls; ls data" || true
+            for d in $(LS "cls -1 world4" | tr -d '/' | sed 's#.*world4##' | grep -iE 'sable|sub.?level|plot' || true); do
+              echo "dir $d"; LS "find -l world4/$d" | head -80 || true; LS "mirror world4/$d out/sable/$d" || true
+            done
+          fi
           lftp -p "${PORT:-21}" -u "$FUSER,$FPASS" "$HOST" <<EOF
           set cmd:fail-exit yes
           set ftp:ssl-allow yes
