@@ -314,6 +314,7 @@ def bring(name, run_id, world=False):
             z = gh('%s/actions/artifacts/%d/zip' % (R, info['world_artifact']), new + '/world.zip')
             zipfile.ZipFile(z).extractall(new + '/fullworld')
             os.remove(z)
+    info['verdict'] = json.load(open(new + '/result.json'))['verdict'] if os.path.exists(new + '/result.json') else 'NO RESULT'
     if os.path.exists(new + '/result.json') and os.path.isdir(new + '/world'):
         info['base'] = json.load(open(new + '/result.json'))['base']
         info['linked'] = complete(new, info['base'])
@@ -403,7 +404,7 @@ def new_real(numbers):
     c = send(spec, [], '')
     info, dst = bring('base-real', follow(c, 'base-real', 30)['id'], True)
     tell(dst)
-    if info['conclusion'] != 'success' or not os.path.isdir(dst + '/fullworld/region'):
+    if info['verdict'] != 'PASS' or not os.path.isdir(dst + '/fullworld/region'):
         raise SystemExit('the start world `real` stays as it was')
     old, new = H + '/base/real', H + '/base/.real.old'
     shutil.rmtree(new, ignore_errors=True)
@@ -454,7 +455,10 @@ def main(argv):
         for n, b in sorted(bases().items()):
             print('world  %-14s %s' % (n, b.get('about', '')))
         for r in gh('%s/actions/runs?branch=%s&per_page=30' % (R, BRANCH))['workflow_runs']:
-            print('test   %-14s %-12s %-10s %s  %s' % (r['display_title'].replace('farm: ', '')[:40], r['status'], r['conclusion'] or '', r['created_at'], r['html_url']))
+            n = r['display_title'].replace('farm: ', '')[:40]
+            j = '%s/results/%s/farm.json' % (H, n)
+            v = json.load(open(j)) if os.path.exists(j) else {}
+            print('test   %-14s %-12s %-10s %s  %s' % (n, r['status'], (v.get('verdict') or v.get('conclusion') if v.get('run') == r['id'] else r['conclusion'] and 'not fetched') or '', r['created_at'], r['html_url']))
         return 0
     if argv[0] == '--fetch':
         n, i = argv[1], None
@@ -468,7 +472,7 @@ def main(argv):
             return 3
         info, dst = bring(n, l[0]['id'], '--world' in argv)
         tell(dst)
-        return 0 if info['conclusion'] == 'success' else 1
+        return 0 if info['verdict'] == 'PASS' else 1
     if argv[0] == '--merge-main':
         return merge_main()
     if argv[0] == '--new-real':
@@ -510,7 +514,7 @@ def main(argv):
     run = follow(c, a.name, spec['minutes'])
     info, dst = bring(a.name, run['id'], a.world)
     tell(dst)
-    return 0 if info['conclusion'] == 'success' else 1
+    return 0 if info['verdict'] == 'PASS' else 1
 
 
 if __name__ == '__main__':
