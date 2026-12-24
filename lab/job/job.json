@@ -1,25 +1,23 @@
 {
- "name": "rel-e1",
+ "name": "base-real",
  "base": {
-  "world": 17805643210,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:26:52Z",
-  "about": "the REAL land of 24 Dec 1:37 PM Pacific with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "name": "real-new",
+  "world": 17804282442,
+  "land": [
+   17802808486,
+   17801918785
+  ]
  },
  "commands": [
-  "run rel/farmdrive.py evening,morning,day --watch 90"
+  "function terra:start",
+  "function hill:start",
+  "wait 30",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 30,
  "save_world": true,
- "files": [
-  "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
-  "greathall_pack.zip",
-  "colony_base.js"
- ],
- "sent": "2026-12-24 22:34:38"
+ "files": [],
+ "sent": "2026-12-24 22:38:27"
 }
