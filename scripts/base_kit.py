@@ -11,7 +11,7 @@ server and proves it by reading it back; another run takes exactly that away aga
 
 What a kit may hold (closed lists, KINDS below):
   blueprint  the files of ONE MineColonies style pack   -> blueprints/<its folder>/...
-  datapack   at most five zips                          -> world4/datapacks/<name>.zip
+  datapack   at most ten zips                          -> world4/datapacks/<name>.zip
   script     at most one KubeJS server script           -> kubejs/server_scripts/<name>.js
   setting    at most five values in TOML files          -> config/<file>.toml       (that one value changes, no other byte)
   property   the resource pack offer, three keys        -> server.properties        (those lines change, no other byte)
@@ -81,7 +81,7 @@ NAME = r'[A-Za-z0-9_][A-Za-z0-9_-]*(?:[ .][A-Za-z0-9_-]+)*'     # one file or fo
 KINDS = {                                   # in the order of the upload: where it may go, the same in words, how many, its name
     'blueprint': (r'blueprints/(?!clients/)%s/(?:%s/)*%s\.(?:blueprint|json|png)' % ((NAME,) * 3),
                   'blueprints/<folder>/..., names of plain letters, ending in .blueprint, .json or .png', 1000, 'style pack'),
-    'datapack': (r'%s/[a-z0-9_-]+\.zip' % G.REMOTE_DIR, G.REMOTE_DIR + '/<small letters>.zip', 5, 'data packs'),
+    'datapack': (r'%s/[a-z0-9_-]+\.zip' % G.REMOTE_DIR, G.REMOTE_DIR + '/<small letters>.zip', 10, 'data packs'),
     'script': (r'%s/[a-z0-9_-]+\.js' % SCRIPTS, SCRIPTS + '/<small letters>.js', 1, 'server script'),
     'setting': (r'(?:config|%s/serverconfig)/(?:%s/)*%s\.toml' % (WORLD, NAME, NAME), 'config/<file>.toml', 5, 'settings'),
     'property': (re.escape(PROPS), PROPS, 3, 'resource pack offer')}
