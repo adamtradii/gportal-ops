@@ -200,6 +200,24 @@ class T(unittest.TestCase):
         sha = make_zip(self.zip, files)
         self.refused('data/terra/function/start.mcfunction', expected_sha256=sha)
 
+    def test_a_pack_that_starts_by_itself_is_refused(self):
+        for tag in ('load', 'tick'):
+            files = dict(airbase_files(), **{'data/minecraft/tags/function/%s.json' % tag:
+                                             '{"values": ["terra:start"]}'})
+            sha = make_zip(self.zip, files)
+            msg = self.refused('would start by itself', expected_sha256=sha)
+            self.assertIn('data/minecraft/tags/function/%s.json' % tag, msg)
+        # a tag of another name, or the pre-1.21 folder the game no longer reads, starts nothing
+        sha = make_zip(self.zip, dict(airbase_files(), **{'data/terra/tags/function/mine.json': '{"values": []}',
+                                                          'data/minecraft/tags/functions/load.json': '{}'}))
+        self.assertEqual(self.ok(expected_sha256=sha)['sha256'], sha)
+
+    def test_kinds(self):
+        self.assertEqual(self.ok()['kinds'], {'function': 2, 'tags/block': 1})
+        self.assertEqual(G.kinds(['pack.mcmeta', 'data/', 'data/a/', 'data/a/function/', 'data/a/function/x.mcfunction',
+                                  'data/a/structure/s.nbt', 'data/a/tags/block/t.json', 'data/b/function/y/z.mcfunction']),
+                         {'function': 2, 'structure': 1, 'tags/block': 1})
+
     def test_function_ids(self):
         self.assertEqual(G.function_ids(['data/a/function/x.mcfunction', 'data/a/function/sub/y.mcfunction',
                                          'data/a/functions/old.mcfunction', 'data/a/tags/block/t.json',
@@ -231,6 +249,8 @@ class T(unittest.TestCase):
         rc, out = self.cli()
         self.assertEqual(rc, 0, out)
         self.assertIn('airbase_terrain.zip, %d bytes, sha256 %s' % (os.path.getsize(self.zip), self.sha), out)
+        self.assertIn('it holds: 2 function, 1 tags/block', out)
+        self.assertIn('it starts with: /function terra:start', out)
         self.assertIn('inputs OK', out)
 
     def test_cli_refusal_is_exit_1_with_a_summary(self):

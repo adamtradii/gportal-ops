@@ -15,6 +15,9 @@ Rules (tests: python3 scripts/test_datapack_guard.py):
     airbase_terrain.zip must also hold data/terra/function/start.mcfunction, and its sha256 must equal the
     expected_sha256 input, so a wrong or stale build cannot go up. For the two older zips a sha256 is checked only
     when one is given.
+    A pack that would start by itself is refused: data/minecraft/tags/function/load.json or tick.json make the game
+    run functions at server start or every tick (server jar: ServerFunctionManager tags "load" and "tick", read from
+    Registries.tagsDirPath = tags/function). These packs must wait for one typed /function command.
   * also_remove: none, or one of the two OLD zips; only together with mode=upload; never the zip being uploaded.
 
 Environment (CLI): MODE ZIP CONFIRM EXPECTED_SHA256 ALSO_REMOVE, REPO (default: current folder).
@@ -36,6 +39,7 @@ REMOTE_DIR = 'world4/datapacks'             # on the server (level-name world4)
 REQUIRED = {'airbase_terrain.zip': ('data/terra/function/start.mcfunction',)}
 SHA_REQUIRED = ('airbase_terrain.zip',)
 FUNCTION_RE = re.compile(r'^data/([^/]+)/function/(.+)\.mcfunction$')   # 1.21.1: folder "function" (ServerFunctionLibrary)
+AUTO_RUN = ('data/minecraft/tags/function/load.json', 'data/minecraft/tags/function/tick.json')
 
 
 class Refused(Exception):
@@ -58,6 +62,18 @@ def function_ids(names):
         if m:
             out.add('%s:%s' % (m.group(1), m.group(2)))
     return sorted(out)
+
+
+def kinds(names):
+    """What a pack holds, counted by kind: {'function': 52, 'tags/block': 5, 'structure': 1}."""
+    out = {}
+    for n in names:
+        parts = n.split('/')
+        if len(parts) < 4 or parts[0] != 'data' or n.endswith('/'):
+            continue
+        kind = '/'.join(parts[2:4]) if parts[2] == 'tags' and len(parts) > 4 else parts[2]
+        out[kind] = out.get(kind, 0) + 1
+    return out
 
 
 def inspect_zip(path, label=None):
@@ -92,7 +108,7 @@ def inspect_zip(path, label=None):
         raise Refused('%s: pack.mcmeta needs "pack": {"pack_format": <number>, "description": ...}; the game skips '
                       'a pack without them.' % label)
     return {'size': size, 'sha256': sha256(path), 'names': names, 'functions': function_ids(names),
-            'pack_format': pack['pack_format']}
+            'pack_format': pack['pack_format'], 'kinds': kinds(names)}
 
 
 def clean_sha(text):
@@ -140,6 +156,11 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
     missing = [n for n in REQUIRED.get(zip_name, ()) if n not in info['names']]
     if missing:
         raise Refused('%s does not hold %s: it is not the expected pack.' % (zip_name, ', '.join(missing)))
+    auto = [n for n in AUTO_RUN if n in info['names']]
+    if auto:
+        raise Refused('%s would start by itself (%s): the game runs such functions at server start or every tick. '
+                      'Only a pack that waits for a typed /function command is uploaded here.'
+                      % (zip_name, ', '.join(auto)))
     if zip_name in SHA_REQUIRED and not want:
         raise Refused('expected_sha256 is empty. For %s it must be the sha256 of the build that passed the lab; '
                       'this file has %s.' % (zip_name, info['sha256']))
@@ -149,7 +170,7 @@ def validate(mode, zip_name, confirm='', expected_sha256='', also_remove='none',
     if not want:
         notes.append('no expected_sha256 given for %s: the file of this commit is taken as it is.' % zip_name)
     plan.update(local=local, size=info['size'], sha256=info['sha256'], functions=info['functions'],
-                pack_format=info['pack_format'], sha_checked=bool(want))
+                pack_format=info['pack_format'], kinds=info['kinds'], sha_checked=bool(want))
     return plan
 
 
@@ -203,6 +224,8 @@ def main():
             plan['zip'], plan['size'], plan['sha256'],
             'equals expected_sha256' if plan['sha_checked'] else 'no expected_sha256 given',
             plan['pack_format'], len(plan['functions'])))
+        print('it holds: %s' % (', '.join('%d %s' % (v, k) for k, v in sorted(plan['kinds'].items())) or 'no data'))
+        print('it starts with: %s (nothing runs by itself)' % (start_command(plan['functions']) or 'no single start function'))
         print('then delete: %s' % (plan['also_remove'] or 'nothing'))
     print('inputs OK: mode=%s zip=%s -> %s' % (plan['mode'], plan['zip'], plan['remote']))
     return 0
