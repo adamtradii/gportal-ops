@@ -50,8 +50,15 @@ for l in sys.stdin:
         P.setdefault(c.split()[2], ('overworld', -1180, 69, 4862)); out('LAB joined ' + c.split()[2], 'LAB/')
         for k, f in (('terra', lambda: work('terra', 'Airbase', airfield)), ('hill', lambda: work('hill', 'Hill', tunnel)), ('colony', lambda: base(5))):          # unfinished work goes on by itself
             if k + '~' in done and k not in run: f()
+    elif c.startswith('tick sprint'): later([(0.6, 'Sprint completed with 45.51 ticks per second, or 21.97 ms per tick')]); globals().__setitem__('T0', globals().get('T0', 1000) + int(c.split()[2]))
     elif c == 'lab tick': out('LAB ticks 100 in 5.0 s, mean 10.0 ms, max 20.0 ms, over 50 ms 0, over 250 ms 0', 'LAB/')
-    elif c.startswith('lab list'): open(c.split()[2], 'w').write(open(H + '/runs/1/colony_evening.json').read() if 'colony' in done else '[]'); out('LAB list written', 'LAB/')
+    elif c.startswith('lab list'):
+        k = json.load(open(H + '/runs/2/colony_watch.json')) if 'colony' in done else []
+        import random
+        for g in k:
+            g['time'] = globals().get('T0', 1000); g['day'] = g['time'] // 24000; g['orders'] = []
+            for z in g['citizens']: z['saturation'] = random.randint(20, 60); z['at'] = '%d 69 %d' % (random.randint(-1300, -1150), random.randint(4700, 4900))
+        json.dump(k, open(c.split()[2], 'w')); out('LAB list written', 'LAB/')
     elif c.startswith('lab dump'): open(c.split()[-1], 'w').write('[]')
     elif c.startswith('dress ents'): open(c.split()[-1], 'w').write('1\tminecraft:player\t-1180\t69\t4862\t20\tfree\tFriend\n'); out('DRESS ents 1', 'DRESS/')
     elif c.startswith('dress'): out('DRESS %s ok' % c.split()[1], 'DRESS/')

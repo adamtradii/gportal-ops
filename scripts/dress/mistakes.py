@@ -4,6 +4,7 @@
   order2   (goes on from order) the rest of the hill if the time ran out, then the buildings: somebody on the site, typed twice, by a second player, owner in the Nether; order3 = only the buildings
   stop1    the server is stopped in the middle of the airbase, started again; stopped in the middle of the hill, started again
   stop2    (goes on from stop1) stopped in the middle of the buildings, started again; the base must be complete
+  killdone the server is cut off two seconds after the Done line of the hill, then: what the game says, repair, buildings
   kill     the server is cut off (no save) in the middle of the airbase, then of the hill, then of the buildings"""
 import json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -128,6 +129,49 @@ class M(R.Run):
         try:
             self.opened(); c, b, d, f = self.COL; self.cut(c, b, 3, hard, 'buildings', d, f, 300); time.sleep(5); st = self.colony_list('stop2'); self.check('D buildings after the interruption', bool(st) and len(st) == 1 and len(st[0]['buildings']) == 13 and all(q['built'] for q in st[0]['buildings']), 'colonies %d, buildings %d, people %d' % (len(st), len(st[0]['buildings']) if st else 0, len(st[0]['citizens']) if st else 0)); self.forced('after the interrupted buildings')
         finally: self.end('stop2')
+
+    def killdone(self):
+        """the worst moment: airbase and hill have said Done, two seconds later the server dies without a save; what does the game say afterwards, and can the base still be finished"""
+        s = self.srv
+        try:
+            self.opened(); self.recorder(True)
+            for c, w in (('function terra:start', 'Airbase'), ('function hill:start', 'Hill')):
+                l, _ = self.see(c, r'\[%s\] (Done\. Self-check|PROBLEM|STOPPED)' % w, 400)
+                if not (l and 'Done. Self-check' in l): self.check('E0 the work before the crash', False, tail(l)); return
+            time.sleep(2); s.kill(); self.event('killed'); self.recorder(False); self.log('THE SERVER IS KILLED two seconds after the Done line of the hill, nothing was typed to save'); shutil.copy(s.out, self.r + '/console_killdone_a.txt'); shutil.rmtree(self.r + '/world_killed', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_killed')
+            s.start(self.a.need); s.boot(900); time.sleep(8); self.join(); self.goto(*R.PAD)
+            c0 = self.see('colony start', r'CHAT to %s: \[Base\] (Nothing was built|I stopped|Building 1 of|.*Send this line|I cannot look)' % T, 40, note='(he simply goes on with the next line of the card)'); q = [b for a, b, k in c0[1] if '[Base]' in b]; built = any('Building 1 of' in b for b in q); self.log('buildings after the crash: %s' % ('they start' if built else 'refused: ' + ' | '.join(q[-3:])))
+            if built: self.see('colony stop', r'CHAT to %s' % T, 10)
+            for c, w in (('function terra:start', 'Airbase'), ('function hill:start', 'Hill')):
+                l, k = self.see(c, r'\[%s\] (Done\. Self-check|PROBLEM|STOPPED|Already built)' % w, 300, note='(after the crash)'); self.check('E1 %s after the crash' % w.lower(), bool(l), tail(l))
+                if l and 'PROBLEM' in l or l and 'STOPPED' in l:
+                    self.see(c.replace('start', 'reset'), r'\[%s\] Reset' % w, 20, note='(what Claude would tell him)'); l, k = self.see(c, r'\[%s\] (Done\. Self-check|PROBLEM|STOPPED|Already built)' % w, 400, note='(again)'); self.check('E2 %s repaired after the reset' % w.lower(), bool(l and 'Done. Self-check' in l), tail(l))
+            l, _ = self.see('colony start', r'CHAT to %s.*(people live here now|Send this line|Nothing was built)' % T, 300); time.sleep(3); st = self.colony_list('killdone'); self.check('E3 the buildings after the repair', bool(l and 'people live here now' in l) and bool(st) and len(st[0]['buildings']) == 13, '%s; buildings %d' % (tail(l), len(st[0]['buildings']) if st else 0)); self.forced('after the repair')
+        finally:
+            self.end('killdone'); shutil.rmtree(self.r + '/world_repaired', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_repaired')
+
+    def killdone2(self):
+        """the same crash; afterwards the player does exactly what the game tells him: goes on with the card, and types the command that a message names"""
+        s = self.srv
+        try:
+            self.opened(); self.recorder(True)
+            for c, w in (('function terra:start', 'Airbase'), ('function hill:start', 'Hill')):
+                l, _ = self.see(c, r'\[%s\] (Done\. Self-check|PROBLEM|STOPPED)' % w, 400)
+                if not (l and 'Done. Self-check' in l): self.check('E0 the work before the crash', False, tail(l)); return
+            time.sleep(2); s.kill(); self.event('killed'); self.recorder(False); self.log('THE SERVER IS KILLED two seconds after the Done line of the hill, nothing was typed to save'); shutil.copy(s.out, self.r + '/console_killdone_a.txt'); shutil.rmtree(self.r + '/world_killed', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_killed')
+            s.start(self.a.need); s.boot(900); time.sleep(8); self.join(); self.goto(*R.PAD); told = []; ok = False
+            for n in range(3):
+                m = s.size(); s.cmd('lab as %s colony start' % T); self.log('%s TYPES  /colony start   (%s)' % (T, 'the next line of the card' if not n else 'again, as the game said')); l = s.wait(r'CHAT to %s: \[Base\] (Building 1 of|\+ Base headq|.*type /colony start again|.*Send this line|I cannot look|Nothing was built)' % T, 60, m); time.sleep(2); q = [b for a, b, k in self.chat(m) if '[Base]' in b]; [self.log('      %s' % b[:250]) for b in q[:20]]
+                if any('Building 1 of' in b or b.startswith('[Base] + Base') for b in q): ok = True; break
+                told.append(q[-1] if q else 'nothing')
+                if any('/function hill:start' in b for b in q): l, _ = self.see('function hill:start', r'\[Hill\] (Done\. Self-check|PROBLEM|STOPPED|Already built)', 300, note='(the game told him to)'); self.check('E2 the hill command after the crash', bool(l and ('Done. Self-check' in l or 'Already built' in l)), tail(l))
+                elif any('Send this line' in b for b in q): break
+                else: time.sleep(10)
+            self.check('E1 the game tells him the way out', ok, 'what he read before the houses came: %s' % (told or 'nothing, they came at once'))
+            if ok: l = s.wait(r'CHAT to %s.*people live here now' % T, 300, m); time.sleep(3)
+            st = self.colony_list('killdone'); self.check('E3 the buildings after the crash', ok and bool(l) and bool(st) and len(st[0]['buildings']) == 13, '%s; buildings %d' % (tail(l), len(st[0]['buildings']) if st else 0)); l, _ = self.see('function terra:start', r'\[Airbase\] (Done\. Self-check|PROBLEM|STOPPED|Already built)', 300, note='(does he break something with it?)'); self.log('airbase command afterwards: ' + tail(l)); self.forced('after the crash')
+        finally:
+            self.end('killdone2'); shutil.rmtree(self.r + '/world_repaired', ignore_errors=True); shutil.copytree(self.lab + '/world4', self.r + '/world_repaired')
 
     def kill1(self): self.stop1(True)
 

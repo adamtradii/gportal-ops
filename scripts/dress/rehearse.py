@@ -246,6 +246,48 @@ class Run:
             if s.alive(): x = s.stop(); self.check('second clean stop', x[1] is True, 'after %d s' % x[0])
             shutil.copy(s.out, self.r + '/console2.txt'); self.lock.release(self.log)
 
+    # ---------------------------------------------------------------- 6 two game days
+    def day(self, step=3000, length=24000):
+        """one game day of the living base, faster than real time (the game's own /tick sprint); the player stands on the pad. One lab slot; `--stages day,day` = two days with a real stop and start between them"""
+        s = self.srv; self.lock.take(7200, self.log); D = self.facts.setdefault('days', []); nr = 1 + max([d['slot'] for d in D] or [0]); done = 0
+        try:
+            s.start(self.a.need); s.boot(900); time.sleep(10); self.join(); s.cmd('tp %s %.1f %.1f %.1f' % (PLAYER, *PAD), 'effect give %s minecraft:resistance infinite 4 true' % PLAYER, 'effect give %s minecraft:saturation infinite 0 true' % PLAYER); time.sleep(8); m0 = s.size()
+            while True:
+                c = self.colony_list('day'); m = s.size()
+                if not c: self.check('k0 colony there on day slot %d' % nr, False, 'the game lists no colony'); break
+                c = c[0]; txt = s.text(m0); m0 = s.size(); dead = [x.strip()[-170:] for x in txt.split('\n') if re.search(r'CHAT to|minecolonies', x) and re.search(r'\bdied\b|was slain|was killed|was shot|starved|drowned|suffocated|blown up|has been killed|passed away|fell from', x)]
+                q = c['citizens']; D.append(dict(slot=nr, ticks=done, day=c['day'], time=c['time'] % 24000, people=c['people'], max=c['max'], happy=round(c['happiness'], 2), jobs=sum(z.get('job') is not None for z in q), homes=sum(z.get('home') is not None for z in q), asleep=sum(bool(z.get('asleep')) for z in q), orders=c['orders'], dead=dead, tps=getattr(self, 'tps', None),
+                    requests=[(b['type'].split(':')[1], r) for b in c['buildings'] for r in b['requests']], folk={z['name']: [z.get('at'), z.get('saturation'), z.get('ai'), z.get('work_ai'), str(z.get('job') or '')[13:], z.get('health'), z.get('status', '').split('.')[-1], bool(z.get('child'))] for z in q}, levels={b['pos']: [b['type'].split(':')[1], b['level'], b['built']] for b in c['buildings']})); self.fact('days', D); d = D[-1]; sat = [v[1] for v in d['folk'].values()]
+                self.log('      day %(day)d, time %(time)5d: %(people)d people of %(max)d, happy %(happy).1f, %(jobs)d jobs, %(asleep)d asleep, orders ' % d + '%d, requests %d, food in the body %.0f to %.0f (mean %.0f)%s%s' % (len(d['orders']), len(d['requests']), min(sat), max(sat), sum(sat) / len(sat), '' if not d['tps'] else ', %s' % d['tps'], ', DEAD: %s' % dead if dead else ''))
+                if done >= length: break
+                if time.time() - self.lock.t0 > 13.3 * 60: self.log('my lab time is used up after %d of %d ticks' % (done, length)); break
+                m = s.size(); s.cmd('tick sprint %d' % step); l = s.wait(r'[Ss]print completed|Unknown or incomplete|not sprinting', 240, m); r = re.search(r'([\d.,]+) ticks per second', str(l)); self.tps = r and r.group(0)
+                if not l: self.log('the sprint did not end within 240 s'); break
+                done += step
+            m = s.size(); s.cmd('lab as %s colony report' % PLAYER); time.sleep(2); [self.log('      sees %s  %s' % (a_, b_[:200])) for a_, b_, _ in self.chat(m)]; s.ask('dress ents -1320 30 4560 -950 130 5130 %s/ents_day%d.txt' % (self.r, nr), r'DRESS ents|failed', 30); s.cmd('lab leave ' + PLAYER); time.sleep(2)
+        finally:
+            if s.alive(): x = s.stop(); self.check('clean stop after day slot %d' % nr, x[1] is True, 'after %d s' % x[0])
+            shutil.copy(s.out, self.r + '/console_day%d.txt' % nr); self.lock.release(self.log); self.judge_days()
+
+    def judge_days(self):
+        """what the lead asked: the engineer is free, people eat, nobody is stuck, nobody dies"""
+        D = self.facts.get('days', []); 
+        if len(D) < 2: return
+        n = sum(max([d['ticks'] for d in D if d['slot'] == k] or [0]) for k in {d['slot'] for d in D}); folk = {}
+        for d in D:
+            for k, v in d['folk'].items(): folk.setdefault(k, []).append((d['time'], *v))
+        gone = [k for k in D[0]['folk'] if k not in D[-1]['folk']]; dead = [x for d in D for x in d['dead']]; self.check('k1 nobody dies or vanishes', not gone and not dead, '%d ticks (%.1f game days): %d people at first, %d at the end; gone: %s; lines about deaths: %s' % (n, n / 24000, D[0]['people'], D[-1]['people'], gone or 'nobody', dead[:4] or 'none'))
+        ate = [k for k, v in folk.items() if any(b[2] > a[2] + 1 for a, b in zip(v, v[1:]))]; low = {k: min(x[2] for x in v) for k, v in folk.items()}; last = {k: v[-1][2] for k, v in folk.items()}; hungry = [k for k in last if last[k] < 8]
+        self.check('k2 people eat', len(ate) >= .5 * len(folk) and not hungry, '%d of %d ate at least once; lowest food in a body in all this time %.0f (0 = starving, 60 = full); at the end %.0f to %.0f; under 8 at the end: %s' % (len(ate), len(folk), min(low.values()), min(last.values()), max(last.values()), hungry or 'nobody'))
+        stuck = []
+        for k, v in folk.items():
+            run = best = 1; w = [x for x in v if 1000 < x[0] < 11500]                                                                 # by day only: at night everybody lies in bed
+            for a, b in zip(w, w[1:]):
+                pa, pb = [[int(i) for i in str(q[1]).split()] for q in (a, b)]; run = run + 1 if max(abs(i - j) for i, j in zip(pa, pb)) <= 1 else 1; best = max(best, run)
+            if best >= 5: stuck.append('%s (%s) at %s for %d looks in a row' % (k, v[-1][5] or 'no job', w[-1][1], best))
+        self.check('k3 nobody is stuck', not stuck, 'looked every 3,000 ticks by day; on the same spot five times in a row: %s' % (stuck or 'nobody')); o = D[-1]['orders']; b = [v for v in D[-1]['folk'].values() if v[4] == 'builder']
+        self.check('k4 the engineer is free', not o, 'open building orders at the end: %d %s; the engineer: %s' % (len(o), [(q['type'], q['path'], q['at'], 'target %s' % q['target']) for q in o][:3] or '', [q[2:4] for q in b])); r = D[-1]['requests']; self.check('k5 open requests', len(r) <= 12, '%d at the end: %s' % (len(r), r[:8]))
+
     def ingame(self):
         """questions of checks.py to the living world: files q_* in the run folder"""
         s = self.srv; night = bool(glob.glob(self.r + '/q_spawn*.txt')); was = None

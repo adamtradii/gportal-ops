@@ -559,6 +559,81 @@ def pits(a, L):
     new = fm[b.ids] & ~fm[g0.ids] & ch & ~lot & ~pl; w = [(int(x) + b.x0, int(y) + b.y0, int(z) + b.z0) for y, z, x in np.argwhere(new)]; res('b5 no gravel or sand fallen into the finished work', not w, 'cells of the hill work that hold gravel or sand although the plan wants something else there: %d %s' % (len(w), w[:8]))
 
 
+CLIMB = re.compile(r'(^|:|_)(ladder|ladders|vine|vines|scaffolding|metal_scaffolding|andesite_scaffolding|brass_scaffolding|copper_scaffolding)$|_ladder$|^minecraft:(water|bubble_column|kelp|kelp_plant|seagrass|tall_seagrass)$')
+
+
+def trapped(b, sh):
+    """{(x, z): [y]} = places a player on foot can get into (from anywhere on the surface: walking, jumping one block, falling, climbing, swimming) and out of which no way leads to the pad, the airbase road or the edge of the looked-at area"""
+    lo, hi = sh.arrays(b.pal); W, C = tops(b, lo, hi, b.pal.mask(lambda s: bool(DOOR.search(A.base(s))) or 'constructiontape' in s)); need = 1.8; ok = np.nan_to_num(C, nan=-1) >= need; ny, nz, nx = b.ids.shape          # doors: iron ones too, the engineer's lab run opened each from both sides
+    cl = b.pal.mask(lambda s: bool(CLIMB.search(A.base(s))) or 'waterlogged=true' in s)[b.ids]; segs = {}; cols = {}
+    for z, x in np.argwhere(cl.any(0)).tolist():
+        ys = np.nonzero(cl[:, z, x])[0] + b.y0; cut = np.nonzero(np.diff(ys) > 1)[0]; segs[z, x] = [(int(u), int(v)) for u, v in zip(ys[np.r_[0, cut + 1]], ys[np.r_[cut, len(ys) - 1]])]
+    J = np.where(ok.any(0), ny - 1 - ok[::-1].argmax(0), -1); near = ((0, 1), (0, -1), (1, 0), (-1, 0)); surf = [('s', int(J[z, x]), z, x) for z in range(nz) for x in range(nx) if J[z, x] >= 0]
+    home = [('s', *k) for k in (support(b, W, -1137, 4843, 70, .6), support(b, W, -1180, 4866, 69, .6)) if k] + [u for u in surf if u[2] in (0, nz - 1) or u[3] in (0, nx - 1)]
+    def col(z, x):
+        q = cols.get((z, x))
+        if q is None: q = cols[z, x] = [(int(j), float(W[j, z, x]), float(C[j, z, x])) for j in np.nonzero(ok[:, z, x])[0]]
+        return q
+    seen = set(surf) | set(home); back = collections.defaultdict(list); q = collections.deque(seen)
+    while q:
+        u = q.popleft(); out = []
+        if u[0] == 's':
+            _, j, z, x = u; h, c = float(W[j, z, x]), float(C[j, z, x])
+            for dz, dx in near:
+                n, m = z + dz, x + dx
+                if not (0 <= n < nz and 0 <= m < nx): continue
+                for k, hk, ck in col(n, m):
+                    d = hk - h
+                    if d <= 1.26 and (d <= 0 and ck - need >= -d - .01 or d > 0 and c - need >= d - .01): out.append(('s', k, n, m))
+                for i, (y1, y2) in enumerate(segs.get((n, m), ())):
+                    if y1 - 1.2 <= h <= y2 + 1.2: out.append(('c', n, m, i))
+            for i, (y1, y2) in enumerate(segs.get((z, x), ())):
+                if y1 - 1.2 <= h <= y2 + 1.2: out.append(('c', z, x, i))
+        else:
+            _, z, x, i = u; y1, y2 = segs[z, x][i]
+            for dz, dx in near + ((0, 0),):
+                n, m = z + dz, x + dx
+                if not (0 <= n < nz and 0 <= m < nx): continue
+                for k, hk, ck in col(n, m):
+                    if y1 - 1.2 <= hk <= y2 + 1.26 or hk < y1 and ck - need >= y1 - hk - .01 and (dz, dx) == (0, 0): out.append(('s', k, n, m))
+                for i2, (v1, v2) in enumerate(segs.get((n, m), ())):
+                    if (n, m, i2) != (z, x, i) and v1 <= y2 + 1 and y1 <= v2 + 1: out.append(('c', n, m, i2))
+        for v in out:
+            back[v].append(u)
+            if v not in seen: seen.add(v); q.append(v)
+    good = set(home); q = collections.deque(good)
+    while q:
+        for v in back[q.popleft()]:
+            if v not in good: good.add(v); q.append(v)
+    bad = collections.defaultdict(list)
+    for u in seen:
+        if u not in good and u[0] == 's': bad[u[3] + b.x0, u[2] + b.z0].append(round(float(W[u[1], u[2], u[3]]), 1))
+    return bad, len(seen)
+
+
+def fields(pts):
+    """connected fields of {(x, z): [y]}"""
+    left = set(pts); out = []
+    while left:
+        s = left.pop(); g = [s]; q = [s]
+        while q:
+            x, z = q.pop()
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    k = (x + dx, z + dz)
+                    if k in left: left.remove(k); g.append(k); q.append(k)
+        out.append(g)
+    return sorted(out, key=len, reverse=True)
+
+
+def traps(a, L):
+    """a trap is new when a player could get out of the same place before tonight, or when the place did not exist"""
+    q = (-1345, -1080, 55, 118, 4600, 4985); b = A.Box(L.reg, L.pal, *q, False, False); g0 = A.Box(A.Regions(a.before + '/region'), L.pal, *q, False, False); now, n = trapped(b, L.sh); was, _ = trapped(g0, L.sh)
+    new = {k: [y for y in v if not any(abs(y - u) < 3 for u in was.get(k, ()))] for k, v in now.items()}; new = {k: v for k, v in new.items() if v}; F = [g for g in fields(new) if len(g) >= 3]; L.trap = F
+    txt = lambda g: '%d places x %d..%d z %d..%d y %.0f..%.0f, floor %s' % (len(g), min(k[0] for k in g), max(k[0] for k in g), min(k[1] for k in g), max(k[1] for k in g), min(min(new[k]) for k in g), max(max(new[k]) for k in g), collections.Counter(A.base(b.at(k[0], int(math.ceil(min(new[k]))) - 1, k[1])).split(':')[1] for k in g).most_common(2))
+    res('h3 nowhere trapped', not F, 'a player on foot, from anywhere on the hill: %d places looked at; places without a way out that were not there or had a way out before tonight: %d fields of 3 or more: %s; for comparison, natural holes without a way out: %d places before, %d now' % (n, len(F), [txt(g) for g in F[:8]] or 'none', sum(map(len, was.values())), sum(map(len, now.values()))))
+
+
 def disk(a, L):
     """finding F4: when did each changed chunk really reach the disk (the recorder diskwatch.py looked every 5 s during the evening)"""
     import diskwatch as D
@@ -571,7 +646,7 @@ def disk(a, L):
     res('i1 when the new land is really on disk', None, '%d chunks changed in the evening; lying on disk with their final land: %s; %d only through the clean stop, %d of those more than 12 chunks from the pad' % (n, '; '.join('%s: %d' % q for q in last), n - early, far))
 
 
-PARTS = dict(disk=disk, route=route, pits=pits, vehicles=vehicles_, light=light, fluid=fluids, doors=doors, blueprint=blueprints, spawn=spawnq, float=floating, game=game, owner=owner_outside)
+PARTS = dict(disk=disk, route=route, pits=pits, traps=traps, vehicles=vehicles_, light=light, fluid=fluids, doors=doors, blueprint=blueprints, spawn=spawnq, float=floating, game=game, owner=owner_outside)
 if __name__ == '__main__':
     a = ap.parse_args(); SUF = a.suffix; f = '%s/runs/%s/facts.json' % (H, a.n)
     if os.path.exists(f):                                                # a rehearsal: its own parts and its own copy of the world, unless something else is asked for
