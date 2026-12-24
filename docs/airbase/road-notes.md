@@ -159,7 +159,45 @@ Files
 - At x -1163 the hill over the door rows stands at y 78..84: at rows 4795..4797 it is only y 78, so the bore's roof (y 79) has
   nothing above it there. The terrain work cannot change x -1163; the owner or the lead decides (move the door 3 rows north, or accept).
 
-## Self-check (`python3 scripts/terrain/check_door.py`, 2026-12-24)
+## Roof over the bore: should the door move along the cliff? (lead's question, 2026-12-24)
+Answer: no. The door stays on rows 4778..4797; routes.json only gained `door_rows`, `version` and `door_rows_note` (every cell list is
+identical to the commit before). `scripts/terrain/door_rows_scan.py` reads NATURAL ground heights (the highest natural-ground block of a
+column, trees and plants ignored) and counts the rock above the opening (y 69..78) over the bore's last 8 columns (x -1171..-1164), for
+every 20-row window with its north edge between z 4766 and z 4786; caves and built blocks are counted in the first 12 columns from the
+face (x -1175..-1164).
+
+| rows | least rock above y 78 | columns (of 160) under 3 | least at the face x -1163 | air cells inside the opening | cells of cave above the opening | built blocks |
+|---|---|---|---|---|---|---|
+| 4766..4785 | 1 | 69 | 1 | 125 | 0 | 0 |
+| 4767..4786 | 1 | 69 | 1 | 125 | 0 | 0 |
+| 4768..4787 | 1 | 69 | 1 | 125 | 0 | 0 |
+| 4769..4788 | 1 | 68 | 1 | 126 | 1 | 0 |
+| 4770..4789 | 1 | 61 | 1 | 132 | 5 | 0 |
+| 4771..4790 | 1 | 53 | 1 | 145 | 8 | 0 |
+| 4772..4791 | 1 | 45 | 1 | 161 | 10 | 0 |
+| 4773..4792 | 1 | 38 | 1 | 173 | 10 | 0 |
+| 4774..4793 | 1 | 32 | 1 | 183 | 10 | 0 |
+| 4775..4794 | 1 | 26 | 1 | 192 | 10 | 0 |
+| 4776..4795 | 1 | 21 | 0 | 197 | 10 | 0 |
+| 4777..4796 | 0 | 19 | 0 | 199 | 10 | 0 |
+| 4778..4797 (present) | 0 | 21 | 0 | 195 | 10 | 0 |
+| 4779..4798 | 0 | 24 | -1 | 189 | 10 | 0 |
+| 4780..4799 | -1 | 28 | -1 | 177 | 10 | 0 |
+| 4781..4800 | -1 | 33 | -2 | 160 | 10 | 0 |
+| 4782..4801 | -2 | 39 | -3 | 146 | 10 | 0 |
+| 4783..4802 | -2 | 46 | -3 | 133 | 10 | 0 |
+| 4784..4803 | -3 | 54 | -4 | 125 | 10 | 0 |
+| 4785..4804 | -4 | 62 | -5 | 122 | 10 | 0 |
+| 4786..4805 | -5 | 70 | -6 | 126 | 10 | 0 |
+
+- No window has 3 blocks everywhere; the best reach 1. The present rows have 0: at x -1164, rows 4796..4797 the ground top is y 78.
+- The hill's nose is 3 or more thick over all 8 columns only on rows 4781..4791 (11 rows: 4, 5, 6, 6, 6, 6, 6, 6, 5, 4, 3).
+- Best alternative if a sound roof matters more than width: a door mouth of 10 or 11 rows on rows 4781..4791; or the full 20 rows with
+  the roof built up by hand over the last 1 to 5 columns of rows 4778..4780 and 4792..4797.
+- A natural cave at y 72..78 crosses the bore's line (195 air cells inside the opening of the present rows, nothing built, floor y 68
+  solid); it reaches above the opening at 10 cells (x -1166..-1164, y 79..80, rows 4788..4791), with 2 to 6 blocks of rock over them.
+
+## Self-check (`python3 scripts/terrain/check_door.py`, 2026-12-24, file version "3 (2026-12-24): yard road + door road; door rows 4778..4797 kept after the roof scan")
 ```
 ok   options.yard is exactly the pushed one (sha256 0faf8ec08d26...)
 ok   format: door 979 surface cells + 15 lamp blocks in 3 posts; combined 1413 surface cells + 7 posts; 5 fields, known kinds, one surface block per column
@@ -173,6 +211,8 @@ ok   fence: nearest door cell is 5 columns from the fence line x -1133..-1130
 ok   apron: all 440 columns x -1162..-1141, rows 4778..4797 are full blocks at y 68 (surface 69.0)
 ok   apron flush with the tunnel floor at the door: x -1162, rows 4778..4797 all y 68
      the hill at x -1163 over the door rows stands at y 78..84 today (the opening needs y 69..78; rows where it is below y 79: [4795, 4796, 4797])
+ok   door_rows [4778, 4797] and version "3 (2026-12-24): yard road + ..." are in the file; door_rows = the apron rows
+ok   roof scan: least natural rock above y 78 over x -1171..-1164 is 0 for rows 4778..4797; no 20-row window (north edge 4766..4786) has 3 everywhere (best 1), so the door stays
 ok   combined: max step between side-by-side cells = 0.5, between diagonal cells = 0.5
 ok   junction: 26 places where a door cell touches a yard cell; 24 level, 2 with half a block, none more
      yard cells met: 69.5 at x -1154..-1147; 70.0 at x -1146..-1138

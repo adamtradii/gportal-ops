@@ -42,6 +42,7 @@ THETA_S = 43.0                                     # step line of the gate branc
 FLARE_ROWS = 12                                    # the east side is up to 3 wider just south of the apron (the swing of the front corner)
 YARD_KERB_KEEP_X = -1138                           # yard kerb cells at x >= this stay kerb (the gate end)
 LAMP_ROWS = (4803, 4811, 4819)                     # three posts on the open (east) side of the straight
+VERSION = '3 (2026-12-24): yard road + door road; door rows 4778..4797 kept after the roof scan'
 # Three of the yard road's four lamp posts stand where the corner of a turning 12 x 7 vehicle swings once there is a junction
 # (0.2 to 0.8 of a block from its body on the drive lines). In the combined list they move a little; option yard itself is untouched.
 LAMP_MOVES = {(-1137, 4837): (-1137, 4836),         # inside of the gate bend: one block north, still beside a kerb block (the new inner kerb)
@@ -262,7 +263,27 @@ if __name__ == '__main__':
         notes='The complete cell list when the door is wanted: every cell of option yard (the %d kerb blocks in changed_from_yard already replaced, '
               'three lamp posts moved as in moved_from_yard) plus every cell of option door. One surface block per column. Use this list alone; '
               'do not add option yard to it.' % len(D['changes']))
+    # the roof scan (door_rows_scan.py): is there a better place for the 20 rows of the door along the cliff?
+    import door_rows_scan as RS
+    here = next(r for r in RS.rows if r['z0'] == DOOR_ROWS[0]); best = max(RS.rows, key=lambda r: (r['rock_min'], -r['columns_under_3']))
+    ridge = [z for z in range(4764, 4800) if min(RS.g(x, z) - RS.TOP for x in RS.X8) >= 3 and z >= 4776]
+    door['door_rows'] = combined['door_rows'] = list(DOOR_ROWS)
+    door['door_rows_note'] = (
+        'Roof over the bore at the cliff, from NATURAL ground heights (the opening is y 69..78; rock = natural ground blocks above y 78; last 8 columns '
+        'x -1171..-1164). Present rows %d..%d: least rock %d (rows 4796..4797 at x -1164: the ground top is y 78, no roof at all), %d of 160 columns have '
+        'less than 3; at the face column x -1163 the least is %d. No 20-row window with its north edge between z 4766 and z 4786 has 3 blocks everywhere: '
+        'the best reach 1 (north edges 4766..4776; e.g. rows %d..%d: least %d, %d columns under 3, face %d), so nothing is clearly better and the door '
+        'stays where it was. Why: the hill\'s nose is 3 or more blocks thick over all 8 columns only on rows %d..%d (%d rows; least rock per row 4, 5, 6, 6, '
+        '6, 6, 6, 6, 5, 4, 3); north of it the ground is y 79 (rows 4770..4776), south of it it falls below y 78 from row 4798. Best alternative if a '
+        'sound roof matters more than the width: a door mouth of 10 or 11 rows on rows %d..%d, or the full 20 rows with the roof built up by hand over '
+        'the last 1 to 5 columns of rows 4778..4780 and 4792..4797. Also in the hill on this line: a natural cave at y 72..78 crosses the bore\'s first 12 '
+        'columns (%d air cells inside the opening, none built, floor y 68 solid everywhere); it rises above the opening only at 10 cells '
+        '(x -1166..-1164, y 79..80, rows 4788..4791, 9 columns), with 2 to 6 blocks of rock above those.'
+        % (DOOR_ROWS[0], DOOR_ROWS[1], here['rock_min'], here['columns_under_3'], here['face_rock_min'], best['z0'], best['z1'], best['rock_min'],
+           best['columns_under_3'], best['face_rock_min'], ridge[0], ridge[-1], len(ridge), ridge[0], ridge[-1], here['cave_cells_in_bore']))
+    door['door_rows_scan'] = [{k: r[k] for k in ('z0', 'z1', 'rock_min', 'rock_run_min', 'columns_under_3', 'face_rock_min', 'cave_cells_in_bore', 'floor_gaps', 'roof_holes', 'built')} for r in RS.rows]
     out = D['routes']; out['options']['door'] = door; out['options']['combined'] = combined
+    out['version'] = VERSION; out['door_rows'] = list(DOOR_ROWS)
     assert hashlib.sha256(json.dumps(out['options']['yard'], sort_keys=True).encode()).hexdigest() == yard_sig
     json.dump(out, open(R + 'routes.json', 'w'), separators=(',', ':'))
     print('gate branch: %.1f from the door line to the merge (%d, %d); apron bend %.1f, straight %.1f, gate bend %.1f' % (L_gate, TURN_C[0], TURN_C[1] + R_GATE, L_exit, Z_TURN - Z_EXIT, R_GATE * math.pi / 2))

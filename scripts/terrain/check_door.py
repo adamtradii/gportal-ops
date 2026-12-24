@@ -99,6 +99,15 @@ hill = [max(y for y in range(Y0, Y1 + 1) if not open_(nm(DOOR_X - 1, y, z))) for
 print('     the hill at x %d over the door rows stands at y %d..%d today (the opening needs y 69..%d; rows where it is below y %d: %s)'
       % (DOOR_X - 1, min(hill), max(hill), DOOR_TOP, DOOR_TOP + 1, [DOOR_ROWS[0] + i for i, h in enumerate(hill) if h < DOOR_TOP + 1] or 'none'))
 
+# ---- 2b. the door rows and the roof over the bore (natural ground heights, read again here)
+top_ = json.load(open(ROUTES)); Gt = np.load(R + 'terr.npz')['G']; g_ = lambda x, z: int(Gt[z - 4512, x + 1440])
+def least(z0, xs=range(-1171, -1163)): return min(g_(x, z) - DOOR_TOP for x in xs for z in range(z0, z0 + 20))
+scan = {z0: least(z0) for z0 in range(4766, 4787)}; here = least(DOOR_ROWS[0]); best = max(scan.values())
+check('door_rows %s and version "%s" are in the file; door_rows = the apron rows' % (top_.get('door_rows'), top_.get('version', '')[:28] + '...'),
+      top_.get('door_rows') == list(DOOR_ROWS) == dr['door_rows'] == cb['door_rows'] == dr['apron']['rows'] and bool(top_.get('version')))
+check('roof scan: least natural rock above y %d over x -1171..-1164 is %d for rows %d..%d; no 20-row window (north edge 4766..4786) has 3 everywhere (best %d), so the door stays'
+      % (DOOR_TOP, here, DOOR_ROWS[0], DOOR_ROWS[1], best), best < 3 and [r['rock_min'] for r in dr['door_rows_scan']] == [scan[z] for z in sorted(scan)])
+
 # ---- 3. steps
 H = {c: surf(v[0], v[1]) for c, v in csc.items()}
 def maxstep(nb):
