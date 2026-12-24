@@ -68,14 +68,15 @@ def panel(b, x, y, z, r=4, foot=2):
         for q in range(3):
             if a == r and q != 1: continue
             for s in (0,) if a < r-1 else (0, -1) if a == r-1 else (-1,): b.put(x+k, y+foot+q, z+s, 'red_concrete' if q == 1 and k % 2 == 0 else 'white_concrete')
-def dish(b, x, y0, z, r=3):
-    """round dish tilted up to the north, standing on y0"""
+def dish(b, x, y0, z, r=3, minz=0):
+    """round dish tilted up to the north, standing on y0; nothing is put north of minz"""
     y = y0+r; b.box(x, x, y0, y-1, z+1, z+1, 'polished_deepslate'); inside = lambda u, v: u*u+v*v <= r*r+r*.7
     for v in range(-r, r+1):
         for u in range(-r, r+1):
             if not inside(u, v): continue
             rim = not all(inside(u+a, v+c) for a, c in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            for s in (-1, 0, 1) if rim else (0, 1): b.put(x+u, y+v, z+v+s, 'light_gray_concrete' if s == 1 else 'white_concrete')
+            for s in (-1, 0, 1) if rim else (0, 1):
+                if z+v+s >= minz: b.put(x+u, y+v, z+v+s, 'light_gray_concrete' if s == 1 else 'white_concrete')
     for q in ((x, y, z-1), (x, y+1, z-1), (x, y+1, z-2)): b.put(*q, 'polished_deepslate_wall')
     b.put(x, y+2, z-2, 'red_concrete')
 
@@ -118,6 +119,8 @@ def school(b, l, m):
     b.hut(4, 7, 'school', 'south'); b.put(10, 1, 7, 'barrel[facing=up]')
     for r in range(rows):
         for x in (4, 6, 9, 11): seat(b, x, 9+2*r, 'north', m); b.put(x, 1, 10+2*r, m.desk)
+    if big: seat(b, 12, 13, 'north', m); b.put(12, 1, 14, m.desk)          # one more desk beside the rows
+    if l < 4: low_lamp(b, 5, 1)                                            # by the path (the street pad takes over later)
     b.box(5, 10, 1, 1, zb, zb, m.desk); b.box(5, 10, 2, 3, zb, zb, 'black_concrete')
     for x in (4, 11): b.box(x, x, 1, min(l, 2), zb, zb, 'bookshelf')
     b.put(9, 1, zb-1, 'lectern[facing=north]')
@@ -129,6 +132,8 @@ def school(b, l, m):
         b.put(6, 1, zb-1, m.desk); b.put(6, 2, zb-1, 'lantern')
         b.box(5, 10, 4, 4, 4, 5, m.top); b.pad(1 if l > 3 else 5, 14 if l > 3 else 10, 4, 4, m.pad); b.pad(5, 10, 5, 5, m.pad); ribs(b, [(5, 4), (10, 4)], 1, 3, m); b.put(8, 3, 4, 'lantern[hanging=true]')
         swing(b, 10, 21)
+    if l >= 2:
+        for x in (0, 15): b.put(x, 2, 23, 'lantern')                       # yard corners
     if l >= 4:                                                             # bus stop and ball court
         b.pad(0, 15, 1, 3, m.road); b.pad(0, 15, 0, 0, 'smooth_stone'); b.pad(6, 8, 1, 1, 'white_concrete'); b.pad(6, 8, 3, 3, 'white_concrete'); bus(b, 9, 1)
         b.box(7, 8, 1, 1, 7, zb-2, 'green_carpet'); b.pad(5, 9, 19, 22, 'gray_concrete'); b.pad(5, 9, 21, 21, 'white_concrete')
@@ -137,7 +142,7 @@ def school(b, l, m):
         b.shell(6, 9, 5, 9, 4, 7, 'white_concrete'); ribs(b, [(x, z) for x in (6, 9) for z in (4, 7)], 10, 11, m); b.box(7, 8, 7, 8, 4, 4, 'white_stained_glass'); b.box(7, 8, 6, 8, 5, 6, 'glowstone')
         b.box(6, 9, 9, 9, 4, 7, m.top); b.box(5, 10, 12, 12, 3, 8, m.edge); b.box(6, 9, 12, 12, 4, 7, m.roof); b.box(7, 8, 13, 13, 5, 6, m.roof); b.put(7, 11, 5, 'lantern[hanging=true]')
         b.put(7, 14, 5, 'lightning_rod[facing=up]')
-        for x in (0, 15): b.put(x, 2, 23, 'lantern'); b.put(x, 2, z1, 'lantern')
+        for x in (0, 15): b.put(x, 2, z1, 'lantern')
         b.box(2, 2, 1, 1, 8, 9, 'polished_andesite'); b.put(2, 2, 8, 'brewing_stand'); b.put(2, 2, 9, 'potted_fern'); b.put(3, 1, zb, 'water_cauldron[level=3]')
 
 # ---------- library
@@ -183,10 +188,11 @@ def library(b, l, m):
         for x in (5, 18): window(x, z1)
         ribs(b, [(x, z) for x in (x0, x1) for z in bays]+[(x, z) for x in (7, 16) for z in (4, z1)], 1, H, m)
         for z in bays:                                                     # a book stack at every rib
-            for x in (3, 4, 5, 6, 17, 18, 19, 20): b.box(x, x, 1, 2, z, z, 'bookshelf')
+            for x in (3, 4, 5, 6, 17, 18, 19, 20): b.box(x, x, 1, 2 if l < 4 else 3, z, z, 'bookshelf')
             for x in (7, 16): b.box(x, x, 1, min(H, 5), z, z, m.rib)
-        for x in (3, 4, 19, 20): b.box(x, x, 1, 2, zb, zb, 'bookshelf')
+        for x in (3, 4, 19, 20): b.box(x, x, 1, 2 if l < 4 else 3, zb, zb, 'bookshelf')
         for x in (5, 6, 17, 18): b.put(x, 1, zb, m.desk)
+        if l >= 4: b.box(19, 20, 1, 3, 7, 7, 'bookshelf')                  # one more short stack by the east wall
         for x in (5, 18): b.put(x, 2, zb, 'potted_fern')
         b.box(8, 15, 1, 1, zb, zb, m.desk); picture(b, 'B', zb, 15, 2, [r[:8] for r in WORLD])
         b.put(3, 1, 5, 'barrel[facing=up]'); b.put(3, 1, 7, 'cartography_table'); b.put(4, 1, 7, 'barrel[facing=up]')
@@ -259,8 +265,10 @@ def university(b, l, m):
         b.box(15, 16, 1, 1, zb, zb, m.desk); b.box(14, 17, 2, 3, zb, zb, 'black_concrete'); bench(b, 14, zb, 'west', 'S' if l == 1 else 'SK'); bench(b, 17, zb, 'east', 'S' if l == 1 else 'SK')
         for z in (12,) if l == 1 else (12, 15): b.box(15, 16, 1, 1, z, z, m.desk); seat(b, 15, z-1, 'north', m, 'sit_in'); seat(b, 16, z+1, 'south', m, 'sit_in'); b.put(16, 2, z, 'lantern')
         bed(b, 3, 6, 10, 13, ('oxeye_daisy', 'cornflower', 'poppy'))
-        if l == 2: bed(b, 3, 6, 15, 18, ('azure_bluet', 'poppy', 'oxeye_daisy')); b.pad(26, 28, 11, 13, m.pad); mast(b, 27, 12, 1, 7); lamp_post(b, 13, 3); lamp_post(b, 18, 3)
+        if l == 2: bed(b, 3, 6, 15, 18, ('azure_bluet', 'poppy', 'oxeye_daisy')); b.pad(26, 28, 11, 13, m.pad); mast(b, 27, 12, 1, 7)
     else: labs(b, l, m)
+    if l < 3: lamp_post(b, 13, 3); lamp_post(b, 18, 3)
+    if l == 2: low_lamp(b, 28, 13)
     b.hut(18, 10, 'university', 'west'); b.put(18, 1, 11, m.desk); b.put(18, 2, 11, 'lantern'); b.put(18, 1, 9, 'lectern[facing=west]')
     if l >= 2: b.put(13, 1, 9, 'blockminecoloniesrack[facing=south]'); b.put(14, 1, 9, 'blockminecoloniesrack[facing=south]')
 
@@ -280,8 +288,8 @@ def labs(b, l, m):
     for x in (7, 9, 11): tube(b, x, 1, 20, 'lime_stained_glass' if x != 9 else 'light_blue_stained_glass')
     for x in (8, 10): b.put(x, 1, 20, 'barrel[facing=up]')
     # reading room
-    for x in range(20, 27): b.box(x, x, 1, 3 if l > 3 else 2, 20, 20, 'bookshelf')
-    for z in (12, 13, 16, 17, 19): b.box(26, 26, 1, 2, z, z, 'bookshelf')
+    for x in range(20, 27): b.box(x, x, 1, 3, 20, 20, 'bookshelf')
+    for z in (12, 13, 16, 17): b.box(26, 26, 1, 3, z, z, 'bookshelf')   # (26, 19) stays free: the corner is reached from there
     for z in (10, 15): b.box(22, 23, 1, 1, z, z, m.desk); b.put(22, 2, z, 'lantern'); seat(b, 22, z-1, 'north', m, 'sit_in'); seat(b, 23, z+1, 'south', m, 'sit_in')
     b.put(26, 1, 9, 'cartography_table'); b.put(26, 1, 10, 'potted_fern')
     # hall
@@ -298,14 +306,15 @@ def labs(b, l, m):
     for x in (3, 13):
         for z in (23, 31): b.put(x, 1, z, 'yellow_concrete'); b.put(x, 2, z, 'lantern')
     b.box(15, 16, 0, 0, 9, 13, 'yellow_concrete'); conifer(b, 3, 3, 7); conifer(b, 11, 3, 6)
-    if l == 3: lamp_post(b, 13, 2); lamp_post(b, 18, 2); bench(b, 14, 20, 'east', 'fMf')
+    lamp_post(b, 13, 2); lamp_post(b, 18, 2)
+    if l == 3: bench(b, 14, 20, 'east', 'fMf')
     if l >= 4:
         upper(b, l, m); dish(b, 25, 7, 15, 2); flood(b, 1, 7, 9, 'north'); flood(b, 30, 7, 9, 'north'); vent(b, 5, 7, 20)
-        b.pad(20, 29, 0, 5, m.road); jeep(b, 21, 1)
+        b.pad(20, 29, 0, 5, m.road); jeep(b, 21, 1); lamp_post(b, 30, 1)
         for x in (20, 24, 28): b.pad(x, x, 1, 5, 'white_concrete')
     if l >= 5:
         radome(b, 15.5, 13, 16, 4); mast(b, 21, 20, 13, 6); vent(b, 10, 13, 20); rocket(b, 7, 3)
-        b.pad(17, 30, 22, 31, m.pad); hazard(b, 17, 30, 31); hazard(b, 17, 30, 22); dish(b, 24, 1, 25, 4)
+        b.pad(17, 30, 22, 31, m.pad); hazard(b, 17, 30, 31); hazard(b, 17, 30, 22); dish(b, 24, 1, 26, 4, 22)     # clear of the back wall
         for x in (20, 28): b.put(x, 0, 24, 'glowstone'); b.put(x, 0, 29, 'glowstone')
 
 def upper(b, l, m):
@@ -323,7 +332,11 @@ def upper(b, l, m):
     for z in range(14, 20): b.put(12, 7, z, 'iron_bars'); b.put(15, 7, z, 'iron_bars')
     b.box(13, 14, 7, 7, 14, 14, 'iron_bars')
     bench(b, 16, 12, 'east', 'NM*NMN', 7); picture(b, 'F', 12, 16, 9, ['kskkgk']); bench(b, 10, 12, 'east', 'bM', 7)
-    bench(b, 10, 14, 'south', '-P-f', 7); bench(b, 21, 13, 'south', 'K__K_KK' if l < 5 else 'KS_KSKK', 7); bench(b, 21, 20, 'west', 'KK' if l < 5 else 'KKKK', 7)
+    bench(b, 10, 14, 'south', '-P-f', 7); bench(b, 21, 13, 'south', 'KS_KSKK', 7); bench(b, 20, 20, 'west', 'KKK', 7)
+    bench(b, 10, 18, 'south', 'KKK', 7)
+    b.put(21, 7, 20, 'potted_fern')
+    if l >= 5:                                                             # third shelf on the tall stacks
+        for x, z in ((21, 13), (21, 16), (21, 18), (21, 19), (20, 20), (19, 20), (18, 20), (10, 18), (10, 19), (10, 20)): b.put(x, 9, z, 'bookshelf')
     b.box(17, 19, 7, 7, 15, 16, m.desk); b.put(18, 8, 15, 'lantern')
     for x in (17, 19): seat(b, x, 14, 'north', m, 'sit_in', 7); seat(b, x, 17, 'south', m, 'sit_in', 7)
     for x, z in ((11, 13), (11, 19), (18, 13), (18, 18), (14, 16)): b.put(x, 11, z, 'lantern[hanging=true]')
@@ -358,7 +371,7 @@ def enchanter(b, l, m):
     bench(b, 8, 4, 'south', 'r*s' if l < 4 else 'rs*r'); seat(b, 7, 4, 'west', m); seat(b, 7, 6, 'west', m)
     b.put(2, 1, zb, 'cartography_table')
     if l == 1: b.box(4, 6, 1, 1, zb, zb, m.desk); b.put(5, 2, zb, 'potted_fern')
-    if l >= 2: b.put(2, 1, 7, 'blockminecoloniesrack[facing=east]'); bench(b, 4, zb, 'east', 'KKK' if l < 5 else 'KKKKK')
+    if l >= 2: b.put(2, 1, 7, 'blockminecoloniesrack[facing=east]'); bench(b, 4, zb, 'east', 'KKK' if l < 5 else 'KKKK')
     if big: picture(b, 'E', 8, 4, 3, ['kgk'])
     if 3 <= l < 5: b.box(9, 9, 2, 3, 8, 9, m.glass)
     if l >= 4: b.put(2, 1, 8, 'blockminecoloniesrack[facing=east]'); b.put(2, 1, 9, 'barrel[facing=up]')
@@ -374,6 +387,8 @@ def enchanter(b, l, m):
     if l >= 4:                                                             # fenced yard with a generator
         fence_line(b, [(10, 4), (15, 4), (15, 12), (10, 12)], 'iron_bars'); b.box(15, 15, 1, 1, 4, 12, 'iron_bars'); gate(b, 11, 4); b.pad(10, 11, 0, 4, m.pad); b.pad(10, 15, 4, 12, m.pad)
         b.box(14, 14, 1, 2, 10, 11, 'yellow_concrete'); b.put(14, 3, 10, 'iron_trapdoor[half=bottom]'); b.put(14, 3, 11, 'polished_deepslate_wall'); vent(b, 8, 6, 11 if l == 4 else 12)
+    if l == 2: low_lamp(b, 15, 11)
+    if l >= 4: b.put(11, 2, 11, 'lantern')                                 # on the barrel
     if l >= 5: flood(b, 14, 2, 8, 'south')
 
 # ---------- cemetery
@@ -383,7 +398,7 @@ def graveyard(b, l, m):
     b.pad(1, 22, 10, back-1, 'grass_block'); b.pad(11, 12, 0, back-1, m.pad)
     # burial plots: the builder only reserves them, so each has a flush stone marker that stays the same at every level
     for r in range(l):
-        for x in (2, 4, 6, 8, 15, 17, 19, 21): b.put(x, 0, 11+2*r, 'smooth_stone'); b.put(x, 1, 11+2*r, 'blockminecoloniesnamedgrave[facing=north]')
+        for x in (1, 3, 5, 7, 9, 14, 16, 18, 20, 22): b.put(x, 0, 11+2*r, 'smooth_stone'); b.put(x, 1, 11+2*r, 'blockminecoloniesnamedgrave[facing=north]')
         for x in (1, 22): b.put(x, 1, 12+2*r, ('oxeye_daisy', 'azure_bluet')[r % 2])
     fence_line(b, [(10, 9), (0, 9), (0, back), (23, back), (23, 9), (13, 9)], wire)
     if big:
