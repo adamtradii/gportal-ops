@@ -1,5 +1,5 @@
 {
- "name": "garrison-4",
+ "name": "works-2",
  "base": {
   "world": 17804282442,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
@@ -9,8 +9,11 @@
  },
  "commands": [
   "function camp:start",
-  "run gtest.py why",
-  "function garrison:start",
+  "function greathall:start",
+  "function works:start",
+  "function works:start",
+  "colony",
+  "day 6000",
   "colony"
  ],
  "checks": [],
@@ -19,8 +22,8 @@
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "garrison_pack.zip",
-  "gtest.py"
+  "greathall_pack.zip",
+  "works_pack.zip"
  ],
- "sent": "2026-12-24 22:39:52"
+ "sent": "2026-12-24 22:42:16"
 }
