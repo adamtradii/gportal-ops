@@ -136,7 +136,9 @@ def write_building(pack_dir, pack_name, rel_dir, base_name, levels, building_typ
             raise ValueError('%s: the hut position holds %s, not a hut block' % (fname, hut_name))
         tes.append((anchor, hut_block_entity('%s%d' % (base_name, n), corner1, corner2, tags,
                                              HUT_TE_ID.get(hut_name, 'minecolonies:colonybuilding'))))
-        root = bpio.build(size, cells, tes, anchor, fname, required_mods, architects, fill=KEEP)
+        # the name tag is the base name without extension, as in every official blueprint (SchemFixerUtil keeps
+        # it equal to the hut's schematicName)
+        root = bpio.build(size, cells, tes, anchor, fname[:-len('.blueprint')], required_mods, architects, fill=KEEP)
         path = os.path.join(pack_dir, rel_dir, fname)
         bpio.write(path, root)
         infos[n] = {'path': rel_path, 'size': size, 'anchor': anchor, 'tags': tags,
@@ -160,6 +162,6 @@ def write_decoration(pack_dir, rel_dir, name, canvas, anchor=None, architects=('
     tes = [((p[0] - lo[0], p[1] - lo[1], p[2] - lo[2]), nbt) for p, nbt in canvas.tes.items()]
     os.makedirs(os.path.join(pack_dir, rel_dir), exist_ok=True)
     fname = name + '.blueprint'
-    root = bpio.build(size, cells, tes, anc, fname, required_mods, architects, fill=KEEP)
+    root = bpio.build(size, cells, tes, anc, fname[:-len('.blueprint')], required_mods, architects, fill=KEEP)
     bpio.write(os.path.join(pack_dir, rel_dir, fname), root)
     return {'path': (rel_dir + '/' if rel_dir else '') + fname, 'size': size, 'anchor': anc}

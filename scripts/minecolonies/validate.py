@@ -13,6 +13,7 @@ from collections import deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpio  # noqa: E402
 from canvas import Canvas, REG, AIR, KEEP, SOLID, FLUID, DIRS, HORIZ, OPP, CW, parse, fmt  # noqa: E402
+from export import HUT_TE_ID  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLACEHOLDER = {KEEP, SOLID, FLUID, 'structurize:blocktagsubstitution'}
@@ -86,17 +87,36 @@ class V:
             return 'full'
         if n == FLUID:
             return 'empty'
+        # citizens open wooden doors and gates themselves: a door cell is a way through, whatever its shape says
+        if n.endswith('_door') or n.endswith('_fence_gate') or n in ('minecolonies:gate_wood', 'minecolonies:gate_iron'):
+            return 'door'
+        if n.endswith('_trapdoor'):
+            return 'empty' if p.get('open') == 'true' else 'partial'
         i = info(n)
         c = i.get('collision', 'full')
         if c == 'varies':
-            if n.endswith('_door') or n.endswith('_fence_gate'):
-                return 'door'
-            if n.endswith('_trapdoor'):
-                return 'empty' if p.get('open') == 'true' else 'partial'
-            if n.endswith('_slab'):
-                return 'full' if p.get('type') == 'double' else 'partial'
             c = i.get('collision_default', 'partial')
+            ps = i.get('ps', {}).get('collision')
+            if ps:
+                c = ps.get(','.join('%s=%s' % (k, p[k]) for k in sorted(p)), c)
         return c
+
+
+def _sturdy_top(self, x, y, z):
+    """Does the block carry things that need a sturdy top face (doors, standing lanterns, rails)? From the game."""
+    n, p = self.st(x, y, z)
+    if n is None or n == AIR or n in PLACEHOLDER:
+        return n == SOLID
+    i = info(n)
+    ps = i.get('ps', {}).get('sturdy_top')
+    if ps:
+        key = ','.join('%s=%s' % (k, p[k]) for k in sorted(p))
+        if key in ps:
+            return bool(ps[key])
+    return bool(i.get('sturdy_top'))
+
+
+V.sturdy_top = _sturdy_top
 
 
 def check_structure(v):
@@ -126,11 +146,11 @@ def check_structure(v):
             v.err('tile_entities', 'tile entity outside the box', pos)
             continue
         n = v.name(*pos)
-        if n in (AIR,) or n in PLACEHOLDER:
+        if n in (AIR,) or (n in PLACEHOLDER and n != 'structurize:blocktagsubstitution'):
             v.err('tile_entities', 'tile entity %s on %s' % (t.get('id'), n), pos)
-    name = os.path.basename(v.rel)
+    name = os.path.basename(v.rel)[:-len('.blueprint')]
     if b.name != name:
-        v.warn('name', 'name tag %r != file name %r' % (b.name, name))
+        v.warn('name', 'name tag %r != file base name %r' % (b.name, name))
 
 
 def hut_tags(v):
@@ -163,8 +183,9 @@ def check_hut(v, expect_hut=True):
     if not is_hut:
         return
     te = v.te.get(tuple(b.anchor))
-    if te is None or str(te.get('id')) != 'minecolonies:colonybuilding':
-        v.err('hut', 'hut block has no minecolonies:colonybuilding block entity', b.anchor)
+    want_id = HUT_TE_ID.get(n, 'minecolonies:colonybuilding')
+    if te is None or str(te.get('id')) != want_id:
+        v.err('hut', 'hut block has no %s block entity (found %s)' % (want_id, te.get('id') if te else None), b.anchor)
         return
     dp = te.get('blueprintDataProvider')
     if dp is None:
@@ -196,7 +217,7 @@ def check_multiblock(v):
             on, op = v.st(x, oy, z)
             if on != n or op.get('half') == p['half'] or op.get('facing') != p['facing'] or op.get('hinge') != p['hinge']:
                 v.err('door', 'door half without matching partner (%s)' % p['half'], pos)
-            if p['half'] == 'lower' and v.collision(x, y - 1, z) not in ('full', 'unknown'):
+            if p['half'] == 'lower' and v.collision(x, y - 1, z) not in ('full', 'unknown') and not v.sturdy_top(x, y - 1, z):
                 v.err('door', 'door stands on %s' % v.name(x, y - 1, z), pos)
         elif n.endswith('_bed') and 'part' in p:
             dx, dy, dz = DIRS[p['facing']]
@@ -226,10 +247,14 @@ def check_support(v):
         if n == AIR or n in PLACEHOLDER:
             continue
         below = v.collision(x, y - 1, z) if y > 0 else 'unknown'
-        if any(short.endswith(s) for s in ATTACH_BACK) and 'facing' in p and p['facing'] in OPP:
+        if short.endswith('_banner'):
+            v.warn('banner', 'banners never count as built (the builder re-processes them on every pass): prefer wool '
+                             'or concrete for flags', pos)
+        elif any(short.endswith(s) for s in ATTACH_BACK) and 'facing' in p and p['facing'] in OPP:
             dx, dy, dz = DIRS[OPP[p['facing']]]
             c = v.collision(x + dx, y, z + dz)
-            if c not in ('full', 'unknown'):
+            ok = ('full', 'partial', 'door', 'unknown') if short.endswith('_sign') else ('full', 'unknown')
+            if c not in ok:
                 v.err('support', '%s has no solid block behind it (%s)' % (short, v.name(x + dx, y, z + dz)), pos)
         elif short.endswith('_button') or short == 'lever':
             face = p.get('face', 'wall')
@@ -391,9 +416,23 @@ def check_walk(v):
                    'minecraft:smoker', 'minecraft:blast_furnace', 'minecraft:brewing_stand', 'minecolonies:barrel_block') \
                 or (n.startswith('minecolonies:blockhut') and pos != tuple(b.anchor)):
             need.append((pos, n.split(':')[1]))
+    def in_reach(pos):
+        """A citizen works a rack or furnace from a standing cell beside it: next to it, feet up to 3 below it (racks
+        stacked to the ceiling are fine) or 1 above."""
+        x, y, z = pos
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for dy in (-3, -2, -1, 0, 1):
+                    if (x + dx, y + dy, z + dz) in seen:
+                        return True
+        return False
+
     for pos, what in need:
-        if not near(pos):
-            v.err('walk', '%s cannot be reached on foot' % what, pos)
+        if what == 'bed':
+            if not near(pos):
+                v.err('walk', 'bed cannot be reached on foot', pos)
+        elif not in_reach(pos):
+            (v.warn if what in ('barrel', 'chest') else v.err)('walk', '%s cannot be reached on foot' % what, pos)
     for tag, poss in tags.items():
         if tag in ('sit', 'sit_in', 'sit_out', 'stand_in', 'stand_out', 'work', 'leisure', 'knight', 'archer', 'gate'):
             for pos in poss:
@@ -442,6 +481,20 @@ def check_light(v):
     seen = getattr(v, 'reachable', None)
     if not seen:
         return
+
+    def roofed(x, y, z):
+        return any(v.name(x, yy, z) not in (None, AIR) and v.name(x, yy, z) not in PLACEHOLDER for yy in range(y + 2, sy))
+
+    def under_eaves(x, y, z):
+        """A roofed cell that touches (also diagonally) a walkable cell under the open sky: the strip under a roof
+        overhang outside the walls. It is as dark as the apron beside it, not a dark room."""
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                q = (x + dx, y, z + dz)
+                if (dx or dz) and (not v.inside(*q) or (q in seen and not roofed(*q))):
+                    return True
+        return False
+
     dark_in, dark_out = [], []
     for (x, y, z) in seen:
         n = v.name(x, y, z)
@@ -452,9 +505,7 @@ def check_light(v):
             continue  # mobs need a full top surface
         if light.get((x, y, z), 0) > 0:
             continue
-        roofed = any(v.name(x, yy, z) not in (None, AIR) and v.name(x, yy, z) not in PLACEHOLDER
-                     for yy in range(y + 2, sy))
-        (dark_in if roofed else dark_out).append((x, y, z))
+        (dark_in if roofed(x, y, z) and not under_eaves(x, y, z) else dark_out).append((x, y, z))
     if dark_in:
         v.err('light', '%d indoor floor cells have block light 0 (mobs can spawn), e.g. %r' % (len(dark_in), sorted(dark_in)[:4]))
     if dark_out:
