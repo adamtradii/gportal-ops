@@ -116,6 +116,24 @@ def cramped(s):
         for c in ((x, y, z), (x, y-1, z)):
             if stand(*c) and not fits(*c) and any(stand(c[0]+dx, c[1]+dy, c[2]+dz) and fits(c[0]+dx, c[1]+dy, c[2]+dz) for dx, dz in N4.values() for dy in (0, 1, -1)): out.append(c)
     return out
+MEASURED = {'agriculture/husbandry/stable': {(3, 2, 4), (5, 2, 6)}}        # doors in reach of each other, at a right angle: nobody stuck in 3,702 walks on the
+                                                                           # test server, 2,834 of them turned so that the second door stays in reach (R180, MIR_R90)
+def waits(s):
+    """rule 18: gates and doors with another one in reach of whoever waits in front of them. The mod opens one of them at a time, by chance; if the right one
+    stays shut too long he is moved on and slides off beside it. His middle waits .425 from the middle of a gate's cell, where full blocks beside the gate hold
+    him, but .8 from that of a door on the side its leaf hangs on, in front of the wall. Reach is 2.24 to one corner of the other cell; which one it is turns
+    with the building, so the nearest counts"""
+    P = {c: s.at(*c) for c in s.find(lambda k, p: k.endswith('_fence_gate') or k.endswith('_door') and not k.startswith('iron') and p['half'] == 'lower')}; out = []
+    isgate = lambda c: P[c][0].endswith('gate'); fine = MEASURED.get(s.path.rstrip('12345'), ())
+    for c, (n, p) in P.items():
+        x, y, z = c; dx, dz = N4[p['facing']]; r = .425 if isgate(c) else .8; ends = [(x+dz, y, z+dx), (x-dz, y, z-dx)]
+        pair = [q for q in ends if q in P and isgate(q) == isgate(c) and P[q][1]['facing'] in (p['facing'], OPP[p['facing']])]
+        for o in P:
+            if o == c or c in fine and o in fine or o in pair and not isgate(c): continue                       # the two leaves of a double door: 0 of 848 walks
+            d = (-1,) if isgate(o) and not isgate(c) else (-1, 1)                                               # two doors: 3 free cells, whichever way they open
+            if min((abs(x-o[0]+i*dx*r)-.5)**2+(abs(z-o[2]+i*dz*r)-.5)**2 for i in d)+(y-o[1])**2 > 5: continue
+            if not isgate(c) or any(q not in pair and not solid(s.at(*q)) for q in ends): out.append((c, o)); break
+    return out
 def check(s):
     out = []; bad = lambda m: out.append(m); hut = s.at(*s.a)[0]; hk = hut.split(':')[1]; m = re.match(r'(.*?)(\d)?$', s.path); l = int(m.group(2) or 0)
     for n, p in s.pal:
@@ -171,6 +189,9 @@ def check(s):
         if c: bad(f'{len(c)} places people only get into where chains can be climbed, as on the server, e.g. {c[:3]} (rule 17): they get caught there')
     c = modwalk.traps(w, paths)
     if c: bad(f'{len(c)} steps too high for a body that the mod takes for a way, e.g. from {c[0][0]} on {s.k((c[0][0][0], c[0][0][1]-1, c[0][0][2]))} up to {c[0][1]}')
+    for c, o in waits(s):
+        if s.k(c).endswith('gate'): bad(f'gate {c} with {s.k(o)} {o} in reach of whoever waits at it: he slides off beside it, so it needs a full block at both ends (rule 18)')
+        else: bad(f'door {c} with {s.k(o)} {o} in reach of whoever waits at it (rule 18): move one of them, 3 free cells between two doors in one line')
     # floating pieces: every block must connect to the ground through neighbours
     solidset = {c for c in s.find(lambda k, p: k not in ('air', 'blocksubstitution', 'blockfluidsubstitution', 'water', 'blocktagsubstitution'))}
     Q = collections.deque(c for c in solidset if c[1] <= s.g); seen = set(Q)

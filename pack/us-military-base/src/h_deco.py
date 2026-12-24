@@ -178,7 +178,9 @@ def hangar(b):
     for x in (7, 19, 31):                                                # flush floor lights: the roof lamps are too high to keep the floor lit
         for z in (5, 17, 29, 41): b.put(x, 0, z, 'glowstone')
 @deco(A+'control_tower', 16, 16, 36, None, 1, False)
-def ctower(b): lift(b, 91, 106, 76, 91, lambda x, y, z: y >= 28 and z in (6, 7)); b.put(8, 1, 9, AIR); radar(b, 8, 28, 7, 4); plaque(b, 1, 0)
+def ctower(b):
+    lift(b, 91, 106, 76, 91, lambda x, y, z: y >= 28 and z in (6, 7)); b.put(8, 1, 9, AIR); b.box(8, 8, 1, 2, 4, 4, AIR)        # no rung at the foot (rule 11), no second door behind the first (rule 18)
+    radar(b, 8, 28, 7, 4); plaque(b, 1, 0)
 @deco(A+'fuel_depot', 24, 24, 11, None, 1, False)
 def fuel(b):
     """four tanks inside a spill wall, joined by a pipe with red valves"""

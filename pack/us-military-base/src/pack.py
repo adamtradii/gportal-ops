@@ -2,7 +2,7 @@
 its folder blueprints/ goes into the game or server folder as it is; the test town and the testing guide lie beside it."""
 import json, os, shutil, sys, zipfile
 from paths import HOME, OUT, ASSETS, DIST
-SRC = OUT; DST = DIST+'/US Military Base'; VERSION = '3'      # raise VERSION for every release, players only download again when it changes
+SRC = OUT; DST = DIST+'/US Military Base'; VERSION = '4'      # raise VERSION for every release, players only download again when it changes
 META = {'icon': 'military_base.png', 'name': 'US Military Base', 'authors': ['US Military Base crew'],   # neutral on purpose: this repository is public
         'desc': 'A working airbase: green arched hangars, barracks huts, dark deepslate trim, concrete pads and floodlights. Every lot is a multiple of 8 blocks, so huts, roads and fences line up.',
         'mods': ['structurize', 'minecolonies'], 'version': VERSION, 'pack-format': '1'}

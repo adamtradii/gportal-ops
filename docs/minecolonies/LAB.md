@@ -44,17 +44,14 @@ After that a real game client with MineColonies only. Not covered by any of this
 | School swings, fishing nets | **only on the complete server pack:** colonists could climb the chains and get caught at their end (found by the script check, nobody was seen hanging there) | the mod HopoBetterMineshaft makes chains climbable, and colonists climb once vines are researched. Now iron bars |
 | Alchemist, Stable, Combat Academy 1 | a builder on top of the tank or wall he was raising went away for material and could not get back up | a slab or a bed right beside it: 1.5 blocks up. Whole blocks and a locker there now |
 | Miner | now and then the miner slid off the ladder and needed a minute instead of ten seconds | the ladder stood free. Now it has walls on both sides |
+| Beekeeper, Rabbit Hutch and Stable, Cowhand's Hut 3 to 5, Tavern, control tower | now and then a builder or colonist stood beside a fence gate or a door until the evening. Worst at the gate of the bees: 9 of 70 upgrades from level 3 to 4 | two gates or doors close together. The mod opens one of them at a time, by chance, and after 6 seconds it skips a step of his way, so he slides off beside the gate. Now such a gate has a full block at both ends, the two bedroom doors of the Tavern are not opposite each other any more, and the control tower has one door instead of two. After that 7,936 walks through the gates and doors of 9 of these 22 files, and 40 levels built by hired builders: nobody stuck. `src/check.py` finds such places |
 | 11 families | builders would replace the same blocks at every visit | walls beside stairs, note blocks, leaves and scarecrows saved in a state the game corrects |
 
 ## What is left
-Four places where a hired builder can stand still for good. All four are rare, the cause is the mod, and the way out is the hut window, *Recall Worker*:
+Two places where a hired builder can stand still for good. Both are rare, the cause is the mod, and the way out is the hut window, *Recall Worker*:
 - **Gatehouse 2**, while the iron gate goes in row by row: if he comes back from outside in exactly that moment, he waits in front of the lower half. Seen in one of eight directions in the
   dry run; hired builders finished it every time.
 - **Courier's Hut 1**, the way back into the pit under the hut block while its first three blocks are set: one of eight directions.
-- **Rabbit Hutch 1**, the gate of the run: the mod opens a fence gate only after a pause, now and then he gives up first. 1 of 10 tries.
-- **The gate of an animal pen, in any building of any pack.** Seen once with a hired builder, Beekeeper 3 to 4. The mod opens a gate and shuts it again at random until he is through. If that
-  takes more than 5 seconds it skips the next step of his way, he slides along the fence, and within 3 blocks of his goal the mod no longer looks after him. The dry run did not
-  look at fence gates, so there is no rate yet; it is being measured, and a cure is being tried.
 
 And one that only costs time, in any building of any pack: a builder works from the top of the wall he is raising, goes away for material and finds no way back up.
 He then stands beside the wall until the mod puts him back in his place, mostly after 1 to 2.5 minutes, after 3.5 at the latest (583 such walks, all arrived but one, and
