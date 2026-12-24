@@ -47,3 +47,54 @@ Started 2026-12-24 08:00 UTC. Brief: harden + prove $S/terra/airbase_terrain.zip
   y 35 only 31 blocks away -> rim cone slope 2 per block (1:1 would leave a 2-block apron).
 - gen2.py structure (v2, 08:30): classes -> CEIL map (protected top per column, with margins) -> surface H (lead's model + general boundary + cone clip)
   -> build_plan (A codes) -> iterate dropping columns (clearance, rim hazards) -> boxes -> commands -> functions (start/wait/pN/tpl/post/vN/fin).
+
+# RESTART 2026-12-24 09:00 UTC (new helper "pack"; decisions D1..D10 of the restart brief override the older lines above)
+## State (keep current)
+- 09:05 committed the predecessor's mid-rework generator + notes as a checkpoint (feat/airbase-terrain ae983ca, pushed).
+- 09:55 gen2.py REWRITTEN and complete (predecessor's version kept as gen2_pred.py). `cd $S/terra && python3 gen2.py` (22 s) writes
+  airbase_terrain.zip, plan2.npz, placement.json, gen_report.json. No lab cycle run yet with it.
+## Design of gen2.py (v3)
+- Mask = box columns (x -1162..-938, z 4570..5104) + the listed road cells in the yard strip x -1168..-1163. Hill corridor gone.
+  Hard asserts: nothing at x <= -1169, nothing in the pad box, strip = only road cells + the 10 listed support blocks, nearest
+  changed column 29 blocks from a tunnel box (assert > 8).
+- Road = routes.json option "yard" (454 cells, 438 columns, 66 in the strip): cells placed by `fill <cell> <block> replace #terra:old`,
+  6 cells of air above each (natural blocks only), support under them (strip: only support_needed). Kerbs get a flush VERGE (ground at the
+  road's own block level, a bottom slab counts half a block lower; next to the yard it steps down to the yard level), then 1:1 banks.
+  The 8-block freeze strip beside the pad (x -1162..-1157, z 4837..4880, 264 columns) is opened only within 3 columns of the road for
+  those banks (lead agreed 09:35).
+- Template = pre-rotated structure (lead decision 09:30): $S/template/final/placement.json, proof IDENTICAL, sha256 checked by the generator;
+  `place template terra:military_airbase_rot -1132 69 4600 none`; retried up to 15 times (40 t apart) until a probe block stands; skipped
+  when the probe already stands (a second run never re-places it). Fallback (original + clockwise_90 + far forceload): `--template none`.
+- Footprint rule (lead decision 09:40): every cell at y >= 69 in a footprint column is air before the place step (slab grass/dirt, floating
+  ore bits, 48 ruin cells + 1 pumpkin lantern by exact cells); outside the footprint a flat apron at y 69 for 4 columns.
+- Protection: explicit natural whitelist tags (old / open / lplant / loose) built from the ids present in the cells that change;
+  junk = exact cells only (ruin pieces at y 69..72: spruce_stairs 41, oak_planks 3, dark_oak_fence 3, oak_fence 1; carved pumpkins 3).
+  Nothing else non-natural is ever replaced (fills are `replace #terra:<tag>`). Trees / leaf piles / wild crops / reed count as
+  natural vegetation: no freeze, never replaced (none stands inside the box).
+- Ruin: proven world-generated (identical block for block in seed-regenerated terrain $S/terra/x/pristine.*: planks 23/23, stairs 41/41,
+  smokers 2/2, cutting boards 2/2 ...). Its buried part (y <= 68, incl. 2 smokers, 2 cutting boards, the lootr item frame) is NOT touched.
+- Simulation before writing (simulate()): final block classes of mask + ring; hazards seen from each changed cell: water beside open
+  air, loose sand/gravel beside a change, plant on a changed block, mushroom beside a change, lichen losing its wall, lava beside new
+  water/air, water plant losing its footing. Remedies: plug (stone), stone for loose gravel (5 cells), plant removed first (5 cells);
+  at the rim: a slab column stops its cut at the sensitive level (4 columns) or the column is left alone (2 columns).
+- Order of the run: start (forceload chunk by chunk, remembering which ones it marked) -> wait (all 525 chunks loaded) -> a0 (junk,
+  plants, loose gravel) -> b* (everything that becomes solid: core under new land) -> c* (per 32 x 32 tile: clear, water, soil, sand /
+  gravel on a stone foot, grass) -> road -> bio* -> tpl -> post (12 megatorches, only into air) -> v* (trees, grass; once per world)
+  -> fin (self-check `say`, done marker, release only the chunks it marked). 3 ticks between functions; budget 40,000 changed
+  cells per function.
+- Numbers of the current plan: edit 120,288 columns; 921k changed cells; 28,778 commands in 93 functions; 258 trees, 261 grass patches,
+  45 sea plants; steps > 3 between edited columns 0 (max 3); rim: mean 1.4, 44 of 1,560 pairs over 3 (steep natural shore NW and S, the
+  natural cave mouth at x -1163 z 4740 = 35, pit north of the yard causeway).
+## Facts found (new)
+- The box holds NO tree parts and only 4 land-plant ids (short_grass, BOP barley, toadstool, sprout); the old pack left kelp / sea grass
+  embedded in the slab's stone and pumpkins in its dirt.
+- Pumpkin lanterns are world-generated: 12 of 12 carved pumpkins and 2 of 2 jack o lanterns of the box that lie in pristine-covered
+  columns are at the same place in the seed-regenerated terrain (feature randomness differs slightly elsewhere: 46 of 58 window-wide).
+- A NEW addition is coming (lead 09:45): base door + door road; routes.json will gain options.door / options.combined (+ keep_clear
+  boxes). Until options.combined exists use "yard"; x -1162..-1139, z 4776..4850 is provisional.
+## for verify (what the suite should know; I do not edit the suite)
+- plan2.npz keys: H (top solid block y per column; road full cell = its y, bottom slab = y - 1 (its support), lamp = base y; footprint 68),
+  edit, F, box, N0, freeze, road (road columns incl. kerbs and lamps), lamp, verge, bank, same, changed, lowest; RH = surface height of
+  road cells (y + 1, or y + 0.5 on a bottom slab; 0 elsewhere); dr = 0 on road cells, > 4 elsewhere (the old centre-line meaning is gone).
+- Junk tag ids are only changed at exact cells (51): ruin pieces at y >= 69 inside the footprint and 3 carved pumpkins.
+- Embedded sea plants / pumpkins below the surface inside the old slab are left as they are (below N0, not hollows of this pack).
