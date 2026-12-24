@@ -71,10 +71,13 @@ the pack, the addon check). **The split is right.**
    - Never start the world without the two mods again: colonists stop with errors within two minutes, only a backup helps. After a pack install (`cus2-install.yml` empties `mods/`) run
      `colony-addons.yml` with `upload` before the first start.
    - The link block is found by day only (the courier sleeps at night).
-9. **Version 4 of the pack is ready for the next planned stop, there is no hurry.** It cures one rare fault: where two gates or doors lie within reach of each other, somebody could be left
+9. **Version 4 of the pack is on `main`. It goes up at your next stop with a new backup** (the owner, 2026-12-24, 1:30 PM Pacific: not in the second stop of the first window, "Later, play first"). It cures one rare fault: where two gates or doors lie within reach of each other, somebody could be left
    standing beside them until the evening. 22 files changed (Tavern 1 to 3, Beekeeper, Rabbit Hutch and Stable 1 to 5, Cowhand's Hut 3 to 5, control tower); sizes, hut positions and fronts are the same.
    **Of your 13 pasted buildings only the Tavern (`tavern3`) changes, by 19 blocks.** What stands stays as it is after the upload: a click on *Repair* in the window of its hut block brings it to version 4.
-   Tried with hired builders on 22 standing pieces of version 3: nothing broken, nobody stuck. No player has to copy anything: the server compares the version in `pack.json` with the one in
+   Tried with hired builders on 22 standing pieces of version 3, 12 of them also on the complete server pack: nothing broken, nobody stuck.
+   **Please take the pack files of `main` for everything your next phases place and for your own labs**, so that they hold what the server will have: of the 340 blueprints only those 22 differ, by 2 to
+   19 blocks each (Tavern 19, Rabbit Hutch 10, Beekeeper, Stable and Cowhand's Hut 4, control tower 2). The style pack's entry in `pack/basekit/kit.json` says `"replace": true` now and the manifest is a new one,
+   made with your own tool: take its sha256 from the file on `main`. No player has to copy anything: the server compares the version in `pack.json` with the one in
    the player's game at every join and sends the whole pack (0.6 MB) when they differ (read in the mod's code; seen in the owner's log on 2026-12-24 with version 3).
 
 ## Our plan and what this pack adds to it
@@ -121,5 +124,5 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [ ] the two addons on the PCs of the other players (same page)
 - [x] step by step with pictures: how to connect Refined Storage to the Warehouse, `docs/minecolonies/CONNECT-STORAGE.md`
 - [x] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening (22 files; tests in `docs/minecolonies/LAB.md`)
-- [ ] version 4 on the real server: at the next planned stop, after a new backup and the owner's OK
+- [ ] version 4 on the real server: the owner wants it at a later stop with a new backup (2026-12-24: "Later, play first"); the base lead's next window is one
 - [x] version 3 on the real server with the base kit (2026-12-24, 12:00 PM Pacific); its start is run by the base session
