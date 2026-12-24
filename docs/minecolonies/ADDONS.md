@@ -2,7 +2,8 @@
 
 With these two mods the couriers of a MineColonies colony fetch what builders and craftsmen ask for out of a Refined Storage network, the network crafts what is missing, and
 what the colony makes is stored in it.
-Owner decision 2026-12-24: **yes, "Today, with the base"**. Research, tests and known problems: `R3-compat-addons.md`.
+Owner decision 2026-12-24: **yes, "Today, with the base"**. **On the server since 2026-12-24, 12:05 PM Pacific** (run 51658343803 of the workflow below, both files read back and identical;
+the base kit had gone up five minutes before, in the same stop). Research, tests and known problems: `R3-compat-addons.md`.
 
 | file (exactly this one) | bytes | page |
 |---|---|---|
@@ -17,7 +18,10 @@ Owner decision 2026-12-24: **yes, "Today, with the base"**. Research, tests and 
 3. Put both files in there, as they are (do not unpack them). Start the game.
 4. In the CurseForge app never press **Update** on these two.
 
-Without both files nobody gets into the server any more, and with other versions neither.
+Without both files nobody gets into the server any more, and with other versions neither. The server looks normal in the list. After **Join Server** the game shows (seen in a real client):
+1. "Connection Lost" with a table: *Channel of mod "Compatibility addon for MineColonies" failed to connect: This channel is missing on the client side, but required on the server!*, and the same for
+   "Tweaks addon for MineColonies".
+2. After **Back to Server List** a second screen: "Incompatible client! Please use NeoForge 21.1.268". **That one is misleading.** The cure is the two files above, not another NeoForge.
 
 ## The server (lead)
 Workflow **Colony add-on mods** (`.github/workflows/colony-addons.yml`), three modes:
@@ -43,4 +47,7 @@ After the start the log must show `Done (` and no error that names `minecolonies
 ## Known problems
 - Do not teach recipes to the **Chef's cutting board**: with the mod Polymorph in the pack that screen crashes the game (addon issue #208).
 - A line in the game says that MineColonies gives no support while these addons are installed. That is normal.
-- Taking the mods out later loses their blocks. Way back: the backup from before.
+- **Leave the two mods in.** A test server that was started without them after it had run with them: the link block was gone, 10 colonists stopped with errors within two minutes, 5 of their orders
+  could not be read any more. Way back: only the backup from before.
+- The button *Refresh* on the Warehouse page "Network Storage" finds the link block only by day. At night the courier is in bed and nothing happens. By day it takes a second; without the button the
+  Warehouse finds the block by itself within two or three minutes.
