@@ -43,7 +43,7 @@ ap.add_argument('--template', default=S + 'template/final/placement.json',
 ap.add_argument('--removed-entities', default='offroad:borehead_contraption_entity',
                 help='entity ids (comma separated) that are removed before the run (the owner kills the floating wheels first): no freeze zone')
 ap.add_argument('--veg', default=S + 'terra/veg.pkl.gz', help='natural vegetation of the two world copies (veg_source.py)')
-ap.add_argument('--rim-tint', default='no', help='yes = also set the biome of the 4 x 4 cells that straddle the edge of the mask (biome values only, no block)')
+ap.add_argument('--rim-tint', default='yes', help='yes = the 4 x 4 biome cells that straddle the edge of the mask get their natural value back (biome values only, no block; lead 2026-12-24)')
 ap.add_argument('--preview', default='', help='stop after the surface model and save H, coast, D to this .npz (for looking at the terrain only)')
 ap.add_argument('--yard-strip-ok', default='true', help='road cells at x -1168..-1163 (the yard strip) are allowed (owner: "Road to my yard")')
 ap.add_argument('--out', default=S + 'terra')
@@ -901,9 +901,10 @@ for (cy_, cz_, blk), xs in sorted(by.items(), key=lambda q: (q[0][0], q[0][1], q
         prev = v
 stat['road cells'] = len(road_cmds)
 # 4. biomes: values only, no block.  They decide the colour of grass, leaves and water in the game.  The earlier grassland pack had set the whole
-#    slab to plains (y 60..143), so today the golden autumn grass of the pumpkin patch and the aspen glade ends in a straight green line.  The new
-#    land gets the natural biome of the place back (still stored in the copy above y 144), carried on where there was sea; near the base it
-#    changes to plains along a wavy line.
+#    slab to plains (y 56..135, x -1164..-985, z 4568..5107), so today the golden autumn grass of the pumpkin patch and the aspen glade ends in a
+#    straight green line.  The new land gets the natural biome of the place back (still stored in the copy above y 136 and below y 56), carried on
+#    where there was sea; near the base it changes to plains along a wavy line.  The cells that straddle the edge of the mask (columns x -1164 and
+#    -1163, rows z 4568, 4569 and 5105..5107 lie outside) hold plains from the same earlier pack: they get exactly their own natural value back.
 BMP = VEG['biome']; BN = BMP['names']
 CX0_, CZ0_ = -1164, 4568                              # origin of the first 4 x 4 cell that touches the mask
 CNX, CNZ = (GX1 - CX0_) // 4 + 1, (GZ1 - CZ0_) // 4 + 1
@@ -937,9 +938,10 @@ bsoll = np.where(c_h < 61, np.where(np.isin(bnat, [BN.index(n_) for n_ in OCEANS
 whole = c_n == 16                                     # cells that lie completely inside the mask
 rimcell = (c_n > 0) & ~whole
 RIM_TINT = str(args.rim_tint).lower() in ('1', 'true', 'yes')
-bsoll = np.where(whole, bsoll, np.where(RIM_TINT & rimcell, bnat, btoday))      # straddling cells: the natural value (switch) or left as they are
+rimset = rimcell & (btoday == b_plain) & (bnat != b_plain)      # plains today, something else stored above and below in the same column
+bsoll = np.where(whole, bsoll, np.where(RIM_TINT & rimset, bnat, btoday))       # straddling cells: the natural value (switch) or left as they are
 bio_cmds = []
-BIO_Y = (44, 143)
+BIO_Y = (56, 135)                                     # exactly the heights where the earlier pack stored plains
 _cxb, _czb = (np.arange(CNX) * 4 + CX0_) >> 4, (np.arange(CNZ) * 4 + CZ0_) >> 4
 for czv in np.unique(_czb):                           # one command per chunk and biome: every chunk is re-written (and sent to players) as rarely as possible
     for cxv in np.unique(_cxb):
@@ -1408,8 +1410,12 @@ if rot == 'none':
     sz_ = json.load(open(args.template))['template']['size'] if 'size' in json.load(open(args.template)).get('template', {}) else [A3.shape[1], A3.shape[0], A3.shape[2]]
     need_ = {(cx_, cz_) for cx_ in range(tpl['pos'][0] >> 4, ((tpl['pos'][0] + sz_[0]) >> 4) + 1) for cz_ in range(tpl['pos'][2] >> 4, ((tpl['pos'][2] + sz_[2]) >> 4) + 1)}
     assert need_ <= set(chunks), ('chunks the place command asks for are not force-loaded', sorted(need_ - set(chunks))[:10])
+# the two walls of 48 floating rock-cutting wheels each (left over from a machine): the owner wants them gone, the run removes them itself (lead, 2026-12-24).
+# Entities only, no block; the boxes hold nothing else of this type.
+WHEELBOX = ('x=-1197,y=70,z=4843,dx=2,dy=32,dz=29', 'x=-1161,y=70,z=4843,dx=2,dy=32,dz=29')
+chunks = sorted(set(chunks) | {(cx_, cz_) for cx_ in (-1197 >> 4, -1161 >> 4) for cz_ in range(4843 >> 4, (4843 + 29 >> 4) + 1)})
 holder = lambda c: 'c_%d_%d' % c
-VER = hashlib.sha1(('\n'.join(allfill + [place_cmd] + torch_cmds + vegfill)).encode()).hexdigest()[:10]
+VER = '@VER@'                                         # filled in when every function is written: a hash over all functions, all lists and the airbase file
 fn = {}
 
 # ---- where animals and people may be: the whole work area, and the road cells in the yard strip
@@ -1418,8 +1424,8 @@ BOXES = ['x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (BX, AY0, GZ, GX1 - BX, AY1 - AY0,
 _rs = [(c_[0], c_[2]) for c_ in ROAD if c_[0] < BX]
 if _rs: BOXES.append('x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (min(q[0] for q in _rs), 66, min(q[1] for q in _rs), BX - 1 - min(q[0] for q in _rs), 10, max(q[1] for q in _rs) - min(q[1] for q in _rs)))
 ANIMALS = ['minecraft:' + k_ for k_ in ('allay armadillo bee camel cat chicken cow donkey fox frog goat horse llama mooshroom mule ocelot panda parrot pig polar_bear rabbit sheep '
-           'skeleton_horse sniffer trader_llama turtle wandering_trader wolf zombie_horse').split()] + ['livingthings:' + k_ for k_ in ('crab elephant flamingo giraffe koala lion monkey '
-           'ostrich owl peacock penguin raccoon snail shroomie shroomie_brown shroomie_red baby_ender_dragon').split()] + ['aquaculture:arrau_turtle', 'aquaculture:box_turtle',
+           'skeleton_horse sniffer trader_llama turtle wandering_trader wolf zombie_horse bat').split()] + ['goblintraders:goblin_trader', 'goblintraders:vein_goblin_trader'] + ['livingthings:' + k_ for k_ in ('crab elephant flamingo giraffe koala lion monkey '
+           'ostrich owl peacock penguin raccoon snail shroomie baby_ender_dragon').split()] + ['aquaculture:arrau_turtle', 'aquaculture:box_turtle',
            'aquaculture:starshell_turtle', 'ars_nouveau:starbuncle', 'ars_nouveau:drygmy', 'ars_nouveau:whirlisprig', 'ars_nouveau:alakarkinos', 'ars_nouveau:gift_starby',
            'ars_nouveau:blazing_weald_walker', 'ars_nouveau:cascading_weald_walker', 'ars_nouveau:flourishing_weald_walker', 'ars_nouveau:vexing_weald_walker',
            'ars_elemental:flashing_weald_walker', 'ars_elemental:flashjack_entity', 'waddles:adelie_penguin']
@@ -1471,11 +1477,12 @@ for b_ in BOXES:
     for (x_, y_, z_) in SEASPOTS:
         fn['move'].append('execute if block %d %d %d minecraft:water run tp @e[type=#%s,%s,limit=3] %.1f %d %.1f' % (x_, y_, z_, T('fish'), b_, x_ + .5, y_, z_ + .5))
 # a list of what belongs to somebody: named, tame, saddled, trusted or led animals, and everything in KEEP
-fn['own'] = ['execute if data entity @s Owner run return run function ' + T('ownsay'), 'execute if data entity @s {Tame:1b} run return run function ' + T('ownsay'),
+# (the game itself calls every camel tame: Camel.isTamed() is always true; the mod Villager Names gives every trader a name and marks it with the tag villagernames.named)
+fn['own'] = ['execute if data entity @s Owner run return run function ' + T('ownsay'), 'execute if entity @s[type=!minecraft:camel] if data entity @s {Tame:1b} run return run function ' + T('ownsay'),
              'execute if data entity @s {tamed:1b} run return run function ' + T('ownsay'), 'execute if data entity @s Trusted[0] run return run function ' + T('ownsay'),
              'execute if data entity @s SaddleItem run return run function ' + T('ownsay'), 'execute if data entity @s {Saddle:1b} run return run function ' + T('ownsay'),
              'execute if entity @s[type=!minecraft:trader_llama] if data entity @s leash run return run function ' + T('ownsay'),
-             'execute if entity @s[type=!#%s] if data entity @s CustomName run return run function %s' % (T('selfnamed'), T('ownsay'))]
+             'execute if entity @s[type=!#%s,tag=!villagernames.named] if data entity @s CustomName run return run function %s' % (T('selfnamed'), T('ownsay'))]
 fn['ownsay'] = ['scoreboard players add own %s 1' % OBJ] + ['execute store result storage %s at.%s int 1 run data get entity @s Pos[%d]' % (STO, 'xyz'[i], i) for i in range(3)] + [
     'function %s with storage %s at' % (T('ownline'), STO)]
 fn['ownline'] = ['$say [Airbase] In the work area: @s at $(x) $(y) $(z)']
@@ -1495,7 +1502,7 @@ EN['start'] = [
     'scoreboard players set tplok %s 0' % OBJ, 'scoreboard players set tpltry %s 0' % OBJ, 'scoreboard players set fix %s 0' % OBJ, 'scoreboard players set full %s 0' % OBJ,
     'say [Airbase] Started (pack %s). Loading the area; this takes about half a minute. Please stay out of the work area until the Done message.' % VER,
     'schedule function %s 1t replace' % T('tick')]
-EN['reset'] = ['function ' + T('stop'), 'data remove storage %s done' % STO,
+EN['reset'] = ['execute in minecraft:overworld run function ' + T('stop'), 'data remove storage %s done' % STO,
                'say [Airbase] Reset. /function terra:start checks everything again; finished terrain, trees and grass are not laid twice.']
 # ---- the steps
 order_f = sorted(chunks, key=lambda c: (max(abs(c[0] - ((WE - 8) >> 4)), abs(c[1] - (4843 >> 4))), c))       # outward from the gate
@@ -1503,7 +1510,8 @@ LOAD_BATCH = 16
 seq = []                                              # (function, ticks until the next step)
 for i in range(0, len(order_f), LOAD_BATCH):
     k_ = 'l%d' % (i // LOAD_BATCH)
-    fn[k_] = ['execute store success score %s %s run forceload add %d %d' % (holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in order_f[i:i + LOAD_BATCH]]; seq.append((k_, 8))
+    # 1 = this pack forced the chunk (and releases it); a chunk that somebody else had forced before answers 0 and is left alone; a 1 is never overwritten
+    fn[k_] = ['execute unless score %s %s matches 1 store success score %s %s run forceload add %d %d' % (holder(c), OBJ_FL, holder(c), OBJ_FL, c[0] * 16, c[1] * 16) for c in order_f[i:i + LOAD_BATCH]]; seq.append((k_, 8))
 WAIT_MAX, PLACE_MAX, OUT_MAX, LATE_MAX = 180, 15, 120, 400
 AGAIN = 'scoreboard players remove step %s 1' % OBJ   # the driver calls the same step once more
 fn['wait'] = ['scoreboard players set miss %s 0' % OBJ] + ['execute unless loaded %d 70 %d run scoreboard players add miss %s 1' % (a * 16, b * 16, OBJ) for a, b in chunks] + [
@@ -1513,12 +1521,10 @@ fn['giveup'] = ['say [Airbase] STOPPED, nothing was changed: the area did not fi
 seq.append(('wait', 20))
 # guard: nothing has been changed up to here
 tagcell = (-1100, 67, 4800); assert names[Vg[tagcell[1], tagcell[2] - GZ, tagcell[0] - GX]] == 'minecraft:dirt'
-WBOX = (BX - 2, 60, 4835, 24, 50, 45)                 # x, y, z, dx, dy, dz: the part of the mask under the wheel wall at x -1159
 sel = lambda t_, b_: '@e[type=#%s,%s]' % (T(t_), b_)
 fn['guard'] = [
-    'execute if data storage %s {terrain:1b} run return run say [Airbase] Area loaded. The terrain is already finished; checking the airbase.' % STO,
-    'execute unless block %d %d %d #%s run return run function %s' % (tagcell + (T('old'), T('nolist'))),
-    'execute if entity @e[type=#%s,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d] run return run function %s' % ((T('wheels'),) + WBOX + (T('wheelsay'),)),
+    'execute if data storage %s {built:1b} run return run say [Airbase] Area loaded. Everything is built already; checking the airbase and the mega torches.' % STO,
+    'execute unless data storage %s {terrain:1b} unless block %d %d %d #%s run return run function %s' % ((STO,) + tagcell + (T('old'), T('nolist'))),
     'scoreboard players set own %s 0' % OBJ] + ['execute as %s run function %s' % (sel('animals', b_), T('own')) for b_ in BOXES] + [
     'execute as %s run function %s' % (sel('keep', b_.replace('y=%d,' % AY0, 'y=60,').replace('dy=%d,' % (AY1 - AY0), 'dy=%d,' % (AY1 - 60))), T('ownsay')) for b_ in BOXES] + [
     'execute if score own %s matches 1.. run return run function %s' % (OBJ, T('ownstop')),
@@ -1528,11 +1534,20 @@ fn['people'] = ['execute %s run return run function %s' % (' '.join('unless enti
     'execute if score ptries %s matches 0 as %s run say [Airbase] @s is standing in the work area. Please walk west onto your yard; the build starts by itself when the area is empty.' % (OBJ, p_) for p_ in PLAYERS] + [
     'scoreboard players add ptries %s 1' % OBJ, 'execute if score ptries %s matches %d.. run return run function %s' % (OBJ, OUT_MAX, T('peoplestop')), AGAIN, 'schedule function %s 20t replace' % T('tick')]
 fn['peoplestop'] = ['say [Airbase] STOPPED, nothing was changed: somebody stood in the work area for 2 minutes. Leave it, then run /function terra:start again.', 'function ' + T('stop')]
-fn['go'] = ['scoreboard players set full %s 1' % OBJ, 'say [Airbase] Area loaded. Building; this takes a minute or two.'] + ['function ' + T('move')] * 4
+wsel = ['@e[type=%s,%s]' % (WHEEL, b_) for b_ in WHEELBOX]
+fn['go'] = ['scoreboard players set full %s 1' % OBJ] + ['execute store result storage %s w.%s int 1 if entity @e[type=#%s,%s]' % (STO, k_, T('wheels'), b_) for k_, b_ in zip('ab', WHEELBOX)] + [
+    'function ' + T('wheelkill'), 'execute if data storage %s w{a:0,b:0} run say [Airbase] The floating rock-cutting wheels are already gone.' % STO,
+    'execute unless data storage %s w{a:0,b:0} run function %s with storage %s w' % (STO, T('wheelline'), STO), 'data remove storage %s w' % STO]
+fn['wheelkill'] = ['kill ' + q for q in wsel]         # a function of its own: if the id were unknown, only these two lines would be missing and the next step would say so
+fn['wheelline'] = ['$say [Airbase] Removed the floating rock-cutting wheels: $(a) + $(b).']
+fn['wheels'] = ['execute if data storage %s {built:1b} run return 0' % STO, 'scoreboard players set own %s 0' % OBJ] + [
+    'execute as @e[type=#%s,%s] run function %s' % (T('wheels'), b_, T('ownsay')) for b_ in [WHEELBOX[0]] + BOXES] + [
+    'execute if score own %s matches 1.. run return run function %s' % (OBJ, T('wheelsay')),
+    'say [Airbase] Area loaded. Building; this takes a minute or two.'] + ['function ' + T('move')] * 4
 fn['nolist'] = ['say [Airbase] STOPPED, nothing was changed: the pack did not load completely (its block lists are missing, or the ground is not the expected slab). Tell the admin.', 'function ' + T('stop')]
-fn['wheelsay'] = ['say [Airbase] STOPPED, nothing was changed: the floating rock-cutting wheels still hang over the road line (near x -1159, z 4845 to 4868). Remove them first, then run /function terra:start again.', 'function ' + T('stop')]
+fn['wheelsay'] = ['say [Airbase] STOPPED: a rock-cutting wheel is still there (see the line above) and could not be removed. No block was changed. Tell the admin.', 'function ' + T('stop')]
 fn['ownstop'] = ['say [Airbase] STOPPED, nothing was changed: the named or tame animals, people, vehicles or placed things listed above are in the work area. Take them out, then run /function terra:start again.', 'function ' + T('stop')]
-seq.append(('guard', GAP))
+seq.append(('guard', GAP)); seq.append(('wheels', GAP))
 def need_loaded(cmds_):                               # every chunk a step touches must be loaded, else the step is tried again later
     cs = set()
     for q in cmds_:
@@ -1574,14 +1589,35 @@ SETTLE = 120                                          # ticks between the last p
 fn['settle'] = ['schedule function %s %dt replace' % (T('tick'), SETTLE)]; seq.append(('settle', SETTLE))
 # ---- the self-check
 checks = [(p_, n_, 'airbase block') for p_, n_ in probes]
-land = []                                             # ground samples: the surface block the pack laid, spread over the land; road and lamps; trees
-_cand = [(int(c + GX), int(gtop[r, c]), int(r + GZ), fnames[surf_id[r, c]]) for r, c in zip(*np.nonzero(edit & box & ~F & ~roadcol & (gtop > SEA) & ch.any(0) & np.isin(surf_id, [id_grass, nid['minecraft:sand']])))
-         if (int(c + GX), int(r + GZ)) not in feet_all]
-for i_ in np.random.default_rng(7).permutation(len(_cand)):
-    q = _cand[i_]
-    if all((q[0] - p_[0][0]) ** 2 + (q[2] - p_[0][2]) ** 2 >= 45 ** 2 for p_ in land): land.append((q[:3], q[3], 'ground'))
-    if len(land) >= 16: break
-_rc = [c_ for c_ in ROAD if c_[4] == 'full']; land += [((c_[0], c_[1], c_[2]), c_[3], 'road') for c_ in _rc[::max(1, len(_rc) // 8)][:8]]
+land = []                                             # samples of the finished land, by kind, spread out: (cell, block, words)
+_ta = lambda r, c, n_: isair[Wf[gtop[r, c] + 1:gtop[r, c] + 1 + n_, r, c]].all()
+_ok = edit & box & ~F & ~roadcol & ch.any(0); _fe = np.zeros((NZ, NX), bool)
+for (a_, b_) in feet_all: _fe[b_ - GZ, a_ - GX] = True
+def sample(mask_, n_, gap_, what, cell):              # n_ columns of the mask, at least gap_ blocks apart
+    rr, cc = np.nonzero(mask_ & ~_fe); got = []
+    for i_ in np.random.default_rng(7).permutation(len(rr)):
+        r, c = int(rr[i_]), int(cc[i_])
+        if any((r - q[0]) ** 2 + (c - q[1]) ** 2 < gap_ ** 2 for q in got): continue
+        cs_ = cell(r, c)
+        if cs_ is None: continue
+        got.append((r, c)); land.extend(((c + GX, y_, r + GZ), n2_, what) for y_, n2_ in cs_)
+        if len(got) >= n_: break
+    assert len(got) >= n_, ('too few cells for the self-check', what, len(got))
+grs, snd = nid['minecraft:grass_block'], nid['minecraft:sand']; topn = lambda r, c: fnames[surf_id[r, c]].split('[')[0]
+sample(_ok & (gtop - N0 >= 3) & (surf_id == grs), 6, 50, 'raised ground', lambda r, c: [(int(gtop[r, c]), topn(r, c))])
+sample(_ok & (N0 - gtop >= 2) & (surf_id == grs), 6, 50, 'lowered ground', lambda r, c: [(int(gtop[r, c]), topn(r, c)), (int(N0[r, c]), 'minecraft:air')] if _ta(r, c, int(N0[r, c] - gtop[r, c]) + 1) else None)
+sample(_ok & (surf_id == snd) & (gtop >= SEA) & (gtop <= SEA + 3), 5, 60, 'coast', lambda r, c: [(int(gtop[r, c]), topn(r, c))])
+sample(_ok & (gtop <= SEA - 4) & (N0 > SEA), 4, 60, 'sea where the slab was', lambda r, c: [(SEA, 'minecraft:water'), (int(N0[r, c]), 'minecraft:air')] if Wf[SEA, r, c] == id_water and isair[Wf[int(N0[r, c]), r, c]] else None)
+_ro = json.load(open(args.route)).get('options', {}) if args.route and os.path.exists(args.route) else {}
+# (the route file lists a cell as x, z, y)
+_yc = {(c_[0], c_[2], c_[1]) for c_ in _ro.get('yard', {}).get('cells', [])}; _ap = _ro.get('door', {}).get('apron')
+def roadkind(c_):
+    if _ap and _ap['x'][0] <= c_[0] <= _ap['x'][1] and _ap['rows'][0] <= c_[2] <= _ap['rows'][1]: return 'level place for the future door'
+    return 'road to the yard' if (c_[0], c_[1], c_[2]) in _yc else 'road to the future door'
+for k_ in ('road to the yard', 'road to the future door', 'level place for the future door'):
+    q_ = [c_ for c_ in ROAD if c_[4] in ('full', 'slab_bottom') and roadkind(c_) == k_]
+    if _ro: assert len(q_) >= 5, ('no cells of this kind', k_)
+    if q_: land += [((c_[0], c_[1], c_[2]), c_[3], k_) for c_ in q_[len(q_) // 10::max(1, len(q_) // 5)][:5]]
 _lc = [c_ for c_ in ROAD if c_[4] == 'lamp' and 'lantern' in c_[3]]; land += [((c_[0], c_[1], c_[2]), c_[3], 'road lamp') for c_ in _lc]
 _tr = [(k_, s_) for k_, s_ in state_of.items() if is_lg(s_) and (k_[0], k_[2]) in feet_all and k_[1] == gtop[k_[2] - GZ, k_[0] - GX] + 1]
 land += [(_tr[i_][0], _tr[i_][1].split('[')[0], 'tree') for i_ in range(0, len(_tr), max(1, len(_tr) // 8))][:8]
@@ -1592,7 +1628,7 @@ for (tx_, ty_, tz_) in TORCH:                         # dry, on the airbase's gr
     fn['fin'] += chk((tx_, ty_, tz_), TORCH_STATE, 'mega torch') + chk((tx_, ty_ - 1, tz_), 'minecraft:grass_block', 'grass under the mega torch') + chk((tx_, ty_ + 1, tz_), 'minecraft:air', 'free space above the mega torch')
 fn['fin'] += ['execute if score full %s matches 1 run function %s' % (OBJ, T('fin2'))]
 fn['fin2'] = [q for (p_, n_, w_) in land for q in chk(p_, n_, w_)]
-fn['fin'] += ['execute if score bad %s matches 0 run data modify storage %s done set value 1b' % (OBJ, STO), 'execute if score bad %s matches 0 run data modify storage %s version set value "%s"' % (OBJ, STO, VER),
+fn['fin'] += ['execute if score bad %s matches 0 run data modify storage %s done set value 1b' % (OBJ, STO), 'execute if score bad %s matches 0 run data modify storage %s built set value 1b' % (OBJ, STO), 'execute if score bad %s matches 0 run data modify storage %s version set value "%s"' % (OBJ, STO, VER),
               'execute if score bad %s matches 0 run say [Airbase] Done. Self-check passed: the airbase stands, %d of %d mega torches are in place, land, road and trees are finished.' % (OBJ, len(TORCH), len(TORCH)),
               'execute if score bad %s matches 0 run tellraw @a {"text":"[Airbase] Done.","color":"green"}' % OBJ,
               'execute unless score bad %s matches 0 run say [Airbase] PROBLEM: the self-check failed (see the lines above). Do not run anything else; tell the admin.' % OBJ,
@@ -1610,6 +1646,9 @@ for i, (nm_, gap_) in enumerate(seq, 1):
     fn['tick'].append('execute if score step %s matches %d run return run function %s' % (OBJ, i, T(nm_)))
 fn['tick'].append('execute if score step %s matches %d.. run function %s' % (OBJ, NSTEP + 1, T('stop')))
 fn = {**{FP + k_: v_ for k_, v_ in fn.items()}, **EN}
+_hv = hashlib.sha1(json.dumps([sorted(fn.items()), tag_old, tag_open, tag_lplant, tag_loose, sorted(junk_ids), ANIMALS, FISH, KEEP, WHEEL]).encode())
+_hv.update(open(tpl['file'], 'rb').read()); VER = _hv.hexdigest()[:10]
+fn = {k_: [q.replace('@VER@', VER) for q in v_] for k_, v_ in fn.items()}
 known = set(fn)
 for k_, v_ in fn.items():                             # every function a command names exists in this pack; every line is one command
     for q in v_:

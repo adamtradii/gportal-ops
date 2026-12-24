@@ -148,3 +148,97 @@ Started 2026-12-24 08:00 UTC. Brief: harden + prove $S/terra/airbase_terrain.zip
   * storage marker terrain:1b after the last terrain step: a start after reset skips the terrain and only checks airbase, torches
     and self-check again (so a second full pass can never take away the grass and sea plants the first one set).
   * forceload in batches of 24 chunks growing outward from the gate, 8 ticks apart; plant steps of 100 features.
+# FINAL ROUND 2026-12-24 (cycles 4 to 6; pack engineer)
+## What gen2.py does now (replaces the older design lines where they differ)
+- Needs $S/terra/veg.pkl.gz (made by veg_source.py from the copy and from the original landscape regenerated from the world's seed). Run: `cd $S/terra && python3 gen2.py`
+  (40 s; same input = byte-identical zip). Options: --out DIR, --rim-tint yes|no (default yes). The version number is a hash over every function, list and the airbase file.
+- PLANTS ARE EXPLICIT now (no `place feature`): every log, leaf and ground plant is a `fill ... replace minecraft:air|water|grass_block`, so the live result is the lab result.
+  Sources: 22 original trees that the slab had cut at the edge are completed, 5 crowns mirrored, 54 original trees set back, copies of natural trees of the three woods
+  (fir wood, pumpkin patch, aspen glade) on the new land, 57 added right along the west edge. Whole crowns inside the mask. Nothing over roads, inside keep-clear boxes or
+  within 6.5 blocks of the airbase; in the strip beside the iron pad (x -1162..-1157, z 4837..4880) only grass. Mushrooms are left out (they pop off in daylight).
+- Edges: heights are warped so no step runs parallel to a fence or to the old edge; the original relief shows through near the edge; the natural gravel patch goes on across it.
+- BIOMES (values only, no block): the earlier grassland pack stored plains in x -1164..-985, z 4568..5107, y 56..135 (read cell by cell, x4/rimcells.py). The new land gets the
+  natural biome back, plains only near the base along a wavy line. The 4 x 4 cells that straddle the edge get exactly their own natural value back (lead: yes, 02:55 PT).
+  IN ONE SENTENCE FOR THE OWNER: along the old edge the grass gets its own natural colour back, also in a strip 2 blocks wide just outside the work area; no block there changes.
+- ONE DRIVER (terra:ab_tick) books its own next call FIRST and then does one step every 6 ticks, so an error inside a step cannot end the run. Every step checks that its chunks
+  are loaded (else it is tried again), leaves a mark, and missing steps are repeated before the airbase is placed.
+- Order: load 528 chunks -> wait (gives up after 3 minutes) -> guard -> wheels (both kill commands, 48 + 48, then a check that none is left) -> land -> road -> biomes ->
+  airbase (the game's answer is kept; 15 tries 2 s apart, then a clear stop) -> 12 torches -> trees and plants -> 120 ticks -> self-check -> release.
+- Guard: stops with nothing changed for block lists that did not load, somebody's animals (named, tame, trusted, saddled, led), people, vehicles, placed things and corpses (each
+  one listed with its place), a survival player in the area (asked to walk west; waits 2 minutes). Not taken for somebody's: names given by the mod Villager Names (entity tag
+  villagernames.named), wild starbuncles, trader llamas on the trader's lead, camels (the game stores EVERY camel as tame: Camel.isTamed() returns true).
+- Animals (explicit type tags ab_animals, ab_fish) are moved before every building step to 16 natural places just west of the mask / water animals to the sea east of it.
+- Self-check: 12 airbase blocks; every torch dry, on grass, air above; on a run that built something also 53 places of the land: raised, lowered (old slab gone), coast, sea,
+  both roads, the level place for the future door, 7 lamps, 8 trees. Each wrong one is named with its place. `built` is stored only when all are right.
+- Chunks: a flag says which chunks this pack forced; a 1 is never overwritten, a chunk somebody else had forced is never released; reset works from every dimension.
+## Lab cycles 4 to 6 (watchdog on, max-tick-time=60000; driver $S/terra/cycle5.sh, checks $S/terra/x4/post4.sh)
+- CYCLE 4 (11:16..11:33 UTC, pack 13d6adb3ea): stopped by its own guard, nothing built: the test camel and the test trader were taken for somebody's. Fixed (see guard). The
+  failure paths passed (airbase refused 15 times, area never loads, area unloaded, wrong wet torch).
+- CYCLE 5 (11:37..11:52 UTC, pack 51befea343), all special tests: start from the Nether and the End refused; 104 kinds of wild animals, none taken for somebody's (4 ids of the
+  lists do not exist: removed); 6 of somebody's things listed, nothing changed, wheels left alone; wheels 48 + 48 removed by the pack; 39 of 39 test animals alive.
+  BROKEN RUN: server stopped at step 87, started again: the run goes on by itself; reset typed in the Nether releases exactly the pack's chunks (one chunk forced by hand before
+  stays forced); started again, stopped again while planting, started again and left alone: it finishes, self-check passed, no chunk of ours stays forced.
+  That twice interrupted world equals the plan in 20,675,075 cells except 14 water cells of a buried cave (x -971..-962, y 47, z 4649..4659; also dry in cycle 2).
+  Suite there 31 / 36, all five failures made by the test set-up, not by the pack: P2 P4 P5 = one solar panel (-1191 81 4827) went from active to inactive because the long test
+  ran into dusk (day time 16115); P7 = one cobblestone at -887 -51 4585 (lava and water in a cave that only the test's own chunk loading woke); E2 = the porkchop of a test pig
+  that was summoned inside a coal ore and died before the start.
+- CYCLE 6 = THE FINAL ONE (11:56..12:01 UTC, pack fec49cad81, zip sha256 df4b28364e88055a991a1d185eb807420032d5e5b0975487f37d581c03845112, 538,205 bytes; differs from the pack of
+  cycle 5 only by the 4 removed ids and the version number). Fresh copy with all 96 wheels, one command: start 11:59:35, wheels gone and loaded 11:59:44, land finished 12:00:18,
+  airbase 12:00:20, Done 12:00:35 = 60 s. Longest tick during the run 1.34 s (the airbase itself), land steps up to 0.53 s; no "Can't keep up" line during the run (the one in the
+  log, 11:59:26, is the server's own boot; so is the 5.8 s tick the driver prints: it was already in the first sample, before the start). No error, no watchdog, no chunk stays
+  forced, no falling block, no item from the pack.
+  SUITE 36 / 36 PASS (E2 too). Second start: "Already built. Nothing to do."; reset + start: only checks, Done after 31 s, longest tick 0.07 s.
+  Plan against world: 20,675,075 cells equal except the 14 cave water cells above; 44,749 plant cells with the planned state. Replay (steps 3 and 6 ticks apart): gravity 0,
+  falls 0, fluid 0, sea inflow 0, nearest change to the vehicle 28.9 blocks. 12 torches in Torchmaster's registry file.
+  BIOME PROOF LINE: 1,970 columns outside the mask got another biome value (x -1164..-985, z 4568..5107), all of them their own natural value again; 0 cells further out;
+  0 BLOCKS changed outside the mask (172 leaves at x -1168..-1163 keep their place but store a smaller distance to the next log: no visible change).
+  TREE COVER with the lead's script (z 4640..4770 and 4880..5060): x -1162 36 %, -1160 43 %, -1158 44 %, -1156 42 %, -1154 45 %; just west of it 40..46 % (cycle 3: 0 %).
+- Pictures: $S/runs/6/pictures/ (whole.png, west_edge_grass_colours.png = before / after in the game's grass colours, west_north / west_middle / west_south, north_rim, south_rim,
+  road_close). Looked at all of them: no straight line on land. Still straight: the FOOT of the under-water slope along the east and south rims, 15 blocks and more under water
+  (the slope needs the whole room between the runway fence and the mask).
+- Left out on purpose: hostile mobs are not moved (one that is buried dies with its normal drops); no `save-all flush` (needs a higher permission than a function has: run book);
+  waiting for a player who stands in the area is written but cannot be tested in a lab without players.
+- On the live server the run also goes on by itself after a restart in the middle. If it ever hangs: /function terra:reset, then /function terra:start.
+- Scripts of this round: cycle5.sh (lab driver with the test modes types, dims, owner, zoo, crash, second, break), x4/post4.sh, x4/cmp4.py (world against plan), x4/bio5.py
+  (biome proof), x4/rimcells.py, x4/reg.py, x4/pic4.py (picture in grass colours), x4/mk_replay_zip.py; in git under scripts/terrain/airbase_lab/.
+
+## LEAD NOTE (02:41 PT): remove the floating wheels in the pack itself
+(DONE: cycles 5 and 6)
+The owner ordered the wheels removed ("Remove them.") and now says "you do it all". So terra:start must not ask the owner to type the two kill commands:
+after the area is loaded the pack runs them itself, exactly:
+  kill @e[type=offroad:borehead_contraption_entity,x=-1197,y=70,z=4843,dx=2,dy=32,dz=29]
+  kill @e[type=offroad:borehead_contraption_entity,x=-1161,y=70,z=4843,dx=2,dy=32,dz=29]
+(force-load the chunks of both walls: entity chunks (-75,302..304) and (-73,302..304); lab-proven: 48 + 48, no block change). Keep the existing guard, but
+AFTER the kills: if a borehead entity is still there, stop with the clear message and change nothing. Say in the messages how many were removed.
+If the wheels are already gone the run simply goes on. Whoever does the next lab cycle (polish or fix round) puts this in and proves it.
+
+## LEAD ANSWER to the pack engineer (02:55 PT): the biome switch goes ON
+(DONE: cycles 5 and 6; y range 56..135 taken cell by cell from the copy)
+Your question (biome cells x -1164..-1161 and the rows z 4568..4571 / 5104..5107, outside the mask by 2 columns / 2-3 rows): YES. It repairs what our own earlier
+grassland pack changed and touches no block. The lead read the copy ($S/leadchk/biome.py): the straight line is exactly at x -1164, z 4568, z 5107 and the natural
+value is still stored higher up in the same columns. CORRECTION: plains is stored at y 56, 64, 72 and 100 and is already natural at y 140, so "y 60..143" does not
+match; take the y range per cell from the copy, reset exactly the cells that hold plains while a cell above in the same column holds another value.
+Conditions: (1) only fillbiome on those rim cells, only to the natural value of the same column; nothing at x <= -1165, z <= 4567, z >= 5108; (2) the proof gets its own
+line: biome cells changed outside the mask = N, all back to natural, and still 0 BLOCKS changed outside the mask; (3) render a grass-colour before / after picture of the
+west edge and look at it: the straight golden / green line must be gone; (4) fillbiome has a volume limit per command: read it, split, count it in the longest tick;
+(5) say it here in one plain sentence for the owner.
+If cycle 4 is already running with the switch off, turn it on in the next cycle (fix round), do not stop a running cycle for it.
+
+## LEAD NOTE (03:00 PT): results of the finished pre-flight check that are not in the polish brief
+(DONE: points 1, 2 and 3, proven in cycle 5)
+The pre-flight run (157 claims, 148 confirmed) is done; full text with evidence: $S/wf/check-*/notes.md and the topic folders. New work for whoever builds the next cycle (polish if
+it has not started its lab run yet, else the fix round), each small and each to be proven in the lab:
+1. RESET MUST CLEAN UP AFTER A BROKEN RUN. Each chunk's flag comes from `execute store success ... forceload add`, and the last step releases only chunks whose flag is 1. If the chain
+   dies and somebody runs reset and then start, every add "fails" (already forced), the flags become 0 and 525 chunks stay forced for ever. Make reset (and the give-up path) release exactly
+   the pack's own chunks, but never a chunk that was forced BEFORE the pack ran (keep the flags until the release has happened; do not overwrite a 1 with a 0). Prove it: break a run on
+   purpose (stop the server in the middle), start it, reset, start, and list the forced chunks at the end: none of ours.
+2. ONE ERROR MUST NOT END THE CHAIN. `schedule` is the LAST line in the 84 fill and fillbiome parts: one runtime exception in some mod's code inside a part ends the whole run half way with the
+   chunks forced. Put the schedule line FIRST in every part (the next part still runs 3 ticks later) and let the self-check judge the result.
+3. THE SELF-CHECK MUST TEST THE TERRAIN. Today it checks 12 airbase blocks and 12 torches; if a block tag failed to load, every `fill ... replace #terra:ab_old` would match nothing and the pack
+   would still say "passed". Add at least 12 terrain cells spread over the edit (raised, lowered, coast, both roads, the apron) with the exact block expected, and say which one is wrong.
+Also known now, for the reviewers and the run book:
+- `start` calls ab_l0 in the dimension of whoever types it; the polish brief already asks for the overworld guard. Prove it from the Nether and the End in the lab.
+- World spawn (-1159,68,4861) lies inside the edit (268 of the 441 columns within the spawn radius change, 65 rise). Nobody may join or respawn during the 31 seconds; only the owner online.
+- Both wheel walls must be gone, not only the east one (the pack kills both now; the messages must say 48 + 48 or "already gone").
+- The template manager looks at <world>/generated/terra/structures/ BEFORE the pack: the lead checks on the real server that this folder does not exist.
+- The live world changes between copies: 3 of the owner's mega torches were taken away at x -1229..-1167, z 4829..4858 and the vehicle that was a Sable sub-level is parked as blocks now.
