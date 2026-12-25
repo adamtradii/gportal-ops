@@ -39,7 +39,7 @@ EntityEvents.spawned('minecraft:marker', event => {
   let column = c => Java.loadClass('com.simibubi.create.content.contraptions.elevator.ElevatorColumn').get(level, c.getContraption().getGlobalColumn())
   let remember = stops => {                                                          // for PlayerEvents.loggedIn below: where the doors of this lift are
     let all = level.persistentData.contains('usmb_lifts') ? JSON.parse('' + level.persistentData.getString('usmb_lifts')) : {}
-    all[where] = stops.map(q => [p.getX() + 0.5 + (q.getX() > p.getX() ? 4 : -4), q.getY() - 1, p.getZ() + 0.5]); level.persistentData.putString('usmb_lifts', JSON.stringify(all))      // the doors look east or west
+    all[where] = stops.map(q => [q.getX() + 2.5, q.getY() - 1, q.getZ() - 0.5]); level.persistentData.putString('usmb_lifts', JSON.stringify(all))
   }
   let look = () => {
     if (!e.isAlive()) return

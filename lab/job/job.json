@@ -1,5 +1,5 @@
 {
- "name": "lifts-7",
+ "name": "power-l2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,24 +8,39 @@
   "name": "real"
  },
  "commands": [
-  "run lift_run.py list:lifth.json build rides:0-1,0-1,1-0,1-0 path restart crash motor cost"
+  "wait 20",
+  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
+  "wait 20",
+  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
+  "snap built",
+  "dress spawn spawn_q.txt spawn_a.txt",
+  "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
+  "wait 30",
+  "function power:undo => Are you sure",
+  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
+  "snap undone",
+  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
+  "wait 20",
+  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
+  "function power:undo => Are you sure",
+  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
+  "snap undone2",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
+ "minutes": 55,
  "save_world": true,
  "stand": [
-  -1259.5,
-  104.0,
-  4900.5
+  -1270.5,
+  69.0,
+  4800.5
  ],
  "files": [
-  "lifts_pack.zip",
+  "power_pack.zip",
+  "ticklog.js",
   "oil_start.js",
-  "lift_test.js",
-  "liftp.json",
-  "lifth.json",
-  "lift_run.py"
+  "spawn_q.txt"
  ],
- "sent": "2026-12-25 12:20:38"
+ "sent": "2026-12-25 12:21:12"
 }
