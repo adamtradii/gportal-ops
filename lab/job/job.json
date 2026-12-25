@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-h2b",
+ "name": "oil-cured-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,33 +8,18 @@
   "name": "real"
  },
  "commands": [
-  "run oil_rel.py cars",
-  "run oil_rel.py upload",
-  "run oil_rel.py calm",
-  "tp -1079.5 70 4890.5",
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "crash 11 function oil:start",
-  "run oil_rel.py play 420",
-  "console save-all flush => Saved the game",
-  "crash",
-  "run oil_rel.py play 300",
-  "tp -1079.5 70 4890.5",
-  "run oil_rel.py cars",
-  "run oil_rel.py snapend",
-  "colony"
+  "run sitetest.py put vehicle things people data pump again own fewer undo build again settings beamlost damage undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 40,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "oil_rel.py"
+  "oil_pack.zip",
+  "oil_start.js",
+  "oil_station.blueprint",
+  "sitetest.py",
+  "site_cells.json"
  ],
- "sent": "2026-12-25 09:10:28"
+ "sent": "2026-12-25 09:30:05"
 }
