@@ -1,5 +1,5 @@
 {
- "name": "fac-o1",
+ "name": "fac-n1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -10,37 +10,30 @@
  "commands": [
   "wait 30",
   "function factory:start",
-  "console setblock -1233 44 4932 minecraft:crafting_table",
-  "console setblock -1232 44 4932 minecraft:barrel{Items:[{Slot:0b,id:\"minecraft:coal\",count:5}]}",
-  "console setblock -1229 44 4931 minecraft:lantern",
-  "console setblock -1250 45 4940 minecraft:oak_planks",
-  "console setblock -1250 46 4941 minecraft:air",
-  "console setblock -1233 43 4932 minecraft:air",
-  "console item replace block -1201 46 4930 container.5 with minecraft:diamond 7",
-  "console item replace block -1238 44 4934 container.5 with minecraft:emerald 7",
-  "wait 10",
-  "console data get block -1238 44 4934 Items",
-  "console data get block -1201 46 4930 Items",
+  "snap built",
+  "tp -1180.5 69 4862.5",
+  "console difficulty normal",
+  "console time set 13000",
+  "day 11000",
+  "console execute if entity @e[type=#factory:mobs,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
+  "console execute if entity @e[type=#factory:mobs,x=-1255,y=41,z=4926,dx=4,dy=36,dz=4]",
+  "dress spawn spawn_q.txt spawn_day.txt",
+  "tp -1290.5 69 4921.5",
+  "console time set 13000",
+  "day 11000",
+  "console execute if entity @e[type=#factory:mobs,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
+  "console execute if entity @e[type=!minecraft:player,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
+  "snap night",
   "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
+  "restart",
+  "wait 30",
   "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
-  "snap mended",
-  "console summon minecraft:armor_stand -1230.5 44 4932.5",
-  "function factory:undo => Are you sure",
-  "function factory:undo => \\] (Done[.,]|STOPPED)",
-  "console kill @e[type=minecraft:armor_stand,x=-1231,y=44,z=4932,distance=..2]",
-  "tp -1226.5 44 4932.5",
-  "function factory:undo => Are you sure",
-  "function factory:undo => Please leave",
-  "wait 5",
-  "tp -1240.5 69 4920.5",
-  "wait 25",
-  "snap undone",
-  "function factory:undo => (no record|Are you sure)",
+  "snap restart",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 60,
  "save_world": true,
  "stand": [
   -1240.5,
@@ -50,7 +43,8 @@
  "files": [
   "factory_pack.zip",
   "oil_start.js",
-  "ticklog.js"
+  "ticklog.js",
+  "spawn_q.txt"
  ],
- "sent": "2026-12-25 10:39:51"
+ "sent": "2026-12-25 10:43:43"
 }
