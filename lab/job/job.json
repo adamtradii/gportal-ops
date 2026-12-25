@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-f1c",
+ "name": "oil-ticks-3c",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,22 +8,19 @@
   "name": "real"
  },
  "commands": [
-  "function fuel:start",
-  "function oil:start",
-  "run oil_rel.py play 90",
-  "run oil_rel.py levers",
-  "run oil_rel.py full",
-  "run oil_rel.py snapend",
-  "colony"
+  "run sitetest.py put build pump undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 20,
  "save_world": false,
  "files": [
-  "oil_start.js",
   "oil_pack.zip",
-  "oil_rel.py"
+  "oil_start.js",
+  "ticklog.js",
+  "oil_station.blueprint",
+  "sitetest.py",
+  "site_cells.json"
  ],
- "sent": "2026-12-25 08:21:43"
+ "sent": "2026-12-25 08:21:55"
 }
