@@ -1,5 +1,6 @@
 """Oil field: stations that pump crude oil, make diesel and gasoline and run on their own diesel. Every machine really works; the parts and the reasons are in machines.py.
-A small server script (oil_start.js, in the base kit) starts the pumpjack after a paste; without it one right click on its big bearing with an empty hand does it (a second click stops it). The rest runs from the first second."""
+A small server script (oil_start.js, in the base kit) starts the pumpjack after a paste; without it one right click on its big bearing with an empty hand does it (a second click stops it). The rest runs from the first second.
+Bedrock (1 piece under the well) has no survival source. When a builder asks for it: an operator types /give @s minecraft:bedrock, opens the builder's hut and presses + beside Bedrock on the page with the material list."""
 from h_deco import *
 from machines import *
 REG = []
@@ -75,10 +76,10 @@ def station(b):
     # ================= engine with its own diesel tank above it, under a roof
     E = L+1; b.pad(8, 11, E, E+3, LIGHT)
     for k in (1, 2, 3): cog(b, 9, k, E, 'z')
-    engine(b, 9, 1, E+1, 'north'); gearbox(b, 9, 1, E+2, 'x'); cog(b, 9, 2, E+2, 'y'); pump(b, 9, 2, E+1, 'down')
+    engine(b, 9, 1, E+1, 'north'); feed(b, 9, 2, E+1)
     core(b, 9, 3, E+1, 2, 2, T+'steel_fluid_tank', DIESEL)
-    b.put(10, 1, E+1, 'red_concrete'); b.put(10, 2, E+1, 'lever[face=floor,facing=east]'); b.box(10, 10, 1, 2, E+2, E+2, DARK); note(b, 11, 1, E+1, 'east', 'STOP', 'pull this lever:', 'the engine and', 'all pumps stop')
-    for x, z in ((8, E+3), (11, E+3), (11, E)): b.box(x, x, 1, 4, z, z, DARK)
+    b.put(10, 1, E+1, 'red_concrete'); b.put(10, 2, E+1, 'lever[face=floor,facing=east]'); b.box(10, 10, 1, 2, E+2, E+2, DARK); note(b, 11, 2, E+2, 'east', 'STOP', 'pull the lever:', 'the engine and', 'all pumps stop')
+    for z in (E, E+3): b.box(8, 8, 1, 4, z, z, DARK)                           # posts on the yard side only: on the other side the roof leans on the control room, x 11 is the way between the two
     b.box(8, 11, 5, 5, E, E+3, DARK+'_slab'); b.put(8, 5, E+3, DARK); b.put(8, 6, E+3, T+'exhaust[facing=up]')
     # ================= tower x 13..15, z 13..15: burners, crude, diesel, gasoline; above it the tall column with two ring walks
     b.pad(12, 16, 13, 16, LIGHT); tower(b, 13, 1, 13); b.box(13, 15, 5, 5, 13, 15, STEEL)
@@ -184,7 +185,7 @@ def slim(b):
     for x in (2, 3, 4, 5): cog(b, x, 3, 11, 'z')
     # ================= engine x 6
     for y in (1, 2, 3): cog(b, 6, y, 7, 'z')
-    engine(b, 6, 1, 8, 'north'); gearbox(b, 6, 1, 9, 'x'); cog(b, 6, 2, 9, 'y'); pump(b, 6, 2, 8, 'down'); core(b, 6, 3, 8, 1, 4, ST, DIESEL)
+    engine(b, 6, 1, 8, 'north'); feed(b, 6, 2, 8); core(b, 6, 3, 8, 1, 4, ST, DIESEL)
     b.put(7, 1, 8, 'lever[face=wall,facing=east]')
     # ================= crude oil: well -> along the skid -> tower
     well(b, 3, 2, 22); pipe(b, 'crude', (3, 2, 22), (3, 2, 21), (3, 1, 21), (3, 1, 10), (3, 2, 10), (3, 2, 9)); pump(b, 3, 2, 9, 'north'); cog(b, 4, 2, 9, 'z'); cog(b, 5, 2, 9, 'z')
@@ -225,7 +226,7 @@ def slim(b):
     stripes(b, 0, 7, 4, 0, 0); [b.put(x, 5, 0, 'lantern') for x in (0, 7)]; [b.put(x, 3, 0, 'lantern[hanging=true]') for x in (3, 4)]; stripes(b, 0, 7, 0, 1, 1)
     note(b, 2, 2, 1, 'north', 'DIESEL', 'put a bucket on', 'the plate, the', 'spout fills it'); note(b, 5, 2, 1, 'north', 'GASOLINE', 'put a bucket on', 'the plate, the', 'spout fills it')
     # ================= signs, engine room, fence, light
-    note(b, 6, 2, 14, 'east', 'START / STOP', 'right-click the', 'big bearing above', 'with empty hand'); note(b, 6, 2, 18, 'east', 'PUMPJACK', 'moving beam,', 'keep off')
+    note(b, 5, 2, 13, 'north', 'START / STOP', 'right-click the', 'big bearing above', 'with empty hand'); note(b, 5, 2, 19, 'south', 'PUMPJACK', 'moving beam,', 'keep off')
     note(b, 7, 3, 8, 'east', 'STOP', 'pull the lever:', 'the engine and', 'all pumps stop'); b.put(6, 7, 8, T+'exhaust[facing=up]')
     low_fence(b, [(0, z) for z in range(10, 24)]+[(x, 23) for x in range(1, 8)]+[(7, z) for z in range(22, 10, -1)], {(0, 10), (0, 14), (0, 18), (0, 23), (4, 23), (7, 23), (7, 18), (7, 14), (7, 11)})
     for x, z in ((0, 14), (7, 14), (0, 23), (7, 23)): b.put(x, 3, z, DARK); b.put(x, 4, z, 'lantern')

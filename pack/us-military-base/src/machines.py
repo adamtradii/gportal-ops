@@ -72,6 +72,11 @@ def pipeline(b, x, y, z, *pts):
     for c in run: b.put(*c, MEK)
     b.data(x, y, z, connection=IntArray([2]*6))
 
+def feed(b, x, y, z):
+    """one pipe between a tank above and an engine below: draws out of the tank (`connection` in the order down, up, north, south, west, east; 2 = pull), gives to the engine. It needs no turning
+    pump: a hired builder sets the tank long after the engine has burnt its first bucket, and a pump that hangs on that engine would never turn again (seen in a test). Up and down do not turn with the building"""
+    b.put(x, y, z, MEK); b.data(x, y, z, connection=IntArray([0, 2, 0, 0, 0, 0]))
+
 # ---------- the big machines
 def pumpjack(b, tail, pivot, head, z, crank, beam, side=1):
     """walking beam along x at height crank+3 in the plane z: tail at x=tail, pivot at x=pivot, head and well at x=head. The pivot's bearing, the one to click, stands at z+side.

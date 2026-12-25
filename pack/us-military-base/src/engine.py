@@ -56,7 +56,7 @@ def rot(b, r):
     return _rc[k]
 
 FULL = set(json.load(open(_S+'full_cubes.json')))            # blocks with full side faces, dumped from the running game (hut blocks are not, racks are)
-FULL |= {k for k, v in MACH.items() if 'f' in v or k.endswith('fluid_tank')}                                       # bars and walls join a tank as well (FluidTankBlock.getBlockSupportShape)
+FULL |= {k for k, v in MACH.items() if 'f' in v or k.endswith(('fluid_tank', 'pumpjack_crank'))}                                       # bars and walls join a tank as well (FluidTankBlock.getBlockSupportShape), and the crank of a pumpjack (seen on the server)
 def full(b):
     n, p = parse(b)
     return p.get('type') == 'double' if n.endswith('_slab') else n in FULL

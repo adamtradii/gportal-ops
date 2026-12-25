@@ -1,7 +1,8 @@
 """Checks the working machines of a finished .blueprint without the game: python src/machinecheck.py [filter] [-v]
 - shafts: every wheel, crank and pump turns, and no wheel is driven two ways round at once (the game breaks such a block)
 - pipes: every pump finds a tank on both sides within 16 pipes, no pipe has an open end (it would spill)
-- switches look at a tank and touch a clutch; the pumpjack holds together, touches nothing else and hangs right above its well"""
+- switches look at a tank and touch a clutch; the pumpjack holds together, touches nothing else and hangs right above its well
+- people: every door is walked through from both sides, every lever, sign, filling plate and the big bearing of the pumpjack is seen from a place that is reached on foot, within a player's arm (4.5 blocks)"""
 import collections, sys
 from paths import OUT, files
 from bp import load
@@ -117,6 +118,46 @@ def jack(s):
         while s.pipe(q) and s.p(q)['up'] == s.p(q)['down'] == 'true': q = (q[0], q[1]-1, q[2]); k += 1
         if not k or s.n(q) != 'minecraft:bedrock': out.append(f'well {c}: {k} pipes, then {s.n(q)} instead of bedrock')
     return out
+def people(p):
+    """what somebody on foot gets to: -> problems, info, {kind: [(cell, place to stand)]} (cells of the file)"""
+    from check import S, walk, kind
+    s = S(p); seen = walk(s); K = {}; out, info, spots = [], [], collections.defaultdict(list); inside = [c for c in seen if 0 <= c[0] < s.w and 0 <= c[2] < s.d]
+    def free(c):
+        if c not in K: K[c] = kind(s.at(*c)) in ('O', 'H')
+        return K[c]
+    def sees(f, c, reach, front):
+        """from the eyes of somebody who stands at f to any point of the block c, nothing solid between; front: only from the side it looks to"""
+        for ex, ez in ((.5, .5), (.3, .5), (.7, .5), (.5, .3), (.5, .7)):
+            e = (f[0]+ex, f[1]+1.62, f[2]+ez)
+            if front and sum((e[i]-c[i]-.5)*SIX[front][i] for i in range(3)) < .3: continue
+            for u in (.1, .5, .9):
+                for v in (.1, .5, .9):
+                    for w in (.1, .5, .9):
+                        if .5 not in (u, v, w) and (u, v, w).count(.1)+(u, v, w).count(.9) == 3: continue
+                        t = (c[0]+u, c[1]+v, c[2]+w); d = [t[i]-e[i] for i in range(3)]; l = sum(q*q for q in d)**.5
+                        if l > reach: continue
+                        n = int(l*12)+1; ok = True
+                        for i in range(n+1):
+                            q = tuple(int((e[k]+d[k]*i/n)//1) for k in range(3))
+                            if q == c: break
+                            if not free(q): ok = False; break
+                        if ok: return True
+        return False
+    def want(name, c, reach, front=None):
+        near = sorted((sum((f[i]-c[i])**2 for i in range(3)), f) for f in seen if abs(f[0]-c[0]) <= 5 and abs(f[2]-c[2]) <= 5 and -6 <= f[1]-c[1] <= 2)
+        f = next((f for _, f in near if sees(f, c, reach, front)), None)
+        if f is None: out.append(f'{name} {c}: nobody on foot gets near enough')
+        else: spots[name].append((c, f))
+    for c in s.find(lambda k, q: k == 'lever' or k.endswith('_button')): want('lever', c, 4.5)
+    for c in s.find(lambda k, q: k == 'depot'): want('filling plate', c, 4.5)
+    for c in s.find(lambda k, q: k.endswith('_sign')): want('sign', c, 4.5, s.at(*c)[1].get('facing'))
+    for c in s.find(lambda k, q: k == 'pumpjack_bearing'): want('start bearing', c, 4.5)
+    for c in s.find(lambda k, q: k.endswith('_door') and q['half'] == 'lower' or k.endswith('_fence_gate')):
+        q = s.at(*c)[1]; d = SIX[q['facing']]; a, b = (c[0]+d[0], c[1], c[2]+d[2]), (c[0]-d[0], c[1], c[2]-d[2]); bad = [e for e in (a, c, b) if e not in seen]
+        if bad: out.append(f'{s.k(c)} {c}: nobody gets to {bad}')
+        else: spots['door or gate'] += [(c, a), (c, b)]
+    stand = {(x, s.g+1, z) for x in range(s.w) for z in range(s.d) if free((x, s.g+1, z)) and free((x, s.g+2, z)) and not free((x, s.g, z))}; lost = sorted((x, z) for x, _, z in stand-set(seen))
+    info.append(f'on foot: {len(inside)} places; '+', '.join(f'{len(v)} x {k}' for k, v in spots.items())+(f'; closed to everybody (ground floor): {lost}' if lost else '')); return out, info, spots
 def check(p):
     s = F(p); out, info = [], []
     if not any(n.startswith((C, G)) for n, _ in s.b.values()): return None, None
@@ -137,7 +178,12 @@ def check(p):
         t = s.te.get(c); cap = tank(s, q)[2]*8000
         if t is None or not 0 < float(t['OffBelowAmount']) < float(t['OnAboveAmount']) <= cap: out.append(f'switch {c}: amounts do not fit the tank of {cap} mB')
         else: info.append(f'switch {c} at {tank(s, q)[1]}: on {float(t["OnAboveAmount"])/cap:.0%}, off {float(t["OffBelowAmount"])/cap:.0%}, inverted {int(t["Inverted"])}')
-    seen = set()                                                              # pipelines: one product each, out of a small tank that one pump fills, up to the edge of the lot
+    seen = set()
+    for c in s.all(G+'large_diesel_engine'):                                  # an engine drinks through one pulling pipe out of a tank above it, never through a pump that it has to turn itself
+        q = step(c, 'up'); t = step(q, 'up'); con = [int(i) for i in s.te[q].get('connection', [])] if q in s.te else []
+        if s.n(q) != MEK or con != [0, 2, 0, 0, 0, 0] or 'tank' not in s.n(t): out.append(f'engine {c}: wants a pulling pipe and a tank above it, has {s.n(q)} {con} and {s.n(t)}')
+        else: info.append(f'engine {c} drinks out of {tank(s, t)}, start stock {sum(int(v["TankContent"]["Fluid"]["amount"]) for k, v in s.te.items() if "TankContent" in v and tank(s, k) == tank(s, t))} mB'); seen.add(q)
+    #                                                                           pipelines: one product each, out of a small tank that one pump fills, up to the edge of the lot
     for c in s.all(MEK):
         if c in seen: continue
         line = {c}; Q = [c]
@@ -154,6 +200,7 @@ def check(p):
         if not end: out.append(f'pipeline at {c} does not reach the edge of the lot')
         info.append(f'pipeline of {len(line)} blocks out of the head tank {sorted(heads)}, filled by the pump {feed}, ends at {end}')
     for m in jack(s): (info if isinstance(m, tuple) else out).append(m if isinstance(m, str) else str(m))
+    b, i, _ = people(p); out += b; info += i
     return sorted(set(out)), info
 if __name__ == '__main__':
     flt = [a for a in sys.argv[1:] if a != '-v']; n = bad = 0
