@@ -9,6 +9,8 @@ from paths import DATA as _S
 STATES = json.load(open(_S+'vanilla_states.json')); STATES.update(json.load(open(_S+'mod_states.json')))
 for _k in ('blockbarreldeco_onside', 'blockbarreldeco_standing', 'multiblock', 'caliper', 'sceptergold', 'sceptersteel'): STATES.pop('structurize:'+_k, None)      # listed in the assets, but no such block in the installed version
 DEF = json.load(open(_S+'vanilla_defaults.json')); BE = json.load(open(_S+'be_ids.json'))
+MACH = json.load(open(_S+'machine_blocks.json'))              # blocks of Create and its add-ons, read from the running game: s states, d defaults, e block entity, f full cube
+STATES.update({k: v['s'] for k, v in MACH.items()}); DEF.update({k: v.get('d', {}) for k, v in MACH.items()})
 MOD_DEF = {'facing': 'north', 'variant': 'blockrackemptysingle', 'hinge': 'left', 'open': 'false', 'mirror': 'false'}
 AIR, SUB, SOLID, WATERSUB = 'minecraft:air', 'structurize:blocksubstitution', 'structurize:blocksolidsubstitution', 'structurize:blockfluidsubstitution'
 DIRS = ['north', 'east', 'south', 'west']; STEP = {'north': (0, -1), 'east': (1, 0), 'south': (0, 1), 'west': (-1, 0)}
@@ -49,10 +51,12 @@ def rot(b, r):
         if 'axis' in p and r % 2: p['axis'] = {'x': 'z', 'z': 'x', 'y': 'y'}[p['axis']]
         if 'rotation' in p: p['rotation'] = str((int(p['rotation'])+4*r) % 16)
         if 'orientation' in p: raise ValueError('jigsaw')
+        if n in MACH and 'north' in p: p.update({DIRS[(i+r) % 4]: v for i, v in enumerate([p[d] for d in DIRS])})       # pipes: their openings turn too
         _rc[k] = mk(n, p)
     return _rc[k]
 
 FULL = set(json.load(open(_S+'full_cubes.json')))            # blocks with full side faces, dumped from the running game (hut blocks are not, racks are)
+FULL |= {k for k, v in MACH.items() if 'f' in v or k.endswith('fluid_tank')}                                       # bars and walls join a tank as well (FluidTankBlock.getBlockSupportShape)
 def full(b):
     n, p = parse(b)
     return p.get('type') == 'double' if n.endswith('_slab') else n in FULL
@@ -60,7 +64,7 @@ def full(b):
 class BP:
     def __init__(s, path, w, d, h, f=1):
         s.path, s.w, s.d, s.h, s.f = path, w, d, h, f
-        s.b, s.tags, s.txt = {}, collections.defaultdict(list), {}
+        s.b, s.tags, s.txt, s.nbt = {}, collections.defaultdict(list), {}, {}
         s.keep = False; s.anchor = None; s.ox = s.oz = s.r = 0; s.rw = w; s.rd = d; s.clip = 0; s.lit = set(); s.stack = []; s.oy = 0
     # -- local frames: a w x d patch placed at ox,oz and turned r quarter turns clockwise
     def frame(s, ox, oz, r, w, d, oy=0): s.stack.append((s.ox, s.oz, s.r, s.rw, s.rd, s.oy)); s.ox, s.oz, s.r, s.rw, s.rd, s.oy = ox, oz, r, w, d, oy; return s
@@ -76,6 +80,7 @@ class BP:
         else: s.b[(X, Y, Z)] = rot(norm(b), s.r)
     def get(s, x, y, z): return s.b.get(s.g(x, y, z))
     def tag(s, x, y, z, t): s.tags[s.g(x, y, z)].append(t)
+    def data(s, x, y, z, **d): s.nbt[s.g(x, y, z)] = Compound(d)             # what a machine holds or is set to; nothing in it may name a direction or a place: it does not turn with the building
     def box(s, x0, x1, y0, y1, z0, z1, b):
         for x in range(min(x0, x1), max(x0, x1)+1):
             for y in range(y0, y1+1):
@@ -145,14 +150,16 @@ class BP:
             elif k.endswith('_bed'): t = {'id': String('minecraft:bed')}
             elif nm in BE and BE[nm].startswith('minecraft:'): t = {'id': String(BE[nm])}
             elif k in ('campfire', 'soul_campfire'): t = {'id': String('minecraft:campfire')}
+            elif (x, y, z) in s.nbt: t = {'id': String(MACH[nm]['e']), **s.nbt[(x, y, z)]}
             if t is None: continue
             t.setdefault('Item', String('')) if nm.startswith('minecolonies') else None
             t.update(x=Short(x), y=Short(y+s.f), z=Short(z))
             if k == 'barrel' and (x, y, z) in s.txt: t['Items'] = s.txt[(x, y, z)]
             tes.append(Compound(t))
         palette = List[Compound]([Compound({'Name': String(nm), **({'Properties': Compound({k: String(v) for k, v in p.items()})} if p else {})}) for nm, p in map(parse, pal)])
+        mods = ['minecolonies']+sorted({nm.split(':')[0] for nm in {b.split('[')[0] for b in pal} if nm in MACH})
         root_tag = Compound({'version': Byte(1), 'size_x': Short(s.w), 'size_y': Short(H), 'size_z': Short(s.d), 'palette': palette, 'blocks': IntArray(packed),
-            'tile_entities': List[Compound](tes), 'entities': List[Compound]([]), 'required_mods': List[String]([String('minecolonies')]), 'name': String(PACK+'/'+file),
+            'tile_entities': List[Compound](tes), 'entities': List[Compound]([]), 'required_mods': List[String]([String(i) for i in mods]), 'name': String(PACK+'/'+file),
             'mcversion': Int(3955), 'optional_data': Compound({'structurize': Compound({'primary_offset': P(ax, ay+s.f, az)})})})
         p = os.path.join(root, file); os.makedirs(os.path.dirname(p), exist_ok=True); o = io.BytesIO(); nbtlib.File(root_tag).write(o)
         with open(p, 'wb') as g: g.write(gzip.compress(o.getvalue(), 9, mtime=0))          # no time stamp: the same scripts always make the same files
