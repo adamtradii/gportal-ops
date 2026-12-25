@@ -1,5 +1,5 @@
 {
- "name": "lag-parts1",
+ "name": "lag-files1",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run lagdrive.py parts 60"
+  "run lagdrive.py files 60"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 62,
+ "minutes": 65,
  "save_world": false,
  "files": [
   "lagticks.js",
@@ -21,5 +21,5 @@
   "laglib.py",
   "sparkread.py"
  ],
- "sent": "2026-12-25 04:46:45"
+ "sent": "2026-12-25 04:47:35"
 }
