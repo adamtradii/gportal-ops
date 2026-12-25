@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-r2e",
+ "name": "rel-oil-r2f",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -11,22 +11,22 @@
   "function fuel:start",
   "function fuel:dock => \\[Fuel\\] Done",
   "function oil:start",
-  "run oil_rel.py folk",
-  "run oil_rel.py yard",
-  "day 12000",
-  "run oil_rel.py yard",
-  "colony",
-  "run oil_rel.py snapend"
+  "run oil_truck.py",
+  "run oil_rel.py snapend",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
+ "minutes": 45,
  "save_world": false,
  "files": [
+  "fuellab.js",
   "oil_start.js",
   "oil_pack.zip",
   "oil_rel.py",
-  "yard.json"
+  "oil_truck.py",
+  "fueltest.py",
+  "fuel_cells.json"
  ],
- "sent": "2026-12-25 08:11:49"
+ "sent": "2026-12-25 08:14:06"
 }
