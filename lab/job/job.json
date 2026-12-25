@@ -1,29 +1,23 @@
 {
- "name": "fuel-v59-1",
+ "name": "base-real",
  "base": {
+  "name": "real-new",
   "world": 17814123532,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
-  "until": "2026-12-28T01:23:03Z",
-  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
-  "name": "full"
+  "land": [
+   17830460101
+  ]
  },
  "commands": [
-  "run fueltest.py cause"
+  "function terra:start",
+  "function hill:start",
+  "colony start => All [0-9]+ buildings of the base stand",
+  "wait 30",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 20,
- "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
- "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json"
- ],
- "sent": "2026-12-25 07:24:57"
+ "minutes": 30,
+ "save_world": true,
+ "files": [],
+ "sent": "2026-12-25 07:25:10"
 }
