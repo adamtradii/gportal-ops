@@ -4,6 +4,7 @@
   farm.sh <name> [options] <file ...> -- <command> ["<command>" ...]          one test
   farm.sh --new-real <artifact number> [<artifact number> ...]     for the lead: a newer copy of the real land ("Copy world regions") becomes the start world `real` (4 minutes)
   farm.sh --merge-main     what is new on main (building pack, kit) also counts in the farm
+  farm.sh --collect        after a restart of this machine: waits for all tests that still run at GitHub and brings their results
   farm.sh --cancel <name> [<name> ...]     stops tests of your own that are not wanted any more
   farm.sh --fetch <name> [--world]        bring a result again (3 days long)        farm.sh --list        what runs, what is finished, which worlds one can start from
 
@@ -15,6 +16,7 @@ options   --base phase1 | real | before | <name of an earlier test>     the worl
           --minutes 40      time for the test itself (at most 65)      --heap 7g      --no-world  do not keep the finished world on GitHub      --world  bring the whole finished world here too
           --no-wait         only send it; fetch it later with --fetch"""
 import argparse
+import calendar
 import fcntl
 import glob
 import hashlib
@@ -403,6 +405,59 @@ def tell(dst):
     print('files: %s: %s' % (dst, ', '.join(sorted(os.listdir(dst)))))
 
 
+def collect(hours=4):
+    """after a restart of this machine: the tests go on at GitHub, but the programs that waited for them are gone. This one waits for all of them, holds their places and brings every result as usual."""
+    mine = {}
+    def followed():
+        out = set()
+        for p in os.listdir('/proc'):
+            if p.isdigit() and int(p) != os.getpid():
+                try:
+                    c = open('/proc/%s/cmdline' % p).read().split('\0')
+                except OSError:
+                    continue
+                if len(c) > 3 and c[2].endswith('labfarm/farm.py') or len(c) > 2 and c[1].endswith('labfarm/farm.py'):
+                    out |= set(c)
+        return out
+    while True:
+        runs = [r for r in gh('%s/actions/runs?branch=%s&per_page=100' % (R, BRANCH))['workflow_runs'] if r['display_title'].startswith('farm: ')
+                and time.time() - calendar.timegm(time.strptime(r['run_started_at'], '%Y-%m-%dT%H:%M:%SZ')) < hours * 3600]
+        alive, latest, wait = followed(), {}, 0
+        for r in runs:
+            latest.setdefault(r['display_title'][6:], r)                  # the newest run of a name counts
+        for n, r in latest.items():
+            j = '%s/results/%s/farm.json' % (H, n)
+            have = json.load(open(j)).get('run') if os.path.exists(j) else None
+            if have == r['id'] or n in alive:
+                if n in mine:
+                    mine.pop(n).close()
+                continue
+            if r['status'] != 'completed':
+                wait += 1
+                if n not in mine:                                         # its place stays taken, so that never more than 12 run
+                    for i in range(1, places() + 1):
+                        f = open('%s/slots/%d' % (H, i), 'a')
+                        try:
+                            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            mine[n] = f
+                            break
+                        except OSError:
+                            f.close()
+                    say('waiting for %s: %s' % (n, r['html_url']))
+                continue
+            try:
+                info, dst = bring(n, r['id'])
+                say('%s: %s -> %s' % (n, info['verdict'], dst))
+            except (SystemExit, OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+                say('%s: %s' % (n, e))
+            if n in mine:
+                mine.pop(n).close()
+        if not wait:
+            say('nothing left to collect')
+            return 0
+        time.sleep(20)
+
+
 def cancel(names):
     """stops tests of one's own that are not wanted any more; their places become free within half a minute"""
     rc = 0
@@ -544,6 +599,8 @@ def main(argv):
         return 0 if info['verdict'] == 'PASS' else 1
     if argv[0] == '--remove-everything':
         return remove_everything(argv[1] if len(argv) > 1 else '')
+    if argv[0] == '--collect':
+        return collect()
     if argv[0] == '--cancel':
         return cancel(argv[1:])
     if argv[0] == '--merge-main':
