@@ -1,5 +1,5 @@
 {
- "name": "fuel-both-6",
+ "name": "fuel-f1-crowd",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py both"
+  "run fueltest.py crowd"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 25,
  "save_world": false,
  "stand": [
   -1079.5,
@@ -22,11 +22,8 @@
  "files": [
   "fuel_pack.zip",
   "fuellab.js",
-  "oil_start.js",
-  "oil_pack.zip",
   "fueltest.py",
-  "fuel_cells.json",
-  "fuel_old.zip"
+  "fuel_cells.json"
  ],
- "sent": "2026-12-25 08:28:41"
+ "sent": "2026-12-25 08:30:23"
 }
