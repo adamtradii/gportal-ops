@@ -1,5 +1,5 @@
 {
- "name": "oil-last-2",
+ "name": "oil-last-5",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,7 +8,7 @@
   "name": "real"
  },
  "commands": [
-  "run sitetest.py put vehicle things people data pump again own fewer undo build again settings beamlost undo"
+  "run sitetest.py put grown build data undo fuel build wait:900 levels flow restart pump flow again data"
  ],
  "checks": [],
  "heap": "7g",
@@ -17,9 +17,10 @@
  "files": [
   "oil_pack.zip",
   "oil_start.js",
+  "fuel_pack.zip",
   "oil_station.blueprint",
   "sitetest.py",
   "site_cells.json"
  ],
- "sent": "2026-12-25 09:47:27"
+ "sent": "2026-12-25 09:47:29"
 }
