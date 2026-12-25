@@ -1,5 +1,5 @@
 {
- "name": "lifts-9",
+ "name": "fac-w5",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,27 +8,42 @@
   "name": "real"
  },
  "commands": [
-  "run lift_run.py list:liftp.json list:lifth.json factory use:lift.json rides:0-2,2-1,1-0 newscript again:stop main use:lift.json rides:0-2,2-1,1-0 use:liftp.json build use:lifth.json build alive:before again:stop alive:after_a_restart main use:lift.json rides:0-1,2-0 again:crash alive:after_a_power_cut main"
+  "wait 20",
+  "function factory:start => \\[Factory\\] (Now type /save-all flush|PROBLEM|STOPPED|Not started)",
+  "snap built",
+  "function factory:start => Everything else is there\\. Nothing to do",
+  "tp -1079.5 70 4890.5",
+  "wait 5",
+  "function fuel:start => \\[Fuel\\] (Done|Next)",
+  "function fuel:dock => \\[Fuel\\] Done",
+  "tp -1240.5 69 4920.5",
+  "function factory:start => Done\\. The factory is up to date",
+  "console execute if block -1094 69 4891 refinedstorage:external_storage => Test passed",
+  "console execute if block -1088 69 4891 refinedstorage:external_storage => Test passed",
+  "console execute if block -1094 69 4899 refinedstorage:external_storage => Test passed",
+  "console execute if block -1088 69 4899 refinedstorage:external_storage => Test passed",
+  "console execute if block -1200 42 4932 refinedstorage:cable => Test passed",
+  "console rsq net -1273 69 4876 => RSQ net",
+  "function factory:start => All is there\\. Nothing to do",
+  "function factory:undo => Are you sure",
+  "function factory:undo => \\] (Done[.,]|STOPPED)",
+  "snap undone",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
+ "minutes": 60,
  "save_world": true,
  "stand": [
-  -1259.5,
-  104.0,
-  4900.5
+  -1240.5,
+  69.0,
+  4920.5
  ],
  "files": [
   "factory_pack.zip",
-  "lifts_pack.zip",
   "oil_start.js",
-  "lift_test.js",
-  "lift.json",
-  "liftp.json",
-  "lifth.json",
-  "oil_new.txt",
-  "lift_run.py"
+  "rsq.js",
+  "ticklog.js"
  ],
- "sent": "2026-12-25 12:51:03"
+ "sent": "2026-12-25 12:51:23"
 }
