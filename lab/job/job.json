@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-n1o",
+ "name": "fac-g1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,39 +8,27 @@
   "name": "real"
  },
  "commands": [
-  "run oil_rel.py upload",
-  "run oil_rel.py calm",
-  "tp -1079.5 70 4890.5",
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "function oil:start",
-  "run oil_rel.py play 60",
-  "run oil_rel.py own put",
-  "function oil:start => All is there",
-  "run oil_rel.py own see after oil:start",
-  "run oil_rel.py refuse undo",
-  "run oil_rel.py damage",
-  "run oil_rel.py refuse again",
-  "run oil_rel.py own take",
-  "function oil:again => \\[Oil\\] (?:Done|All is there)",
-  "run oil_rel.py damage see",
-  "function oil:start => All is there",
-  "run oil_rel.py play 60",
-  "function oil:undo => Are you sure",
-  "function oil:undo => \\[Oil\\] Done",
+  "function factory:start",
+  "snap built",
+  "wait 20",
+  "function factory:start => (All is there|Done|PROBLEM)",
+  "function factory:look",
+  "function factory:undo => Are you sure",
+  "function factory:undo => (Done|STOPPED)",
+  "snap undone",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
- "save_world": false,
+ "minutes": 40,
+ "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1240.5,
+  69.0,
+  4920.5
  ],
  "files": [
-  "oil_rel.py"
+  "factory_pack.zip"
  ],
- "sent": "2026-12-25 10:06:28"
+ "sent": "2026-12-25 10:17:31"
 }
