@@ -1,5 +1,5 @@
 {
- "name": "rel-g1vehicle",
+ "name": "rel-g1m1",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run rel/farmdrive.py vehicle"
+  "run rel/farmdrive.py many"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 65,
  "save_world": true,
  "files": [
   "camp_pack.zip",
@@ -23,5 +23,5 @@
   "works_pack.zip",
   "colony_base.js"
  ],
- "sent": "2026-12-25 01:09:00"
+ "sent": "2026-12-25 01:24:37"
 }
