@@ -1,5 +1,5 @@
 {
- "name": "power-c5",
+ "name": "power-6",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,18 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
   "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
   "wait 10",
-  "crash 26 function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 25",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
-  "console save-all flush => Saved the game",
+  "snap factory",
+  "run t4.py",
   "function power:undo => Are you sure",
-  "crash 4 function power:undo => (Are you sure|no record)",
   "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
   "snap undone",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 60,
  "save_world": true,
  "stand": [
   -1270.5,
@@ -32,10 +27,15 @@
   4800.5
  ],
  "files": [
+  "factory_pack.zip",
   "power_pack.zip",
-  "ticklog.js",
+  "rsq.js",
+  "pwalk.js",
   "oil_start.js",
-  "factory_pack.zip"
+  "ticklog.js",
+  "pa.py",
+  "power.json",
+  "t4.py"
  ],
- "sent": "2026-12-25 12:56:20"
+ "sent": "2026-12-25 12:56:25"
 }
