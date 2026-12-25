@@ -1,5 +1,5 @@
 {
- "name": "rel-f1r1",
+ "name": "rel-f1r2",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -17,5 +17,5 @@
  "files": [
   "greathall_pack.zip"
  ],
- "sent": "2026-12-25 00:50:17"
+ "sent": "2026-12-25 00:50:41"
 }
