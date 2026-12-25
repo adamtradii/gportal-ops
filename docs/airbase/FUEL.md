@@ -78,7 +78,7 @@ at the dock -> open the red "Pipeline valve" on the truck -> coal into the red e
 - It is two vehicles: the truck and its rear arm (no name; `volume=72`, weight 19). **Both must be moved in the same tick, the arm first**, or the arm drags the truck crooked. `truck/move` does it.
 - `sable teleport` sets the middle of mass. Parked: truck -1059.23 74.92 4900.03 yaw -180, arm -1071.79 74.08 4900.03 yaw -270.
 - **Never forceload the chunks its blocks are stored in** (x 20481008 and up): the server locks up. While the truck is loaded, `data get block` and `setblock` work there.
-- `world copy` with `sable=true` hung for nine minutes over FTP and blocks the queue of the other workflows: do not use it again.
+- `world-region-copy.yml` with `sable=true` hung for nine minutes over FTP and blocks the queue of the other workflows: do not use it again.
 - An undocked connector has no `OtherConnector` in its data, a docked one has. The coal of the engine is `Inventory.item` (small i).
 - By hand on a test server (blocks of the truck in the copy of 3:14 PM):
 
