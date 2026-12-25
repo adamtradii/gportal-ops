@@ -1,5 +1,5 @@
 {
- "name": "lift-6",
+ "name": "link-6",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "run lift_run.py build rides:0-2,2-1,1-0,0-1,1-2,2-0 restart crash cost"
+  "run link6.py"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 60,
  "save_world": true,
  "stand": [
-  -1246.5,
+  -1266.0,
   69.0,
-  4922.5
+  4920.0
  ],
  "files": [
-  "lift_pack.zip",
-  "oil_start.js",
-  "lift_test.js",
-  "lift.json",
-  "lift_run.py"
+  "flink.zip",
+  "rsq.js",
+  "link6.py",
+  "link.json",
+  "factory.json"
  ],
- "sent": "2026-12-25 11:08:29"
+ "sent": "2026-12-25 11:11:48"
 }
