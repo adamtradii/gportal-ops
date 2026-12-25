@@ -1,5 +1,5 @@
 {
- "name": "turbo-8",
+ "name": "fac-w1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,29 +8,51 @@
   "name": "real"
  },
  "commands": [
-  "run driver.py calm",
+  "wait 20",
+  "function factory:start => \\[Factory\\] (Now type /save-all flush|PROBLEM|STOPPED|Not started)",
+  "console setblock -1237 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1230 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1223 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1216 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1237 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1230 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1223 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1216 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1203 48 4933 minecraft:lever[face=wall,facing=west,powered=false]",
   "tp -1079.5 70 4890.5",
-  "run driver.py ready",
+  "wait 5",
+  "function fuel:start => \\[Fuel\\] (Done|Next)",
+  "function fuel:dock => \\[Fuel\\] Done",
+  "function oil:start => \\[Oil\\] Done",
+  "console data modify block -1096 70 4889 TankContent set value {Fluid:{id:\"createdieselgenerators:diesel\",amount:100000}}",
+  "console data modify block -1088 70 4889 TankContent set value {Fluid:{id:\"createdieselgenerators:gasoline\",amount:200000}}",
+  "console data modify block -1096 70 4899 TankContent set value {Fluid:{id:\"createdieselgenerators:diesel\",amount:300000}}",
+  "console data modify block -1088 70 4899 TankContent set value {Fluid:{id:\"createdieselgenerators:gasoline\",amount:400000}}",
+  "wait 30",
+  "console setblock -1242 49 4930 minecraft:gold_block",
+  "console data merge block -1241 48 4928 {front_text:{color:\"red\"}}",
+  "console setblock -1233 44 4932 minecraft:crafting_table",
+  "console setblock -1204 48 4941 minecraft:lever[face=floor,facing=south,powered=true]",
+  "wait 20",
+  "console rsq net -1273 69 4876 => RSQ net",
+  "snap older",
   "console save-all flush => Saved the game",
-  "run turbo_run.py nine ways0 build ways twice check door aims rides:1-10,10-4,4-7,7-10,10-9,9-2,2-3,3-8,8-6,6-10,10-1 colony cut:clean_stop_before others undo"
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 60,
  "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1240.5,
+  69.0,
+  4920.5
  ],
  "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "driver.py",
-  "round.json",
-  "yard.json",
-  "turbo.json",
-  "turbo_run.py"
+  "factory_pack.zip",
+  "oil_start.js",
+  "rsq.js",
+  "ticklog.js"
  ],
- "sent": "2026-12-25 12:48:50"
+ "sent": "2026-12-25 12:49:39"
 }
