@@ -1,5 +1,5 @@
 {
- "name": "power-c1",
+ "name": "link-7",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,36 +8,24 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
-  "wait 10",
-  "crash 9 function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 15",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
-  "snap built",
-  "console save-all flush => Saved the game",
-  "function power:undo => Are you sure",
-  "crash 6 function power:undo => (Are you sure|no record)",
-  "function power:undo => (Are you sure|no record)",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
-  "snap undone",
-  "colony"
+  "run link7.py"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 45,
  "save_world": true,
  "stand": [
-  -1270.5,
+  -1273.0,
   69.0,
-  4800.5
+  4880.0
  ],
  "files": [
-  "power_pack.zip",
-  "ticklog.js",
-  "oil_start.js",
-  "factory_pack.zip"
+  "flink.zip",
+  "fuel_pack.zip",
+  "rsq.js",
+  "link7.py",
+  "link.json",
+  "towers.json"
  ],
- "sent": "2026-12-25 12:29:19"
+ "sent": "2026-12-25 12:31:24"
 }
