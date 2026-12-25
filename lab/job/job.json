@@ -1,5 +1,5 @@
 {
- "name": "link-5",
+ "name": "lift-5",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "run link5.py"
+  "run lift_run.py build look rides:0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-0 path mobs motor pit twice"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 40,
  "save_world": true,
  "stand": [
-  -1266.0,
+  -1246.5,
   69.0,
-  4920.0
+  4922.5
  ],
  "files": [
-  "flink.zip",
-  "rsq.js",
-  "link5.py",
-  "link.json",
-  "factory.json"
+  "lift_pack.zip",
+  "oil_start.js",
+  "lift_test.js",
+  "lift.json",
+  "lift_run.py"
  ],
- "sent": "2026-12-25 11:07:12"
+ "sent": "2026-12-25 11:07:25"
 }
