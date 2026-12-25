@@ -64,6 +64,22 @@ unless `replace_cus2=true`.
   `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
   until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
 
+## Factory, power station, elevators, turbolift, 25 December 2026
+On the server since 6:12 AM Pacific; at 6:16 AM nobody had typed their lines yet. Every pack is written by a generator out of small lists in this repository; **never edit the zips**. The test of each one rebuilds the
+exact bytes and plays a part of it offline (needs `numpy`, no server). What stands where, commands, messages, numbers, what is known and open, how to change and test it: the documents.
+
+| what | generator | test | document |
+|---|---|---|---|
+| underground factory, its elevator, storage line, line to the fuel towers | `scripts/factory/` | `test_factory_pack.py` | `docs/airbase/FACTORY.md` |
+| power station with two more elevators | `scripts/power/` (elevators: `scripts/factory/lifts.py`) | `test_power_pack.py` | `docs/airbase/POWER.md` |
+| turbolift, nine cabins | `scripts/turbolift/` | `test_turbolift_pack.py` | `docs/airbase/TURBOLIFT.md` |
+| shared: the old land without a copy of the world, the small model of the game | `scripts/groundpack/` | by the tests above | first lines of each file |
+| release test on the lab farm before an upload: freeze, send, judge | `scripts/release_round/round.py` | `test_release_round.py` | its first lines |
+
+- Lines after an upload, in this order: `fuel:start`, `fuel:dock`, `oil:start`, `factory:start`, `power:start`, `turbolift:start` last; then `/save-all flush`. The kit's `oil_start.js` hangs the cabins of all elevators on their ropes: it goes up together with the packs (its source: `scripts/factory/oil_start.js`).
+- `factory:undo` while the power station stands: type `power:undo` twice and `power:start` afterwards. A broken turbolift cabin that `turbolift:start` does not repair: `turbolift:undo` twice, then `turbolift:start`.
+- Public repository: `oldland.json` holds only the places that a generator reads, never more of the owner's world. `scripts/factory/factory.json` is the source of the factory's halls; the design that the owner had sent is not here and does not belong here.
+
 ## MineColonies style pack "US Military Base" (2026-12-24): version 3 on the server since 12:00 PM Pacific, version 4 ready in this repo (it goes up at a later stop)
 The owner's own design, 340 blueprints. Source `pack/us-military-base/` (read its `CLAUDE.md` before any change: scripts only, never a
 `.blueprint` by hand), plan and status `docs/MINECOLONIES-PACK.md`, what was tested `docs/minecolonies/LAB.md`. It goes up with the base kit

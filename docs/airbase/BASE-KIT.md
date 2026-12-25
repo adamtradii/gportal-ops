@@ -14,6 +14,8 @@ section 7. Times are Pacific, UTC in brackets.
 | style pack "US Military Base", version 4, 360 files, 0.6 MB **[V: S1]**. Version 3 is on the server since 2026-12-24, so this entry says `"replace": true`. What is new: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 9 | `blueprints/us-military-base/` | there |
 | `hill_pack.zip`, `colony_pack.zip` | `world4/datapacks/` | to be added, section 2 |
 | `colony_base.js` (KubeJS) | `kubejs/server_scripts/` | to be added, section 2 |
+| `factory_pack.zip`, `power_pack.zip`, `turbolift_pack.zip`: underground factory, power station, turbolift (`FACTORY.md`, `POWER.md`, `TURBOLIFT.md` in this folder) | `world4/datapacks/` | there since 2026-12-25 |
+| `oil_start.js` (KubeJS): starts the oil station's pump and hangs the cabins of the three elevators on their ropes. Goes up together with factory and power station | `kubejs/server_scripts/` | there since 2026-12-25 |
 | `maxOperationsPerTick` 1000 -> 50 in `config/structurize-server.toml` | one value, no other byte | there, a proposal: take the line out if it is not wanted |
 | `workersalwaysworkinrain` false -> true in `config/minecolonies-server.toml` | one value, no other byte | there, a proposal: **needs the owner's yes** |
 | resource pack offer (uniforms) | up to three lines of `server.properties` | not there, section 2 |

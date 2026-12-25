@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The factory's lift with three stops (factory, farm, Great Hall), its ladder and the gallery to the farm, as one block list. factory_pack.py builds it; docs/airbase/FACTORY.md, "The lifts", says how it works.
+"""The factory's lift with three stops (factory, farm, Great Hall), its ladder and the gallery to the farm, as one block list. factory_pack.py builds it; docs/airbase/FACTORY.md, "How it works", says how it works.
 
     python3 scripts/factory/lift.py <folder>         writes lift.json: palette [{state, nbt, step}], cells [x, y, z, number in the palette], and what a lift needs besides: cabin, entities, check, repair, undo
 

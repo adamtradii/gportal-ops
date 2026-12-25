@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The factory's storage line as two block lists: link = the storage parts of the factory, their limits, the buried cable to the owner's storage controller and a small power source beside it; towers = the line on to the
-four white fuel towers. factory_pack.py builds both; docs/airbase/FACTORY.md, "Storage line", says how it works.
+four white fuel towers. factory_pack.py builds both; docs/airbase/FACTORY.md, "What stands where", says how it works.
 
     python3 scripts/factory/link.py <folder>                                  writes link.json and towers.json: palette, cells [x, y, z, number in the palette, number in `before`], limits, check
     OLD_LAND=<copy of the world> python3 scripts/factory/link.py --search      looks for the three buried ways anew (solid natural rock only, no pipe beside it) and prints their corners: put them into STORAGE_WAY,

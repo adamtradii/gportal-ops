@@ -3,11 +3,11 @@
 
     python3 scripts/release_round/stand.py <folder>      writes the lists of everything in STANDS (round.py does it itself when it freezes a round, into rounds/<round>/stand)
 
-AFTER AN UPLOAD, when the owner has typed the new start lines: add the pack's name to STANDS, in the order in which the lines are typed. Then the next round builds and checks it too.
+AFTER AN UPLOAD of a new pack: add its name to STANDS, in the order in which the lines are typed, and its line to LINES. Then the next round builds and checks it too.
 Files: <name>_cells.json (format: land.py), <name>_data.json (blocks with all their settings and the data of the machines: data.py), levers.json"""
 import json, os, re, subprocess, sys, tempfile, zipfile
 import places
-STANDS = ['fuel', 'oil', 'factory']                                            # since 2026-12-25, 12:35 UTC. The next upload brings a newer factory, 'power' and 'turbolift'
+STANDS = ['fuel', 'oil', 'factory', 'power', 'turbolift']                      # the files of the real server since 2026-12-25, 14:12 UTC, in the order in which their lines are typed: the turbolift last
 LINES = {                                                                      # what the owner has typed => the words of the end (also when everything is there already)
     'fuel': [r'function fuel:start => \[Fuel\] (?:Done|The four towers have)', r'function fuel:dock => \[Fuel\] (?:Done\. The diesel|The dock is there)'],
     'oil': [r'function oil:start => \[Oil\] (?:Now type /save-all|All is there)'],

@@ -34,7 +34,7 @@ Proven on 25 Dec 2026 on the farm: rounds z1 and z2, and the round of the second
 A verdict LOOK AT n POINTS is not yet a fault: read the points. Known and wanted: chests with goods that an undo leaves and names; six chunks that the oil station keeps loaded (the farm itself then prints FAIL).
 At most 4 runs at a time besides the other helpers. The farm clears saved worlds of old results after half an hour: judge soon (round.py wait does it at once).
 Before the first round after an upload: farm.sh --merge-main (the farm then starts with the files of main = of the real server); newest land: farm.sh --new-real.
-After an upload, when the owner has typed the new lines: add the pack's name to STANDS in stand.py. Then the next round builds and checks it too."""
+After an upload of a new pack: add its name to STANDS in stand.py. Then the next round builds and checks it too."""
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 import places, stand
 HERE = places.HERE; sys.dont_write_bytecode = True

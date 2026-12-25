@@ -54,7 +54,7 @@ for key, name, q in (('', 'lift_power', lifts.power()), ('_hill', 'lift_hill', l
 SHAFTAIR = set().union(*(l['air'] for l in LIFTS))
 right = lambda cmd: cmd.replace('create:controlled_contraption', 'create:stationary_contraption')
 OLD = {c: L.at(*c) for c in CELL}
-JOIN = [((-1274, 67, 4876), 'mekanism:basic_universal_cable'), ((-1273, 68, 4876), 'refinedstorage:cable[waterlogged=false]')]          # the last pieces to the owner's energy cube and storage controller: the factory pack (LINK) sets the same two. Only when they are not there I set them, and only then my undo takes them away
+JOIN = [((-1274, 67, 4876), 'mekanism:basic_universal_cable'), ((-1273, 68, 4876), 'refinedstorage:cable[waterlogged=false]')]          # the last pieces to the owner's energy cube and storage controller: the factory pack sets the same two. Only when they are not there I set them, and only then my undo takes them away
 
 JSIGN = (-1274, 66, 4876)                                                     # the sign beside them, in the same chunk
 

@@ -79,7 +79,7 @@ def undo(s): typed(s, UNDO); s.log.clear(); return typed(s, UNDO)
 
 
 def older_zip():
-    """the pack of the first version: in the repository's kit as long as the new one has not taken its place; else its blocks and letters out of the same generator"""
+    """a pack with the blocks and letters of the first version, out of the same generator (compared on 2026-12-25 with the real one: the same factory, block for block, and the same record)"""
     f = os.path.join(TMP.name, 'older.zip')
     if not os.path.exists(f): subprocess.run([sys.executable, '-B', os.path.join(HERE, 'factory_pack.py'), f], env={**os.environ, 'FACTORY_OLDER': '1'}, check=True, capture_output=True)
     return f

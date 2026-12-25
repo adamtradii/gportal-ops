@@ -77,7 +77,7 @@ if LIFT:
     CABIN = {tuple(r[:3]): (LIFT['palette'][r[3]]['state'], LIFT['palette'][r[3]].get('nbt', '')) for r in LIFT['cabin']}
     (px, py, pz) = LIFT['pulley']; SHAFTAIR = {c for c in CELL if abs(c[0] - px) <= 1 and abs(c[2] - pz) <= 1 and 43 <= c[1] < py and CELL[c] == AIR}; assert set(CABIN) <= SHAFTAIR, set(CABIN) - SHAFTAIR
     SHAFT = (px - 2, 41, pz - 2, px + 2, py + 2, pz + 2)
-def right(cmd): return cmd.replace('create:controlled_contraption', 'create:stationary_contraption').replace('kill @e[type=minecraft:marker,tag=usmb_lift]', 'kill @e[type=minecraft:marker,tag=usmb_lift,x=-1255,y=40,z=4926,dx=4,dy=38,dz=4]')               # the name of a cabin on its rope (read in the mod: AllEntityTypes); LIFT, 25 Dec 11:56: only the marker of THIS lift, others have markers of their own
+def right(cmd): return cmd.replace('create:controlled_contraption', 'create:stationary_contraption').replace('kill @e[type=minecraft:marker,tag=usmb_lift]', 'kill @e[type=minecraft:marker,tag=usmb_lift,x=-1255,y=40,z=4926,dx=4,dy=38,dz=4]')               # the name of a cabin on its rope (read in the mod: AllEntityTypes); only the marker of THIS elevator, others have markers of their own
 OLD = {c: L.at(*c) for c in CELL}
 WAS, RENEW, BETTER = {}, [], []                                              # WAS = {place: block of the first version}, RENEW = signs with new letters, BETTER = the lines that make this version out of the first one, wherever the old block or the old letters still are
 
@@ -125,7 +125,7 @@ CLS = {c: cls(c) for c in CELL}; assert set(CLS.values()) <= set(ORDER), set(CLS
 def near(c): return [(c[0] + 1, c[1], c[2]), (c[0] - 1, c[1], c[2]), (c[0], c[1] + 1, c[2]), (c[0], c[1] - 1, c[2]), (c[0], c[1], c[2] + 1), (c[0], c[1], c[2] - 1)]
 SHELL = {}
 for c in CELL:
-    if WHO[c] == 'link' and CLS[c] != 'liquid': continue                      # the storage line passes our own cable passage under the depot: LINK's list closes what has to be closed there; round his lava everything must be closed
+    if WHO[c] == 'link' and CLS[c] != 'liquid': continue                      # the storage line passes our own cable passage under the depot: link.py closes what has to be closed there; round its lava everything must be closed
     for n in near(c):
         if n not in CELL and n[1] < HALL and L.has(*n) and natural(L.at(*n)): SHELL[n] = L.at(*n)
 HOLES = {c: s for c, s in SHELL.items() if bid(s) in OPEN}                    # places that are open today (caves): they are closed with stone, the undo opens them again
@@ -143,7 +143,7 @@ def witnesses():
     return [min(by[k], key=lambda c: (c[1], c[2], c[0])) for k in sorted(by)]                # (the storage line needs none: its blocks take the place of the rock at once, no bare place in between)
 WIT = witnesses()
 
-# ------------------------------------------------------------------------------------------------ LINK's line to the four white fuel towers: a part of its own. It is laid only when the tanks of the fuel pack stand
+# ------------------------------------------------------------------------------------------------ the line to the four white fuel towers: a part of its own. It is laid only when the tanks of the fuel pack stand
 TOW, TDATA, TOLD, TANKS, TWAY, TBELOW = {}, {}, {}, [], [], {}
 if not OLDER:
     J = json.loads(BYTES['towers'])
@@ -153,7 +153,7 @@ if not OLDER:
     assert not set(TOW) & (set(CELL) | set(HOLES) | set(LOOSE)); TEXT = sorted(c for c in TOW if bid(TOW[c]) == 'refinedstorage:external_storage'); TANKS = [(x, y + 1, z) for x, y, z in TEXT]; assert len(TANKS) == 4
     assert all(natural(TOLD[c]) and bid(TOLD[c]) not in OPEN for c in TOW if c not in TEXT) and all(bid(TOLD[c]) == M + 'smooth_stone' for c in TEXT)
     TWAY = sorted(TOW, key=lambda c: (-c[1], c[0] == -1187 or c[1] < 67, -c[0], c[2]))                # from the towers to the factory: the cable that joins the storage comes last
-    TBELOW = {(x, y - 1, z): 1 for x, y, z in TOW if (x, y - 1, z) not in TOW and L.has(x, y - 1, z) and bid(L.at(x, y - 1, z)) == M + 'dirt'}          # earth right below a line can turn to grass (measured by FUEL under the pipe of the dock): the undo makes it earth again
+    TBELOW = {(x, y - 1, z): 1 for x, y, z in TOW if (x, y - 1, z) not in TOW and L.has(x, y - 1, z) and bid(L.at(x, y - 1, z)) == M + 'dirt'}          # earth right below a line can turn to grass (measured under the pipe of the fuel dock): the undo makes it earth again
     CH = sorted(set(CH) | ring({chunk(c) for c in TOW}, 1), key=lambda c: (c[1], c[0]))
 
 # ------------------------------------------------------------------------------------------------ helpers for commands
@@ -367,9 +367,9 @@ def build():
     F['data'] = [RUN] + ['execute if block %s %s unless data block %s %s run %s' % (b3(c), bid(CELL[c]), b3(c), WANT[c], fn('nodata') + at(c)) for c in sorted(WANT)]
     F['nodata'] = [RUN, add('dat'), '$execute if score dat factory matches ..3 run ' + say('The machine at $(x) $(y) $(z) has not the settings that I gave it.')]
     prog += ['rest'] * 5 + ['count'] + ['chk_%d' % (i + 1) for i in range(len(CK))] + ['data', 'fin']
-    lev = [(tuple(l['at']), l['state']) for l in LISTS['factory']['start_on']]; lev.sort(key=lambda q: q[0] == tuple(next(l['at'] for l in LISTS['factory']['levers'] if l['starts'].startswith('farm arm')))); assert len(lev) == 4, lev          # MACHINE's list `start_on`; the farm arm last
+    lev = [(tuple(l['at']), l['state']) for l in LISTS['factory']['start_on']]; lev.sort(key=lambda q: q[0] == tuple(next(l['at'] for l in LISTS['factory']['levers'] if l['starts'].startswith('farm arm')))); assert len(lev) == 4, lev          # the list `start_on` of factory.json; the farm arm last
     FI = [c for c in CELL if CLS[c] in ('plant', 'field')]; field = tuple(min(c[i] for c in FI) for i in range(3)) + (max(c[0] for c in FI), max(c[1] for c in FI) + 3, max(c[2] for c in FI)); lev_arm = next(tuple(l['at']) for l in LISTS['factory']['levers'] if l['starts'].startswith('farm arm'))
-    for i, (c, s) in enumerate(lev):                                         # wish of the lead: the farm and the fuel line run from the first minute. Only at the end of the first build, never again
+    for i, (c, s) in enumerate(lev):                                         # decided on purpose: the farm and the fuel line run from the first minute. Only at the end of the first build, never again
         assert 'face=floor' in s and bid(CELL[c[0], c[1] - 1, c[2]]) == 'create:clutch' and 'powered=false' in s and CELL[c] == s.replace('powered=false', 'powered=true'), (c, s, CELL[c])           # the lever sits right on its clutch, so the clutch is told
         F['on_%d' % (i + 1)] = [RUN, WORK] + (['execute if entity @a[%s,gamemode=!spectator] if score fwait factory matches ..1500 run return run %s' % (sel(field), fn('infield')), 'execute if entity @a[%s,gamemode=!spectator] run return 0' % sel(field)] if c == lev_arm else []) + [
             'execute if block %s minecraft:lever[powered=true] run setblock %s %s' % (b3(c), b3(c), s)]

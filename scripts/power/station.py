@@ -6,7 +6,7 @@
 
 Plan.c = {(x, y, z): (state, step, nbt, what)}.  Steps in this order: dig, solid, machine, bound, small, liquid, plant, last (the battery's cell: with it the battery wakes up and every comparator hears of it).
 Nets of power cables (never touch each other): SUPPLY = turbines, sun, gas generators, gas plant, battery IN; STORE = battery OUT south to the storage's energy cube; SOCKET = battery OUT north, breaker, socket wall.
-power_pack.py makes the data pack out of this. [measured], [read in the code]: docs/airbase/POWER.md, "Facts"."""
+power_pack.py makes the data pack out of this. [measured], [read in the code]: docs/airbase/POWER.md, "How it runs, and why"."""
 import collections, hashlib, json, os, pathlib, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'groundpack')]
 import oldland  # noqa: E402

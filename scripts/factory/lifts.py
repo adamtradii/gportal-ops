@@ -110,7 +110,7 @@ def out(p, about, again, corner=None):
                      'people_in_the_shaft': 'execute if entity @e[%s,type=!create:stationary_contraption,type=!create:super_glue,type=!minecraft:marker,type=!minecraft:item]' % box}}
 
 def power():
-    """machine hall of the power station (stand y 69) to the turbine terrace (stand y 108); place and passage by POWER"""
+    """machine hall of the power station (stand y 69) to the turbine terrace (stand y 108); the passage to it belongs to station.py"""
     p = Lift(-1245, 4845, [(68, 'HALL', 'Machine hall', 'Machine hall'), (107, 'TURB', 'Turbines', 'Turbines')], 'east', lambda y: y >= 107); p.shaft()
     for f in p.F:
         for w in range(-2, 3):
