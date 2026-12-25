@@ -82,6 +82,7 @@ The order after an upload: `fuel:start`, `fuel:dock`, `oil:start`, `factory:star
 1. Change `station.py` or `lifts.py`, then `python3 scripts/power/power_pack.py /tmp/new.zip`; places that are not on record: `OLD_LAND=<copy of the world> ... --record`.
 2. Offline: `python3 scripts/power/play_power.py /tmp/new.zip` (5 minutes; parts by name: build changed before inside stop powercut lifts typed factory). It prints one line for each question.
 3. Lab farm (`docs/minecolonies/LAB.md`; branch `lab-farm`, `lab/farm/sender/GUIDE.md`): start twice, undo, power cuts, two nights, a black start, the loads at a socket, a walk to every part. The hall must stay free of monsters: ask the game for every place.
+   The drivers are kept as commits on the branch `lab-farm` (how to get them: FACTORY.md, same point): black start and loads 1d7eeed, day and night, tick time d5d5b49, walk fcc57a1, two nights bf7abc2, power cuts 0662df6 and 008289c, elevators f5cbf6a (turbines) and f0d21a4 (hilltop).
 4. The round before an upload: `scripts/release_round/round.py` (as in FACTORY.md). It counts the burning lamps at every look.
 5. New sha256 into `scripts/test_power_pack.py`, then `python3 scripts/base_kit.py add --replace pack/datapacks/power_pack.zip`.
 

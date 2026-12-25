@@ -79,9 +79,11 @@ Type them as an operator, in the game, in the normal world, not inside the halls
 
 ## How to change it, and how to test it
 1. Change a list or the generator, then `python3 scripts/factory/factory_pack.py /tmp/new.zip`. A plan that reaches new places: `OLD_LAND=<copy of the world> ... --record` (workflow "Copy world regions").
-   **A factory stands now:** new blocks need lines that bring an older factory up to date, as `better()` does for the first version, and the undo has to know the old blocks (`WAS`).
+   **As soon as a factory stands,** new blocks need lines that bring it up to date, as `better()` does for the first version, and the undo has to know the old blocks (`WAS`).
 2. Offline: `python3 scripts/factory/play_factory.py /tmp/new.zip` (6 minutes: build, undo, the owner's things, stops, power cuts, elevator, field, older factory) and `... random 50 1` (random stops and cuts). Liquids and machines do not run there.
 3. Lab farm (`docs/minecolonies/LAB.md`; its sender with a manual: branch `lab-farm`, `lab/farm/sender/GUIDE.md`): start line twice, undo, a night with monsters, everything switched on for half an hour, power cuts. Every change of machines: measure the goods a minute again.
+   **The drivers of the runs below are kept:** every run is a commit on the branch `lab-farm`. `git show <commit>:lab/job/job.json` shows its commands, `git archive <commit> lab/job | tar -x -C <folder>` brings its files. Goods a minute 5b1e8e5, nobody near and fuel guard e000409, power cuts and dry tank c41a9fe,
+   walk 087aa14, tick time 3323507, limits of the storage e4c8d61, towers' line 5bdbc79, elevator 7431063, nights ca00566, the owner's things c1dcc30, power cuts of this pack 9f947cd and 672700f, full round dbc5771.
 4. The round before an upload: `scripts/release_round/round.py` (its first lines are its manual): `base <round>` freezes what the generators write now, `all <round>` sends an evening, power cuts, a day of the colony and the undo to the farm, `wait` and `judge` compare the whole land and the data of every machine.
 5. Write the new sha256 into `scripts/test_factory_pack.py`, `python3 scripts/base_kit.py add --replace pack/datapacks/factory_pack.zip`, one commit; `docs/airbase/BASE-KIT.md` for the way onto the server.
 

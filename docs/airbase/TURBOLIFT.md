@@ -71,7 +71,8 @@ Type them as an operator, in the game, in the normal world. **After an upload `t
 1. **One more station** = one more line in `stations.py` (number, name, centre, door, place on the panel, condition). Then `OLD_LAND=<copy of the world> python3 scripts/turbolift/turbolift_pack.py /tmp/new.zip --record`. Compare its places with the lists of the other packs: `scripts/release_round/round.py freeze` does it ("CLASH").
    On the server: exchange the zip, one `/reload` or a restart, `turbolift:start` once: only the new cabin is built.
 2. Offline: `python3 scripts/turbolift/play_turbolift.py /tmp/new.zip` (typed lines, 20 seconds) and `python3 scripts/turbolift/play_rides.py /tmp/new.zip 1-100 20` (players who come, click, sneak, leave; stops and power cuts; about 5 minutes). `play_rides.py broken` proves that the model can see mistakes.
-3. In the game: `--lite` writes a pack for a small test server with a few mods. How the door, the panel and the jump look needs a real game client. Then the lab farm (`docs/minecolonies/LAB.md`) with every ride between any two cabins.
+3. In the game: `--lite` writes a pack for a small test server with a few mods. How the door, the panel and the jump look needs a real game client. Then the lab farm (`docs/minecolonies/LAB.md`) with every ride between any two cabins. Its drivers are kept as commits on the branch `lab-farm`
+   (how to get them: FACTORY.md, same point): the full list 8943bc9, stops and power cuts in the middle of a ride 59c2281.
 4. The round before an upload: `scripts/release_round/round.py`, as in FACTORY.md. New sha256 into `scripts/test_turbolift_pack.py`, then `python3 scripts/base_kit.py add --replace pack/datapacks/turbolift_pack.zip`.
 
 ## What was tested

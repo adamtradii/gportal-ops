@@ -33,7 +33,7 @@ def life(c, a, b):
 def check(run, rnd, undone=()):
     """prints what is not as it should be; returns [faults], and the lists"""
     folder = places.result(run); d = np.load(folder+'/changes.npz'); T = [str(q) for q in d['table']]; X = [tuple(int(v) for v in q) for q in d['xyz']]
-    base = json.load(open(folder+'/result.json'))['base']['local']; before = lambda c: L.block(base, *c); P = load(rnd); undone = set(undone); there = {n: p for n, p in P.items() if n not in undone}
+    b_ = json.load(open(folder+'/result.json'))['base']; base = b_['local'] if os.path.isdir(b_['local']) else places.farm('base', b_['name']); before = lambda c: L.block(base, *c); P = load(rnd); undone = set(undone); there = {n: p for n, p in P.items() if n not in undone}
     raw, fresh, seen, count, wrong, foreign, alive, natural, near, joins = {}, 0, set(), collections.Counter(), collections.defaultdict(list), collections.defaultdict(list), collections.Counter(), collections.Counter(), collections.defaultdict(list), collections.Counter()
     def unmade(x, z):                                                    # chunks that the start land holds only half made: the game finishes them when a player comes near
         k = (x >> 4, z >> 4)

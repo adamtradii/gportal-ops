@@ -64,6 +64,7 @@ class Played(unittest.TestCase):
     def test_things_and_people(self): self.play('before', 'inside')
     def test_stopped_and_power_cut(self): self.play('stop', 'powercut')
     def test_lifts(self): self.play('lifts')
+    def test_beside_the_factory(self): self.play('factory')
 
 
 def tearDownModule(): TMP.cleanup()
