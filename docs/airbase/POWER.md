@@ -3,7 +3,7 @@
 **State (2026-12-25, 6:16 AM Pacific, 14:16 UTC): the files are on the server since 6:12 AM, nobody has typed the line yet.** The pack is `pack/datapacks/power_pack.zip`, sha256 `8bffd740892a97a1688cca76d007443ac910f9dfd4fb3eaf2bd5552c1ae93afa` ("pack 8dbda4b3b5" in its messages).
 The server script `oil_start.js` (sha256 `aaa908ca42ea...`) has to be there with it: it hangs the cabins of both elevators on their ropes. With an older script the pack says so, and nothing breaks.
 The pack does nothing until an operator types a command. Never edit the zip: `scripts/power/power_pack.py` writes it; tests: `python3 scripts/test_power_pack.py` (green, half a minute).
-A repaired version (point 1 of "Known") is being tested and goes up at a later stop; it is not in this repository yet. All numbers are **measured** on the lab farm (complete server pack, the owner's land) unless it says *read in the code*, *calculated* or *guess*.
+A repaired version for a later stop is finished ("Known", point 1): `POWER_NEXT=1 python3 scripts/power/power_pack.py <file.zip>` writes it, sha256 `0675658412404407d650f69d862f27389df5df9fabe0ed7ce610ab64e0e38ba7`, "pack 9ea02a165c". All numbers are **measured** on the lab farm (complete server pack, the owner's land) unless it says *read in the code*, *calculated* or *guess*.
 
 ## What the owner wants
 - "Also design a mekanism generator station" (2026-12-25, 2:16 AM Pacific). To the question how big: "Option A" (2:20 AM) = power for a full set of Mekanism machines: ore line, infuser, crusher, enrichment, digital miner, charging.
@@ -44,7 +44,7 @@ A repaired version (point 1 of "Known") is being tested and goes up at a later s
 
 ## Commands
 Type them as an operator, in the game, in the normal world; not in the machine hall, not on the hilltop at x -1248 to -1236 and not on the elevator's place in the Great Hall.
-The order after an upload: `fuel:start`, `fuel:dock`, `oil:start`, `factory:start`, **`power:start`**, `turbolift:start` last; then `/save-all flush`. The station also works without the factory, but then nothing else fills the energy cube.
+The order after an upload: `fuel:start`, `fuel:dock`, `oil:start`, `factory:start`, **`power:start`**, `turbolift:start` last; then `/save-all flush`. The station also works without the factory.
 
 | command | what it does |
 |---|---|
@@ -97,7 +97,7 @@ The order after an upload: `fuel:start`, `fuel:dock`, `oil:start`, `factory:star
 | the release round of the second upload (all packs together) | PASS: evening, evening on free land, day of the colony, two power cuts 20 seconds after this line, undo |
 
 ## Known and still open
-1. **`/function factory:undo` while the station stands** takes the two shared cables; the station then feeds the storage no longer, and `power:start` says "All is there" all the same. Nothing else is harmed. Way out: `power:undo` twice, then `power:start` (*played offline*). The next version sets the two cables again by itself.
+1. **`/function factory:undo` while the station stands** takes the two shared cables; the station then feeds the storage no longer, and `power:start` says "All is there" all the same. Nothing else is harmed. Way out: `power:undo` twice, then `power:start` (*played offline*). The repaired version sets the two cables again when its line is typed, takes a better or a coloured cable there for as good as its own, and its undo leaves both when the factory stands; the station itself is the same, block for block.
 2. Between the two terraces of the sun panels (about x -1240, y 104, z 4881) the open cable niche shows earth at its sides. Only looks.
-3. A machine that a player sets on a socket has the mod's usual sides (in at the top, out on the right). That fits the sockets; another machine beside it may need its sides set by hand.
+3. The sockets rely on the sides that the mod gives a machine when a player sets it: in at the top, out on the right. A machine that is set by a command has no sides at all.
 4. Not tried: a full set of real machines for hours. In the tests heaters drew the power, and one smelter worked at a socket (32 raw iron in, 32 ingots back in the storage).

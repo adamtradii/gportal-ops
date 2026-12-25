@@ -50,6 +50,13 @@ def wrong(s): return [(c, s.v.at(*c)) for c, q in B.CELL.items() if c not in B.M
 def back(s, want=None): d = diff(s.v, want or LAND); return not d and not left(s), (len(d), [(c, s.v.at(*c), (want or LAND).at(*c)) for c in sorted(d)[:4]], str(left(s))[:200])
 
 
+
+def joined(s): return all(B.bid(s.v.at(*c)) == B.bid(q) for c, q in B.JOIN)
+def cables_again(s):
+    """the factory is taken away while the station stands, and takes the two shared cables with it. Does the start line, typed again, set them again?"""
+    typed(s, START); [s.v.put(c, LAND.at(*c)) for c, q in B.JOIN]; s.log.clear(); typed(s, START); return joined(s)
+
+
 def main(z, parts=(), quiet=False):
     L = play.Look(quiet); part = lambda n: (not parts or n in parts) and (quiet or print('\n' + n) or True)
 
@@ -106,9 +113,8 @@ def main(z, parts=(), quiet=False):
         import factory_pack as F
         both = set(F.CELL) & PLACES - {c for c, q in B.JOIN}; L('no place is used by both packs', not both, sorted(both)[:5]); s = server(); [s.v.put(c, q) for c, q in list(F.CELL.items()) + B.JOIN if s.v.inside(*c)]
         b = s.v.copy(); typed(s, START); d = diff(s.v, b); L('Done, only planned places changed', said(s, FINE) and not d - PLACES - set(B.LOOSE) - set(B.GRASS), (says(s)[-2:], sorted(d - PLACES)[:5])); undo(s); L('undo: the land with the factory is back, its two cables stay', *back(s, b))
-        typed(s, START); joined = lambda: all(B.bid(s.v.at(*c)) == B.bid(q) for c, q in B.JOIN); [s.v.put(c, LAND.at(*c)) for c, q in B.JOIN]; s.log.clear(); typed(s, START); a = joined()          # the factory is taken away while the station stands, and takes the two cables with it
-        L('factory taken away, start typed again: %s' % ('the two cables are back' if a else 'the two cables are NOT set again (known: docs/airbase/POWER.md, "Known and still open")'), a or said(s, 'All is there'), says(s)[-1:])
-        if not a: undo(s); typed(s, START); L('   undo, then start: the station feeds the storage again', joined() and said(s, FINE), says(s)[-2:])
+        a = cables_again(s); L('factory taken away, start typed again: %s' % ('the two cables are back' if a else 'the two cables are NOT set again (known: docs/airbase/POWER.md, "Known and still open")'), a or said(s, 'All is there'), says(s)[-1:])
+        if not a: undo(s); typed(s, START); L('   undo, then start: the station feeds the storage again', joined(s) and said(s, FINE), says(s)[-2:])
     if not quiet: print('\n' + ('ALL GOOD' if not L.bad else '%d BAD' % L.bad))
     return L.bad
 

@@ -20,10 +20,11 @@ CONTENT = '7158888a8877d0955f713af3762e7846e1c52f084ee646e19037f9065dd9f9de'
 BESIDE = {'power_cells.json': 'b61365b70983f222a1d0b7e1519cfe66b22f19741edb7fe9975e6b724b435714', 'levers.json': 'bc89d3cfea67f35b1069a92de9e738e70f5e348ba86146a7c46fde9ee074435d',
           'words.json': 'f8c2b4da40c0e30f9d1bffbfa831383aee4452ee69a170aebcffaf08cfbb22d7', 'oil_start.js': 'aaa908ca42ea0a8ace3e200469762df71f411bc98df2cac6a751c945ed0bd11f'}
 STATION = 'caa12efdc49ecb3ae777e37427c409140d14618a9a3d56f4af4c97fc44d89a2e'          # the block list that station.py writes
+NEXT_CONTENT = '7c4506ebbf7b9288282fbed4dfa8bbab367c4f7f145c21936793eacfa227aa78'          # the repaired version, POWER_NEXT=1, "pack 9ea02a165c", sha256 0675658412404407..., for a later stop: docs/airbase/POWER.md, "Known and still open", point 1
 TMP = tempfile.TemporaryDirectory()
 
 
-def run(*a): return subprocess.run([sys.executable, '-B', os.path.join(HERE, 'power', a[0]), *a[1:]], capture_output=True, text=True, check=True, cwd=TMP.name).stdout
+def run(*a, **env): return subprocess.run([sys.executable, '-B', os.path.join(HERE, 'power', a[0]), *a[1:]], capture_output=True, text=True, check=True, cwd=TMP.name, env={**os.environ, **env}).stdout
 
 
 class Written(unittest.TestCase):
@@ -31,6 +32,12 @@ class Written(unittest.TestCase):
         f = os.path.join(TMP.name, 'power_pack.zip'); out = run('power_pack.py', f); a, b = frozen.numbers(f)
         self.assertEqual(b, CONTENT, 'the pack is another one:\n' + out)
         if a != FILE: print('\nthe same texts, but another compressor: sha256 %s instead of %s' % (a, FILE))
+
+    def test_the_repaired_version(self):
+        """the same station; it sets the two cables again that factory:undo takes away while the station stands"""
+        f = os.path.join(TMP.name, 'next.zip'); run('power_pack.py', f, POWER_NEXT='1'); self.assertEqual(frozen.content(f), NEXT_CONTENT)
+        import play_power
+        s = play_power.Server(f); play_power.player(s, -1275, 69, 4806); self.assertTrue(play_power.cables_again(s), 'the two cables are not set again')
 
     def test_the_files_beside_it(self):
         d = os.path.join(TMP.name, 'ready'); run('power_pack.py', '--ready', d)
