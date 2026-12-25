@@ -1,5 +1,5 @@
 {
- "name": "rel-p2-u2",
+ "name": "rel-p2-p",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -9,20 +9,15 @@
  },
  "commands": [
   "run driver.py cars",
-  "run driver.py calm",
-  "tp -1079.5 70 4890.5",
-  "run driver.py ready",
-  "console save-all flush => Saved the game",
   "run driver.py upload",
   "run driver.py calm",
   "tp -1079.5 70 4890.5",
-  "tp -1262 69 4921",
-  "run driver.py new",
-  "run driver.py fac levers on",
-  "wait 120",
-  "run driver.py undo 2",
+  "run driver.py together",
   "console save-all flush => Saved the game",
   "run driver.py play 300",
+  "restart",
+  "run driver.py play 120",
+  "run driver.py new again",
   "run driver.py fac floor",
   "tp -1079.5 70 4890.5",
   "run driver.py cars",
@@ -43,5 +38,5 @@
   "round.json",
   "yard.json"
  ],
- "sent": "2026-12-25 13:34:52"
+ "sent": "2026-12-25 13:34:55"
 }
