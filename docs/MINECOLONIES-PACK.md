@@ -12,7 +12,8 @@ build, check and audit ... Next, copy "dist/US Military Base" into my game's blu
 using a creative copy of my world. Read logs/latest.log after each step. Fix problems in the scripts and rebuild. Never edit the .blueprint
 files by hand."
 
-**Status (2026-12-24, noon Pacific): version 3 is on the server**, as part of the base kit (run 51657554184, all 366 files read back and identical), and so are the two storage add-on mods (run 51658343803). The
+**Status (2026-12-25, 1:31 AM Pacific): version 5 is on the server** (base kit, manifest `63be1b09...`, read back and identical; 362 files, new: the two oil stations, `docs/airbase/OIL.md`). It holds everything of version 4.
+Before it, since 2026-12-24, noon Pacific: version 3, as part of the base kit (run 51657554184, all 366 files read back and identical), and so are the two storage add-on mods (run 51658343803). The
 base lead ran both in one stop, after the owner's backup. Before that every building was reviewed, every script check was green, and three test servers used all of it, one of them with the complete
 server pack, 334 mods (details in `docs/minecolonies/LAB.md`). Which buildings get pasted and when is the base lead's start (`docs/airbase/BASE-KIT.md`).
 
@@ -21,10 +22,11 @@ tests and versions 3 and 4, works on nothing any more. What is open:
 1. **The in-game test with the owner** (their first request, not started): `docs/minecolonies/INGAME-TEST.md`, steps 1 to 6, always in a creative **copy** of the world, never in the live one; read
    `logs/latest.log` of their game after each step; faults are cured in the scripts and the pack rebuilt, never in a `.blueprint`. The log is on their PC: a session needs its own link to it
    (tool `request_computer_folder`; the owner agrees to it in a popup), or they paste the log.
-2. **Version 4 on the server**: at the next stop with a new backup ("Later, play first"), then one click on *Repair* in the window of the standing Tavern. See "For the base lead", point 9.
+2. **One click on *Repair*** in the window of the standing Tavern (hut block -1220 69 4784): the server has the newer pack now (version 5), the Tavern still stands as version 3 made it. See "For the base lead", point 9.
 3. **The two storage add-ons on the PCs of the other players**: `docs/minecolonies/ADDONS.md`.
 4. To offer the owner, not decided: `falling_lanterns = "NO_FIRE"` in `config/amendments-common.toml` of the server, so that lamps no longer burn where a ceiling is taken down (last tip in INGAME-TEST).
-5. **The white fuel towers and the Camelus dock**, their latest wish: `docs/airbase/FUEL.md`.
+5. **The white fuel towers, the Camelus dock and the oil station**: `docs/airbase/FUEL.md`, `docs/airbase/OIL.md`. The files are on the server since 2026-12-25, 1:31 AM Pacific; they stand after the owner has typed
+   `/function fuel:start`, `/function fuel:dock` and `/function oil:start`. A better `oil_pack.zip` is ready for a later stop (OIL.md, "The next file").
 
 The owner's two private pages (the pictures of all buildings; the storage guide, the same as `docs/minecolonies/CONNECT-STORAGE.md`) have to be kept up to date when the pack changes. Their links, and
 everything that session had written for itself, lie in the private repository: `adamtradii/tfgworkers`, branch `claude/tfg-workers-handoff-xpnbzz`, `docs/archive/usmb-fuel-lab-01AJA3/`.
@@ -136,5 +138,6 @@ blueprints), `R2-buildings.md` (what each building needs), `R3-compat-addons.md`
 - [ ] the two addons on the PCs of the other players (same page)
 - [x] step by step with pictures: how to connect Refined Storage to the Warehouse, `docs/minecolonies/CONNECT-STORAGE.md`
 - [x] version 4: full blocks beside the fence gates, two doors further apart, so that nobody can be left standing there until evening (22 files; tests in `docs/minecolonies/LAB.md`)
-- [ ] version 4 on the real server: the owner wants it at a later stop with a new backup (2026-12-24: "Later, play first"); the base lead's next window is one
+- [x] version 5 (= version 4 + the two oil stations) on the real server, 2026-12-25, 1:31 AM Pacific
+- [ ] *Repair* at the standing Tavern
 - [x] version 3 on the real server with the base kit (2026-12-24, 12:00 PM Pacific); its start is run by the base session
