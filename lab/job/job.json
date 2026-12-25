@@ -1,35 +1,34 @@
 {
- "name": "colony-beds-1",
+ "name": "hall-l1",
  "base": {
-  "name": "colony-grow-2",
-  "world": 17812101251
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "wait 20",
-  "colony",
-  "colony jobs => moved to a bed|not enough|Not enough|new job|people",
-  "wait 5",
-  "colony",
-  "colony jobs => moved to a bed|not enough|Not enough|new job|people",
-  "wait 5",
-  "colony",
-  "colony supply",
-  "colony people 60",
-  "day 6000",
+  "function camp:start",
+  "function greathall:start",
+  "console setblock -1125 70 5020 minecraft:oak_planks",
+  "console setblock -1277 69 4950 minecraft:oak_planks",
+  "function greathall:reset",
+  "function greathall:start => STOPPED, nothing was changed: houses stand",
+  "console data get storage hill:state => p3_south: 1b",
+  "function greathall:start => Already built. Nothing to do",
+  "console data remove storage greathall:base south",
+  "function greathall:start => Already built. Nothing to do. The south door is open and the mine stands already",
+  "console data get storage greathall:base => south: 1b",
+  "function greathall:start => Already built. Nothing to do",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 40,
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
-  "greathall_pack.zip",
-  "hilltop_pack.zip",
-  "works_pack.zip",
-  "colony_base.js"
+  "greathall_pack.zip"
  ],
- "sent": "2026-12-25 00:30:18"
+ "sent": "2026-12-25 00:31:31"
 }
