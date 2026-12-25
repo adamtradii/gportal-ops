@@ -1,5 +1,5 @@
 {
- "name": "fuel-upgrade-3",
+ "name": "fuel-line-3",
  "base": {
   "world": 17814123532,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
@@ -8,7 +8,7 @@
   "name": "full"
  },
  "commands": [
-  "run fueltest.py upgrade"
+  "run fueltest.py line"
  ],
  "checks": [],
  "heap": "7g",
@@ -23,8 +23,7 @@
   "fuel_pack.zip",
   "fuellab.js",
   "fueltest.py",
-  "fuel_cells.json",
-  "fuel_old.zip"
+  "fuel_cells.json"
  ],
- "sent": "2026-12-25 07:33:12"
+ "sent": "2026-12-25 07:33:16"
 }
