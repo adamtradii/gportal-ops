@@ -1,5 +1,5 @@
 {
- "name": "oil-site-2",
+ "name": "fuel-cutstop-3",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,35 +8,22 @@
   "name": "real"
  },
  "commands": [
-  "run put_station.py",
-  "function oil:start",
-  "run levels.py after start",
-  "tp -1091 70 4895",
-  "function fuel:start",
-  "wait 240",
-  "run levels.py 4 minutes",
-  "wait 120",
-  "run levels.py 6 minutes",
-  "wait 120",
-  "run levels.py 8 minutes",
-  "restart",
-  "wait 60",
-  "run levels.py after restart",
-  "wait 60",
-  "run levels.py 1 minute later",
-  "function oil:start => All is there|places are not"
+  "run fueltest.py cut stop"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 50,
  "save_world": false,
- "files": [
-  "oil_pack.zip",
-  "oil_start.js",
-  "fuel_pack.zip",
-  "oil_station.blueprint",
-  "put_station.py",
-  "levels.py"
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 07:40:29"
+ "files": [
+  "fuel_pack.zip",
+  "fuellab.js",
+  "fueltest.py",
+  "fuel_cells.json"
+ ],
+ "sent": "2026-12-25 07:41:23"
 }
