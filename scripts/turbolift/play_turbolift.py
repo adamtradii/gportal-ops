@@ -2,7 +2,7 @@
 """Plays the typed lines of the turbolift's pack offline, in the small model of the game (scripts/groundpack), on the old land that the pack has on record; no server. The factory's pack is loaded beside it and really
 builds the factory (scripts/factory/play_factory.py), because one cabin stands in the factory, and the factory can be taken away.
 
-    python3 scripts/turbolift/play_turbolift.py [file.zip] [part ...]      without a zip the pack is written fresh; without parts everything (about 3 minutes)
+    python3 scripts/turbolift/play_turbolift.py [file.zip] [part ...]      without a zip the pack is written fresh; without parts everything (about 4 minutes)
         parts, the factory stands: build changed way oil broken inside stop powercut typed      the factory comes and goes: later orders works gone gonecut
     OLDER=<older turbolift_pack.zip> python3 scripts/turbolift/play_turbolift.py older      the cabins of an older pack stand, then this pack comes (an older one: git show <commit>:pack/datapacks/turbolift_pack.zip > <file>)
 
