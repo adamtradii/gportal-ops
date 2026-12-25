@@ -1,5 +1,5 @@
 {
- "name": "rel-fac-x5e",
+ "name": "lift-8",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,38 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "run oil_rel.py upload",
-  "run oil_rel.py calm",
-  "tp -1079.5 70 4890.5",
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "function oil:start",
-  "run oil_rel.py fac crowd 24000 500",
-  "tp -1262 69 4921",
-  "function factory:start => \\[Factory\\] Now type /save-all flush",
-  "run oil_rel.py fac levers on",
-  "wait 30",
-  "run oil_rel.py fac crowd 24000 500",
-  "run oil_rel.py fac floor",
-  "run oil_rel.py measure all_levers_on",
-  "run oil_rel.py fac levers off",
-  "wait 20",
-  "run oil_rel.py measure all_levers_off",
-  "run oil_rel.py snapend",
-  "colony"
+  "run lift_run.py build rides:0-1,0-2,1-0,2-1,2-0,1-2 restart crash cost"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
- "save_world": false,
+ "minutes": 45,
+ "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1246.5,
+  69.0,
+  4922.5
  ],
  "files": [
-  "oil_rel.py",
-  "fac.json"
+  "lift_pack.zip",
+  "oil_start.js",
+  "lift_test.js",
+  "lift.json",
+  "lift_run.py"
  ],
- "sent": "2026-12-25 11:29:09"
+ "sent": "2026-12-25 11:30:09"
 }
