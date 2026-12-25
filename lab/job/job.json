@@ -1,5 +1,5 @@
 {
- "name": "oil-next-3",
+ "name": "rel-oil-h2a",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,36 @@
   "name": "real"
  },
  "commands": [
-  "run sitetest.py put wait:30 build fuel data pump again undoends"
+  "run oil_rel.py cars",
+  "run oil_rel.py upload",
+  "run oil_rel.py calm",
+  "tp -1079.5 70 4890.5",
+  "function fuel:start",
+  "function fuel:dock => \\[Fuel\\] Done",
+  "function fuel:look",
+  "function oil:start",
+  "console save-all flush => Saved the game",
+  "run oil_rel.py play 1200",
+  "tp -1079.5 70 4890.5",
+  "run oil_rel.py cars",
+  "restart",
+  "run oil_rel.py cars",
+  "run oil_rel.py play 600",
+  "run oil_rel.py yard",
+  "run oil_rel.py snapend",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 65,
  "save_world": false,
- "files": [
-  "oil_pack.zip",
-  "oil_start.js",
-  "fuel_pack.zip",
-  "oil_station.blueprint",
-  "sitetest.py",
-  "site_cells.json"
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 09:08:05"
+ "files": [
+  "oil_rel.py"
+ ],
+ "sent": "2026-12-25 09:10:23"
 }
