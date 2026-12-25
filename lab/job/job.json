@@ -1,5 +1,5 @@
 {
- "name": "fac-n1",
+ "name": "lift-4",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,43 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "wait 30",
-  "function factory:start",
-  "snap built",
-  "tp -1180.5 69 4862.5",
-  "console difficulty normal",
-  "console time set 13000",
-  "day 11000",
-  "console execute if entity @e[type=#factory:mobs,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
-  "console execute if entity @e[type=#factory:mobs,x=-1255,y=41,z=4926,dx=4,dy=36,dz=4]",
-  "dress spawn spawn_q.txt spawn_day.txt",
-  "tp -1290.5 69 4921.5",
-  "console time set 13000",
-  "day 11000",
-  "console execute if entity @e[type=#factory:mobs,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
-  "console execute if entity @e[type=!minecraft:player,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
-  "snap night",
-  "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
-  "restart",
-  "wait 30",
-  "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
-  "snap restart",
-  "colony"
+  "run lift_run.py build look rides:0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-0 path motor pit twice"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 40,
  "save_world": true,
  "stand": [
-  -1240.5,
+  -1246.5,
   69.0,
-  4920.5
+  4922.5
  ],
  "files": [
-  "factory_pack.zip",
+  "lift_pack.zip",
   "oil_start.js",
-  "ticklog.js",
-  "spawn_q.txt"
+  "lift_test.js",
+  "lift.json",
+  "lift_run.py"
  ],
- "sent": "2026-12-25 10:43:43"
+ "sent": "2026-12-25 10:46:12"
 }
