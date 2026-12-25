@@ -71,7 +71,7 @@ class World:
     """understands exactly the commands the pack uses; everything else is an error. A vehicle is a middle, a weight and boxes of blocks round its middle."""
     def __init__(self, blocks, *vehicles):
         self.b = dict(blocks); self.s = {}; self.fuel = {}; self.told = []; self.F = F.files(); self.data = {}; self.holds = set(); self.people = []; self.folk = []
-        self.v = [dict(v) for v in vehicles]; self.moved = []; self.store = {}; self.loaded = True; self.asked = 0
+        self.v = [dict(v) for v in vehicles]; self.moved = []; self.store = {}; self.loaded = True; self.asked = 0; self.later = []; self.tags = set(); self.depth = 0; self.ticks = 0; self.power = 99
 
     def get(self, p): return self.b.get(p, 'minecraft:air')
 
@@ -100,7 +100,7 @@ class World:
             return self.someone(a[1], self.people if a[1].startswith('@a') else self.folk), a[2:]
         if a[0] == 'dimension': return True, a[2:]
         if a[0] == 'loaded': return self.loaded, a[4:]
-        if a[0] == 'block': return self.get(tuple(int(k) for k in a[1:4])) == a[4], a[5:]
+        if a[0] == 'block': assert '[' not in a[4], a; return self.get(tuple(int(k) for k in a[1:4])) == a[4], a[5:]
         if a[0] == 'blocks':
             r, to = cells(a[1:7]), [int(k) for k in a[7:10]]; o = r[0]; return all(self.get(p) == self.get(tuple(t + i - j for t, i, j in zip(to, p, o))) for p in r), a[11:]
         if a[0] == 'data':
@@ -111,8 +111,12 @@ class World:
         raise AssertionError(a)
 
     def run(self, name):
+        """a function; typed by a player: with everything it leaves for later ticks. self.power: the server goes out after so many of them"""
+        self.depth += 1
         for l in self.F[name]:
-            if self.do(l.split(' ')) == 'return': return
+            if self.do(l.split(' ')) == 'return': break
+        self.depth -= 1
+        while self.depth == 0 and self.later and self.power > 0: self.power -= 1; self.ticks += 1; self.run(self.later.pop(0))
 
     def do(self, a, v=None):
         if a[0] == 'execute':
@@ -147,7 +151,13 @@ class World:
             if a[1] == 'objectives': assert a[2] in ('add', 'remove') and a[3] == 'fuel', a; self.s = {} if a[2] == 'remove' else self.s; return
             if a[2] == 'operation': assert a[5] == '-=', a; self.s[a[3]] = self.s.get(a[3], 0) - self.s.get(a[6], 0); return
             self.s[a[3]] = int(a[5]) + (0 if a[2] == 'set' else self.s.get(a[3], 0)); return
-        if a[0] == 'tellraw': self.told.append(''.join(x if isinstance(x, str) else x.get('text', '') for x in json.loads(' '.join(a[2:])))); return
+        if a[0] == 'schedule':
+            if a[1] == 'clear': self.later = [n for n in self.later if n != a[2].split(':')[1]]; return
+            assert a[1] == 'function' and len(a) == 4, a; n = a[2].split(':')[1]; self.later = [k for k in self.later if k != n] + [n]; return
+        if a[0] == 'tag': assert (a[1], a[2]) in (('@s', 'add'), ('@a', 'remove')), a; (self.tags.add if a[2] == 'add' else self.tags.discard)(a[3]); return
+        if a[0] == 'tellraw':
+            assert a[1] == '@s' or a[1][len('@a[tag='):-1] in self.tags, 'nobody hears this: ' + ' '.join(a)[:200]
+            self.told.append(''.join(x if isinstance(x, str) else x.get('text', '') for x in json.loads(' '.join(a[2:])))); return
         if a[0] == 'say': return
         if a[0] == 'data': assert a[1:4] == ['remove', 'storage', 'fuel:dock'], a; return
         if a[0] == 'sable':
@@ -180,6 +190,9 @@ def world(*vehicles):
     return World(b, *vehicles)
 
 
+def docked_not(): w = world(); w.run('start'); return w
+
+
 def docked(*vehicles): w = world(*vehicles); w.run('start'); w.run('dock'); return w
 
 
@@ -203,8 +216,15 @@ class T(unittest.TestCase):
         self.assertEqual(len(same(w.b, world().b)), 4 * (54 + 5 + 1)); self.assertTrue(any('/save-all flush' in t for t in w.told))
 
     def test_start_twice_changes_nothing(self):
-        w = world(); w.run('start'); self.refused(w, 'start', 'has its tank already')
-        w.set((-1093, 70, 4890), F.PIPE); self.refused(w, 'start', 'has its tank already')      # the owner's own pipe in the window
+        w = world(); w.run('start'); self.assertEqual((w.ticks, w.tags), (4, set())); self.refused(w, 'start', 'have their tanks already')
+        w.set((-1093, 70, 4890), F.PIPE); self.refused(w, 'start', 'have their tanks already')      # the owner's own pipe in the window
+
+    def test_the_server_stops_between_two_towers(self):
+        for n in range(4):
+            w = world(); before = dict(w.b); w.power = n; w.run('start'); self.assertEqual([w.get(F.corner(k)) == F.TANK for k in F.TOWERS], [k <= n + 1 for k in F.TOWERS])
+            z = World(w.b); z.run('start'); self.assertEqual(same(z.b, {**docked_not().b}), {}); self.assertTrue(any('Done.' in t or 'have their tanks already' in t for t in z.told))
+            z = World(w.b); z.run('undo'); self.assertEqual(same(z.b, before), {})
+            z = World(w.b); z.later = ['start/%d' % (n + 2)]; z.tags = {'fuel.start'}; z.run('undo'); self.assertEqual((same(z.b, before), z.later), ({}, []))      # what was left for later does not come after undo
 
     def test_a_tower_with_something_inside_is_left_alone(self):
         w = world(); w.set((-1095, 71, 4900), 'minecraft:chest'); w.run('start')
@@ -272,6 +292,15 @@ class T(unittest.TestCase):
         w = docked(far(TRUCK), far(ARM), plane(-1060.0, 4930.0, ((-1, 1), (12, 13), (-27, 2)))); self.refused(w, 'park', 'Another vehicle stands where the truck comes')      # high up, where the raised tank comes
         w = world(plane(-1090.5, 4893.0, ((-1, 1), (0, 4), (-4, 1)))); w.run('start'); self.assertEqual([w.get(F.corner(n)) for n in F.TOWERS], [F.WALL, F.WALL, F.TANK, F.TANK]); self.assertTrue(any('A vehicle stands in the window' in t for t in w.told))
 
+    def test_the_bay_is_asked_like_a_chess_board(self):
+        P = {tuple(int(v // 1) for v in p) for p in F.bay_places()}; self.assertLess(len(P), 1500)
+        for x0, y0, z0, x1, y1, z1 in F.BODY:
+            for x in range(x0, x1):
+                for y in range(y0, y1):
+                    for z in range(z0, z1):
+                        for q in ((x + 1, y, z), (x, y + 1, z), (x, y, z + 1)): self.assertTrue(((x, y, z) in P) != (q in P))
+        r = F.ROOM; self.assertTrue(all(r[0] <= p[0] <= r[3] and r[1] <= p[1] <= r[4] and r[2] <= p[2] <= r[5] for p in P))
+
     def test_the_truck_is_moved_with_its_arm_and_only_when_it_is_in_the_way(self):
         w = docked(TRUCK, ARM); self.assertEqual(w.moved, ['arm', F.TRUCK]); self.assertEqual([(v['x'], v['z']) for v in w.v], [(F.BAY[0], F.BAY[2]), (F.BAY_ARM[0], F.BAY_ARM[2])]); self.assertEqual(w.get(F.CONNECTOR), F.PLATE)
         w.moved.clear(); w.run('park'); self.assertEqual(w.moved, ['arm', F.TRUCK])      # its own place is no hindrance
@@ -301,7 +330,8 @@ class T(unittest.TestCase):
             if n != 'pack.mcmeta': p = n.split('/'); self.assertEqual(p[:2], ['data', 'fuel']); self.assertIn(p[2], G.QUIET)
         for name, l in F.files().items():
             for c in l:
-                self.assertNotRegex(c, r'\b(schedule|forceload|summon|give|op|kill|datapack|reload)\b', name)
+                self.assertNotRegex(c, r'\b(forceload|summon|give|op|kill|datapack|reload)\b', name)
+                if 'schedule' in c: self.assertRegex(c, r'^schedule (function fuel:(start/[2-5] 4t|level/again 2s)|clear fuel:start/[2-5])$')      # nothing of it goes on for longer than two seconds
                 if ' say ' in ' ' + c: self.assertLessEqual(len(c.split('say ', 1)[1]), 256, name)      # the game leaves out the whole function when a /say is longer
                 for q in re.findall(r'function fuel:([a-z0-9_/]+)', c): self.assertTrue(q in F.files() or 'tellraw' in c, (name, q))
 
