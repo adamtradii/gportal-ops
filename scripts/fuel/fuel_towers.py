@@ -13,7 +13,7 @@ survival a pipe to a Spout over a Depot fills buckets.)
 Under the ground lies the towers' side of the pipeline from the oil station: from two inlets west of the towers (INLET) to the two diesel and the two gasoline tanks. The pack of the oil
 station brings its two pipes up to the block west of each inlet; the pipes join by themselves, whichever pack comes first.
 The dock is the owner's drawing camelus_diesel_dock, block for block, plus one small tank at its "Diesel in".
-Commands: /function fuel:start   fuel:dock   fuel:park   fuel:how   fuel:look   fuel:dock_off   fuel:undo"""
+Commands: /function fuel:start   fuel:dock   fuel:park   fuel:how   fuel:look   fuel:dock_off   fuel:undo   fuel:undo_full"""
 import json, os, sys, zipfile
 OX, OY, OZ = -1132, 69, 4600
 TOWERS = {1: (36, 290, 1), 2: (46, 290, -1), 3: (36, 300, 1), 4: (46, 300, -1)}      # number: centre x, centre z in the blueprint, side of the aisle
@@ -200,11 +200,14 @@ def runs(cells):
     return out
 
 
+LIQUIDS = ('diesel', 'gasoline', 'crude_oil')
+
+
 def level(name, pos, full):
     c = '%d %d %d' % pos if len(pos) == 3 else pos; is_ = lambda k: 'data block %s TankContent.Fluid{id:"createdieselgenerators:%s"}' % (c, k)
     say = lambda what: 'tellraw @s [{"text":"[Fuel] ","color":"dark_green"},{"text":"%s: "},{"score":{"name":"#mb","objective":"fuel"},"color":"green"},{"text":" of %d buckets "},%s]' % (name, full, what)
-    return ['scoreboard players set #mb fuel 0', 'execute store result score #mb fuel run data get block %s TankContent.Fluid.amount 0.001' % c] + ['execute if %s run ' % is_(k) + say('{"text":"%s","color":"gray"}' % k) for k in ('diesel', 'gasoline')] + [
-            'execute unless %s unless %s run ' % (is_('diesel'), is_('gasoline')) + say('{"nbt":"TankContent.Fluid.id","block":"%s","color":"gray"}' % c)]
+    return ['scoreboard players set #mb fuel 0', 'execute store result score #mb fuel run data get block %s TankContent.Fluid.amount 0.001' % c] + ['execute if %s run ' % is_(k) + say('{"text":"%s","color":"gray"}' % k.replace('_', ' ')) for k in LIQUIDS] + [
+            'execute %s run ' % ' '.join('unless ' + is_(k) for k in LIQUIDS) + say('{"nbt":"TankContent.Fluid.id","block":"%s","color":"gray"}' % c)]
 
 
 # ---- "has a vehicle a block here?" The middle of a vehicle says too little: it can be 69 blocks long. So many places are looked at, each turned into the vehicle's own grid.
@@ -262,7 +265,10 @@ def files():
     f['unfeed'] = zero('#todo') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), PIPE) for p in feed()] + [no('#todo') + 'run return 0'] + [
         'fill %s minecraft:%s replace %s' % (r, m, PIPE) for m, r in UNDER_WAS] + [tell('The pieces of pipe under the towers are gone too, the ground is as before.')]
     P = way(); D = [(at(*p), s) for p, s in DOCK]
-    f['undo'] = head + ['schedule clear fuel:start/%d' % (i + 2) for i in range(len(steps))] + zero('#todo', '#left') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in [(p, PIPE) for p in P] + D if one(s) not in (GRAY, YELLOW, STONE)] + [
+    # with the pipeline running a tank is never empty: undo_full takes the tanks away together with the fuel. A line of its own, so that nobody loses fuel by typing undo twice
+    f['undo'] = head + zero('#sure') + ['function fuel:undo/go']
+    f['undo_full'] = head + zero('#sure') + ['scoreboard players add #sure fuel 1', 'function fuel:undo/go']
+    f['undo/go'] = ['schedule clear fuel:start/%d' % (i + 2) for i in range(len(steps))] + zero('#todo', '#left') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in [(p, PIPE) for p in P] + D if one(s) not in (GRAY, YELLOW, STONE)] + [
         yes('#todo') + stop('The dock still hangs on the towers. Type /function fuel:dock_off first.')] + ['function fuel:back/%d' % n for n in TOWERS] + [
         'execute if block %s %s run scoreboard players add #left fuel 1' % (b(corner(n)), TANK) for n in TOWERS] + [yes('#left') + 'run return 0', 'function fuel:unfeed', SAVE, 'data remove storage fuel:dock at', 'scoreboard objectives remove fuel']
     west = {k: b((x - 1, y, z)) for k, (x, y, z) in INLET.items()}
@@ -291,7 +297,7 @@ def files():
         'execute if block %s minecraft:lever[powered=true] ' % here(LEVER) + stop('Nothing flows: the truck\'s lever "Switch power pump" is off (down). Turn it on (up).', who=WHO),
         tell('Nothing flows. ' + FLIP + ' Then type /function fuel:look again.', 'gold', WHO)]
     f['level/filling'] = ['scoreboard players operation #left fuel /= #now fuel', 'scoreboard players set #now fuel %d' % (1200 // 40), 'scoreboard players operation #left fuel /= #now fuel', 'scoreboard players add #left fuel 1',
-        'tellraw %s [{"text":"[Fuel] ","color":"dark_green"},{"text":"It is filling. Full in about ","color":"green"},{"score":{"name":"#left","objective":"fuel"},"color":"green"},{"text":" minutes, if there is enough coal in the red engine.","color":"green"}]' % WHO]
+        'tellraw %s [{"text":"[Fuel] ","color":"dark_green"},{"text":"It is filling. Minutes left, with enough coal in the red engine: about ","color":"green"},{"score":{"name":"#left","objective":"fuel"},"color":"green"},{"text":".","color":"green"}]' % WHO]
     for n in TOWERS:
         t = tank_box(n); sl = slot_box(n); sg, face = sign(n); who = 'The %s tower' % NAMES[n]; Q = plan(n); low = tuple(int(v) for v in sl.split()[:3]); S = 'minecraft:dark_oak_wall_sign'
         mine = [(p, new) for p, (_, new) in sorted(Q.items()) if new != AIR]
@@ -303,7 +309,7 @@ def files():
              'fill %s %s replace %s' % (t, TANK, WALL), 'fill %s %s replace minecraft:air' % (t, TANK), 'fill %s %s minecraft:air replace %s' % (b(low), b(low), WALL), 'fill %s %s replace %s' % (glass_box(n), GLASS, WALL),
              'execute if block %s minecraft:air run setblock %s %s[facing=%s]{front_text:{color:"white",has_glowing_text:1b,messages:[\'{"text":"TANK %d"}\',\'{"text":"%s"}\',\'{"text":""}\',\'{"text":"%d buckets"}\']}}' % (b(sg), b(sg), S, face, n, FUEL[n].upper(), FULL)]
         f['back/%d' % n] = zero('#todo', '#mb') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for p, new in mine] + [no('#todo') + stop(who + ' has no tank.', 'gray')] + \
-            ['execute if data block %s TankContent.Fluid run scoreboard players add #mb fuel 1' % b(p) for p, new in mine if new == TANK] + [yes('#mb') + stop(who + ' still holds fuel. Switch off the pipe at the oil station, empty the tank, then type this again.'),
+            ['execute if data block %s TankContent.Fluid run scoreboard players add #mb fuel 1' % b(p) for p, new in mine if new == TANK] + [yes('#sure') + 'run scoreboard players set #mb fuel 0', yes('#mb') + stop(who + ' still holds fuel. Empty it first and type this again, or type /function fuel:undo_full: then the fuel in all towers is lost.'),
              'execute unless block %s minecraft:air unless block %s %s ' % (b(low), b(low), WALL) + stop('Something of yours is in the window of the %s tower (at %s). Take it out first, then type this again.' % (NAMES[n], b(low))),
              'function fuel:cars/tower_%d' % n, yes('#hit') + stop('A vehicle stands in the window of the %s tower. Move it away, then type it again.' % NAMES[n]),
              'execute if block %s %s run setblock %s minecraft:air' % (b(sg), S, b(sg)), 'fill %s %s replace %s' % (box([p for p, (old, new) in Q.items() if new == TANK and old == WALL]), WALL, TANK), 'fill %s minecraft:air replace %s' % (t, TANK),
@@ -375,7 +381,7 @@ def pack():
     return out
 
 
-PIPES = ['mekanism:%s_mechanical_pipe' % k for k in ('basic', 'advanced', 'elite', 'ultimate')] + ['create:' + k for k in ('fluid_pipe', 'encased_fluid_pipe', 'glass_fluid_pipe', 'mechanical_pump')]
+PIPES = ['mekanism:%s_mechanical_pipe' % k for k in ('basic', 'advanced', 'elite', 'ultimate')]      # what joins an inlet. Create's pumps and pipes do not (measured: nothing flows, a tank has to stand between)
 ZIP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pack', 'datapacks', 'fuel_pack.zip')
 
 if __name__ == '__main__':

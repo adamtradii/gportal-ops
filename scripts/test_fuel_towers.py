@@ -287,6 +287,12 @@ class T(unittest.TestCase):
         w.holds.clear(); w.run('dock_off'); self.refused(w, 'undo', 'still holds fuel'); w.fuel.clear(); w.run('undo'); self.assertEqual(same(w.b, before), {})
         w = World(first); w.run('dock_off'); w.run('undo'); self.assertEqual(same(w.b, before), {})      # and the way back without having typed fuel:start again
 
+    def test_undo_full_throws_the_fuel_away_and_undo_never_does(self):
+        w = docked(); before = dict(world().b); w.fuel = {F.corner(n): 400000 for n in F.TOWERS}; self.refused(w, 'undo_full', 'fuel:dock_off first'); w.run('dock_off')
+        for _ in range(3): self.refused(w, 'undo', 'still holds fuel')           # typed again and again: nothing is lost
+        w.run('undo_full'); self.assertEqual(same(w.b, before), {}); self.assertEqual(w.s, {}); w.run('start'); w.fuel = {F.corner(1): 5};
+        w.told.clear(); w.run('undo'); self.assertEqual([w.get(F.corner(n)) == F.TANK for n in F.TOWERS], [True, False, False, False]); self.assertTrue(any('fuel:undo_full' in t for t in w.told))
+
     def test_the_other_side_of_the_pipe_may_come_first_or_last(self):
         west = [(x - 1, y, z) for x, y, z in F.INLET.values()]
         w = world(); [w.set(p, F.PIPES[1]) for p in west]; w.run('start'); w.told.clear(); w.run('look'); self.assertTrue(any('diesel and gasoline are joined' in t for t in w.told)); w.run('undo'); self.assertEqual(same(w.b, world().b), {p: (F.PIPES[1], 'minecraft:air') for p in west})

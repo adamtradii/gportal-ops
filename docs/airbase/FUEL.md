@@ -1,34 +1,40 @@
-# The white fuel towers as real fuel storage, and the Camelus diesel dock
+# The white fuel towers as real fuel storage, the Camelus diesel dock, and the towers' side of the oil pipeline
 
-**State: READY TO SHOW, NOT ON THE SERVER. All of it is with the base lead since 2026-12-24 in the evening (Pacific)**, owner: "Can you pass this work off to the base lead
-session", then "Send all work to main session", "ALL work". Every test is green, also filling a second time (that was open in the first hand-over, see "The one trap"). What
-is left: the owner looks at the pictures and says OK, a new backup, the kit entry ("Open"). Data pack `pack/datapacks/fuel_pack.zip`, written by
-`scripts/fuel/fuel_towers.py` (never edit the zip), tests `python3 scripts/test_fuel_towers.py` (14, green), the truck on a test server: `scripts/fuel/lab.py`.
-The pack is not in the base kit yet and does nothing until an operator types a command.
+**State (2026-12-25): two versions of one data pack.** The first (`fuel_pack.zip` of commit 59db0ef, sha256 `6bcf330b...`) was put on the server while it was off, 2026-12-24 about 11:30 PM Pacific;
+the owner types the commands after the start. The second is the file in this folder of the repository: it does everything the first does and lays the pieces of pipe that take the diesel and the
+gasoline of the new oil station (`oil_pack.zip`) to the towers. **It works on top of the first** (same file name; then type `/function fuel:start` once more: it adds only what is missing) and on
+untouched towers, and before or after the pack of the oil station. Written by `scripts/fuel/fuel_towers.py` (never edit the zip), tests `python3 scripts/test_fuel_towers.py` (25, green), the truck on a
+test server: `scripts/fuel/lab.py` or the lab farm. The pack does nothing until an operator types a command.
 
 ## What the owner wants
 - "Can we turn the white fuel towers into actual fuel storage" (2026-12-24, 2:06 PM Pacific)
 - "I want to connect the camelus diesel depot to the white tanks for easy Camelus filling. I'll connect it to the refinery" (3:03 PM). So the
-  pipe refinery -> towers is the **owner's own work**, the pipe towers -> dock is ours. An earlier version of this pack had a pipe to the refinery; it is gone.
+  pipe refinery -> towers was the **owner's own work**, the pipe towers -> dock is ours.
+- "1. With underground pipe and pumps." (11:25 PM, to the question which places get an oil station): one station north of the airfield, joined to the towers by an underground pipe with pumps that **we** lay.
 - Chosen by the owner in a popup: the dock stands at the **south edge of the helipad**, and it is built **exactly as drawn** (with the red coal engine and the pump).
 - "Camelus" is their tanker truck, name plate `EWMTT905`. The "diesel depot" is their own drawing `camelus_diesel_dock.nbt` (in the `schematics`
-  folder of the game on their PC). It was not built in the world yet at 9:46 PM. The truck's file is a download: do not put it into this public repository.
+  folder of the game on their PC). The truck's file is a download: do not put it into this public repository.
 
 ## What it builds
 | command | what it does |
 |---|---|
-| `/function fuel:start` | a real Create tank (3 x 3, 6 high) in each of the four towers, a window of framed glass towards the aisle, a sign |
+| `/function fuel:start` | a real Create tank (3 x 3, 6 high) in each of the four towers, a window of framed glass towards the aisle, a sign, and under the ground the pipes from the two inlets to the tanks |
 | `/function fuel:dock` | the dock at the south edge of the helipad and a buried pipe to it from the diesel towers 1 and 3. If the Camelus stands in the way it is parked in its bay |
 | `/function fuel:park` | parks the Camelus in its bay, wherever it stands in the loaded area |
-| `/function fuel:look` | the level of the towers, of the refinery's tanks and of a docked Camelus |
+| `/function fuel:how` | the steps of filling, as text |
+| `/function fuel:look` | the level of the towers, of the old refinery's tanks and of a docked Camelus; is the pipeline joined; and two seconds later: is the truck filling, how long will it take, or **what is missing** (coal, diesel, valve, pump lever) |
 | `/function fuel:dock_off` | takes dock and pipe away and puts the ground back (what is in the pipe is lost, up to 110 buckets) |
-| `/function fuel:undo` | takes the tanks away and puts the towers back, once the dock is gone and the tanks are empty |
+| `/function fuel:undo` | takes tanks and pipes away and puts towers and ground back, once the dock is gone and the tanks are empty |
+| `/function fuel:undo_full` | the same with fuel in the tanks: that fuel is lost. A line of its own, so that nobody loses fuel by typing `undo` twice |
 
-Type them as an operator, standing at the towers (x -1091, z 4895), `fuel:start` first.
+Type them as an operator, standing at the towers (x -1091, z 4895), `fuel:start` first. **Each one can be typed again at any time:** it looks at every place first and does only what is still missing.
+That is also the way on after a power cut, when the game has saved one part of the land and not the other. When something of somebody else is in the way it changes nothing and says where.
 
 - 432 buckets in each tower, one liquid each, 1,728 in all. Tower 1 north-west, 2 north-east, 3 south-west, 4 south-east. The signs say diesel for 1 and 3,
   gasoline for 2 and 4 and can be rewritten by clicking them. The two diesel towers together hold 864 buckets, exactly one filling of the Camelus.
-- The lowest block of each window stays open: there a pipe is connected. In survival a bucket in the hand does nothing at a Create tank (a Spout over a Depot fills buckets).
+- **Inlets for the pipeline:** diesel -1099 67 4895, gasoline -1099 65 4895, both from the west; the last blocks of the oil station's pipes are -1100 67 4895 and -1100 65 4895. 47 Mekanism basic pipes lead on to
+  the bottoms of tanks 1 + 3 and 2 + 4. The gasoline passes two blocks below the dock's pipe: Mekanism pipes that touch become one pipe, so there is a block of earth between any two of the three.
+- The lowest block of each window stays open: a place for a pipe of the owner's own. In survival a bucket in the hand does nothing at a Create tank (a Spout over a Depot fills buckets).
 - Dock: 74 blocks, compared with the drawing block for block, corner -1072 70 4894, turned so that the cab points east. One small tank (1 x 1 x 2) is added at
   its "Diesel in": Create's pump cannot suck out of Mekanism's pipe itself, only out of a tank in between.
 - Pipe: 47 Mekanism basic pipes, two blocks below the ground (y 67), pull ends under the towers 1 and 3. Needs no power.
@@ -41,8 +47,10 @@ Type them as an operator, standing at the towers (x -1091, z 4895), `fuel:start`
 4. Coal into the red engine.
 5. Full: lever at the dock again, then R. The wheel may stay open, nothing runs out.
 
-26.7 mB a tick: an empty truck takes about 27 minutes and 21 pieces of coal (80 seconds each). It stops by itself at 864 buckets and nothing is lost. The engine has no switch: it
-burns all the coal it holds. `fuel:dock` and `fuel:park` print these steps.
+26.7 mB a tick: an empty truck takes 27 minutes and 21 pieces of coal (80 seconds each), and empties both diesel towers. It stops by itself at 864 buckets and nothing is lost. The engine has no switch: it
+burns all the coal it holds; a creative blaze cake burns for ever (measured, same speed). `fuel:dock` and `fuel:park` print these steps, `fuel:how` shows them again.
+Faster, the owner's choice, not needed: with the two rear connectors of the truck switched in (its small levers 32 128 80 and 32 129 80, in the bay at -1068 73 4899 and -1068 74 4899) it takes **42 mB a tick = 17 minutes**
+(measured). They stand out without being docked, and every 11 ticks they make the straight pipes beside them start anew.
 
 **The one trap: from the second time on nothing flows until the pumps are switched on AFTER docking** (step 3). Measured on the test server, 2026-12-24, 10:35 PM Pacific:
 
@@ -56,21 +64,19 @@ burns all the coal it holds. `fuel:dock` and `fuel:park` print these steps.
 | pumps switched off before leaving, on after docking | flows |
 | pumps off and on while released, then docked | stands still |
 
-Why, as far as known (Create's code, `FluidNetwork` / `PipeConnection`): the port keeps its last bucket after release, so the pipe beside it keeps its old network, which no longer moves
-anything; pumps that stop end it. The dock is not the cause. A restart of the server while docked helps too.
+**Why (read in the mods and measured, 2026-12-25):** at every docking and every release the mod *Create Crafts & Additions* (createaddition 1.7.2, `compat.simulated.DockEnergyStorage`, called from the connector's
+`setDock` / `unDock`) calls `level.invalidateCapabilities` for the truck's port. That cancels all doors of this block, also the one for fluids. Create's pipe asks for a new door, but the `FluidNetwork` that is running beside
+the port keeps the old one for ever (its field `source` is never cleared) and moves nothing any more. It is thrown away only when the flow beside the port ends for a moment: port empty (that is why the first docking
+works) or pumps standing still (that is what the lever does). The numbers of the network objects in the test logs show exactly that. The dock is not the cause; a restart of the server helps too, because the game does not save the stuck network.
 
-## Open, in this order
-1. **Pictures for the owner, a new G-Portal backup and their OK come before anything goes on the real server.** They have not seen the dock in place or given an OK for it. Pictures from the
-   real game are ready, in the private repository: `adamtradii/tfgworkers`, branch `claude/tfg-workers-handoff-xpnbzz`, folder `docs/archive/usmb-fuel-lab-01AJA3/pictures`.
-2. Then: kit entry `{"kind":"datapack","source":"pack/datapacks/fuel_pack.zip","destination":"world4/datapacks/fuel_pack.zip"}` and a new manifest in the same commit
-   (`docs/airbase/BASE-KIT.md`), best at the same stop as version 4 of the building pack. After the start: `fuel:start`, `fuel:dock`, `fuel:look`.
-3. `GROUND_WAS` in the generator is what lay in the ground in the copy of 9:46 PM: if somebody has dug between the towers and the helipad since then, take a new copy and compare.
-4. Not tried: `fuel:look` with a foreign vehicle docked, several players at once.
+## The way onto the server
+Kit entry `{"kind":"datapack","source":"pack/datapacks/fuel_pack.zip","destination":"world4/datapacks/fuel_pack.zip"}` and a new manifest in the same commit (`docs/airbase/BASE-KIT.md`), server stopped, new G-Portal backup.
+After the start: `fuel:start` (also when the first version was used already), `fuel:dock`, `fuel:look`, then `/save-all flush`. With the oil station: `oil:start` before or after, both orders work.
+`GROUND_WAS` and `UNDER_WAS` in the generator are what lay in the ground in the copy of 2026-12-24, 10:12 PM: if somebody has dug there since, the commands say where and change nothing; then take a new copy and compare.
 
-## To tell the owner for their own pipe from the refinery
-- Connect gasoline as well as diesel. The refinery stood still because its gasoline tank was full: Create Diesel Generators stops when ONE product has no room.
-- Leave some diesel for the refinery's own engines (192 buckets was enough: a Threshold Switch under the tank that closes the pipe).
-- Mekanism pipes need no pump: the end at the source is set to pull with a Configurator.
+## For a pipe of the owner's own
+- Connect gasoline as well as diesel: Create Diesel Generators stops when ONE product has no room. Leave some diesel for the refinery's own engines (192 buckets was enough).
+- Mekanism pipes need no pump: the end at the source is set to pull with a Configurator. A basic pipe holds 2 buckets in each block and one pulling end takes 250 mB a tick.
 
 ## What was tested (2026-12-24, all mods of the server, copy of the real world of 3:14 PM with the real truck)
 | test | result |
