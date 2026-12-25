@@ -11,7 +11,7 @@ The towers come from the owner's airbase blueprint (military_airbase_rot, placed
 and shows its level. The lowest block of the window stays open, to connect a pipe. (Create's tanks take a bucket by hand only in creative; in survival a pipe to a
 Spout over a Depot fills buckets.) The owner connects the refinery to the towers.
 The dock is the owner's drawing camelus_diesel_dock, block for block, plus one small tank at its "Diesel in".
-Commands: /function fuel:start   fuel:dock   fuel:park   fuel:look   fuel:dock_off   fuel:undo"""
+Commands: /function fuel:start   fuel:dock   fuel:park   fuel:how   fuel:look   fuel:dock_off   fuel:undo"""
 import json, os, sys, zipfile
 OX, OY, OZ = -1132, 69, 4600
 TOWERS = {1: (36, 290, 1), 2: (46, 290, -1), 3: (36, 300, 1), 4: (46, 300, -1)}      # number: centre x, centre z in the blueprint, side of the aisle
@@ -67,14 +67,15 @@ FAR = [(ROOM[0] - REACH, 70, 4889 - REACH), (ROOM[3] + REACH, 70, 4904 + REACH),
 PORTS = {'name=%s' % TRUCK: ((-2, 0, 6), (-1, 0, 6), (-3, 2, 4)), ARM: ((-3, -1, 0), (-3, 0, 0), (2, -1, 0), (2, 0, 0))}      # connectors that can hang on something else (R, F, C; the arm's four), seen from the middle of the vehicle's own plot
 IN_TO_TANK = (-7, 2, -4)                                                         # from the truck's filling port to the first block of its tank, in the truck's own blocks
 TRUCK_FULL = 864
+# The pumps of the truck have to be switched on AFTER docking: from the second time on nothing flows otherwise (docs/airbase/FUEL.md, "The one trap")
 HOW = ['How to fill the Camelus. 1. Park it in its bay, or type /function fuel:park.',
        '2. In the driver\'s seat press R: the filling port comes out.',
        '3. Pull the lever at the dock. It holds the truck.',
-       '4. Turn the red wheel at the lower right of the truck\'s sign "Pipeline valve".',
-       '5. Every time you dock: push the truck\'s lever "Switch power pump" down, wait 3 seconds, push it up again. Without this nothing flows from the second time on.',
+       '4. On the truck, beside the dock, sign "Pipeline valve": click the round red wheel once. It may stay open from then on.',
+       '5. EVERY time you dock: turn the truck\'s lever "Switch power pump" off (down), wait a second, turn it on again (up). Without this nothing flows from the second time on.',
        '6. Click with coal on the side of the red engine (not on its top). One piece lasts 80 seconds. An empty truck takes 21 pieces and 27 minutes.',
-       '7. It stops by itself when the truck is full. Pull the lever at the dock again and drive off. Type /function fuel:look at any time: it shows the level and says what is missing.']
-FLIP = 'Push the truck\'s lever "Switch power pump" down, wait 3 seconds, push it up again.'
+       '7. It stops by itself when the truck is full. Pull the lever at the dock again, press R, drive off. Type /function fuel:look at any time: it shows the level and says what is missing.']
+FLIP = 'Turn the truck\'s lever "Switch power pump" off (down), wait a second, turn it on again (up).'
 LEVER, VALVE = (-3, 1, 1), (-5, 1, -1)                                           # that lever and the valve of the sign "Pipeline valve", seen from the filling port, in the truck's own blocks
 
 # ---- the pipe from the two diesel towers to the dock, two blocks below the ground
@@ -237,15 +238,15 @@ def files():
     f['level/truck'] = ['$execute positioned $(x) $(y) $(z) if block %s %s run return run function fuel:level/camelus' % (spot, TANK), tell('A vehicle is docked. It is not the Camelus, so I cannot read its tank.', 'gray')]
     # two seconds later it is read again: is it filling? If not, what is missing, in the order of the way the diesel takes
     here = lambda d: ' '.join('~%d' % v for v in d); amount = lambda score: zero(score) + ['execute store result score %s fuel run data get block %s TankContent.Fluid.amount' % (score, spot)]
-    f['level/camelus'] = level('Camelus, docked', spot, TRUCK_FULL) + amount('#before') + ['execute if score #before fuel matches %d.. ' % (TRUCK_FULL * 1000) + stop('The truck is full. Pull the lever at the dock and drive off.', 'green'),
+    f['level/camelus'] = level('Camelus, docked', spot, TRUCK_FULL) + amount('#before') + ['execute if score #before fuel matches %d.. ' % (TRUCK_FULL * 1000) + stop('The truck is full. Pull the lever at the dock, press R in the driver\'s seat and drive off.', 'green'),
         'tag @s add fuel.look', 'schedule function fuel:level/again 2s']
     f['level/again'] = ['execute if data block %s OtherConnector run function fuel:level/second with storage fuel:dock at' % b(CONNECTOR), 'tag @a remove fuel.look']
     f['level/second'] = ['$execute positioned $(x) $(y) $(z) if block %s %s run function fuel:level/advice' % (spot, TANK)]
     f['level/advice'] = amount('#now') + ['scoreboard players set #left fuel %d' % (TRUCK_FULL * 1000), 'scoreboard players operation #left fuel -= #now fuel', 'scoreboard players operation #now fuel -= #before fuel', yes('#now') + 'run return run function fuel:level/filling',
         'execute unless block %s simulated:red_portable_engine[lit=true] ' % b(ENGINE) + stop('Nothing flows: the red engine at the dock is cold. Click with coal on its side.', who=WHO),
         'execute unless data block %s TankContent.Fluid ' % b(SMALL) + stop('Nothing flows: there is no diesel at the dock. Are towers 1 and 3 empty?', who=WHO),
-        'execute if block %s create:fluid_valve[enabled=false] ' % here(VALVE) + stop('Nothing flows: the truck\'s valve is closed. Turn the red wheel at the lower right of its sign "Pipeline valve".', who=WHO),
-        'execute if block %s minecraft:lever[powered=true] ' % here(LEVER) + stop('Nothing flows: the truck\'s lever "Switch power pump" is down. Push it up.', who=WHO),
+        'execute if block %s create:fluid_valve[enabled=false] ' % here(VALVE) + stop('Nothing flows: the truck\'s valve is shut. Click the round red wheel at its sign "Pipeline valve" once.', who=WHO),
+        'execute if block %s minecraft:lever[powered=true] ' % here(LEVER) + stop('Nothing flows: the truck\'s lever "Switch power pump" is off (down). Turn it on (up).', who=WHO),
         tell('Nothing flows. ' + FLIP + ' Then type /function fuel:look again.', 'gold', WHO)]
     f['level/filling'] = ['scoreboard players operation #left fuel /= #now fuel', 'scoreboard players set #now fuel %d' % (1200 // 40), 'scoreboard players operation #left fuel /= #now fuel', 'scoreboard players add #left fuel 1',
         'tellraw %s [{"text":"[Fuel] ","color":"dark_green"},{"text":"It is filling. Full in about ","color":"green"},{"score":{"name":"#left","objective":"fuel"},"color":"green"},{"text":" minutes, if there is enough coal in the red engine.","color":"green"}]' % WHO]
@@ -287,7 +288,7 @@ def files():
         'scoreboard players set #free fuel 1']
     f['truck/move'] = ['execute centered_in_sub_level %s out_sub_level %s run sable teleport %s %.2f %.2f %.2f %d 0' % (me, me, its, *BAY_ARM), 'sable teleport %s %.2f %.2f %.2f %d 0' % (me, *BAY)]
     f['park'] = head + ['execute unless block %s %s ' % (b(CONNECTOR), PLATE) + stop('There is no dock yet. Type /function fuel:dock first.'), 'function fuel:truck/count', no('#trucks') + stop('I cannot find the Camelus (name plate %s) near here. Come closer to it, or drive it here.' % TRUCK),
-        'function fuel:truck/check', no('#free') + 'run return 0', 'function fuel:truck/move', tell('The Camelus is parked at the dock. How to fill it: /function fuel:how')]
+        'function fuel:truck/check', no('#free') + 'run return 0', 'function fuel:truck/move', tell('The Camelus is parked at the dock.'), 'function fuel:how']
 
     # ---- the dock and its pipe
     ends = {**{p: FLOOR for p in PULL.values()}, END: GRAY}; was = {}
@@ -305,8 +306,8 @@ def files():
         ['execute unless block %s %s run setblock %s %s{connection:[I;0,2,0,0,0,0]}' % (b(p), PIPE, b(p), PIPE) for p in PULL.values()] + \
         ['fill %s %s replace %s' % (r, PIPE, m) for r in runs([p for p in P if p not in PULL.values()]) for m in sorted({ends.get(p) or was[p] for p in P if p not in PULL.values() and inside(p, r)})] + \
         ['execute unless block %s %s run setblock %s %s' % (b(p), one(s), b(p), s) for p, s in first + loose] + [
-         tell('Done. The diesel towers 1 and 3 feed the dock at the south edge of the helipad. How to fill the truck: /function fuel:how'), SAVE,
-         no('#inway') + 'run ' + tell('To park the Camelus there: /function fuel:park'), yes('#inway') + 'run ' + tell('The Camelus stood in the way, so I parked it at the dock.')]
+         tell('Done. The diesel towers 1 and 3 feed the dock at the south edge of the helipad.'), SAVE,
+         no('#inway') + 'run ' + tell('To park the Camelus there: /function fuel:park'), yes('#inway') + 'run ' + tell('The Camelus stood in the way, so I parked it at the dock.'), 'function fuel:how']
     f['dock_off'] = head + zero('#todo') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in ALL] + [no('#todo') + stop('There is no dock.', 'gray'),
          'execute if data block %s OtherConnector ' % b(CONNECTOR) + stop('A truck is docked. Release it with the lever at the dock first.'),
          'execute if data block %s Items[0] ' % b(BARREL) + stop('The barrel beside the lamp is not empty. Take the coal out first.'),
