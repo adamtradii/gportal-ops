@@ -174,5 +174,19 @@ def far(sec='60', *_):
     nobody('no vehicle, nobody online', state='none, nobody'); st.at('field', 40); st.m('no vehicle, same place 2', sec, state='none, near')
 
 
-PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far}
+def threads(sec='60', *_):
+    """the physics library uses one helper thread per processor (4 here, 64 on the owner's machine): the same server started with other numbers of helpers"""
+    sec = float(sec); st = None
+    for i, n in enumerate(['', '64', '1', '', '64']):
+        if farm.end - time.time() < 420: say('no time for ' + n); break
+        os.environ.pop('RAYON_NUM_THREADS', None)
+        if n: os.environ['RAYON_NUM_THREADS'] = n
+        if i: farm.again('stop'); st.new_lag()
+        else: st = Study()
+        k = len([1 for t in os.listdir('/proc/%d/task' % st.s.p.pid)]); farm.check('helpers %s' % (n or 'as it is'), True, 'threads of the server: %d' % k); time.sleep(20)
+        for w in ('field', 'pad', 'field'): st.at(w, 12); st.m('warm-up helpers %s' % (n or 'as it is'), 40, helpers=n)
+        st.m('helpers %s' % (n or 'as it is'), sec, i < 3, helpers=n); st.others(True); st.m('helpers %s, other dimensions paused' % (n or 'as it is'), sec, helpers=n, others='paused'); st.others(False); st.awake('F', sec, 'helpers %s, floor aircraft awake' % (n or 'as it is'), helpers=n)
+
+
+PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far, 'threads': threads}
 if args: PLANS[args[0]](*args[1:])
