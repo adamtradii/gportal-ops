@@ -1,25 +1,19 @@
 {
- "name": "hall-l1",
+ "name": "hilltop-17",
  "base": {
-  "world": 17804282442,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
-  "until": "2026-12-27T22:04:23Z",
-  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
-  "name": "phase1"
+  "world": 17811991506,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
+  "until": "2026-12-28T00:26:19Z",
+  "about": "the REAL land as copied 2026-12-25T00:13:32Z UTC (region copy ['17811965047']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
+  "name": "real"
  },
  "commands": [
   "function camp:start",
   "function greathall:start",
-  "console setblock -1125 70 5020 minecraft:oak_planks",
-  "console setblock -1277 69 4950 minecraft:oak_planks",
-  "function greathall:reset",
-  "function greathall:start => STOPPED, nothing was changed: houses stand",
-  "console data get storage hill:state => p3_south: 1b",
-  "function greathall:start => Already built. Nothing to do",
-  "console data remove storage greathall:base south",
-  "function greathall:start => Already built. Nothing to do. The south door is open and the mine stands already",
-  "console data get storage greathall:base => south: 1b",
-  "function greathall:start => Already built. Nothing to do",
+  "function works:start",
+  "function garrison:start",
+  "stop 16 function hilltop:start",
+  "function hilltop:start",
   "colony"
  ],
  "checks": [],
@@ -28,7 +22,10 @@
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "greathall_pack.zip"
+  "greathall_pack.zip",
+  "works_pack.zip",
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-25 00:31:31"
+ "sent": "2026-12-25 00:31:59"
 }
