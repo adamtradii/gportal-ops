@@ -1,5 +1,5 @@
 """driver.py <part> ...: what happens inside the test server in a release round (sent by round.py; the farm gives it `farm`, `args`). It looks and measures; what a player types goes through the farm's own `type`.
- ready             everything that stands since 25 Dec 2026 is there: types fuel:start, fuel:dock, oil:start, factory:start (round.json "old"); on land where it stands already each says so
+ ready [older]     everything that stands since 25 Dec 2026 is there: types fuel:start, fuel:dock, oil:start, factory:start ... (round.json "old"); on land where it stands already each says so. older: without the lines that the new files bring (free land: these are typed afterwards by `new`)
  new [again]       types the lines of the new files (round.json "new") one after the other; again: types them once more, each must say that all is there
  undo [n]          types <name>:undo for every pack of group n of round.json "undo" (twice when it asks)
  lamps             how many lamps of the box round.json "lamps" burn
@@ -84,7 +84,9 @@ if part == 'upload':
         elif n.endswith('.js'): shutil.copy(f, os.path.join(js, n)); C('ON THE SERVER, '+n, None, sha(os.path.join(js, n)))
     farm.start()                                                         # noqa: F821
 elif part == 'ready':
-    for l in RD['old']: typed(l)
+    new_ = {l.split(' => ')[0] for l in RD['new']}
+    for l in RD['old']:
+        if args[1:2] != ['older'] or l.split(' => ')[0] not in new_: typed(l)          # noqa: F821
 elif part == 'new':
     for l in RD['new']:
         f = typed(l); txt = ' '.join(q[1] for q in f['chat'])

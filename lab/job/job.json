@@ -1,15 +1,49 @@
 {
- "name": "turbo-14",
+ "name": "rel-p3-a",
  "base": {
-  "name": "turbo-base",
-  "world": 17854460964
+  "world": 17833986333,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
+  "until": "2026-12-28T07:29:20Z",
+  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
+  "name": "real"
  },
  "commands": [
+  "run driver.py cars",
   "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "console save-all flush => Saved the game",
+  "run driver.py measure before_the_new_files",
   "run driver.py upload",
   "run driver.py calm",
-  "run turbo_run.py nine swap forder fnone look",
-  "console save-all flush => Saved the game"
+  "tp -1079.5 70 4890.5",
+  "run driver.py measure the_older_things_stand",
+  "tp -1262 69 4921",
+  "run driver.py new",
+  "console save-all flush => Saved the game",
+  "run driver.py measure new_things_built",
+  "run driver.py fac floor",
+  "run driver.py lamps",
+  "run driver.py play 600",
+  "run driver.py lamps",
+  "tp -1079.5 70 4890.5",
+  "run driver.py cars",
+  "restart",
+  "run driver.py play 600",
+  "run driver.py lamps",
+  "run driver.py new again",
+  "tp -1262 69 4921",
+  "run driver.py fac levers on",
+  "wait 60",
+  "run driver.py measure all_levers_on",
+  "run driver.py fac floor",
+  "run driver.py fac levers off",
+  "wait 20",
+  "run driver.py measure all_levers_off",
+  "tp -1079.5 70 4890.5",
+  "run driver.py cars",
+  "run driver.py snapend",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
@@ -21,13 +55,9 @@
   4890.5
  ],
  "files": [
-  "turbo_test.js",
   "driver.py",
   "round.json",
-  "turbo.json",
-  "snap.json",
-  "ways.json",
-  "turbo_run.py"
+  "yard.json"
  ],
- "sent": "2026-12-25 15:17:47"
+ "sent": "2026-12-25 15:18:57"
 }
