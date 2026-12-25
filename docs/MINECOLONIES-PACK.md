@@ -16,7 +16,18 @@ files by hand."
 base lead ran both in one stop, after the owner's backup. Before that every building was reviewed, every script check was green, and three test servers used all of it, one of them with the complete
 server pack, 334 mods (details in `docs/minecolonies/LAB.md`). Which buildings get pasted and when is the base lead's start (`docs/airbase/BASE-KIT.md`).
 
-Work happens in cloud session 01AJA3 on branch `claude/tfg-workers-handoff-xpnbzz`; the finished pack lands on `main` in one commit.
+**Everything about this pack is with the base lead since 2026-12-24, 11 PM Pacific** (owner: "Send all work to main session", "ALL work"). Session 01AJA3, which made the reviews, the
+tests and versions 3 and 4, works on nothing any more. What is open:
+1. **The in-game test with the owner** (their first request, not started): `docs/minecolonies/INGAME-TEST.md`, steps 1 to 6, always in a creative **copy** of the world, never in the live one; read
+   `logs/latest.log` of their game after each step; faults are cured in the scripts and the pack rebuilt, never in a `.blueprint`. The log is on their PC: a session needs its own link to it
+   (tool `request_computer_folder`; the owner agrees to it in a popup), or they paste the log.
+2. **Version 4 on the server**: at the next stop with a new backup ("Later, play first"), then one click on *Repair* in the window of the standing Tavern. See "For the base lead", point 9.
+3. **The two storage add-ons on the PCs of the other players**: `docs/minecolonies/ADDONS.md`.
+4. To offer the owner, not decided: `falling_lanterns = "NO_FIRE"` in `config/amendments-common.toml` of the server, so that lamps no longer burn where a ceiling is taken down (last tip in INGAME-TEST).
+5. **The white fuel towers and the Camelus dock**, their latest wish: `docs/airbase/FUEL.md`.
+
+The owner's two private pages (the pictures of all buildings; the storage guide, the same as `docs/minecolonies/CONNECT-STORAGE.md`) have to be kept up to date when the pack changes. Their links, and
+everything that session had written for itself, lie in the private repository: `adamtradii/tfgworkers`, branch `claude/tfg-workers-handoff-xpnbzz`, `docs/archive/usmb-fuel-lab-01AJA3/`.
 
 ## Target (read from the server pack itself, release `cus2-serverpack`, 13.9.0)
 Minecraft 1.21.1, NeoForge 21.1.268, Java 21. `minecolonies-1.1.1368-1.21.1.jar`, `structurize-1.0.832-1.21.1.jar`,
@@ -32,8 +43,8 @@ Create 6.0.10 are in the pack too. `config/structurize-server.toml`: `allowPlaye
   again when it differs.
 
 ## For the base lead (answers to your message of 2026-12-24)
-You do the site (terrain, airbase, tunnels, plots, roads, where the town hall goes); I do the kit (buildings, road and fence pieces, installing
-the pack, the addon check). **The split is right.**
+Until the evening of 2026-12-24 the work was split: you the site (terrain, airbase, tunnels, plots, roads, where the town hall goes), session 01AJA3 ("I" below) the kit (buildings, road
+and fence pieces, installing the pack, the addon check). **Now both are yours.** The answers stay valid.
 
 1. **The list you asked for** is `docs/minecolonies/SITE-LIST.md` (as data: `docs/minecolonies/site-list.json`): for every building the plot
    (wide x deep, the same on all levels, so plan it once), height, layers under the ground, hut block position, and where its paving meets the
@@ -97,7 +108,8 @@ the pack, the addon check). **The split is right.**
 | `strip.py <pack> <name>` | one picture with all levels of a building: front, back, roof off |
 | `manifest.py <pack>` | the site list |
 | `labtest.py` | the pack on a real NeoForge server with the colony mods; what it found: `docs/minecolonies/LAB.md` |
-| `lab/` | the test server itself: how to make one, our small mod for it, tests with hired builders, ladders and a whole living town (`lab/README.md`) |
+| `lab/` | the test server itself: how to make one, also with all 334 mods, our small mod for it, tests with hired builders, ladders and a whole living town (`lab/README.md`) |
+| `lab/client.py` | the real game without screen or graphics card, for pictures and for clicking through menus (`lab/README.md`, "The game itself") |
 | `bpview.py`, `nbtio.py`, `bpio.py`, `canvas.py`, `data/` | text plans, readers, block registry, requirement data |
 | `registry_import.py`, `rangezip.py` | for a new game version: block registry from the lab, single files out of a remote zip |
 
