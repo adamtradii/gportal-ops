@@ -1,5 +1,5 @@
 {
- "name": "lift-1",
+ "name": "fac-g3",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,30 @@
   "name": "real"
  },
  "commands": [
-  "run lift_run.py build look rides:0-2,2-1,1-0,0-1,1-2,2-0 path mobs"
+  "function factory:start",
+  "snap built",
+  "wait 60",
+  "snap later",
+  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM)",
+  "function factory:look",
+  "console data get block -1253 75 4928",
+  "function factory:undo => Are you sure",
+  "function factory:undo => \\] (Done[.,]|STOPPED)",
+  "snap undone",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 40,
  "save_world": true,
  "stand": [
-  -1246.5,
+  -1240.5,
   69.0,
-  4922.5
+  4920.5
  ],
  "files": [
-  "lift_pack.zip",
-  "oil_start.js",
-  "lift_test.js",
-  "lift.json",
-  "lift_run.py"
+  "factory_pack.zip",
+  "oil_start.js"
  ],
- "sent": "2026-12-25 10:25:40"
+ "sent": "2026-12-25 10:27:03"
 }
