@@ -1,5 +1,5 @@
 {
- "name": "rel-fac-x2t",
+ "name": "fac-c1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,36 +8,30 @@
   "name": "real"
  },
  "commands": [
-  "run oil_rel.py cars",
-  "run oil_rel.py upload",
-  "run oil_rel.py calm",
-  "tp -1079.5 70 4890.5",
-  "run oil_rel.py measure before",
-  "function factory:start",
-  "run oil_rel.py measure built_levers_off",
-  "run oil_rel.py fac floor",
-  "function factory:start => (?:All is there|whole again)",
-  "run oil_rel.py fac levers on",
-  "wait 60",
-  "run oil_rel.py measure levers_on",
-  "run oil_rel.py fac levers off",
+  "wait 20",
+  "crash 9 function factory:start",
+  "snap built",
+  "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
   "function factory:undo => Are you sure",
-  "function factory:undo => \\[Factory\\] Done\\. The factory is gone",
-  "run oil_rel.py cars",
+  "crash 6 function factory:undo",
+  "function factory:undo => (Are you sure|no record)",
+  "function factory:undo => (\\] Done[.,]|no record|STOPPED)",
+  "snap undone",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 45,
- "save_world": false,
+ "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1240.5,
+  69.0,
+  4920.5
  ],
  "files": [
-  "oil_rel.py",
-  "fac.json"
+  "factory_pack.zip",
+  "oil_start.js",
+  "ticklog.js"
  ],
- "sent": "2026-12-25 10:34:10"
+ "sent": "2026-12-25 10:35:23"
 }
