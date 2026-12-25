@@ -7,14 +7,17 @@ exactly the same things away again.
 **[V: ..]** = verified, the source is in section 8. **[NOT VERIFIED]** = nobody has seen it on the real server; all of them are in
 section 7. Times are Pacific, UTC in brackets.
 
+**State (2026-12-25, 8:01 AM Pacific, 16:01 UTC, third upload of the day):** the server holds exactly `pack/basekit/manifest.json` of main 57dc8e4 (sha256 `8ab06ccc813cb42dc9e9c9368f735161869a46cfd7c1d73538612b1d9987881c`): 379 entries = 362 files of the
+building pack, 13 data packs, 2 scripts, 2 settings; the run "check" says identical. The server was off during all three uploads of that day and has not been started since; the lines of factory, power station and turbolift are not typed yet.
+
 ## 1. What is in the kit
 
 | part | goes to | entry in `pack/basekit/kit.json` |
 |---|---|---|
-| style pack "US Military Base", version 4, 360 files, 0.6 MB **[V: S1]**. Version 3 is on the server since 2026-12-24, so this entry says `"replace": true`. What is new: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 9 | `blueprints/us-military-base/` | there |
-| `hill_pack.zip`, `colony_pack.zip` | `world4/datapacks/` | to be added, section 2 |
-| `colony_base.js` (KubeJS) | `kubejs/server_scripts/` | to be added, section 2 |
-| `factory_pack.zip`, `power_pack.zip`, `turbolift_pack.zip`: underground factory, power station, turbolift (`FACTORY.md`, `POWER.md`, `TURBOLIFT.md` in this folder) | `world4/datapacks/` | there since 2026-12-25 |
+| style pack "US Military Base", version 5, 362 files, on the server since 2026-12-25; an older version was there before, so this entry says `"replace": true`. What is new: `docs/MINECOLONIES-PACK.md`, "For the base lead", point 9 | `blueprints/us-military-base/` | there |
+| `airbase_terrain.zip`, `hill_pack.zip`, `colony_pack.zip`, `camp_pack.zip`, `greathall_pack.zip`, `works_pack.zip`, `garrison_pack.zip`, `hilltop_pack.zip`, `fuel_pack.zip`, `oil_pack.zip` | `world4/datapacks/` | there |
+| `colony_base.js` (KubeJS) | `kubejs/server_scripts/` | there |
+| `factory_pack.zip`, `power_pack.zip`, `turbolift_pack.zip`: underground factory, power station, turbolift with ten cabins (`FACTORY.md`, `POWER.md`, `TURBOLIFT.md` in this folder) | `world4/datapacks/` | there since 2026-12-25; the two last ones exchanged at 8:01 AM |
 | `oil_start.js` (KubeJS): starts the oil station's pump and hangs the cabins of the three elevators on their ropes. Goes up together with factory and power station | `kubejs/server_scripts/` | there since 2026-12-25 |
 | `maxOperationsPerTick` 1000 -> 50 in `config/structurize-server.toml` | one value, no other byte | there, a proposal: take the line out if it is not wanted |
 | `workersalwaysworkinrain` false -> true in `config/minecolonies-server.toml` | one value, no other byte | there, a proposal: **needs the owner's yes** |

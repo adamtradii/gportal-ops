@@ -1,6 +1,6 @@
 # The underground factory below the Great Hall: machines, elevator, storage line, line to the fuel towers
 
-**State (2026-12-25, 6:16 AM Pacific, 14:16 UTC): the files are on the server since 6:12 AM, nobody has typed the line yet.** The pack is `pack/datapacks/factory_pack.zip`, sha256 `47d78d66510a4e513a3cb58462a24517fccb9dd25bb4d46d8583a774c8e6455e`
+**State (2026-12-25, 8:01 AM Pacific, 16:01 UTC): the files are on the server since 6:12 AM (the third upload left them as they are); nobody has typed the line yet.** The pack is `pack/datapacks/factory_pack.zip`, sha256 `47d78d66510a4e513a3cb58462a24517fccb9dd25bb4d46d8583a774c8e6455e`
 ("pack 13df5ef34f" in its messages). The server script `oil_start.js` (sha256 `aaa908ca42ea...`) belongs to it: it hangs the elevator's cabin on its rope. A first version (`e270715b...`, "pack d393a7d070") lay there from 4:35 AM on while the server was off.
 The pack does nothing until an operator types a command. Never edit the zip: `scripts/factory/factory_pack.py` writes it; tests: `python3 scripts/test_factory_pack.py` (green, 1 minute).
 All numbers here are **measured** (lab farm: the complete server pack on the owner's land; or a small server with the real mods), unless it says *read in the code*, *calculated* or *guess*.
@@ -17,6 +17,7 @@ All numbers here are **measured** (lab farm: the complete server pack on the own
 |---|---|
 | the halls | x -1250 to -1189, y 42 to 57, z 4920 to 4944, in solid rock. West to east: engine room, foundry with eight bays, farm hall (kitchen and fuel plant below, field above). Place in the list = plan of the design + (-1250, 43, 4932) |
 | elevator | x -1255 to -1251, z 4926 to 4930, from the pit up into the Great Hall. Stops, height of the feet: Factory y 44, Farm y 53, Great Hall y 69. Every door looks east, the call button is beside it. Rides 6.0 s (hall, factory), 4.2 s (hall, farm), 2.8 s (farm, factory). Its own motor never stops |
+| cabin "Factory" of the turbolift | in the west wall of the engine room, centre -1252 43 4922, door east; 24 blocks of the wall belong to it (`docs/airbase/TURBOLIFT.md`) |
 | ladder | in the corner of the shaft, from the factory to the hatch in the floor of the Great Hall |
 | gallery | from the stop Farm over the roof of the foundry to the farm's west wall, floor y 52 |
 | engine fuel | engine tank, 128 buckets, comes full of biodiesel; hatch above the sign at -1245 44 4924. Hall tank, 288 buckets, x -1207, z 4928: the surplus |
@@ -49,7 +50,7 @@ Type them as an operator, in the game, in the normal world, not inside the halls
 | `/function factory:start` | looks at every place first, builds the walls, digs out the halls behind them, sets machines, liquids, plants, storage line, elevator, compares all 17,566 places, switches four levers on. 44 to 47 seconds, longest tick 85 to 194 ms |
 | the same line again | looks at every block: "All is there. Nothing to do." after 7 seconds. Puts missing blocks, a lost cabin or a lost farm arm back; lays the line to the towers when their tanks stand now; gives a factory of the first version its bright signs. What the owner has changed stays |
 | `/function factory:look` | brings the player to the next of six places, with one line of text |
-| `/function factory:undo` | asks first; typed again within a minute it takes everything away and fills the place with the old rock, block for block. 17 seconds, longest tick 42 to 238 ms |
+| `/function factory:undo` | asks first; typed again within a minute it takes everything away and fills the place with the old rock, block for block. 17 seconds, longest tick 42 to 238 ms. **Afterwards type `/function power:start` and `/function turbolift:start` once each**: the first sets the two cables again that station and factory share, the second takes its cabin out of the rock |
 | `/function factory:stop` | only for emergencies: ends a run at once |
 
 ## Messages, and what to do
@@ -64,7 +65,7 @@ Type them as an operator, in the game, in the normal world, not inside the halls
 | the server stopped or lost power in the middle | type the same line again. Sometimes it goes on by itself, then it says `Already at work` |
 | `PROBLEM: the lift does not hang on its rope.` | `oil_start.js` on the server is missing or too old (base kit). Then type the line again |
 | `PROBLEM: 3 places are not as planned. Type /function factory:start again. If this line comes a second time, send it to Claude.` | exactly that |
-| `This block is yours, I leave it where it is` or `This one holds things ...` (after the undo) | wanted: chests with goods and the owner's own blocks stay, inside the rock. Empty them before the undo |
+| `This block is yours, I leave it where it is` or `This one holds things ...` (after the undo) | wanted: chests with goods, the owner's own blocks and the turbolift's cabin stay, inside the rock. Empty the chests before the undo |
 
 ## How it works, for whoever changes it
 - **The lists.** `factory.json` (halls, machines, walkways, signs), `link.py` (storage, limits, cables, power, towers), `lift.py` (elevator, gallery); where two name the same place the later one is right. `factory_pack.py` turns them into about 430 command files.
@@ -78,7 +79,7 @@ Type them as an operator, in the game, in the normal world, not inside the halls
 - **A line of chat over 256 characters makes the game leave out the whole function**; the generator refuses it.
 
 ## How to change it, and how to test it
-1. Change a list or the generator, then `python3 scripts/factory/factory_pack.py /tmp/new.zip`. A plan that reaches new places: `OLD_LAND=<copy of the world> ... --record` (workflow "Copy world regions").
+1. Change a list or the generator, then `python3 scripts/factory/factory_pack.py /tmp/new.zip`. A plan that reaches new places: `OLD_LAND=<copy of the world> ... --record` (workflow "Copy world regions"; only new places are read, a copy of today's world will do).
    **As soon as a factory stands,** new blocks need lines that bring it up to date, as `better()` does for the first version, and the undo has to know the old blocks (`WAS`).
 2. Offline: `python3 scripts/factory/play_factory.py /tmp/new.zip` (6 minutes: build, undo, the owner's things, stops, power cuts, elevator, field, older factory) and `... random 50 1` (random stops and cuts). Liquids and machines do not run there.
 3. Lab farm (`docs/minecolonies/LAB.md`; its sender with a manual: branch `lab-farm`, `lab/farm/sender/GUIDE.md`): start line twice, undo, a night with monsters, everything switched on for half an hour, power cuts. Every change of machines: measure the goods a minute again.
@@ -97,14 +98,13 @@ Type them as an operator, in the game, in the normal world, not inside the halls
 | elevator | 70 rides over all three stops on the farm and 35 with a real game client, 0 bad; restart at each stop and in mid-ride, power cut at a stop and in mid-ride; animals and colonists in the door unhurt |
 | the towers' line | 400 buckets of diesel and 600 of gasoline show in the grid; buckets filled there; nothing goes in; the dock still gets its diesel; the undo takes only the line, the fuel stays in the towers |
 | walkways | the test player walks to 30 of 30 parts, 316 blocks, without a jump |
-| the release round of the second upload (all packs together) | evening, evening on free land, day of the colony, two power cuts, undo of the other two packs: PASS. 25 of 25 people, 6 vehicles unharmed |
+| the release rounds of the second and the third upload (all packs together) | evening, evening on free land, day of the colony, two power cuts, undo of the other two packs: PASS. 25 of 25 people, 6 vehicles unharmed. `factory:undo` while the others stand, then `power:start` and `turbolift:start` once each: as described above |
 | cost | 0.4 ms a tick standing, 1.1 ms with everything on (another machine: 0.8 and 1.6) |
 
 ## Known and still open
 1. Two power cuts within seconds of the moment in which the cabin is hung on left 15 loose blocks of the cabin in the shaft, and the pack did not notice (1 of 110 random offline runs, never on the farm). Cure: `factory:undo`, then `factory:start`. For a later version: `lift/look` should also ask the 42 places of the cabin.
-2. **`factory:undo` while the power station stands** also takes two cables that both packs share (-1274 67 4876 and -1273 68 4876), and `power:start` then says "All is there" all the same. Way out: `power:undo` twice, then `power:start`. The next version of the power station cures it.
-3. By-products fill up: after about 5 hours (copper) to 21 hours (gold) of running a bay stops at 16,384 nuggets, and its lamp stays dark (*calculated*). Take nuggets out, raise the limit, or later: one press that turns nuggets into ingots (*idea, not tried*).
-4. An animal or villager that somebody **brings** onto the ring round the field jumps over the railing and dies by the saws. By themselves none gets there. Cure for later: a second row of railing.
-5. In the alloy, gravel and sand bays the lamp stays dark when only the chest is full. They stop all the same.
-6. The colony's mine digs without asking what is there. Its hut is 100 blocks away and digs far below; only somebody who sets its floor between y 42 and y 57 could bring it here, after hundreds of rooms (*read in the code*).
-7. Not tried: two players in one cabin; a game with all client mods and shaders.
+2. By-products fill up: after about 5 hours (copper) to 21 hours (gold) of running a bay stops at 16,384 nuggets, and its lamp stays dark (*calculated*). Take nuggets out, raise the limit, or later: one press that turns nuggets into ingots (*idea, not tried*).
+3. An animal or villager that somebody **brings** onto the ring round the field jumps over the railing and dies by the saws. By themselves none gets there. Cure for later: a second row of railing.
+4. In the alloy, gravel and sand bays the lamp stays dark when only the chest is full. They stop all the same.
+5. The colony's mine digs without asking what is there. Its hut is 100 blocks away and digs far below; only somebody who sets its floor between y 42 and y 57 could bring it here, after hundreds of rooms (*read in the code*).
+6. Not tried: two players in one cabin; a game with all client mods and shaders.
