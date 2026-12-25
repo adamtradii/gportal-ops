@@ -1,5 +1,5 @@
 {
- "name": "oil-ops-1",
+ "name": "oil-site-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "function fuel:start",
+  "run put_station.py",
   "function oil:start",
-  "run oil_ops1.py"
+  "run levels.py after start",
+  "function oil:start => All is there",
+  "function oil:undo",
+  "function oil:undo => Oil. Done",
+  "run levels.py after undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 62,
+ "minutes": 40,
  "save_world": false,
  "files": [
-  "oil_start.js",
-  "fuel_pack.zip",
   "oil_pack.zip",
-  "oil_ops1.py"
+  "oil_station.blueprint",
+  "put_station.py",
+  "levels.py"
  ],
- "sent": "2026-12-25 07:40:01"
+ "sent": "2026-12-25 07:40:26"
 }
