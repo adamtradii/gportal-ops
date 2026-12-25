@@ -4,6 +4,7 @@
   farm.sh <name> [options] <file ...> -- <command> ["<command>" ...]          one test
   farm.sh --new-real <artifact number> [<artifact number> ...]     for the lead: a newer copy of the real land ("Copy world regions") becomes the start world `real` (4 minutes)
   farm.sh --merge-main     what is new on main (building pack, kit) also counts in the farm
+  farm.sh --cancel <name> [<name> ...]     stops tests of your own that are not wanted any more
   farm.sh --fetch <name> [--world]        bring a result again (3 days long)        farm.sh --list        what runs, what is finished, which worlds one can start from
 
 files     *.zip = data pack, *.js = KubeJS server script, everything else lies beside the job for your own checks and drivers
@@ -402,6 +403,21 @@ def tell(dst):
     print('files: %s: %s' % (dst, ', '.join(sorted(os.listdir(dst)))))
 
 
+def cancel(names):
+    """stops tests of one's own that are not wanted any more; their places become free within half a minute"""
+    rc = 0
+    for n in names:
+        l = [r for r in gh('%s/actions/runs?branch=%s&per_page=100' % (R, BRANCH))['workflow_runs'] if r['display_title'] == 'farm: ' + n and r['status'] != 'completed']
+        for r in l:
+            p = subprocess.run(['gh', 'api', '-X', 'POST', '%s/actions/runs/%d/cancel' % (R, r['id'])], capture_output=True, text=True)
+            print('%s: %s' % (n, 'is being stopped' if p.returncode == 0 else p.stderr.strip()[-200:]))
+        if not l:
+            q = [f for f in glob.glob(H + '/queue/*_*_*') if open(f).read() == n]
+            print('%s: %s' % (n, 'waits in the line here: end its farm.sh (process %s)' % q[0].rsplit('_', 1)[1] if q else 'does not run'))
+            rc = 1
+    return rc
+
+
 def merge_main():
     """what the lead has put on main (building pack, kit) also counts in the farm"""
     with Held(H + '/git.lock'):
@@ -528,6 +544,8 @@ def main(argv):
         return 0 if info['verdict'] == 'PASS' else 1
     if argv[0] == '--remove-everything':
         return remove_everything(argv[1] if len(argv) > 1 else '')
+    if argv[0] == '--cancel':
+        return cancel(argv[1:])
     if argv[0] == '--merge-main':
         return merge_main()
     if argv[0] == '--new-real':
