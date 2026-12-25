@@ -59,13 +59,20 @@ TRUCK = 'EWMTT905'
 BAY = (-1059.23, 74.92, 4900.03, -180)                                           # where the truck's middle comes and which way it points: cab to the east, filling port 3 blocks in front of the connector
 BAY_ARM = (-1071.79, 74.08, 4900.03, -270)
 ROOM = (-1076, 70, 4895, -1047, 87, 4904)                                        # what the truck needs, with its tank upright
-AROUND = 'x=-1082..-1040,z=4888..4912'                                           # another vehicle with its middle in here would be in the way
 WIDE = 'x=-1090..-1032,z=4872..4918'                                             # the truck itself is 26 long: with its middle in here it may stand where the dock comes
 ARM = 'volume=72,mass=18..20'                                                    # the arm has no name: 6 x 4 x 3 blocks, weight 19 (the load does not count: measured empty and full)
-PORTS = {'name=%s' % TRUCK: ((-2, 0, 6), (-1, 0, 6)), ARM: ((-3, -1, 0), (-3, 0, 0), (2, -1, 0), (2, 0, 0))}      # connectors that can hang on something else, seen from the middle of the vehicle's own plot
+REACH = 64                                                                       # so far round the dock everything has to be loaded: a vehicle that is only half loaded is not seen (the longest one of today is 69 long)
+FAR = [(ROOM[0] - REACH, 70, 4889 - REACH), (ROOM[3] + REACH, 70, 4904 + REACH), (ROOM[0] - REACH, 70, 4904 + REACH), (ROOM[3] + REACH, 70, 4889 - REACH)]
+PORTS = {'name=%s' % TRUCK: ((-2, 0, 6), (-1, 0, 6), (-3, 2, 4)), ARM: ((-3, -1, 0), (-3, 0, 0), (2, -1, 0), (2, 0, 0))}      # connectors that can hang on something else (R, F, C; the arm's four), seen from the middle of the vehicle's own plot
 IN_TO_TANK = (-7, 2, -4)                                                         # from the truck's filling port to the first block of its tank, in the truck's own blocks
 TRUCK_FULL = 864
-HOW = 'To fill it: 1. take the seat and press R. 2. Pull the lever at the dock. 3. Open the red valve on the truck. 4. Put coal into the red engine.'
+HOW = ['How to fill the Camelus. 1. Park it in its bay, or type /function fuel:park.',
+       '2. In the driver\'s seat press R: the filling port comes out.',
+       '3. Pull the lever at the dock. It holds the truck.',
+       '4. Turn the red wheel at the lower right of the truck\'s sign "Pipeline valve".',
+       '5. Every time you dock: push the truck\'s lever "Switch power pump" down, wait 3 seconds, push it up again. Without this nothing flows from the second time on.',
+       '6. Click with coal on the side of the red engine (not on its top). One piece lasts 80 seconds. An empty truck takes 21 pieces and 27 minutes.',
+       '7. It stops by itself when the truck is full. Pull the lever at the dock again and drive off. /function fuel:look shows the level.']
 
 # ---- the pipe from the two diesel towers to the dock, two blocks below the ground
 DEEP = 67
@@ -79,7 +86,6 @@ GROUND_WAS = [
     ('dirt', '-1095 68 4900 -1095 68 4900'),
     ('dirt', '-1066 68 4889 -1066 68 4889'),
 ]
-GROUND = ['minecraft:' + b for b in ('dirt', 'grass_block', 'coarse_dirt', 'rooted_dirt', 'stone', 'andesite', 'diorite', 'granite', 'tuff', 'gravel', 'sand', 'clay', 'air', 'cave_air', 'coal_ore', 'iron_ore', 'copper_ore', 'pumpkin')]
 
 
 def line(points):
@@ -141,6 +147,13 @@ def tell(text, color='green', who='@s'):
     return 'tellraw %s [{"text":"[Fuel] ","color":"dark_green"},{"text":%s,"color":"%s"}]' % (who, json.dumps(text), color)
 
 
+def stop(text, color='gold'): return 'run return run ' + tell(text, color)
+
+
+b = lambda p: '%d %d %d' % tuple(p)                                              # a place as the game writes it
+one = lambda s: s.split('[')[0].split('{')[0]                                    # the name of a block without its states
+
+
 def runs(cells):
     """as few fill commands as possible for cells that stand in a line: [box]"""
     out, cells = [], list(cells); i = 0
@@ -158,96 +171,140 @@ def level(name, pos, full):
             'tellraw @s [{"text":"[Fuel] ","color":"dark_green"},{"text":"%s: "},{"score":{"name":"#mb","objective":"fuel"},"color":"green"},{"text":" of %d buckets "},{"nbt":"TankContent.Fluid.id","block":"%s","color":"gray"}]' % (name, full, c)]
 
 
+# ---- "has a vehicle a block here?" The middle of a vehicle says too little: it can be 69 blocks long. So many places are looked at, each turned into the vehicle's own grid.
+IN_CELL = ((.25, .15, .25), (.75, .5, .75), (.5, .85, .5))
+
+
+def bay_places():
+    """where a vehicle is looked for in the truck's bay: close together near the ground, wider above"""
+    x0, y0, z0, x1, _, z1 = ROOM
+    return [(x + a, y0 + h, z + c) for h, a, c in ((.2, .25, .25), (.8, .75, .75), (1.6, .25, .75), (3., .75, .25)) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)] + \
+           [(x + 1., y0 + h, z + 1.) for h in (5., 7.5, 10., 12.5, 15.) for x in range(x0, x1, 2) for z in range(z0, z1, 2)]
+
+
+def ask(name, places):
+    """functions that count in #hit the places where a vehicle has a block that is neither the truck nor its arm, in #own those of these two"""
+    look = lambda who, score: ['execute positioned %s in_sub_level @e[%sdistance=..150] unless block ~ ~ ~ minecraft:air run scoreboard players add %s fuel 1' % (' '.join('%g' % v for v in p), who, score) for p in places]
+    return {'cars/' + name: ['scoreboard players set #hit fuel 0', 'scoreboard players set #own fuel 0'] + look('', '#hit') + [
+                'execute if score #hit fuel matches 1.. run function fuel:cars/%s_own' % name, 'scoreboard players operation #hit fuel -= #own fuel'],
+            'cars/%s_own' % name: look('name=%s,' % TRUCK, '#own') + look(ARM + ',', '#own')}
+
+
+def somebody(cells, text, seated=False):
+    """refuses while a person, a colonist or an animal stands in this box; people who sit in a vehicle do not count, unless asked for"""
+    v = [int(k) for k in cells.split()]; w = 'x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d' % (*v[:3], *(q - p for p, q in zip(v[:3], v[3:])))
+    return ['execute if entity @a[%s,gamemode=!spectator%s] ' % (w, '' if seated else ',nbt=!{RootVehicle:{}}') + stop(text), 'execute if entity @e[type=#fuel:folk,%s] ' % w + stop(text)]
+
+
 def files():
-    """{function: its lines}"""
-    f = {}; b = lambda p: '%d %d %d' % tuple(p)
-    near = lambda *ps: ['execute unless loaded %s run return run ' % b(p) + tell('Walk to the white fuel towers first. Nothing was changed.', 'gold') for p in ps]
+    """{function: its lines}. Every command can be typed again at any time: it looks at each place first and only does what is still missing. That is also the way on after a power cut,
+    when the game has saved one part of the land and not the other."""
+    f = {}
     head = ['execute unless entity @s[type=minecraft:player] run return run say [Fuel] A player has to type this in the chat.',
-            'execute unless dimension minecraft:overworld run return run ' + tell('Go to the normal world first. Nothing was changed.', 'gold')] + near(corner(1), corner(4)) + \
-           ['scoreboard objectives add fuel dummy']
-    f['start'] = head + ['scoreboard players set #built fuel 0'] + ['function fuel:tower/%d' % n for n in TOWERS] + [
-        'execute if score #built fuel matches 1.. run ' + tell('Done. Every tower holds %d buckets, one liquid each. The window towards the aisle shows the level. Its lowest block is open: connect the pipe from your refinery there. Next: /function fuel:dock' % FULL)]
-    f['undo'] = head + ['execute if block %s %s run return run ' % (b(PULL[1]), PIPE) + tell('The dock still hangs on the towers. Type /function fuel:dock_off first.', 'gold')] + ['function fuel:back/%d' % n for n in TOWERS]
+            'execute unless dimension minecraft:overworld ' + stop('Go to the normal world first. Nothing was changed.')] + [
+            'execute unless loaded %s ' % b(p) + stop('Stand on the helipad beside the white fuel towers, then type it again. Nothing was changed.') for p in FAR] + ['scoreboard objectives add fuel dummy']
+    zero = lambda *k: ['scoreboard players set %s fuel 0' % q for q in k]
+    yes = lambda k: 'execute if score %s fuel matches 1.. ' % k
+    no = lambda k: 'execute if score %s fuel matches 0 ' % k
+    SAVE = tell('Then type /save-all flush and wait for "Saved the game".', 'gray')
+
+    # ---- the towers
+    f['start'] = head + zero('#built') + ['function fuel:tower/%d' % n for n in TOWERS] + [
+        yes('#built') + 'run ' + tell('Done. Every tower holds %d buckets, one liquid each. The window towards the aisle shows the level. Its lowest block is open: connect the pipe from your refinery there. Next: /function fuel:dock' % FULL), yes('#built') + 'run ' + SAVE]
+    P = way(); D = [(at(*p), s) for p, s in DOCK]
+    f['undo'] = head + zero('#todo', '#left') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in [(p, PIPE) for p in P] + D if one(s) not in (GRAY, YELLOW, STONE)] + [
+        yes('#todo') + stop('The dock still hangs on the towers. Type /function fuel:dock_off first.')] + ['function fuel:back/%d' % n for n in TOWERS] + [
+        'execute if block %s %s run scoreboard players add #left fuel 1' % (b(corner(n)), TANK) for n in TOWERS] + [yes('#left') + 'run return 0', SAVE, 'data remove storage fuel:dock at', 'scoreboard objectives remove fuel']
     f['look'] = head + ['function fuel:level/%d' % n for n in TOWERS] + ['execute if loaded %s if loaded %s run function fuel:level/refinery' % (b(GAS), b(CRU)),
-                        'execute if loaded %s if block %s %s run function fuel:level/dock' % (b(CONNECTOR), b(CONNECTOR), PLATE)]
-    f['level/refinery'] = sum((['execute if block %s %s run function fuel:level/%s' % (b(p), TANK, k)] for p, k in ((DIE, 'diesel'), (GAS, 'gasoline'), (CRU, 'crude'))), [])
+                        'execute if block %s %s run function fuel:level/dock' % (b(CONNECTOR), PLATE)]
+    f['how'] = [tell(q, 'gray') for q in HOW]
+    f['level/refinery'] = ['execute if block %s %s run function fuel:level/%s' % (b(p), TANK, k) for p, k in ((DIE, 'diesel'), (GAS, 'gasoline'), (CRU, 'crude'))]
     for p, k, t in ((DIE, 'diesel', 'Diesel tank at the pumpjack'), (GAS, 'gasoline', 'Gasoline tank at the pumpjack'), (CRU, 'crude', 'Crude oil tank at the pumpjack')): f['level/' + k] = level(t, p, SIZE[p])
-    f['level/dock'] = ['execute unless data block %s OtherConnector run return run ' % b(CONNECTOR) + tell('Camelus: not docked.', 'gray')] + \
-        ['execute store result storage fuel:dock %s int 1 run data get block %s OtherConnector[%d]' % (k, b(CONNECTOR), i) for i, k in enumerate('xyz')] + ['function fuel:level/truck with storage fuel:dock']
+    f['level/dock'] = ['execute unless data block %s OtherConnector ' % b(CONNECTOR) + stop('Camelus: not docked.', 'gray')] + \
+        ['execute store result storage fuel:dock at.%s int 1 run data get block %s OtherConnector[%d]' % (k, b(CONNECTOR), i) for i, k in enumerate('xyz')] + ['function fuel:level/truck with storage fuel:dock at']
     spot = ' '.join('~%d' % v for v in IN_TO_TANK)
     f['level/truck'] = ['$execute positioned $(x) $(y) $(z) if block %s %s run return run function fuel:level/camelus' % (spot, TANK), tell('A vehicle is docked. It is not the Camelus, so I cannot read its tank.', 'gray')]
-    f['level/camelus'] = level('Camelus, docked', spot, TRUCK_FULL)
+    f['level/camelus'] = level('Camelus, docked', spot, TRUCK_FULL) + ['execute if score #mb fuel matches ..%d run ' % (TRUCK_FULL - 1) + tell('This number has to grow while the red engine runs. If it does not: truck\'s lever "Switch power pump" down, wait 3 seconds, up again.', 'gray')]
     for n in TOWERS:
-        t = tank_box(n); sl = slot_box(n); sg, face = sign(n); c = b(corner(n)); who = 'The %s tower' % NAMES[n]; P = plan(n)
-        f['tower/%d' % n] = ['execute if block %s %s run return run ' % (c, TANK) + tell(who + ' has its tank already.', 'gray'), 'scoreboard players set #other fuel 0'] + \
-            ['execute unless block %s %s run scoreboard players add #other fuel 1' % (b(p), old) for p, (old, _) in sorted(P.items())] + \
-            ['execute unless block %s minecraft:air run scoreboard players add #other fuel 1' % b(sg),
-             'execute if score #other fuel matches 1.. run return run ' + tell(who + ' does not look as it was built. I left it alone. Is something of yours inside?', 'gold'),
-             'fill %s %s' % (t, TANK), 'fill %s minecraft:air' % sl, 'fill %s %s' % (glass_box(n), GLASS),
-             'setblock %s minecraft:dark_oak_wall_sign[facing=%s]{front_text:{color:"white",has_glowing_text:1b,messages:[\'{"text":"TANK %d"}\',\'{"text":"%s"}\',\'{"text":""}\',\'{"text":"%d buckets"}\']}}' % (b(sg), face, n, FUEL[n].upper(), FULL),
+        t = tank_box(n); sl = slot_box(n); sg, face = sign(n); who = 'The %s tower' % NAMES[n]; Q = plan(n); low = tuple(int(v) for v in sl.split()[:3]); S = 'minecraft:dark_oak_wall_sign'
+        mine = [(p, new) for p, (_, new) in sorted(Q.items()) if new != AIR]
+        f.update(ask('tower_%d' % n, [(x + i, y + j, z + k) for x, y, z in [p for p, (_, new) in sorted(Q.items()) if new != TANK] + [sg] for i, j, k in IN_CELL]))
+        f['tower/%d' % n] = zero('#todo') + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for p, new in mine] + [no('#todo') + stop(who + ' has its tank already.', 'gray')] + \
+            ['execute unless block %s %s unless block %s %s ' % (b(p), old, b(p), new) + stop(who + ' does not look as it was built (at %s). I left it alone. Is something of yours inside?' % b(p)) for p, (old, new) in sorted(Q.items())] + \
+            ['execute unless block %s minecraft:air unless block %s %s ' % (b(sg), b(sg), S) + stop(who + ' does not look as it was built (at %s). I left it alone. Is something of yours there?' % b(sg))] + \
+            somebody(t, 'Somebody is inside: ' + who + ' stays as it is.', True) + ['function fuel:cars/tower_%d' % n, yes('#hit') + stop('A vehicle stands in the window of the %s tower. Move it away, then type it again.' % NAMES[n]),
+             'fill %s %s replace %s' % (t, TANK, WALL), 'fill %s %s replace minecraft:air' % (t, TANK), 'fill %s %s minecraft:air replace %s' % (b(low), b(low), WALL), 'fill %s %s replace %s' % (glass_box(n), GLASS, WALL),
+             'execute if block %s minecraft:air run setblock %s %s[facing=%s]{front_text:{color:"white",has_glowing_text:1b,messages:[\'{"text":"TANK %d"}\',\'{"text":"%s"}\',\'{"text":""}\',\'{"text":"%d buckets"}\']}}' % (b(sg), b(sg), S, face, n, FUEL[n].upper(), FULL),
              'scoreboard players add #built fuel 1']
-        f['back/%d' % n] = ['execute unless block %s %s run return run ' % (c, TANK) + tell(who + ' has no tank.', 'gray'), 'scoreboard players set #mb fuel 0',
-             'execute store result score #mb fuel run data get block %s TankContent.Fluid.amount' % c,
-             'execute if score #mb fuel matches 1.. run return run ' + tell(who + ' still holds fuel. Pump it out first, then type this again.', 'gold'),
-             'setblock %s minecraft:air' % b(sg), 'fill %s minecraft:air' % t,
-             'fill %s %s' % (box([p for p, (old, new) in P.items() if new == TANK and old == WALL]), WALL), 'fill %s %s' % (sl, WALL),
-             tell(who + ' is as before.')]
+        f['back/%d' % n] = zero('#todo', '#mb') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for p, new in mine] + [no('#todo') + stop(who + ' has no tank.', 'gray')] + \
+            ['execute if data block %s TankContent.Fluid run scoreboard players add #mb fuel 1' % b(p) for p, new in mine if new == TANK] + [yes('#mb') + stop(who + ' still holds fuel. Pump it out first, then type this again.'),
+             'execute unless block %s minecraft:air unless block %s %s ' % (b(low), b(low), WALL) + stop('Something of yours is in the window of the %s tower (at %s). Take it out first, then type this again.' % (NAMES[n], b(low))),
+             'function fuel:cars/tower_%d' % n, yes('#hit') + stop('A vehicle stands in the window of the %s tower. Move it away, then type it again.' % NAMES[n]),
+             'execute if block %s %s run setblock %s minecraft:air' % (b(sg), S, b(sg)), 'fill %s %s replace %s' % (box([p for p, (old, new) in Q.items() if new == TANK and old == WALL]), WALL, TANK), 'fill %s minecraft:air replace %s' % (t, TANK),
+             'fill %s %s replace %s' % (sl, WALL, GLASS), 'fill %s %s %s replace minecraft:air' % (b(low), b(low), WALL), tell(who + ' is as before.')]
         f['level/%d' % n] = level('Tank %d, %s tower' % (n, NAMES[n]), corner(n), FULL)
 
-    # ---- the truck. #trucks: loaded trucks with that name plate. #inway: those that may stand where the dock comes. #others: vehicles at the dock that do not belong to it.
-    # #docked: connectors of the truck and its arm that hold on to something. #free: the truck may be moved
-    each = lambda sel, name, n=1: 'execute centered_in_sub_level @e[%s] run scoreboard players %s %s fuel 1' % (sel, 'add' if n > 0 else 'remove', name)
-    f['truck/count'] = ['scoreboard players set %s fuel 0' % k for k in ('#trucks', '#inway', '#others', '#docked', '#free')] + [
-        each('name=%s' % TRUCK, '#trucks'), each('name=%s,%s' % (TRUCK, WIDE), '#inway'), each(AROUND, '#others'), each('name=%s,%s' % (TRUCK, AROUND), '#others', -1), each('%s,%s' % (ARM, AROUND), '#others', -1)] + [
+    # ---- the truck. #trucks: loaded trucks with that name plate, #arms: rear arms beside them. #inway: trucks that stand near the dock. #docked: connectors of the truck and its arm that hold on to something. #free: the truck may be moved
+    me = '@e[name=%s,limit=1]' % TRUCK; its = '@e[%s,distance=..12,sort=nearest,limit=1]' % ARM
+    each = lambda sel, name: 'execute centered_in_sub_level @e[%s] run scoreboard players add %s fuel 1' % (sel, name)
+    f['truck/count'] = zero('#trucks', '#arms', '#inway', '#docked', '#free') + [each('name=%s' % TRUCK, '#trucks'), each('name=%s,%s' % (TRUCK, WIDE), '#inway'),
+        'execute centered_in_sub_level %s out_sub_level %s centered_in_sub_level %s run scoreboard players add #arms fuel 1' % (me, me, its)] + [
         'execute centered_in_sub_level @e[%s] positioned ~%d ~%d ~%d if data block ~ ~ ~ OtherConnector run scoreboard players add #docked fuel 1' % (sel, *p) for sel, ps in PORTS.items() for p in ps]
-    x0, y0, z0, x1, y1, z1 = ROOM
+    x0, y0, z0, x1, y1, z1 = ROOM; plate = (CONNECTOR[0], CONNECTOR[1], CONNECTOR[2] + 1); edge = '(south edge of the helipad)'
+    f.update(ask('bay', bay_places()))
     f['truck/check'] = [
-        'execute if block %s %s if data block %s OtherConnector run return run ' % (b(CONNECTOR), PLATE, b(CONNECTOR)) + tell('A truck is docked. Release it with the lever at the dock first.', 'gold'),
-        'execute if score #docked fuel matches 1.. run return run ' + tell('The Camelus is docked to something else. Release it first. Nothing was changed.', 'gold'),
-        'execute if score #others fuel matches 1.. run return run ' + tell('Another vehicle stands at the south edge of the helipad. Move it away first. Nothing was changed.', 'gold'),
-        'execute if score #trucks fuel matches 2.. run return run ' + tell('There are two trucks with the name plate %s here. Drive the one you want by hand.' % TRUCK, 'gold'),
-        'execute unless blocks %d %d %d %d %d %d %d 200 %d all run return run ' % (*ROOM, x0, z0) + tell('Something is built where the truck has to stand (south edge of the helipad). Nothing was changed.', 'gold'),
-        'execute if entity @a[x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d,nbt=!{RootVehicle:{}}] run return run ' % (x0, y0 - 1, z0, x1 - x0, y1 - y0, z1 - z0) + tell('Somebody stands where the truck comes. Step off the south edge of the helipad, then type it again.', 'gold'),
+        'execute if data block %s OtherConnector ' % b(CONNECTOR) + stop('A truck is docked. Release it with the lever at the dock first.'),
+        'execute if block %s simulated:paired_docking_connector ' % b(plate) + stop('The lever at the dock is on. Switch it off first.'),
+        yes('#docked') + stop('The Camelus is docked to something else. Release it first. Nothing was changed.'),
+        'execute if score #trucks fuel matches 2.. ' + stop('There are two trucks with the name plate %s here. Drive the one you want by hand.' % TRUCK),
+        no('#arms') + stop('I cannot find the rear arm of the Camelus beside it. Park the truck by hand. Nothing was changed.'),
+        'execute unless blocks %d %d %d %d %d %d %d 200 %d all ' % (*ROOM, x0, z0) + stop('Something is built where the truck has to stand %s. Nothing was changed.' % edge)] + \
+        somebody('%d %d %d %d %d %d' % (x0, y0 - 1, z0, x1, y1, z1), 'Somebody stands where the truck comes. Step off the south edge of the helipad, then type it again.') + [
+        'function fuel:cars/bay', yes('#hit') + stop('Another vehicle stands where the truck comes %s. Move it away first. Nothing was changed.' % edge),
         'scoreboard players set #free fuel 1']
-    me = '@e[name=%s,limit=1]' % TRUCK
-    f['truck/move'] = ['execute centered_in_sub_level %s out_sub_level %s run sable teleport @e[%s,distance=..12,sort=nearest,limit=1] %.2f %.2f %.2f %d 0' % (me, me, ARM, *BAY_ARM), 'sable teleport %s %.2f %.2f %.2f %d 0' % (me, *BAY)]
-    bay = near(at(0, 0, 0), at(0, 0, 22), ROOM[:3], (x1, y0, z1))
-    f['park'] = head + bay + ['execute unless block %s %s run return run ' % (b(CONNECTOR), PLATE) + tell('There is no dock yet. Type /function fuel:dock first.', 'gold'), 'function fuel:truck/count', 'execute if score #trucks fuel matches 0 run return run ' + tell('I cannot find the Camelus (name plate %s) near here. Come closer to it, or drive it here.' % TRUCK, 'gold'),
-        'function fuel:truck/check', 'execute if score #free fuel matches 0 run return 0', 'function fuel:truck/move', tell('The Camelus is parked at the dock.'), tell(HOW, 'gray')]
+    f['truck/move'] = ['execute centered_in_sub_level %s out_sub_level %s run sable teleport %s %.2f %.2f %.2f %d 0' % (me, me, its, *BAY_ARM), 'sable teleport %s %.2f %.2f %.2f %d 0' % (me, *BAY)]
+    f['park'] = head + ['execute unless block %s %s ' % (b(CONNECTOR), PLATE) + stop('There is no dock yet. Type /function fuel:dock first.'), 'function fuel:truck/count', no('#trucks') + stop('I cannot find the Camelus (name plate %s) near here. Come closer to it, or drive it here.' % TRUCK),
+        'function fuel:truck/check', no('#free') + 'run return 0', 'function fuel:truck/move', tell('The Camelus is parked at the dock. How to fill it: /function fuel:how')]
 
     # ---- the dock and its pipe
-    P = way(); ends = {**{p: FLOOR for p in PULL.values()}, END: GRAY}; earth = [p for p in P if p not in ends]; D = [(at(*p), s) for p, s in DOCK]
-    first = [s for s in D if s[1].split('[')[0] not in LOOSE]; loose = [s for s in D if s[1].split('[')[0] in LOOSE]
-    f['dock'] = head + bay + ['execute if block %s %s run return run ' % (b(CONNECTOR), PLATE) + tell('The dock is there already.', 'gray')] + \
-        ['execute unless block %s %s run return run ' % (b(corner(n)), TANK) + tell('Type /function fuel:start first: the diesel towers need their tanks.', 'gold') for n in PULL] + \
-        ['scoreboard players set #other fuel 0'] + ['execute unless block %s %s run scoreboard players add #other fuel 1' % (b(p), s) for p, s in sorted(ends.items())] + \
-        ['execute unless block %s #fuel:ground run scoreboard players add #other fuel 1' % b(p) for p in earth] + \
-        ['execute if score #other fuel matches 1.. run return run ' + tell('Something else lies on the way of the pipe. Nothing was changed.', 'gold')] + \
-        ['execute unless block %s minecraft:air run scoreboard players add #other fuel 1' % b(p) for p, _ in D] + \
-        ['execute if score #other fuel matches 1.. run return run ' + tell('Something else stands where the dock comes (south edge of the helipad). Nothing was changed.', 'gold'),
-         'function fuel:truck/count', 'execute if score #others fuel matches 1.. run return run ' + tell('Another vehicle stands at the south edge of the helipad. Move it away first. Nothing was changed.', 'gold'),
-         'execute if score #inway fuel matches 1.. run function fuel:truck/check', 'execute if score #inway fuel matches 1.. if score #free fuel matches 0 run return 0', 'execute if score #inway fuel matches 1.. run function fuel:truck/move'] + \
-        ['setblock %s %s{connection:[I;0,2,0,0,0,0]}' % (b(p), PIPE) for p in PULL.values()] + \
-        ['fill %s %s' % (r, PIPE) for r in runs([p for p in P if p not in PULL.values()])] + ['setblock %s %s' % (b(p), s) for p, s in first + loose] + [
-         tell('Done. The diesel towers 1 and 3 feed the dock at the south edge of the helipad.'),
-         'execute if score #inway fuel matches 0 run ' + tell('To park the Camelus there: /function fuel:park'), 'execute if score #inway fuel matches 1.. run ' + tell('The Camelus stood in the way, so I parked it at the dock.'), tell(HOW, 'gray')]
-    f['dock_off'] = head + bay + ['execute unless block %s %s run return run ' % (b(PULL[1]), PIPE) + tell('There is no dock.', 'gray'),
-         'execute if data block %s OtherConnector run return run ' % b(CONNECTOR) + tell('A truck is docked. Release it with the lever at the dock first.', 'gold'),
-         'execute if data block %s Items[0] run return run ' % b(BARREL) + tell('The barrel beside the lamp is not empty. Take the coal out first.', 'gold'),
-         'execute if data block %s Inventory.item run return run ' % b(ENGINE) + tell('There is coal in the red engine. Take it out first.', 'gold')] + \
-        ['execute if block %s %s run setblock %s minecraft:air' % (b(p), s.split('[')[0], b(p)) for p, s in loose[::-1] + first[::-1]] + \
-        ['setblock %s %s' % (b(p), s) for p, s in ends.items()] + ['fill %s minecraft:%s' % (r, m) for m, r in GROUND_WAS] + [
-         tell('The dock and its pipe are gone, the ground is as before. What was in the pipe is lost (up to %d buckets), the towers keep their fuel.' % (2 * len(P) + 16))]
+    ends = {**{p: FLOOR for p in PULL.values()}, END: GRAY}; was = {}
+    for m, r in GROUND_WAS:
+        v = [int(k) for k in r.split()]; was.update({(x, y, z): 'minecraft:' + m for x in range(v[0], v[3] + 1) for y in range(v[1], v[4] + 1) for z in range(v[2], v[5] + 1)})
+    first = [s for s in D if one(s[1]) not in LOOSE]; loose = [s for s in D if one(s[1]) in LOOSE]; ALL = [(p, PIPE) for p in P] + D
+    f.update(ask('dock', [(x + i, y + j, z + k) for (x, y, z), _ in D for i, j, k in IN_CELL]))
+    f['dock'] = head + zero('#todo') + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in ALL] + [no('#todo') + stop('The dock is there already.', 'gray')] + \
+        ['execute unless block %s %s ' % (b(p), TANK) + stop('Type /function fuel:start first: the diesel towers need their tanks.') for n in PULL for p in [q for q, (_, new) in sorted(plan(n).items()) if new == TANK]] + \
+        ['execute unless block %s %s unless block %s %s ' % (b(p), ends.get(p) or was[p], b(p), PIPE) + stop('Something else lies on the way of the pipe (at %s). Nothing was changed.' % b(p)) for p in P] + \
+        ['execute unless block %s minecraft:air unless block %s %s ' % (b(p), b(p), one(s)) + stop('Something else stands where the dock comes (at %s, south edge of the helipad). Nothing was changed.' % b(p)) for p, s in D] + \
+        somebody(box([p for p, _ in D]), 'Somebody stands where the dock comes %s. Step aside, then type it again.' % edge, True) + \
+        ['function fuel:cars/dock', yes('#hit') + stop('Another vehicle stands where the dock comes %s. Move it away first. Nothing was changed.' % edge), 'function fuel:truck/count', yes('#own') + 'run scoreboard players add #inway fuel 1',
+         yes('#inway') + 'run function fuel:truck/check', yes('#inway') + no('#free')[8:] + 'run return 0', yes('#inway') + 'run function fuel:truck/move'] + \
+        ['execute unless block %s %s run setblock %s %s{connection:[I;0,2,0,0,0,0]}' % (b(p), PIPE, b(p), PIPE) for p in PULL.values()] + \
+        ['fill %s %s replace %s' % (r, PIPE, m) for r in runs([p for p in P if p not in PULL.values()]) for m in sorted({ends.get(p) or was[p] for p in P if p not in PULL.values() and inside(p, r)})] + \
+        ['execute unless block %s %s run setblock %s %s' % (b(p), one(s), b(p), s) for p, s in first + loose] + [
+         tell('Done. The diesel towers 1 and 3 feed the dock at the south edge of the helipad. How to fill the truck: /function fuel:how'), SAVE,
+         no('#inway') + 'run ' + tell('To park the Camelus there: /function fuel:park'), yes('#inway') + 'run ' + tell('The Camelus stood in the way, so I parked it at the dock.')]
+    f['dock_off'] = head + zero('#todo') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in ALL] + [no('#todo') + stop('There is no dock.', 'gray'),
+         'execute if data block %s OtherConnector ' % b(CONNECTOR) + stop('A truck is docked. Release it with the lever at the dock first.'),
+         'execute if data block %s Items[0] ' % b(BARREL) + stop('The barrel beside the lamp is not empty. Take the coal out first.'),
+         'execute if data block %s Inventory.item ' % b(ENGINE) + stop('There is coal in the red engine. Take it out first.')] + \
+        ['execute if block %s %s run setblock %s minecraft:air' % (b(p), one(s), b(p)) for p, s in loose[::-1] + first[::-1]] + \
+        ['execute if block %s %s run setblock %s %s' % (b(p), PIPE, b(p), s) for p, s in ends.items()] + ['fill %s minecraft:%s replace %s' % (r, m, PIPE) for m, r in GROUND_WAS] + [
+         tell('The dock and its pipe are gone, the ground is as before. What was in the pipe is lost (up to %d buckets), the towers keep their fuel.' % (2 * len(P) + 16)), SAVE]
     return f
 
 
+def inside(p, r): v = [int(k) for k in r.split()]; return all(lo <= q <= hi for lo, q, hi in zip(v[:3], p, v[3:]))
+
+
 LOOSE = ('minecraft:birch_wall_sign', 'minecraft:lever')                         # hang on another block: set last, taken away first
+FOLK = ['minecraft:' + k for k in ('villager', 'wandering_trader', 'iron_golem', 'cow', 'mooshroom', 'pig', 'sheep', 'goat', 'chicken', 'horse', 'donkey', 'mule', 'llama', 'camel', 'wolf', 'cat')] + [{'id': 'minecolonies:' + k, 'required': False} for k in ('citizen', 'visitor')]
 
 
 def pack():
     """{path in the pack: text}"""
     out = {'data/fuel/function/%s.mcfunction' % n: '\n'.join(l) + '\n' for n, l in files().items()}
-    out['data/fuel/tags/block/ground.json'] = json.dumps({'values': GROUND}, indent=1) + '\n'
+    out['data/fuel/tags/entity_type/folk.json'] = json.dumps({'values': FOLK}, indent=1) + '\n'
     out['pack.mcmeta'] = json.dumps({'pack': {'pack_format': 48, 'description': 'Real tanks in the white fuel towers and the Camelus dock: /function fuel:start'}}, indent=1) + '\n'
     return out
 
