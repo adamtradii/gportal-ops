@@ -1,5 +1,5 @@
 {
- "name": "rel-g1night",
+ "name": "rel-g1life",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run rel/farmdrive.py evening,morning --time 13500 --watch 30"
+  "run rel/farmdrive.py evening,day,day,day,day,day,day --watch 30"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 65,
  "save_world": true,
  "files": [
   "camp_pack.zip",
@@ -23,5 +23,5 @@
   "works_pack.zip",
   "colony_base.js"
  ],
- "sent": "2026-12-25 00:56:57"
+ "sent": "2026-12-25 00:57:55"
 }
