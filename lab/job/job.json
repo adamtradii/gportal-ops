@@ -1,5 +1,5 @@
 {
- "name": "fac-g1",
+ "name": "fac-g2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -10,8 +10,9 @@
  "commands": [
   "function factory:start",
   "snap built",
-  "wait 20",
-  "function factory:start => (All is there|Done|PROBLEM)",
+  "wait 60",
+  "snap later",
+  "function factory:start => (All is there|whole again|PROBLEM)",
   "function factory:look",
   "function factory:undo => Are you sure",
   "function factory:undo => (Done|STOPPED)",
@@ -30,5 +31,5 @@
  "files": [
   "factory_pack.zip"
  ],
- "sent": "2026-12-25 10:17:31"
+ "sent": "2026-12-25 10:21:43"
 }
