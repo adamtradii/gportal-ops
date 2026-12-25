@@ -2,14 +2,16 @@
 """farm.py (called by farm.sh): sends one test to a GitHub machine, waits, brings the result to results/<name>/.
 
   farm.sh <name> [options] <file ...> -- <command> ["<command>" ...]          one test
-  farm.sh --new-real <artifact number> [<artifact number> ...]     for the lead: a newer copy of the real land ("Copy world regions") becomes the start world `real` (4 minutes)
+  farm.sh --new-real <artifact number> [<artifact number> ...] [--colony <start world or test>]     for the lead: a newer copy of the real land ("Copy world regions") becomes the start world `real` (4 minutes).
+                           The colony and the records of the packs come from phase1; as soon as more than phase 1 stands on the real land: --colony full
+  farm.sh --keep <test> <name>     the finished world of a test becomes a start world with a name          farm.sh --renew <name>     a start world lives 3 days: a short job makes the next copy
   farm.sh --merge-main     what is new on main (building pack, kit) also counts in the farm
   farm.sh --collect        after a restart of this machine: waits for all tests that still run at GitHub and brings their results
   farm.sh --cancel <name> [<name> ...]     stops tests of your own that are not wanted any more
   farm.sh --fetch <name> [--world]        bring a result again (3 days long)        farm.sh --list        what runs, what is finished, which worlds one can start from
 
 files     *.zip = data pack, *.js = KubeJS server script, everything else lies beside the job for your own checks and drivers
-options   --base phase1 | real | before | <name of an earlier test>     the world it starts from (default phase1)
+options   --base phase1 | real | full | before | <name of an earlier test>     the world it starts from (default phase1)
           --stand x,y,z     where the test player stands (default: the iron pad, -1180.5,69,4862.5)
           --check "<shell line>"   runs after the clean stop; $WORLD finished world, $BEFORE start world, $OUT result folder; exit code 0 = PASS (several allowed)
           --style <folder>  another version of the building pack (default: the one on main)      --file <file or folder>  one more file for the job (several allowed)
@@ -166,7 +168,7 @@ def bases(): return json.load(open(BASES)) if os.path.exists(BASES) else {}
 def base(name):
     b = bases()
     if name in b:
-        return dict(b[name], name=name)
+        return dict(b[name], name=name, **({'local': os.path.realpath(b[name]['local'])} if b[name].get('local') else {}))   # the version of today, also when a newer one comes while the test runs
     if name == 'empty':
         return {'name': 'empty'}
     j = os.path.join(H, 'results', name, 'farm.json')
@@ -360,8 +362,10 @@ def book(name, info, dst):
         line = [str(info.get('completed'))[5:16].replace('T', ' '), name, r.get('verdict', 'NO RESULT'), '%s min' % r.get('minutes', '?'), (r.get('base') or {}).get('name', '?'),
                 ' '.join('%s:%s' % (k.replace('_pack.zip', ''), v[:8]) for k, v in r.get('files', {}).items() if k.endswith(('.zip', '.js'))) or '-',
                 ' | '.join(c[0][:70] for c in r.get('checks', []) if c[1] == 'FAIL')[:400] or '-', info['url']]
-        with open(H + '/all-tests.tsv', 'a') as f:
-            f.write('\t'.join(line) + '\n')
+        with open(H + '/all-tests.tsv', 'a+') as f:                       # brought twice (--fetch, --collect): one line all the same
+            f.seek(0)
+            if info['url'] not in f.read():
+                f.write('\t'.join(line) + '\n')
     except (OSError, ValueError, KeyError) as e:
         say('all-tests.tsv: %s' % e)
 
@@ -390,6 +394,10 @@ def tidy(keep=10, hours=8):
         return 0
     if shutil.disk_usage(H).free < 1.3e9:
         keep = 5
+    used = {os.path.realpath(p) for p in glob.glob(H + '/base/*') if os.path.islink(p)}
+    for d in glob.glob(H + '/base/*-[0-9]*'):                             # older versions of a start world
+        if not os.path.islink(d) and os.path.realpath(d) not in used and time.time() - os.path.getmtime(d) > hours * 3600:
+            shutil.rmtree(d, ignore_errors=True)
     for i, d in enumerate(sorted(glob.glob(H + '/results/*/'), key=age)):
         if i >= keep and age(d) > 1800 or age(d) > hours * 3600:
             for q in ['world', 'fullworld'] + [os.path.basename(p) for p in glob.glob(d + 'snap-*')]:
@@ -514,36 +522,87 @@ def remove_everything(word):
     return p.returncode
 
 
-def new_real(numbers):
-    """a newer copy of the real land becomes the start world `real`: the region copy(ies) with the colony data and the records of phase1; the job looks whether the copy is whole and whether the colony lives on it"""
-    b = bases()
-    spec = {'name': 'base-real', 'base': {'name': 'real-new', 'world': b['phase1']['world'], 'land': [int(n) for n in numbers]}, 'commands': ['function terra:start', 'function hill:start', 'wait 30', 'colony'], 'checks': [], 'heap': '7g', 'minutes': 30, 'save_world': True}
-    for n in spec['base']['land']:
+def take(name, world, until, folder, about):
+    """a whole world (artifact number, folder here) becomes the start world <name>. Every version has a folder of its own and base/<name> points to the newest: a test that still runs is compared with the land it really started from"""
+    d, link = '%s-%d' % (name, world), '%s/base/%s' % (H, name)
+    local = '%s/base/%s' % (H, d)
+    if not os.path.isdir(folder + '/region') or not os.path.exists(folder + '/level.dat'):
+        raise SystemExit('this is no whole world: the start world `%s` stays as it was' % name)
+    if os.path.realpath(folder) != os.path.realpath(local):
+        shutil.rmtree(local, ignore_errors=True)
+        os.replace(folder, local)
+    with Held(H + '/bases.lock'):
+        b = bases()
+        if os.path.isdir(link) and not os.path.islink(link):              # as it was before the versions
+            os.replace(link, '%s-%d' % (link, (b.get(name) or {}).get('world') or 0))
+        if os.path.lexists(link + '.new'):
+            os.remove(link + '.new')
+        os.symlink(d, link + '.new')
+        os.replace(link + '.new', link)
+        b[name] = {'world': world, 'local': link, 'until': until, 'about': about}
+        json.dump(b, open(BASES + '.new', 'w'), indent=1)
+        os.replace(BASES + '.new', BASES)
+    say('start world `%s`: %s, on GitHub until %s' % (name, about, until))
+
+
+def keep(test, name):
+    """the finished world of an earlier test gets a name as a start world; it stays as long as GitHub keeps it, 3 days after that test"""
+    j = '%s/results/%s/farm.json' % (H, test)
+    if not re.fullmatch(r'[a-z][a-z0-9]{0,19}', name) or name == 'empty':
+        raise SystemExit('a start world has a name of small letters and digits')
+    if not os.path.exists(j):
+        raise SystemExit('there is no result of a test ' + test)
+    j = json.load(open(j))
+    if not j.get('world_artifact') or j['verdict'] != 'PASS':
+        raise SystemExit('%s: %s, finished world: %s. Nothing was changed' % (test, j['verdict'], j.get('world_artifact')))
+    tmp = '%s/base/.%s.%d' % (H, name, os.getpid())
+    os.makedirs(tmp)
+    try:
+        z = gh('%s/actions/artifacts/%d/zip' % (R, j['world_artifact']), tmp + '/world.zip')
+        zipfile.ZipFile(z).extractall(tmp)
+        os.remove(z)
+        r = json.load(open('%s/results/%s/result.json' % (H, test)))
+        take(name, j['world_artifact'], j['until'], tmp, 'finished world of the test %s of %s UTC: started from `%s`, files %s' % (test, j['completed'][:16].replace('T', ' '), r['base'].get('name'), ' '.join('%s:%s' % (k.replace('_pack.zip', ''), v[:8]) for k, v in r.get('files', {}).items() if k.endswith(('.zip', '.js'))) or 'of main'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+def make(name, spec, about):
+    """one job makes the next version of a start world"""
+    place = slot(spec['name'])                                            # noqa: F841
+    c = send(spec, [], '')
+    info, dst = bring(spec['name'], follow(c, spec['name'], spec['minutes'])['id'], True)
+    tell(dst)
+    if info['verdict'] != 'PASS' or not info['world_artifact']:
+        raise SystemExit('the start world `%s` stays as it was' % name)
+    take(name, info['world_artifact'], info['until'], dst + '/fullworld', about)
+    shutil.rmtree(dst + '/world', ignore_errors=True)
+    return 0
+
+
+def renew(name):
+    """GitHub keeps a world for 3 days. A short job on it (start, 5 seconds, stop) makes the next copy"""
+    b = bases().get(name) or {}
+    if not b.get('world'):
+        raise SystemExit('no start world of a job: %s (a region copy is made again with "Copy world regions")' % name)
+    return make(name, {'name': 'keep-' + name, 'base': base(name), 'commands': ['wait 5'], 'checks': [], 'heap': '7g', 'minutes': 20, 'save_world': True}, re.sub(r'; renewed .*', '', b['about']) + '; renewed ' + time.strftime('%d %b %H:%M UTC', time.gmtime()))
+
+
+def new_real(argv):
+    """a newer copy of the real land becomes the start world `real`: the region copy(ies) with the colony and the records of the packs of another start world (phase1, or --colony full when the whole base stands there); the job looks whether the copy is whole and whether the colony lives on it"""
+    donor = argv[argv.index('--colony') + 1] if '--colony' in argv else 'phase1'
+    numbers = [int(n) for n in (argv[:argv.index('--colony')] + argv[argv.index('--colony') + 2:] if '--colony' in argv else argv)]
+    spec = {'name': 'base-real', 'base': {'name': 'real-new', 'world': base(donor)['world'], 'land': numbers}, 'commands': ['function terra:start', 'function hill:start'] + (['colony start => All [0-9]+ buildings of the base stand'] if donor != 'phase1' else []) + ['wait 30', 'colony'], 'checks': [], 'heap': '7g', 'minutes': 30, 'save_world': True}
+    if not numbers:
+        raise SystemExit('which region copy? The number of its artifact is needed')
+    for n in numbers:
         i = gh('%s/actions/artifacts/%d' % (R, n))
         say('artifact %d: %s, %.1f MB, made %s, run %s, expired: %s' % (n, i['name'], i['size_in_bytes'] / 1e6, i['created_at'], i['workflow_run']['id'], i['expired']))
         if i['name'] != 'regions' or i['expired']:
             raise SystemExit('artifact %d is no region copy that still exists' % n)
         made = i['created_at']
-    place = slot('base-real')                                             # noqa: F841
-    c = send(spec, [], '')
-    info, dst = bring('base-real', follow(c, 'base-real', 30)['id'], True)
-    tell(dst)
-    if info['verdict'] != 'PASS' or not os.path.isdir(dst + '/fullworld/region'):
-        raise SystemExit('the start world `real` stays as it was')
-    old, new = H + '/base/real', H + '/base/.real.old'
-    shutil.rmtree(new, ignore_errors=True)
-    if os.path.isdir(old):
-        os.replace(old, new)
-    os.replace(dst + '/fullworld', old)
-    shutil.rmtree(new, ignore_errors=True)
-    shutil.rmtree(dst + '/world', ignore_errors=True)
-    with Held(H + '/bases.lock'):
-        b = bases()
-        b['real'] = {'world': info['world_artifact'], 'local': old, 'until': info['until'], 'about': 'the REAL land as copied %s UTC (region copy %s) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)' % (made, numbers)}
-        json.dump(b, open(BASES + '.new', 'w'), indent=1)
-        os.replace(BASES + '.new', BASES)
-    say('the start world `real` is the new copy now')
-    return 0
+    return make('real', spec, 'the REAL land as copied %s UTC (region copy %s) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `%s` (test base-real)' % (made, numbers, donor))
 
 
 def lines(argv):
@@ -607,6 +666,10 @@ def main(argv):
         return merge_main()
     if argv[0] == '--new-real':
         return new_real(argv[1:])
+    if argv[0] == '--keep':
+        return keep(argv[1], argv[2])
+    if argv[0] == '--renew':
+        return renew(argv[1])
     if argv[0] == '--push-code':
         return push_code(argv[1])
     head, cmds = (argv[:argv.index('--')], lines(argv[argv.index('--') + 1:])) if '--' in argv else (argv, [])
