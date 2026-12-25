@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-f2h",
+ "name": "fuel-f1-cutstop",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,25 +8,22 @@
   "name": "real"
  },
  "commands": [
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "run oil_rel.py cut 6 save",
-  "run oil_rel.py play 420",
-  "function oil:undo => Are you sure",
-  "function oil:undo => \\[Oil\\] Done",
-  "run oil_rel.py late 75",
-  "run oil_rel.py play 420",
-  "run oil_rel.py snapend",
-  "colony"
+  "run fueltest.py cut stop"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 50,
  "save_world": false,
- "files": [
-  "oil_start.js",
-  "oil_pack.zip",
-  "oil_rel.py"
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 08:26:00"
+ "files": [
+  "fuel_pack.zip",
+  "fuellab.js",
+  "fueltest.py",
+  "fuel_cells.json"
+ ],
+ "sent": "2026-12-25 08:26:08"
 }
