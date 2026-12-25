@@ -169,10 +169,14 @@ class M(R.Run):
     def fill(self, w):
         """something eats the rest of the disk"""
         n = 0
-        with open(w + '/filler.bin', 'wb') as f:
-            try:
-                while True: f.write(b'\0' * (1 << 20)); f.flush(); n += 1
-            except OSError: pass
+        f = os.open(w + '/filler.bin', os.O_WRONLY | os.O_CREAT)
+        try:
+            for size in (1 << 20, 1 << 12):                                     # big pieces first, then the last kilobytes; written straight to the disk, so that closing the file has nothing left to do
+                try:
+                    while True: n += os.write(f, b'\0' * size)
+                except OSError: pass
+        finally: os.close(f)
+        n >>= 20
         self.log('THE DISK IS FULL NOW (%d MB filler)' % n)
 
 
