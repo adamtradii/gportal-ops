@@ -26,9 +26,8 @@ tests and versions 3 and 4, works on nothing any more. What is open:
 4. To offer the owner, not decided: `falling_lanterns = "NO_FIRE"` in `config/amendments-common.toml` of the server, so that lamps no longer burn where a ceiling is taken down (last tip in INGAME-TEST).
 5. **The white fuel towers and the Camelus dock**, their latest wish: `docs/airbase/FUEL.md`.
 
-The owner's two private pages, to be kept up to date when the pack changes: the pictures of all buildings (https://claude.ai/artifact/Gg3WKayfzd8iYC96at21y6) and the storage guide
-(https://claude.ai/artifact/CNyr2kNVPEymjAb2MRfkaA, the same as `docs/minecolonies/CONNECT-STORAGE.md`). Tools: next to the ones below, everything that session had written for itself
-lies in the private repository, `adamtradii/tfgworkers`, branch `claude/tfg-workers-handoff-xpnbzz`, `docs/archive/usmb-fuel-lab-01AJA3/`.
+The owner's two private pages (the pictures of all buildings; the storage guide, the same as `docs/minecolonies/CONNECT-STORAGE.md`) have to be kept up to date when the pack changes. Their links, and
+everything that session had written for itself, lie in the private repository: `adamtradii/tfgworkers`, branch `claude/tfg-workers-handoff-xpnbzz`, `docs/archive/usmb-fuel-lab-01AJA3/`.
 
 ## Target (read from the server pack itself, release `cus2-serverpack`, 13.9.0)
 Minecraft 1.21.1, NeoForge 21.1.268, Java 21. `minecolonies-1.1.1368-1.21.1.jar`, `structurize-1.0.832-1.21.1.jar`,
