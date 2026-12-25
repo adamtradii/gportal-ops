@@ -304,12 +304,12 @@ def way():
     for q in ((-1060.0, 73.0, 4911.0), (-1081.0, 73.0, 4900.0), (-1060.0, 88.0, 4900.0)):
         p = kite(*q); typed('park', 'Another vehicle stands where the truck comes'); farm_say('   aircraft at %s' % (p,))
     p = kite(-1060.0, 73.0, 4913.4); a = place('EWMTT905'); farm_say('   aircraft at %s: beside the bay, no block in it' % (p,))
-    farm.join('Friend', 'survival', [-1050.5, 70, 4902.5]); S.cmd('tp Friend -1050.5 70 4902.5'); time.sleep(1); typed('park', 'Somebody stands where the truck comes'); S.cmd('tp Friend -1079.5 70 4888.5'); time.sleep(1)
+    farm.join('Guest', 'survival', [-1050.5, 70, 4902.5]); S.cmd('tp Guest -1050.5 70 4902.5'); time.sleep(1); typed('park', 'Somebody stands where the truck comes'); S.cmd('tp Guest -1079.5 70 4888.5'); time.sleep(1)
     S.cmd('summon minecraft:cow -1060.5 70 4900.5 {NoAI:1b,Tags:["fueltest"]}'); time.sleep(.7); typed('park', 'Somebody stands where the truck comes'); S.cmd('kill @e[tag=fueltest]'); time.sleep(1)
     hold(False); typed('park', 'is parked at the dock'); time.sleep(3); farm_say('   truck %s -> %s' % (a, place('EWMTT905')))
     farm_say('   ' + lab('hand %s up .5 .5' % P(T(15, 127, 81)), 'hand on')); time.sleep(1); l = S.ask('data get entity Tester RootVehicle', r'has the following|Found no|No entity', 8); farm_say('   sits: %s' % str(l)[-160:]); typed('park', 'is parked at the dock'); time.sleep(2); l = S.ask('data get entity Tester Pos', r'has the following', 8); farm_say('   the driver is at %s, health %s' % (str(l)[-70:], str(S.ask('data get entity Tester Health', r'has the following', 8))[-12:]))
     S.cmd('lab as Tester tp @s -1079.5 70 4890.5'); time.sleep(3); typed('dock_off', 'are gone'); land(1)
-    S.cmd('tp Friend -1060.5 70 4894.5'); time.sleep(1); typed('dock', 'Somebody stands where the dock comes'); S.cmd('tp Friend -1079.5 70 4888.5'); time.sleep(1)
+    S.cmd('tp Guest -1060.5 70 4894.5'); time.sleep(1); typed('dock', 'Somebody stands where the dock comes'); S.cmd('tp Guest -1079.5 70 4888.5'); time.sleep(1)
     S.cmd('setblock -1060 71 4900 minecraft:chest'); typed('dock', 'Something is built where the truck'); S.cmd('setblock -1060 71 4900 minecraft:air', 'setblock -1060 70 4894 minecraft:chest'); typed('dock', 'at -1060 70 4894'); S.cmd('setblock -1060 70 4894 minecraft:air', 'setblock -1080 67 4889 minecraft:stone'); typed('dock', 'way of the pipe \\(at -1080 67 4889'); S.cmd('setblock -1080 67 4889 minecraft:dirt'); land(1)
     typed('undo', 'is as before'); land(0)
 
