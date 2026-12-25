@@ -1,5 +1,5 @@
 {
- "name": "hilltop-17",
+ "name": "rel-d1vehicle",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,24 +8,20 @@
   "name": "real"
  },
  "commands": [
-  "function camp:start",
-  "function greathall:start",
-  "function works:start",
-  "function garrison:start",
-  "stop 16 function hilltop:start",
-  "function hilltop:start",
-  "colony"
+  "run rel/farmdrive.py vehicle"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 60,
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "greathall_pack.zip",
-  "works_pack.zip",
+  "colony_pack.zip",
   "garrison_pack.zip",
-  "hilltop_pack.zip"
+  "greathall_pack.zip",
+  "hilltop_pack.zip",
+  "works_pack.zip",
+  "colony_base.js"
  ],
- "sent": "2026-12-25 00:31:59"
+ "sent": "2026-12-25 00:35:38"
 }

@@ -1,0 +1,13478 @@
+{
+ "info": "57 buildings in 6 phases; no two lots overlap.",
+ "before": "/tmp/claude-0/s/964308353904/scratchpad/live/real1/region",
+ "chunks": 446,
+ "buildings": [
+  {
+   "name": "Base headquarters",
+   "kind": "townhall",
+   "path": "fundamentals/townhall5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1184,
+    70,
+    4904
+   ],
+   "block": "minecolonies:blockhuttownhall",
+   "box": [
+    -1200,
+    68,
+    4884,
+    -1169,
+    102,
+    4915
+   ],
+   "chunk": [
+    -74,
+    306
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 69,
+   "id": "HQ",
+   "nr": 1,
+   "phase": 1,
+   "deco": false,
+   "job": "the seat of your colony: people, mood, border",
+   "key": "01",
+   "label": "base headquarters",
+   "site": [
+    {
+     "chunk": [
+      -75,
+      305
+     ],
+     "cells": [
+      [
+       -1199,
+       70,
+       4886,
+       "free"
+      ],
+      [
+       -1198,
+       70,
+       4893,
+       "free"
+      ],
+      [
+       -1199,
+       71,
+       4891,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      306
+     ],
+     "cells": [
+      [
+       -1195,
+       70,
+       4897,
+       "free"
+      ],
+      [
+       -1196,
+       70,
+       4901,
+       "free"
+      ],
+      [
+       -1196,
+       71,
+       4898,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      307
+     ],
+     "cells": [
+      [
+       -1200,
+       69,
+       4913,
+       "ground"
+      ],
+      [
+       -1195,
+       69,
+       4914,
+       "ground"
+      ],
+      [
+       -1196,
+       69,
+       4915,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      305
+     ],
+     "cells": [
+      [
+       -1170,
+       70,
+       4884,
+       "free"
+      ],
+      [
+       -1176,
+       70,
+       4887,
+       "free"
+      ],
+      [
+       -1169,
+       70,
+       4891,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      306
+     ],
+     "cells": [
+      [
+       -1175,
+       69,
+       4897,
+       "ground"
+      ],
+      [
+       -1173,
+       69,
+       4902,
+       "ground"
+      ],
+      [
+       -1171,
+       69,
+       4906,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -75,
+      305
+     ],
+     "cells": [
+      [
+       -1187,
+       70,
+       4895,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1194,
+       73,
+       4895,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1194,
+       74,
+       4895,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      306
+     ],
+     "cells": [
+      [
+       -1190,
+       72,
+       4911,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1185,
+       77,
+       4898,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1185,
+       89,
+       4907,
+       "minecraft:stone_bricks"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      307
+     ],
+     "cells": [
+      [
+       -1189,
+       90,
+       4913,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1187,
+       93,
+       4913,
+       "minecraft:light_blue_stained_glass"
+      ],
+      [
+       -1190,
+       95,
+       4914,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      305
+     ],
+     "cells": [
+      [
+       -1183,
+       70,
+       4895,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1180,
+       72,
+       4892,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1181,
+       74,
+       4894,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      306
+     ],
+     "cells": [
+      [
+       -1184,
+       72,
+       4911,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1178,
+       77,
+       4898,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1184,
+       89,
+       4906,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      307
+     ],
+     "cells": [
+      [
+       -1183,
+       90,
+       4912,
+       "minecraft:gray_concrete"
+      ],
+      [
+       -1184,
+       93,
+       4913,
+       "minecraft:light_blue_stained_glass"
+      ],
+      [
+       -1184,
+       95,
+       4914,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Clinic",
+   "kind": "hospital",
+   "path": "fundamentals/hospital5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1155,
+    70,
+    4895
+   ],
+   "block": "minecolonies:blockhuthospital",
+   "box": [
+    -1166,
+    68,
+    4886,
+    -1143,
+    82,
+    4909
+   ],
+   "chunk": [
+    -73,
+    305
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "K1",
+   "nr": 2,
+   "phase": 1,
+   "deco": false,
+   "job": "heals the wounded and the sick",
+   "key": "02",
+   "label": "clinic",
+   "site": [
+    {
+     "chunk": [
+      -73,
+      305
+     ],
+     "cells": [
+      [
+       -1160,
+       70,
+       4886,
+       "free"
+      ],
+      [
+       -1164,
+       70,
+       4889,
+       "free"
+      ],
+      [
+       -1154,
+       70,
+       4893,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      306
+     ],
+     "cells": [
+      [
+       -1154,
+       70,
+       4899,
+       "free"
+      ],
+      [
+       -1154,
+       70,
+       4905,
+       "free"
+      ],
+      [
+       -1153,
+       71,
+       4902,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      305
+     ],
+     "cells": [
+      [
+       -1148,
+       70,
+       4890,
+       "free"
+      ],
+      [
+       -1143,
+       71,
+       4889,
+       "free"
+      ],
+      [
+       -1143,
+       72,
+       4890,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      306
+     ],
+     "cells": [
+      [
+       -1149,
+       70,
+       4900,
+       "free"
+      ],
+      [
+       -1146,
+       71,
+       4896,
+       "free"
+      ],
+      [
+       -1143,
+       71,
+       4906,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -73,
+      305
+     ],
+     "cells": [
+      [
+       -1161,
+       71,
+       4893,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1153,
+       73,
+       4891,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1153,
+       74,
+       4895,
+       "minecraft:gray_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      306
+     ],
+     "cells": [
+      [
+       -1161,
+       71,
+       4901,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1161,
+       74,
+       4897,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1161,
+       74,
+       4904,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      305
+     ],
+     "cells": [
+      [
+       -1151,
+       71,
+       4887,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1145,
+       72,
+       4894,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1148,
+       74,
+       4893,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      306
+     ],
+     "cells": [
+      [
+       -1144,
+       71,
+       4896,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1148,
+       73,
+       4905,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1152,
+       74,
+       4903,
+       "minecraft:yellow_concrete"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Guard tower, main gate",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "R270",
+   "r": 3,
+   "hut": [
+    -1150,
+    69,
+    4865
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1152,
+    67,
+    4863,
+    -1145,
+    91,
+    4870
+   ],
+   "chunk": [
+    -72,
+    304
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 68,
+   "id": "T1",
+   "nr": 4,
+   "phase": 1,
+   "deco": false,
+   "job": "one guard at the main gate",
+   "key": "04",
+   "label": "guard tower, main gate",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      304
+     ],
+     "cells": [
+      [
+       -1149,
+       69,
+       4865,
+       "free"
+      ],
+      [
+       -1148,
+       69,
+       4868,
+       "free"
+      ],
+      [
+       -1152,
+       70,
+       4868,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      303
+     ],
+     "cells": [
+      [
+       -1146,
+       82,
+       4863,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1148,
+       84,
+       4863,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1150,
+       86,
+       4863,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      304
+     ],
+     "cells": [
+      [
+       -1146,
+       71,
+       4869,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1150,
+       81,
+       4867,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1151,
+       86,
+       4865,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Courier 1",
+   "kind": "deliveryman",
+   "path": "craftsmanship/storage/deliveryman5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1242,
+    69,
+    4880
+   ],
+   "block": "minecolonies:blockhutdeliveryman",
+   "box": [
+    -1250,
+    67,
+    4873,
+    -1235,
+    79,
+    4888
+   ],
+   "chunk": [
+    -78,
+    305
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "C1",
+   "nr": 6,
+   "phase": 1,
+   "deco": false,
+   "job": "courier 1, carries goods",
+   "key": "06",
+   "label": "courier 1",
+   "site": [
+    {
+     "chunk": [
+      -79,
+      304
+     ],
+     "cells": [
+      [
+       -1249,
+       70,
+       4877,
+       "free"
+      ],
+      [
+       -1249,
+       74,
+       4876,
+       "free"
+      ],
+      [
+       -1250,
+       78,
+       4875,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      305
+     ],
+     "cells": [
+      [
+       -1249,
+       70,
+       4885,
+       "free"
+      ],
+      [
+       -1249,
+       74,
+       4884,
+       "free"
+      ],
+      [
+       -1250,
+       78,
+       4883,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      304
+     ],
+     "cells": [
+      [
+       -1241,
+       70,
+       4877,
+       "free"
+      ],
+      [
+       -1241,
+       74,
+       4876,
+       "free"
+      ],
+      [
+       -1242,
+       78,
+       4875,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      305
+     ],
+     "cells": [
+      [
+       -1236,
+       70,
+       4885,
+       "free"
+      ],
+      [
+       -1241,
+       74,
+       4884,
+       "free"
+      ],
+      [
+       -1246,
+       78,
+       4883,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -79,
+      304
+     ],
+     "cells": [
+      [
+       -1250,
+       75,
+       4875,
+       "minecraft:glowstone"
+      ],
+      [
+       -1249,
+       70,
+       4876,
+       "minecraft:polished_deepslate_wall"
+      ],
+      [
+       -1249,
+       73,
+       4876,
+       "minecraft:polished_deepslate_wall"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      304
+     ],
+     "cells": [
+      [
+       -1236,
+       69,
+       4879,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1241,
+       72,
+       4879,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1244,
+       74,
+       4878,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      305
+     ],
+     "cells": [
+      [
+       -1245,
+       70,
+       4881,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1241,
+       72,
+       4886,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1241,
+       75,
+       4882,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Guard tower, east gate",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1159,
+    70,
+    4819
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1164,
+    68,
+    4814,
+    -1157,
+    92,
+    4821
+   ],
+   "chunk": [
+    -73,
+    301
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 69,
+   "id": "T2",
+   "nr": 3,
+   "phase": 1,
+   "deco": false,
+   "job": "one guard at the east gate",
+   "key": "03",
+   "label": "guard tower, east gate",
+   "site": [
+    {
+     "chunk": [
+      -73,
+      301
+     ],
+     "cells": [
+      [
+       -1160,
+       70,
+       4816,
+       "free"
+      ],
+      [
+       -1164,
+       70,
+       4819,
+       "free"
+      ],
+      [
+       -1164,
+       70,
+       4821,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -73,
+      300
+     ],
+     "cells": [
+      [
+       -1159,
+       72,
+       4815,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1160,
+       84,
+       4814,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1159,
+       87,
+       4814,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      301
+     ],
+     "cells": [
+      [
+       -1158,
+       73,
+       4820,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1159,
+       82,
+       4817,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1158,
+       87,
+       4820,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Supply depot",
+   "kind": "warehouse",
+   "path": "craftsmanship/storage/warehouse5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1275,
+    69,
+    4878
+   ],
+   "block": "minecolonies:blockhutwarehouse",
+   "box": [
+    -1283,
+    67,
+    4873,
+    -1252,
+    85,
+    4912
+   ],
+   "chunk": [
+    -80,
+    304
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "S1",
+   "nr": 12,
+   "phase": 1,
+   "deco": false,
+   "job": "the one shared store",
+   "key": "12",
+   "label": "supply depot",
+   "site": [
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1282,
+       72,
+       4878,
+       "free"
+      ],
+      [
+       -1281,
+       78,
+       4874,
+       "free"
+      ],
+      [
+       -1281,
+       83,
+       4877,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1281,
+       71,
+       4888,
+       "free"
+      ],
+      [
+       -1283,
+       77,
+       4888,
+       "free"
+      ],
+      [
+       -1283,
+       83,
+       4887,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      306
+     ],
+     "cells": [
+      [
+       -1281,
+       71,
+       4902,
+       "free"
+      ],
+      [
+       -1281,
+       77,
+       4897,
+       "free"
+      ],
+      [
+       -1281,
+       82,
+       4908,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      307
+     ],
+     "cells": [
+      [
+       -1282,
+       71,
+       4912,
+       "free"
+      ],
+      [
+       -1282,
+       77,
+       4912,
+       "free"
+      ],
+      [
+       -1282,
+       83,
+       4912,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      304
+     ],
+     "cells": [
+      [
+       -1271,
+       73,
+       4873,
+       "free"
+      ],
+      [
+       -1268,
+       78,
+       4875,
+       "free"
+      ],
+      [
+       -1265,
+       83,
+       4877,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      305
+     ],
+     "cells": [
+      [
+       -1270,
+       71,
+       4889,
+       "free"
+      ],
+      [
+       -1272,
+       77,
+       4888,
+       "free"
+      ],
+      [
+       -1275,
+       83,
+       4887,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      306
+     ],
+     "cells": [
+      [
+       -1267,
+       71,
+       4903,
+       "free"
+      ],
+      [
+       -1267,
+       77,
+       4900,
+       "free"
+      ],
+      [
+       -1279,
+       83,
+       4898,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      307
+     ],
+     "cells": [
+      [
+       -1273,
+       71,
+       4912,
+       "free"
+      ],
+      [
+       -1277,
+       77,
+       4912,
+       "free"
+      ],
+      [
+       -1280,
+       83,
+       4912,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      304
+     ],
+     "cells": [
+      [
+       -1263,
+       71,
+       4879,
+       "free"
+      ],
+      [
+       -1264,
+       77,
+       4879,
+       "free"
+      ],
+      [
+       -1253,
+       83,
+       4876,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      305
+     ],
+     "cells": [
+      [
+       -1261,
+       71,
+       4887,
+       "free"
+      ],
+      [
+       -1259,
+       77,
+       4886,
+       "free"
+      ],
+      [
+       -1254,
+       83,
+       4888,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      306
+     ],
+     "cells": [
+      [
+       -1264,
+       71,
+       4901,
+       "free"
+      ],
+      [
+       -1258,
+       76,
+       4907,
+       "free"
+      ],
+      [
+       -1259,
+       82,
+       4908,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      307
+     ],
+     "cells": [
+      [
+       -1261,
+       71,
+       4912,
+       "free"
+      ],
+      [
+       -1257,
+       76,
+       4912,
+       "free"
+      ],
+      [
+       -1260,
+       82,
+       4912,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1281,
+       69,
+       4879,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1281,
+       72,
+       4878,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1281,
+       77,
+       4874,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1281,
+       69,
+       4892,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1281,
+       71,
+       4888,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1281,
+       73,
+       4884,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      306
+     ],
+     "cells": [
+      [
+       -1281,
+       69,
+       4905,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1281,
+       71,
+       4902,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1281,
+       73,
+       4899,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      304
+     ],
+     "cells": [
+      [
+       -1278,
+       71,
+       4877,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1275,
+       76,
+       4877,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1268,
+       79,
+       4878,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      305
+     ],
+     "cells": [
+      [
+       -1279,
+       76,
+       4885,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1267,
+       79,
+       4880,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1267,
+       79,
+       4894,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      306
+     ],
+     "cells": [
+      [
+       -1275,
+       70,
+       4910,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1277,
+       77,
+       4896,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1270,
+       79,
+       4903,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      304
+     ],
+     "cells": [
+      [
+       -1255,
+       70,
+       4877,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1256,
+       74,
+       4877,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1260,
+       78,
+       4877,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      305
+     ],
+     "cells": [
+      [
+       -1254,
+       70,
+       4888,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1255,
+       75,
+       4892,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1259,
+       78,
+       4892,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      306
+     ],
+     "cells": [
+      [
+       -1260,
+       70,
+       4907,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1258,
+       73,
+       4910,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1259,
+       78,
+       4899,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mess hall",
+   "kind": "cook",
+   "path": "fundamentals/cook5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1230,
+    69,
+    4817
+   ],
+   "block": "minecolonies:blockhutcook",
+   "box": [
+    -1237,
+    67,
+    4805,
+    -1214,
+    79,
+    4828
+   ],
+   "chunk": [
+    -77,
+    301
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "M1",
+   "nr": 11,
+   "phase": 1,
+   "deco": false,
+   "job": "cook and dining room for everybody inside the hill",
+   "key": "11",
+   "label": "mess hall",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      300
+     ],
+     "cells": [
+      [
+       -1234,
+       79,
+       4806,
+       "free"
+      ],
+      [
+       -1235,
+       79,
+       4810,
+       "free"
+      ],
+      [
+       -1236,
+       79,
+       4814,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      301
+     ],
+     "cells": [
+      [
+       -1233,
+       79,
+       4817,
+       "free"
+      ],
+      [
+       -1235,
+       79,
+       4822,
+       "free"
+      ],
+      [
+       -1237,
+       79,
+       4827,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      300
+     ],
+     "cells": [
+      [
+       -1217,
+       72,
+       4814,
+       "free"
+      ],
+      [
+       -1231,
+       79,
+       4807,
+       "free"
+      ],
+      [
+       -1227,
+       79,
+       4813,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      301
+     ],
+     "cells": [
+      [
+       -1217,
+       72,
+       4827,
+       "free"
+      ],
+      [
+       -1225,
+       79,
+       4818,
+       "free"
+      ],
+      [
+       -1219,
+       79,
+       4825,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      300
+     ],
+     "cells": [
+      [
+       -1215,
+       79,
+       4806,
+       "free"
+      ],
+      [
+       -1215,
+       79,
+       4810,
+       "free"
+      ],
+      [
+       -1215,
+       79,
+       4814,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      301
+     ],
+     "cells": [
+      [
+       -1214,
+       79,
+       4817,
+       "free"
+      ],
+      [
+       -1215,
+       79,
+       4822,
+       "free"
+      ],
+      [
+       -1216,
+       79,
+       4827,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      300
+     ],
+     "cells": [
+      [
+       -1235,
+       69,
+       4808,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1233,
+       76,
+       4806,
+       "minecraft:glowstone"
+      ],
+      [
+       -1234,
+       76,
+       4806,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      301
+     ],
+     "cells": [
+      [
+       -1236,
+       69,
+       4823,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1236,
+       71,
+       4821,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1235,
+       72,
+       4823,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      300
+     ],
+     "cells": [
+      [
+       -1229,
+       70,
+       4807,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1232,
+       72,
+       4815,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1224,
+       75,
+       4814,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      301
+     ],
+     "cells": [
+      [
+       -1231,
+       70,
+       4817,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1219,
+       73,
+       4816,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1224,
+       75,
+       4823,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      300
+     ],
+     "cells": [
+      [
+       -1215,
+       70,
+       4814,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1215,
+       72,
+       4814,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1216,
+       72,
+       4814,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      301
+     ],
+     "cells": [
+      [
+       -1215,
+       70,
+       4819,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1215,
+       72,
+       4818,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1216,
+       72,
+       4818,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Engineer shop",
+   "kind": "builder",
+   "path": "fundamentals/builder5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1283,
+    69,
+    4855
+   ],
+   "block": "minecolonies:blockhutbuilder",
+   "box": [
+    -1302,
+    67,
+    4852,
+    -1279,
+    79,
+    4867
+   ],
+   "chunk": [
+    -81,
+    303
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "E1",
+   "nr": 10,
+   "phase": 1,
+   "deco": false,
+   "job": "engineer 1 builds, raises and repairs",
+   "key": "10",
+   "label": "engineer shop",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      303
+     ],
+     "cells": [
+      [
+       -1298,
+       79,
+       4853,
+       "free"
+      ],
+      [
+       -1302,
+       79,
+       4858,
+       "free"
+      ],
+      [
+       -1301,
+       79,
+       4862,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      304
+     ],
+     "cells": [
+      [
+       -1299,
+       79,
+       4864,
+       "free"
+      ],
+      [
+       -1302,
+       79,
+       4866,
+       "free"
+      ],
+      [
+       -1300,
+       79,
+       4867,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      303
+     ],
+     "cells": [
+      [
+       -1284,
+       79,
+       4853,
+       "free"
+      ],
+      [
+       -1296,
+       79,
+       4858,
+       "free"
+      ],
+      [
+       -1293,
+       79,
+       4862,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1287,
+       79,
+       4864,
+       "free"
+      ],
+      [
+       -1296,
+       79,
+       4866,
+       "free"
+      ],
+      [
+       -1290,
+       79,
+       4867,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      303
+     ],
+     "cells": [
+      [
+       -1279,
+       79,
+       4853,
+       "free"
+      ],
+      [
+       -1280,
+       79,
+       4858,
+       "free"
+      ],
+      [
+       -1280,
+       79,
+       4862,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      303
+     ],
+     "cells": [
+      [
+       -1298,
+       69,
+       4863,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1298,
+       71,
+       4858,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1298,
+       73,
+       4861,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      304
+     ],
+     "cells": [
+      [
+       -1299,
+       69,
+       4866,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1299,
+       72,
+       4866,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1299,
+       77,
+       4866,
+       "minecraft:yellow_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      303
+     ],
+     "cells": [
+      [
+       -1287,
+       70,
+       4854,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1285,
+       73,
+       4855,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1289,
+       74,
+       4860,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1287,
+       69,
+       4866,
+       "minecraft:stripped_spruce_log"
+      ],
+      [
+       -1287,
+       70,
+       4864,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1295,
+       71,
+       4864,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      303
+     ],
+     "cells": [
+      [
+       -1280,
+       69,
+       4862,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1280,
+       71,
+       4856,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1280,
+       72,
+       4856,
+       "minecraft:lantern"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Courier 2",
+   "kind": "deliveryman",
+   "path": "craftsmanship/storage/deliveryman5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1292,
+    69,
+    4880
+   ],
+   "block": "minecolonies:blockhutdeliveryman",
+   "box": [
+    -1300,
+    67,
+    4873,
+    -1285,
+    79,
+    4888
+   ],
+   "chunk": [
+    -81,
+    305
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "C2",
+   "nr": 5,
+   "phase": 1,
+   "deco": false,
+   "job": "courier 2, carries goods",
+   "key": "05",
+   "label": "courier 2",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      304
+     ],
+     "cells": [
+      [
+       -1299,
+       70,
+       4873,
+       "free"
+      ],
+      [
+       -1298,
+       78,
+       4873,
+       "free"
+      ],
+      [
+       -1297,
+       79,
+       4875,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      305
+     ],
+     "cells": [
+      [
+       -1300,
+       70,
+       4888,
+       "free"
+      ],
+      [
+       -1298,
+       74,
+       4885,
+       "free"
+      ],
+      [
+       -1300,
+       78,
+       4887,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1293,
+       70,
+       4877,
+       "free"
+      ],
+      [
+       -1288,
+       74,
+       4878,
+       "free"
+      ],
+      [
+       -1286,
+       78,
+       4876,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1295,
+       70,
+       4885,
+       "free"
+      ],
+      [
+       -1293,
+       74,
+       4882,
+       "free"
+      ],
+      [
+       -1287,
+       78,
+       4881,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      304
+     ],
+     "cells": [
+      [
+       -1298,
+       70,
+       4877,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1297,
+       73,
+       4877,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1299,
+       75,
+       4875,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      305
+     ],
+     "cells": [
+      [
+       -1297,
+       69,
+       4887,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1298,
+       72,
+       4882,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1297,
+       74,
+       4882,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      304
+     ],
+     "cells": [
+      [
+       -1287,
+       69,
+       4879,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1291,
+       72,
+       4879,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1294,
+       74,
+       4878,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1286,
+       70,
+       4881,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1291,
+       73,
+       4880,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1291,
+       75,
+       4886,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tavern",
+   "kind": "tavern",
+   "path": "fundamentals/tavern3",
+   "level": 3,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1220,
+    69,
+    4784
+   ],
+   "block": "minecolonies:blockhuttavern",
+   "box": [
+    -1237,
+    67,
+    4781,
+    -1214,
+    81,
+    4804
+   ],
+   "chunk": [
+    -77,
+    299
+   ],
+   "radius": 1,
+   "parent": null,
+   "floor": 68,
+   "id": "M2",
+   "nr": 13,
+   "phase": 1,
+   "deco": false,
+   "job": "4 beds, guests you can recruit",
+   "key": "13",
+   "label": "tavern",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      298
+     ],
+     "cells": [
+      [
+       -1236,
+       79,
+       4782,
+       "free"
+      ],
+      [
+       -1235,
+       80,
+       4782,
+       "free"
+      ],
+      [
+       -1234,
+       81,
+       4782,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      299
+     ],
+     "cells": [
+      [
+       -1237,
+       79,
+       4794,
+       "free"
+      ],
+      [
+       -1233,
+       80,
+       4794,
+       "free"
+      ],
+      [
+       -1234,
+       81,
+       4793,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      300
+     ],
+     "cells": [
+      [
+       -1236,
+       79,
+       4802,
+       "free"
+      ],
+      [
+       -1235,
+       80,
+       4802,
+       "free"
+      ],
+      [
+       -1234,
+       81,
+       4802,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      298
+     ],
+     "cells": [
+      [
+       -1217,
+       76,
+       4782,
+       "free"
+      ],
+      [
+       -1225,
+       80,
+       4781,
+       "free"
+      ],
+      [
+       -1224,
+       81,
+       4782,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      299
+     ],
+     "cells": [
+      [
+       -1217,
+       77,
+       4784,
+       "free"
+      ],
+      [
+       -1226,
+       80,
+       4790,
+       "free"
+      ],
+      [
+       -1220,
+       81,
+       4792,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      300
+     ],
+     "cells": [
+      [
+       -1232,
+       79,
+       4800,
+       "free"
+      ],
+      [
+       -1229,
+       80,
+       4801,
+       "free"
+      ],
+      [
+       -1227,
+       81,
+       4802,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      299
+     ],
+     "cells": [
+      [
+       -1216,
+       79,
+       4793,
+       "free"
+      ],
+      [
+       -1214,
+       80,
+       4794,
+       "free"
+      ],
+      [
+       -1214,
+       81,
+       4793,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      300
+     ],
+     "cells": [
+      [
+       -1216,
+       79,
+       4802,
+       "free"
+      ],
+      [
+       -1215,
+       80,
+       4802,
+       "free"
+      ],
+      [
+       -1214,
+       81,
+       4802,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      298
+     ],
+     "cells": [
+      [
+       -1234,
+       69,
+       4783,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1233,
+       71,
+       4783,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1233,
+       72,
+       4783,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      299
+     ],
+     "cells": [
+      [
+       -1234,
+       69,
+       4793,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1234,
+       72,
+       4789,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1234,
+       75,
+       4787,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      298
+     ],
+     "cells": [
+      [
+       -1227,
+       69,
+       4783,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1218,
+       71,
+       4783,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1224,
+       72,
+       4783,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      299
+     ],
+     "cells": [
+      [
+       -1222,
+       70,
+       4796,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1223,
+       73,
+       4799,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1219,
+       76,
+       4789,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      300
+     ],
+     "cells": [
+      [
+       -1230,
+       69,
+       4801,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1230,
+       71,
+       4803,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1226,
+       73,
+       4800,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      299
+     ],
+     "cells": [
+      [
+       -1215,
+       72,
+       4799,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1215,
+       71,
+       4786,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1216,
+       72,
+       4797,
+       "minecraft:polished_deepslate_slab"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      300
+     ],
+     "cells": [
+      [
+       -1215,
+       72,
+       4801,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1215,
+       70,
+       4802,
+       "minecraft:dark_oak_fence"
+      ],
+      [
+       -1216,
+       72,
+       4801,
+       "minecraft:polished_deepslate_slab"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Crew quarters 1",
+   "kind": "residence",
+   "path": "fundamentals/residence5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1226,
+    69,
+    4744
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1236,
+    67,
+    4739,
+    -1221,
+    79,
+    4754
+   ],
+   "chunk": [
+    -77,
+    296
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "Q1",
+   "nr": 9,
+   "phase": 1,
+   "deco": false,
+   "job": "5 beds",
+   "key": "09",
+   "label": "crew quarters 1",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      296
+     ],
+     "cells": [
+      [
+       -1233,
+       79,
+       4740,
+       "free"
+      ],
+      [
+       -1234,
+       79,
+       4745,
+       "free"
+      ],
+      [
+       -1236,
+       79,
+       4750,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      297
+     ],
+     "cells": [
+      [
+       -1235,
+       79,
+       4752,
+       "free"
+      ],
+      [
+       -1234,
+       79,
+       4753,
+       "free"
+      ],
+      [
+       -1234,
+       79,
+       4754,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      296
+     ],
+     "cells": [
+      [
+       -1221,
+       79,
+       4740,
+       "free"
+      ],
+      [
+       -1226,
+       79,
+       4745,
+       "free"
+      ],
+      [
+       -1232,
+       79,
+       4750,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      297
+     ],
+     "cells": [
+      [
+       -1227,
+       79,
+       4752,
+       "free"
+      ],
+      [
+       -1226,
+       79,
+       4753,
+       "free"
+      ],
+      [
+       -1226,
+       79,
+       4754,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      296
+     ],
+     "cells": [
+      [
+       -1233,
+       76,
+       4740,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4745,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4750,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      297
+     ],
+     "cells": [
+      [
+       -1233,
+       76,
+       4752,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4753,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1233,
+       72,
+       4752,
+       "minecraft:polished_deepslate_slab"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      296
+     ],
+     "cells": [
+      [
+       -1232,
+       70,
+       4749,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1232,
+       73,
+       4746,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1230,
+       77,
+       4739,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      297
+     ],
+     "cells": [
+      [
+       -1227,
+       70,
+       4752,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1225,
+       73,
+       4752,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1232,
+       76,
+       4753,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Crew quarters 2",
+   "kind": "residence",
+   "path": "fundamentals/residence5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1226,
+    69,
+    4727
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1236,
+    67,
+    4722,
+    -1221,
+    79,
+    4737
+   ],
+   "chunk": [
+    -77,
+    295
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "Q2",
+   "nr": 8,
+   "phase": 1,
+   "deco": false,
+   "job": "5 beds",
+   "key": "08",
+   "label": "crew quarters 2",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      295
+     ],
+     "cells": [
+      [
+       -1236,
+       79,
+       4724,
+       "free"
+      ],
+      [
+       -1236,
+       79,
+       4729,
+       "free"
+      ],
+      [
+       -1233,
+       79,
+       4733,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      295
+     ],
+     "cells": [
+      [
+       -1223,
+       79,
+       4723,
+       "free"
+      ],
+      [
+       -1232,
+       79,
+       4729,
+       "free"
+      ],
+      [
+       -1232,
+       79,
+       4734,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      296
+     ],
+     "cells": [
+      [
+       -1229,
+       79,
+       4736,
+       "free"
+      ],
+      [
+       -1232,
+       79,
+       4737,
+       "free"
+      ],
+      [
+       -1224,
+       79,
+       4737,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      295
+     ],
+     "cells": [
+      [
+       -1233,
+       76,
+       4724,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4729,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4733,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      295
+     ],
+     "cells": [
+      [
+       -1232,
+       70,
+       4727,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1232,
+       73,
+       4726,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1227,
+       77,
+       4734,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      296
+     ],
+     "cells": [
+      [
+       -1231,
+       69,
+       4737,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1231,
+       72,
+       4736,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1230,
+       77,
+       4736,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Crew quarters 3",
+   "kind": "residence",
+   "path": "fundamentals/residence5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1226,
+    69,
+    4711
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1236,
+    67,
+    4706,
+    -1221,
+    79,
+    4721
+   ],
+   "chunk": [
+    -77,
+    294
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "Q3",
+   "nr": 7,
+   "phase": 1,
+   "deco": false,
+   "job": "5 beds",
+   "key": "07",
+   "label": "crew quarters 3",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      294
+     ],
+     "cells": [
+      [
+       -1236,
+       79,
+       4708,
+       "free"
+      ],
+      [
+       -1236,
+       79,
+       4713,
+       "free"
+      ],
+      [
+       -1233,
+       79,
+       4717,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      294
+     ],
+     "cells": [
+      [
+       -1231,
+       79,
+       4708,
+       "free"
+      ],
+      [
+       -1232,
+       79,
+       4713,
+       "free"
+      ],
+      [
+       -1222,
+       79,
+       4717,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      295
+     ],
+     "cells": [
+      [
+       -1229,
+       79,
+       4720,
+       "free"
+      ],
+      [
+       -1221,
+       79,
+       4720,
+       "free"
+      ],
+      [
+       -1225,
+       79,
+       4721,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      294
+     ],
+     "cells": [
+      [
+       -1233,
+       76,
+       4708,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4713,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1233,
+       76,
+       4717,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      294
+     ],
+     "cells": [
+      [
+       -1232,
+       70,
+       4711,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1232,
+       73,
+       4710,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1227,
+       77,
+       4718,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      295
+     ],
+     "cells": [
+      [
+       -1231,
+       69,
+       4721,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1231,
+       72,
+       4720,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1230,
+       77,
+       4720,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Parade ground",
+   "kind": "parade_ground",
+   "path": "decorations/base/parade_ground",
+   "level": 0,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1200,
+    70,
+    4928
+   ],
+   "block": "minecolonies:decorationcontroller",
+   "box": [
+    -1201,
+    68,
+    4928,
+    -1170,
+    74,
+    4951
+   ],
+   "chunk": [
+    -75,
+    308
+   ],
+   "radius": -1,
+   "parent": null,
+   "floor": 69,
+   "phase": 2,
+   "nr": 15,
+   "deco": true,
+   "job": "flag, painted square, a place to line up",
+   "id": "PARADE",
+   "key": "15",
+   "label": "parade ground",
+   "site": [
+    {
+     "chunk": [
+      -76,
+      308
+     ],
+     "cells": [
+      [
+       -1201,
+       69,
+       4930,
+       "ground"
+      ],
+      [
+       -1201,
+       69,
+       4936,
+       "ground"
+      ],
+      [
+       -1201,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      308
+     ],
+     "cells": [
+      [
+       -1200,
+       69,
+       4931,
+       "ground"
+      ],
+      [
+       -1188,
+       69,
+       4936,
+       "ground"
+      ],
+      [
+       -1187,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      309
+     ],
+     "cells": [
+      [
+       -1195,
+       69,
+       4945,
+       "ground"
+      ],
+      [
+       -1194,
+       69,
+       4948,
+       "ground"
+      ],
+      [
+       -1186,
+       69,
+       4950,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      308
+     ],
+     "cells": [
+      [
+       -1183,
+       69,
+       4931,
+       "ground"
+      ],
+      [
+       -1176,
+       69,
+       4936,
+       "ground"
+      ],
+      [
+       -1172,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      309
+     ],
+     "cells": [
+      [
+       -1181,
+       69,
+       4945,
+       "ground"
+      ],
+      [
+       -1184,
+       69,
+       4948,
+       "ground"
+      ],
+      [
+       -1172,
+       69,
+       4950,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -76,
+      308
+     ],
+     "cells": [
+      [
+       -1201,
+       70,
+       4928,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1201,
+       72,
+       4928,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1201,
+       73,
+       4928,
+       "minecraft:lantern"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      309
+     ],
+     "cells": [
+      [
+       -1201,
+       70,
+       4951,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1201,
+       72,
+       4951,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1201,
+       73,
+       4951,
+       "minecraft:lantern"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      309
+     ],
+     "cells": [
+      [
+       -1187,
+       70,
+       4948,
+       "minecraft:polished_andesite"
+      ],
+      [
+       -1190,
+       70,
+       4950,
+       "minecraft:polished_andesite"
+      ],
+      [
+       -1188,
+       70,
+       4951,
+       "minecraft:polished_andesite"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      308
+     ],
+     "cells": [
+      [
+       -1170,
+       70,
+       4928,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1170,
+       72,
+       4928,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1170,
+       73,
+       4928,
+       "minecraft:lantern"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      309
+     ],
+     "cells": [
+      [
+       -1182,
+       70,
+       4948,
+       "minecraft:polished_andesite"
+      ],
+      [
+       -1184,
+       70,
+       4950,
+       "minecraft:polished_andesite"
+      ],
+      [
+       -1183,
+       70,
+       4951,
+       "minecraft:polished_andesite"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Bakery",
+   "kind": "baker",
+   "path": "craftsmanship/luxury/baker5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1214,
+    70,
+    4909
+   ],
+   "block": "minecolonies:blockhutbaker",
+   "box": [
+    -1219,
+    68,
+    4899,
+    -1204,
+    81,
+    4914
+   ],
+   "chunk": [
+    -76,
+    306
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "BAK",
+   "nr": 18,
+   "phase": 2,
+   "deco": false,
+   "job": "bread, flatbread and pies",
+   "key": "18",
+   "label": "bakery",
+   "site": [
+    {
+     "chunk": [
+      -77,
+      306
+     ],
+     "cells": [
+      [
+       -1219,
+       70,
+       4900,
+       "free"
+      ],
+      [
+       -1219,
+       70,
+       4903,
+       "free"
+      ],
+      [
+       -1219,
+       71,
+       4901,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      306
+     ],
+     "cells": [
+      [
+       -1215,
+       70,
+       4900,
+       "free"
+      ],
+      [
+       -1206,
+       70,
+       4902,
+       "free"
+      ],
+      [
+       -1206,
+       71,
+       4900,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      307
+     ],
+     "cells": [
+      [
+       -1211,
+       69,
+       4912,
+       "ground"
+      ],
+      [
+       -1211,
+       69,
+       4913,
+       "ground"
+      ],
+      [
+       -1210,
+       69,
+       4914,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -77,
+      306
+     ],
+     "cells": [
+      [
+       -1217,
+       71,
+       4902,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1217,
+       74,
+       4904,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1219,
+       78,
+       4904,
+       "minecraft:yellow_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      307
+     ],
+     "cells": [
+      [
+       -1217,
+       77,
+       4914,
+       "minecraft:glowstone"
+      ],
+      [
+       -1219,
+       77,
+       4914,
+       "minecraft:glowstone"
+      ],
+      [
+       -1218,
+       77,
+       4913,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      306
+     ],
+     "cells": [
+      [
+       -1204,
+       71,
+       4908,
+       "minecraft:bricks"
+      ],
+      [
+       -1207,
+       73,
+       4900,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1209,
+       75,
+       4899,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      307
+     ],
+     "cells": [
+      [
+       -1204,
+       70,
+       4912,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1204,
+       72,
+       4912,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1204,
+       73,
+       4912,
+       "minecraft:lantern"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "School",
+   "kind": "school",
+   "path": "education/school5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1149,
+    70,
+    4935
+   ],
+   "block": "minecolonies:blockhutschool",
+   "box": [
+    -1153,
+    68,
+    4928,
+    -1138,
+    85,
+    4951
+   ],
+   "chunk": [
+    -72,
+    308
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "SCH",
+   "nr": 16,
+   "phase": 2,
+   "deco": false,
+   "job": "a teacher for the children of the colony",
+   "key": "16",
+   "label": "school",
+   "site": [
+    {
+     "chunk": [
+      -73,
+      308
+     ],
+     "cells": [
+      [
+       -1153,
+       69,
+       4930,
+       "ground"
+      ],
+      [
+       -1153,
+       69,
+       4936,
+       "ground"
+      ],
+      [
+       -1153,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      308
+     ],
+     "cells": [
+      [
+       -1151,
+       69,
+       4930,
+       "ground"
+      ],
+      [
+       -1147,
+       69,
+       4935,
+       "ground"
+      ],
+      [
+       -1139,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      309
+     ],
+     "cells": [
+      [
+       -1149,
+       69,
+       4945,
+       "ground"
+      ],
+      [
+       -1152,
+       69,
+       4948,
+       "ground"
+      ],
+      [
+       -1140,
+       69,
+       4950,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -73,
+      308
+     ],
+     "cells": [
+      [
+       -1153,
+       74,
+       4934,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1153,
+       76,
+       4938,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1153,
+       77,
+       4940,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      309
+     ],
+     "cells": [
+      [
+       -1153,
+       74,
+       4947,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1153,
+       70,
+       4948,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1153,
+       71,
+       4946,
+       "minecraft:lantern"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      308
+     ],
+     "cells": [
+      [
+       -1149,
+       71,
+       4934,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1143,
+       74,
+       4934,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1145,
+       77,
+       4939,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      309
+     ],
+     "cells": [
+      [
+       -1148,
+       71,
+       4945,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1147,
+       73,
+       4946,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1146,
+       75,
+       4944,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Canteen",
+   "kind": "cook",
+   "path": "fundamentals/cook5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1214,
+    70,
+    4944
+   ],
+   "block": "minecolonies:blockhutcook",
+   "box": [
+    -1226,
+    68,
+    4928,
+    -1203,
+    80,
+    4951
+   ],
+   "chunk": [
+    -76,
+    309
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "CANT",
+   "nr": 14,
+   "phase": 2,
+   "deco": false,
+   "job": "second cook: people in the camp eat here",
+   "key": "14",
+   "label": "canteen",
+   "site": [
+    {
+     "chunk": [
+      -77,
+      308
+     ],
+     "cells": [
+      [
+       -1225,
+       70,
+       4933,
+       "free"
+      ],
+      [
+       -1222,
+       71,
+       4933,
+       "free"
+      ],
+      [
+       -1226,
+       73,
+       4933,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      309
+     ],
+     "cells": [
+      [
+       -1226,
+       70,
+       4945,
+       "free"
+      ],
+      [
+       -1226,
+       70,
+       4949,
+       "free"
+      ],
+      [
+       -1226,
+       71,
+       4949,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      308
+     ],
+     "cells": [
+      [
+       -1206,
+       69,
+       4930,
+       "ground"
+      ],
+      [
+       -1211,
+       69,
+       4936,
+       "ground"
+      ],
+      [
+       -1206,
+       69,
+       4941,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      309
+     ],
+     "cells": [
+      [
+       -1213,
+       69,
+       4945,
+       "ground"
+      ],
+      [
+       -1216,
+       69,
+       4948,
+       "ground"
+      ],
+      [
+       -1205,
+       69,
+       4950,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -77,
+      308
+     ],
+     "cells": [
+      [
+       -1224,
+       71,
+       4942,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1220,
+       74,
+       4934,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1219,
+       76,
+       4939,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      309
+     ],
+     "cells": [
+      [
+       -1223,
+       70,
+       4949,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1224,
+       73,
+       4945,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1220,
+       74,
+       4944,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      308
+     ],
+     "cells": [
+      [
+       -1213,
+       72,
+       4932,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1205,
+       74,
+       4934,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1212,
+       76,
+       4939,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      309
+     ],
+     "cells": [
+      [
+       -1210,
+       70,
+       4950,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1211,
+       72,
+       4950,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1207,
+       73,
+       4949,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Engineer shop 2",
+   "kind": "builder",
+   "path": "fundamentals/builder5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1134,
+    70,
+    4932
+   ],
+   "block": "minecolonies:blockhutbuilder",
+   "box": [
+    -1137,
+    68,
+    4928,
+    -1122,
+    80,
+    4951
+   ],
+   "chunk": [
+    -71,
+    308
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "ENG2",
+   "nr": 17,
+   "phase": 2,
+   "deco": false,
+   "job": "engineer 2, close to camp, garrison and fields",
+   "key": "17",
+   "label": "engineer shop 2",
+   "site": [
+    {
+     "chunk": [
+      -71,
+      308
+     ],
+     "cells": [
+      [
+       -1133,
+       70,
+       4933,
+       "free"
+      ],
+      [
+       -1127,
+       71,
+       4930,
+       "free"
+      ],
+      [
+       -1136,
+       72,
+       4931,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      309
+     ],
+     "cells": [
+      [
+       -1126,
+       70,
+       4945,
+       "free"
+      ],
+      [
+       -1126,
+       70,
+       4949,
+       "free"
+      ],
+      [
+       -1122,
+       71,
+       4946,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -71,
+      308
+     ],
+     "cells": [
+      [
+       -1122,
+       70,
+       4941,
+       "minecraft:smooth_stone"
+      ],
+      [
+       -1134,
+       73,
+       4936,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1128,
+       75,
+       4936,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      309
+     ],
+     "cells": [
+      [
+       -1133,
+       70,
+       4950,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1131,
+       72,
+       4950,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1128,
+       75,
+       4945,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Guard tower, hilltop",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1246,
+    104,
+    4917
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1248,
+    102,
+    4912,
+    -1241,
+    126,
+    4919
+   ],
+   "chunk": [
+    -78,
+    307
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 103,
+   "id": "TWH",
+   "nr": 30,
+   "phase": 2,
+   "deco": false,
+   "job": "one guard over camp and yard; pushes the border over the hill",
+   "key": "30",
+   "label": "guard tower, hilltop",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      307
+     ],
+     "cells": [
+      [
+       -1248,
+       104,
+       4913,
+       "free"
+      ],
+      [
+       -1246,
+       104,
+       4915,
+       "free"
+      ],
+      [
+       -1245,
+       104,
+       4919,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      307
+     ],
+     "cells": [
+      [
+       -1242,
+       107,
+       4918,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1242,
+       117,
+       4918,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1247,
+       121,
+       4918,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Crew quarters 5",
+   "kind": "residencealt",
+   "path": "fundamentals/residencealt5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1171,
+    70,
+    4969
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1175,
+    68,
+    4965,
+    -1160,
+    80,
+    4980
+   ],
+   "chunk": [
+    -74,
+    310
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "Q5",
+   "nr": 22,
+   "phase": 2,
+   "deco": false,
+   "job": "5 beds",
+   "key": "22",
+   "label": "crew quarters 5",
+   "site": [
+    {
+     "chunk": [
+      -74,
+      310
+     ],
+     "cells": [
+      [
+       -1171,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1171,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1173,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      311
+     ],
+     "cells": [
+      [
+       -1171,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1175,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1175,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      310
+     ],
+     "cells": [
+      [
+       -1162,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1163,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1165,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      311
+     ],
+     "cells": [
+      [
+       -1162,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1164,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1165,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -74,
+      310
+     ],
+     "cells": [
+      [
+       -1172,
+       70,
+       4974,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1169,
+       73,
+       4966,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1170,
+       74,
+       4974,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      311
+     ],
+     "cells": [
+      [
+       -1169,
+       70,
+       4979,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1169,
+       72,
+       4979,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1170,
+       74,
+       4979,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      310
+     ],
+     "cells": [
+      [
+       -1166,
+       71,
+       4968,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1163,
+       73,
+       4969,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1166,
+       75,
+       4971,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      311
+     ],
+     "cells": [
+      [
+       -1164,
+       70,
+       4979,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1163,
+       73,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1167,
+       75,
+       4977,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Break area, camp",
+   "kind": "break_area",
+   "path": "decorations/base/break_area",
+   "level": 0,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1188,
+    70,
+    4972
+   ],
+   "block": "minecolonies:decorationcontroller",
+   "box": [
+    -1188,
+    68,
+    4965,
+    -1181,
+    75,
+    4972
+   ],
+   "chunk": [
+    -75,
+    310
+   ],
+   "radius": -1,
+   "parent": null,
+   "floor": 69,
+   "phase": 2,
+   "nr": 21,
+   "deco": true,
+   "job": "benches under a roof",
+   "id": "BR1",
+   "key": "21",
+   "label": "break area, camp",
+   "site": [
+    {
+     "chunk": [
+      -75,
+      310
+     ],
+     "cells": [
+      [
+       -1188,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1185,
+       69,
+       4968,
+       "ground"
+      ],
+      [
+       -1186,
+       69,
+       4971,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      310
+     ],
+     "cells": [
+      [
+       -1184,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1184,
+       69,
+       4969,
+       "ground"
+      ],
+      [
+       -1181,
+       69,
+       4971,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -75,
+      310
+     ],
+     "cells": [
+      [
+       -1188,
+       73,
+       4965,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1185,
+       73,
+       4971,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1187,
+       74,
+       4969,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      310
+     ],
+     "cells": [
+      [
+       -1184,
+       73,
+       4965,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1181,
+       73,
+       4971,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1183,
+       74,
+       4969,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Crew quarters 4",
+   "kind": "residence",
+   "path": "fundamentals/residence5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1204,
+    70,
+    4970
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1209,
+    68,
+    4965,
+    -1194,
+    80,
+    4980
+   ],
+   "chunk": [
+    -76,
+    310
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "Q4",
+   "nr": 20,
+   "phase": 2,
+   "deco": false,
+   "job": "5 beds",
+   "key": "20",
+   "label": "crew quarters 4",
+   "site": [
+    {
+     "chunk": [
+      -76,
+      310
+     ],
+     "cells": [
+      [
+       -1207,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1206,
+       69,
+       4969,
+       "ground"
+      ],
+      [
+       -1203,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1203,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1205,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1207,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      310
+     ],
+     "cells": [
+      [
+       -1197,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1197,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1197,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1195,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1197,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1199,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -76,
+      310
+     ],
+     "cells": [
+      [
+       -1207,
+       72,
+       4969,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1206,
+       75,
+       4969,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1203,
+       78,
+       4974,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1205,
+       71,
+       4976,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1203,
+       74,
+       4976,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1203,
+       77,
+       4976,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      310
+     ],
+     "cells": [
+      [
+       -1195,
+       71,
+       4973,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1196,
+       74,
+       4972,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1196,
+       78,
+       4974,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1198,
+       71,
+       4976,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1197,
+       74,
+       4976,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1196,
+       77,
+       4976,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Field kitchen",
+   "kind": "kitchen",
+   "path": "craftsmanship/luxury/kitchen5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1223,
+    70,
+    4969
+   ],
+   "block": "minecolonies:blockhutkitchen",
+   "box": [
+    -1226,
+    68,
+    4965,
+    -1211,
+    80,
+    4980
+   ],
+   "chunk": [
+    -77,
+    310
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "KIT",
+   "nr": 19,
+   "phase": 2,
+   "deco": false,
+   "job": "chef: better meals from many foods",
+   "key": "19",
+   "label": "field kitchen",
+   "site": [
+    {
+     "chunk": [
+      -77,
+      310
+     ],
+     "cells": [
+      [
+       -1222,
+       69,
+       4967,
+       "ground"
+      ],
+      [
+       -1223,
+       69,
+       4971,
+       "ground"
+      ],
+      [
+       -1220,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      311
+     ],
+     "cells": [
+      [
+       -1219,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1221,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1223,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      310
+     ],
+     "cells": [
+      [
+       -1213,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1216,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1214,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1212,
+       69,
+       4976,
+       "ground"
+      ],
+      [
+       -1213,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1215,
+       69,
+       4980,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -77,
+      310
+     ],
+     "cells": [
+      [
+       -1223,
+       71,
+       4968,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1223,
+       73,
+       4970,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1221,
+       75,
+       4972,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -77,
+      311
+     ],
+     "cells": [
+      [
+       -1224,
+       71,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1222,
+       73,
+       4979,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1218,
+       75,
+       4977,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      310
+     ],
+     "cells": [
+      [
+       -1211,
+       70,
+       4972,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1212,
+       72,
+       4969,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1215,
+       74,
+       4972,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1216,
+       70,
+       4979,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1215,
+       73,
+       4976,
+       "minecraft:smooth_stone"
+      ],
+      [
+       -1211,
+       75,
+       4976,
+       "minecraft:light_blue_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Laboratory",
+   "kind": "university",
+   "path": "education/university5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1134,
+    70,
+    4975
+   ],
+   "block": "minecolonies:blockhutuniversity",
+   "box": [
+    -1152,
+    68,
+    4965,
+    -1121,
+    94,
+    4996
+   ],
+   "chunk": [
+    -71,
+    310
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "LAB",
+   "nr": 23,
+   "phase": 2,
+   "deco": false,
+   "job": "up to 5 researchers; opens new buildings and more people",
+   "key": "23",
+   "label": "laboratory",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      310
+     ],
+     "cells": [
+      [
+       -1147,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1151,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1141,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      311
+     ],
+     "cells": [
+      [
+       -1151,
+       70,
+       4986,
+       "free"
+      ],
+      [
+       -1139,
+       70,
+       4990,
+       "free"
+      ],
+      [
+       -1140,
+       71,
+       4990,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      312
+     ],
+     "cells": [
+      [
+       -1141,
+       70,
+       4993,
+       "free"
+      ],
+      [
+       -1143,
+       70,
+       4996,
+       "free"
+      ],
+      [
+       -1140,
+       71,
+       4995,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      310
+     ],
+     "cells": [
+      [
+       -1124,
+       70,
+       4966,
+       "free"
+      ],
+      [
+       -1129,
+       70,
+       4971,
+       "free"
+      ],
+      [
+       -1126,
+       70,
+       4975,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      311
+     ],
+     "cells": [
+      [
+       -1129,
+       70,
+       4982,
+       "free"
+      ],
+      [
+       -1133,
+       71,
+       4982,
+       "free"
+      ],
+      [
+       -1126,
+       72,
+       4987,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      312
+     ],
+     "cells": [
+      [
+       -1128,
+       70,
+       4994,
+       "free"
+      ],
+      [
+       -1131,
+       71,
+       4995,
+       "free"
+      ],
+      [
+       -1125,
+       73,
+       4992,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      310
+     ],
+     "cells": [
+      [
+       -1149,
+       71,
+       4968,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1147,
+       73,
+       4973,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1141,
+       75,
+       4974,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      311
+     ],
+     "cells": [
+      [
+       -1143,
+       71,
+       4986,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1145,
+       75,
+       4986,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1137,
+       82,
+       4981,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      312
+     ],
+     "cells": [
+      [
+       -1144,
+       72,
+       4992,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1147,
+       75,
+       4992,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1145,
+       76,
+       4992,
+       "minecraft:white_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      310
+     ],
+     "cells": [
+      [
+       -1125,
+       70,
+       4974,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1136,
+       73,
+       4972,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1130,
+       75,
+       4974,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      311
+     ],
+     "cells": [
+      [
+       -1125,
+       72,
+       4984,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1130,
+       76,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1133,
+       81,
+       4986,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      312
+     ],
+     "cells": [
+      [
+       -1125,
+       74,
+       4992,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1127,
+       76,
+       4993,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1127,
+       77,
+       4995,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 1
+  },
+  {
+   "name": "Forester",
+   "kind": "lumberjack",
+   "path": "fundamentals/lumberjack5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1167,
+    66,
+    4993
+   ],
+   "block": "minecolonies:blockhutlumberjack",
+   "box": [
+    -1170,
+    64,
+    4988,
+    -1155,
+    76,
+    5011
+   ],
+   "chunk": [
+    -73,
+    312
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 65,
+   "id": "FOR",
+   "nr": 27,
+   "phase": 2,
+   "deco": false,
+   "job": "fells and plants trees",
+   "key": "27",
+   "label": "forester",
+   "site": [
+    {
+     "chunk": [
+      -74,
+      312
+     ],
+     "cells": [
+      [
+       -1170,
+       65,
+       4994,
+       "ground"
+      ],
+      [
+       -1170,
+       65,
+       5000,
+       "ground"
+      ],
+      [
+       -1169,
+       65,
+       5005,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      311
+     ],
+     "cells": [
+      [
+       -1161,
+       65,
+       4988,
+       "ground"
+      ],
+      [
+       -1168,
+       65,
+       4990,
+       "ground"
+      ],
+      [
+       -1163,
+       65,
+       4991,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      312
+     ],
+     "cells": [
+      [
+       -1161,
+       65,
+       4994,
+       "ground"
+      ],
+      [
+       -1165,
+       65,
+       5000,
+       "ground"
+      ],
+      [
+       -1160,
+       65,
+       5005,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      313
+     ],
+     "cells": [
+      [
+       -1162,
+       65,
+       5008,
+       "ground"
+      ],
+      [
+       -1157,
+       65,
+       5009,
+       "ground"
+      ],
+      [
+       -1164,
+       65,
+       5011,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -74,
+      312
+     ],
+     "cells": [
+      [
+       -1169,
+       69,
+       4993,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1169,
+       69,
+       4998,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1169,
+       69,
+       5002,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      313
+     ],
+     "cells": [
+      [
+       -1169,
+       66,
+       5008,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1169,
+       66,
+       5010,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1169,
+       66,
+       5011,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      311
+     ],
+     "cells": [
+      [
+       -1160,
+       69,
+       4991,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1162,
+       70,
+       4991,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1164,
+       71,
+       4991,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      312
+     ],
+     "cells": [
+      [
+       -1158,
+       66,
+       5001,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1160,
+       68,
+       4997,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1166,
+       70,
+       5000,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -73,
+      313
+     ],
+     "cells": [
+      [
+       -1157,
+       73,
+       5009,
+       "minecraft:glowstone"
+      ],
+      [
+       -1155,
+       73,
+       5009,
+       "minecraft:glowstone"
+      ],
+      [
+       -1156,
+       73,
+       5010,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 2
+  },
+  {
+   "name": "Fields",
+   "kind": "field_large",
+   "path": "infrastructure/fields/field_large",
+   "level": 0,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1184,
+    67,
+    4988
+   ],
+   "block": "minecolonies:decorationcontroller",
+   "box": [
+    -1195,
+    64,
+    4988,
+    -1172,
+    69,
+    5011
+   ],
+   "chunk": [
+    -74,
+    311
+   ],
+   "radius": -1,
+   "parent": null,
+   "floor": 65,
+   "phase": 2,
+   "nr": 26,
+   "deco": true,
+   "job": "four fields in one piece, 24 x 24",
+   "id": "FLD1",
+   "key": "26",
+   "label": "fields",
+   "site": [
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1188,
+       66,
+       4988,
+       "free"
+      ],
+      [
+       -1192,
+       66,
+       4990,
+       "free"
+      ],
+      [
+       -1186,
+       66,
+       4991,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      312
+     ],
+     "cells": [
+      [
+       -1193,
+       66,
+       4993,
+       "free"
+      ],
+      [
+       -1186,
+       66,
+       4997,
+       "free"
+      ],
+      [
+       -1188,
+       67,
+       4997,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      313
+     ],
+     "cells": [
+      [
+       -1187,
+       65,
+       5008,
+       "ground"
+      ],
+      [
+       -1191,
+       65,
+       5010,
+       "ground"
+      ],
+      [
+       -1189,
+       65,
+       5011,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      311
+     ],
+     "cells": [
+      [
+       -1182,
+       66,
+       4989,
+       "free"
+      ],
+      [
+       -1183,
+       66,
+       4991,
+       "free"
+      ],
+      [
+       -1183,
+       67,
+       4990,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      312
+     ],
+     "cells": [
+      [
+       -1174,
+       65,
+       4994,
+       "ground"
+      ],
+      [
+       -1180,
+       65,
+       5000,
+       "ground"
+      ],
+      [
+       -1175,
+       65,
+       5005,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      313
+     ],
+     "cells": [
+      [
+       -1177,
+       65,
+       5008,
+       "ground"
+      ],
+      [
+       -1183,
+       65,
+       5010,
+       "ground"
+      ],
+      [
+       -1179,
+       65,
+       5011,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1195,
+       66,
+       4988,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1189,
+       66,
+       4988,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1195,
+       66,
+       4991,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      312
+     ],
+     "cells": [
+      [
+       -1195,
+       66,
+       4994,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1195,
+       66,
+       5000,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1195,
+       66,
+       5005,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      313
+     ],
+     "cells": [
+      [
+       -1195,
+       66,
+       5010,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1191,
+       66,
+       5011,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1186,
+       66,
+       5011,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      311
+     ],
+     "cells": [
+      [
+       -1181,
+       66,
+       4988,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1175,
+       66,
+       4988,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1172,
+       66,
+       4991,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      312
+     ],
+     "cells": [
+      [
+       -1172,
+       66,
+       4994,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1172,
+       66,
+       5000,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1172,
+       66,
+       5005,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -74,
+      313
+     ],
+     "cells": [
+      [
+       -1172,
+       66,
+       5010,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1179,
+       66,
+       5011,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1173,
+       66,
+       5011,
+       "minecraft:spruce_fence"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Farm",
+   "kind": "farmer",
+   "path": "agriculture/horticulture/farmer5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1210,
+    66,
+    4992
+   ],
+   "block": "minecolonies:blockhutfarmer",
+   "box": [
+    -1212,
+    64,
+    4988,
+    -1197,
+    78,
+    5011
+   ],
+   "chunk": [
+    -76,
+    312
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 65,
+   "id": "FARM1",
+   "nr": 25,
+   "phase": 2,
+   "deco": false,
+   "job": "one farmer",
+   "key": "25",
+   "label": "farm",
+   "site": [
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1211,
+       66,
+       4989,
+       "free"
+      ],
+      [
+       -1203,
+       66,
+       4990,
+       "free"
+      ],
+      [
+       -1201,
+       66,
+       4991,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      312
+     ],
+     "cells": [
+      [
+       -1208,
+       66,
+       4998,
+       "free"
+      ],
+      [
+       -1202,
+       67,
+       5002,
+       "free"
+      ],
+      [
+       -1212,
+       69,
+       5003,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      313
+     ],
+     "cells": [
+      [
+       -1205,
+       67,
+       5011,
+       "free"
+      ],
+      [
+       -1205,
+       69,
+       5011,
+       "free"
+      ],
+      [
+       -1210,
+       72,
+       5011,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1198,
+       66,
+       4988,
+       "free"
+      ],
+      [
+       -1199,
+       66,
+       4990,
+       "free"
+      ],
+      [
+       -1200,
+       67,
+       4991,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      312
+     ],
+     "cells": [
+      [
+       -1199,
+       66,
+       4995,
+       "free"
+      ],
+      [
+       -1198,
+       66,
+       5003,
+       "free"
+      ],
+      [
+       -1198,
+       67,
+       4995,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      313
+     ],
+     "cells": [
+      [
+       -1198,
+       66,
+       5009,
+       "free"
+      ],
+      [
+       -1200,
+       67,
+       5009,
+       "free"
+      ],
+      [
+       -1200,
+       68,
+       5010,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -76,
+      311
+     ],
+     "cells": [
+      [
+       -1203,
+       66,
+       4991,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1210,
+       69,
+       4991,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1206,
+       71,
+       4991,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      312
+     ],
+     "cells": [
+      [
+       -1201,
+       67,
+       4995,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1210,
+       69,
+       5006,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1209,
+       72,
+       4998,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -76,
+      313
+     ],
+     "cells": [
+      [
+       -1202,
+       66,
+       5008,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1202,
+       66,
+       5009,
+       "minecraft:spruce_slab"
+      ],
+      [
+       -1201,
+       66,
+       5009,
+       "minecraft:spruce_slab"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      311
+     ],
+     "cells": [
+      [
+       -1198,
+       66,
+       4988,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1199,
+       66,
+       4991,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1198,
+       67,
+       4990,
+       "minecraft:black_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      312
+     ],
+     "cells": [
+      [
+       -1198,
+       66,
+       5006,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1198,
+       69,
+       5001,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1197,
+       73,
+       4995,
+       "minecraft:red_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -75,
+      313
+     ],
+     "cells": [
+      [
+       -1197,
+       66,
+       5008,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1197,
+       69,
+       5008,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1197,
+       73,
+       5010,
+       "minecraft:glowstone"
+      ]
+     ]
+    }
+   ],
+   "beyond": 1
+  },
+  {
+   "name": "Crew quarters 6",
+   "kind": "residence",
+   "path": "fundamentals/residence5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1126,
+    70,
+    5004
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1136,
+    68,
+    4999,
+    -1121,
+    80,
+    5014
+   ],
+   "chunk": [
+    -71,
+    312
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "Q6",
+   "nr": 24,
+   "phase": 2,
+   "deco": false,
+   "job": "5 beds",
+   "key": "24",
+   "label": "crew quarters 6",
+   "site": [
+    {
+     "chunk": [
+      -71,
+      312
+     ],
+     "cells": [
+      [
+       -1121,
+       70,
+       5002,
+       "free"
+      ],
+      [
+       -1131,
+       71,
+       5003,
+       "free"
+      ],
+      [
+       -1121,
+       72,
+       5006,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      313
+     ],
+     "cells": [
+      [
+       -1131,
+       70,
+       5010,
+       "free"
+      ],
+      [
+       -1124,
+       71,
+       5008,
+       "free"
+      ],
+      [
+       -1123,
+       72,
+       5011,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -71,
+      312
+     ],
+     "cells": [
+      [
+       -1132,
+       71,
+       5005,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1132,
+       74,
+       5007,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1127,
+       78,
+       5005,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      313
+     ],
+     "cells": [
+      [
+       -1131,
+       71,
+       5012,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1132,
+       74,
+       5008,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1127,
+       78,
+       5012,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Guard tower, south",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1102,
+    70,
+    5002
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1107,
+    68,
+    5000,
+    -1100,
+    92,
+    5007
+   ],
+   "chunk": [
+    -69,
+    312
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 69,
+   "id": "TWS",
+   "nr": 29,
+   "phase": 2,
+   "deco": false,
+   "job": "one guard at the south gate",
+   "key": "29",
+   "label": "guard tower, south",
+   "site": [
+    {
+     "chunk": [
+      -70,
+      312
+     ],
+     "cells": [
+      [
+       -1105,
+       70,
+       5004,
+       "free"
+      ],
+      [
+       -1107,
+       72,
+       5000,
+       "free"
+      ],
+      [
+       -1107,
+       73,
+       5003,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1102,
+       70,
+       5004,
+       "free"
+      ],
+      [
+       -1101,
+       71,
+       5006,
+       "free"
+      ],
+      [
+       -1103,
+       73,
+       5002,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -70,
+      312
+     ],
+     "cells": [
+      [
+       -1106,
+       73,
+       5001,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1105,
+       83,
+       5002,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1106,
+       87,
+       5001,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1104,
+       73,
+       5001,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1103,
+       83,
+       5000,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1104,
+       87,
+       5002,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "South gate",
+   "kind": "gatehouse",
+   "path": "military/gatehouse3",
+   "level": 3,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1077,
+    70,
+    5009
+   ],
+   "block": "minecolonies:blockhutgatehouse",
+   "box": [
+    -1098,
+    68,
+    4999,
+    -1075,
+    82,
+    5014
+   ],
+   "chunk": [
+    -68,
+    313
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "GATE",
+   "nr": 28,
+   "phase": 2,
+   "deco": false,
+   "job": "two guards; travellers come in here",
+   "key": "28",
+   "label": "south gate",
+   "site": [
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1092,
+       70,
+       5001,
+       "free"
+      ],
+      [
+       -1092,
+       70,
+       5007,
+       "free"
+      ],
+      [
+       -1098,
+       72,
+       5004,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      313
+     ],
+     "cells": [
+      [
+       -1098,
+       70,
+       5010,
+       "free"
+      ],
+      [
+       -1093,
+       70,
+       5014,
+       "free"
+      ],
+      [
+       -1094,
+       71,
+       5014,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      312
+     ],
+     "cells": [
+      [
+       -1083,
+       69,
+       5000,
+       "ground"
+      ],
+      [
+       -1083,
+       69,
+       5003,
+       "ground"
+      ],
+      [
+       -1083,
+       69,
+       5006,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      313
+     ],
+     "cells": [
+      [
+       -1084,
+       71,
+       5014,
+       "free"
+      ],
+      [
+       -1084,
+       76,
+       5014,
+       "free"
+      ],
+      [
+       -1084,
+       81,
+       5014,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1092,
+       71,
+       5004,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1094,
+       74,
+       5005,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1089,
+       78,
+       5006,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      313
+     ],
+     "cells": [
+      [
+       -1096,
+       71,
+       5010,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1090,
+       74,
+       5008,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1092,
+       78,
+       5010,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      312
+     ],
+     "cells": [
+      [
+       -1082,
+       71,
+       5006,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1080,
+       74,
+       5005,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1086,
+       78,
+       5007,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      313
+     ],
+     "cells": [
+      [
+       -1080,
+       71,
+       5010,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1079,
+       74,
+       5008,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1081,
+       77,
+       5009,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Guard tower, north",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1144,
+    70,
+    4749
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1149,
+    68,
+    4744,
+    -1142,
+    92,
+    4751
+   ],
+   "chunk": [
+    -72,
+    296
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 69,
+   "id": "TWN",
+   "nr": 31,
+   "phase": 2,
+   "deco": false,
+   "job": "one guard over the north road; pushes the border north",
+   "key": "31",
+   "label": "guard tower, north",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      296
+     ],
+     "cells": [
+      [
+       -1149,
+       70,
+       4747,
+       "free"
+      ],
+      [
+       -1148,
+       71,
+       4745,
+       "free"
+      ],
+      [
+       -1149,
+       72,
+       4749,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      296
+     ],
+     "cells": [
+      [
+       -1143,
+       73,
+       4745,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1143,
+       83,
+       4745,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1143,
+       87,
+       4750,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Carpentry shop",
+   "kind": "sawmill",
+   "path": "craftsmanship/carpentry/sawmill5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1236,
+    69,
+    4910
+   ],
+   "block": "minecolonies:blockhutsawmill",
+   "box": [
+    -1248,
+    67,
+    4892,
+    -1233,
+    79,
+    4915
+   ],
+   "chunk": [
+    -78,
+    306
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "SAW",
+   "nr": 33,
+   "phase": 3,
+   "deco": false,
+   "job": "planks, stairs, doors, furniture",
+   "key": "33",
+   "label": "carpentry shop",
+   "site": [
+    {
+     "chunk": [
+      -78,
+      305
+     ],
+     "cells": [
+      [
+       -1239,
+       70,
+       4894,
+       "free"
+      ],
+      [
+       -1248,
+       74,
+       4894,
+       "free"
+      ],
+      [
+       -1242,
+       78,
+       4893,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      306
+     ],
+     "cells": [
+      [
+       -1244,
+       70,
+       4906,
+       "free"
+      ],
+      [
+       -1237,
+       74,
+       4903,
+       "free"
+      ],
+      [
+       -1237,
+       78,
+       4901,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      307
+     ],
+     "cells": [
+      [
+       -1239,
+       70,
+       4914,
+       "free"
+      ],
+      [
+       -1248,
+       74,
+       4914,
+       "free"
+      ],
+      [
+       -1242,
+       78,
+       4913,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -78,
+      305
+     ],
+     "cells": [
+      [
+       -1235,
+       69,
+       4892,
+       "minecraft:dark_oak_planks"
+      ],
+      [
+       -1245,
+       73,
+       4895,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1247,
+       76,
+       4894,
+       "minecraft:yellow_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      306
+     ],
+     "cells": [
+      [
+       -1235,
+       69,
+       4896,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1234,
+       73,
+       4908,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1239,
+       75,
+       4907,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -78,
+      307
+     ],
+     "cells": [
+      [
+       -1235,
+       70,
+       4912,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1239,
+       73,
+       4912,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1235,
+       76,
+       4915,
+       "minecraft:glowstone"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Break area, Great Hall",
+   "kind": "break_area",
+   "path": "decorations/base/break_area",
+   "level": 0,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1260,
+    69,
+    4939
+   ],
+   "block": "minecolonies:decorationcontroller",
+   "box": [
+    -1260,
+    67,
+    4932,
+    -1253,
+    74,
+    4939
+   ],
+   "chunk": [
+    -79,
+    308
+   ],
+   "radius": -1,
+   "parent": null,
+   "floor": 68,
+   "phase": 3,
+   "nr": 36,
+   "deco": true,
+   "job": "benches on the square",
+   "id": "BR2",
+   "key": "36",
+   "label": "break area, Great Hall",
+   "site": [
+    {
+     "chunk": [
+      -79,
+      308
+     ],
+     "cells": [
+      [
+       -1259,
+       69,
+       4939,
+       "free"
+      ],
+      [
+       -1258,
+       72,
+       4932,
+       "free"
+      ],
+      [
+       -1254,
+       74,
+       4932,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -79,
+      308
+     ],
+     "cells": [
+      [
+       -1260,
+       72,
+       4932,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1254,
+       72,
+       4938,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1257,
+       73,
+       4936,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Courier 3",
+   "kind": "deliveryman",
+   "path": "craftsmanship/storage/deliveryman5",
+   "level": 5,
+   "turn": "R270",
+   "r": 3,
+   "hut": [
+    -1257,
+    69,
+    4838
+   ],
+   "block": "minecolonies:blockhutdeliveryman",
+   "box": [
+    -1264,
+    67,
+    4831,
+    -1249,
+    79,
+    4846
+   ],
+   "chunk": [
+    -79,
+    302
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "C3",
+   "nr": 37,
+   "phase": 3,
+   "deco": false,
+   "job": "courier 3, for the works",
+   "key": "37",
+   "label": "courier 3",
+   "site": [
+    {
+     "chunk": [
+      -79,
+      301
+     ],
+     "cells": [
+      [
+       -1254,
+       70,
+       4831,
+       "free"
+      ],
+      [
+       -1256,
+       74,
+       4831,
+       "free"
+      ],
+      [
+       -1259,
+       78,
+       4831,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      302
+     ],
+     "cells": [
+      [
+       -1253,
+       70,
+       4841,
+       "free"
+      ],
+      [
+       -1258,
+       74,
+       4839,
+       "free"
+      ],
+      [
+       -1260,
+       78,
+       4837,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -79,
+      302
+     ],
+     "cells": [
+      [
+       -1258,
+       70,
+       4840,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1251,
+       72,
+       4841,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1262,
+       75,
+       4846,
+       "minecraft:glowstone"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Library",
+   "kind": "library",
+   "path": "education/library5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1277,
+    69,
+    4950
+   ],
+   "block": "minecolonies:blockhutlibrary",
+   "box": [
+    -1284,
+    67,
+    4944,
+    -1261,
+    81,
+    4967
+   ],
+   "chunk": [
+    -80,
+    309
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "LIB",
+   "nr": 34,
+   "phase": 3,
+   "deco": false,
+   "job": "grown-ups study here; a meeting place in free time",
+   "key": "34",
+   "label": "library",
+   "site": [
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1284,
+       70,
+       4959,
+       "free"
+      ],
+      [
+       -1284,
+       75,
+       4952,
+       "free"
+      ],
+      [
+       -1281,
+       80,
+       4944,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      310
+     ],
+     "cells": [
+      [
+       -1284,
+       70,
+       4967,
+       "free"
+      ],
+      [
+       -1282,
+       75,
+       4965,
+       "free"
+      ],
+      [
+       -1281,
+       80,
+       4960,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      309
+     ],
+     "cells": [
+      [
+       -1280,
+       70,
+       4959,
+       "free"
+      ],
+      [
+       -1266,
+       75,
+       4951,
+       "free"
+      ],
+      [
+       -1267,
+       80,
+       4944,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      310
+     ],
+     "cells": [
+      [
+       -1278,
+       70,
+       4967,
+       "free"
+      ],
+      [
+       -1268,
+       75,
+       4962,
+       "free"
+      ],
+      [
+       -1270,
+       79,
+       4966,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      309
+     ],
+     "cells": [
+      [
+       -1264,
+       70,
+       4959,
+       "free"
+      ],
+      [
+       -1264,
+       75,
+       4952,
+       "free"
+      ],
+      [
+       -1261,
+       80,
+       4944,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      310
+     ],
+     "cells": [
+      [
+       -1262,
+       70,
+       4967,
+       "free"
+      ],
+      [
+       -1264,
+       75,
+       4964,
+       "free"
+      ],
+      [
+       -1263,
+       80,
+       4960,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1282,
+       70,
+       4955,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1282,
+       73,
+       4959,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1282,
+       77,
+       4958,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      310
+     ],
+     "cells": [
+      [
+       -1282,
+       70,
+       4963,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1282,
+       73,
+       4965,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1282,
+       77,
+       4965,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      309
+     ],
+     "cells": [
+      [
+       -1267,
+       71,
+       4948,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1274,
+       75,
+       4945,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1278,
+       78,
+       4958,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      310
+     ],
+     "cells": [
+      [
+       -1271,
+       70,
+       4965,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1273,
+       73,
+       4965,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1267,
+       78,
+       4963,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      309
+     ],
+     "cells": [
+      [
+       -1263,
+       70,
+       4953,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1263,
+       73,
+       4958,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1263,
+       77,
+       4958,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      310
+     ],
+     "cells": [
+      [
+       -1263,
+       70,
+       4963,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1264,
+       73,
+       4965,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1264,
+       77,
+       4965,
+       "minecraft:stone_bricks"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Concrete plant",
+   "kind": "concretemixer",
+   "path": "craftsmanship/luxury/concretemixer5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1289,
+    69,
+    4910
+   ],
+   "block": "minecolonies:blockhutconcretemixer",
+   "box": [
+    -1302,
+    67,
+    4892,
+    -1287,
+    82,
+    4915
+   ],
+   "chunk": [
+    -81,
+    306
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "MIX",
+   "nr": 32,
+   "phase": 3,
+   "deco": false,
+   "job": "gravel and sand become concrete",
+   "key": "32",
+   "label": "concrete plant",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      305
+     ],
+     "cells": [
+      [
+       -1302,
+       72,
+       4892,
+       "free"
+      ],
+      [
+       -1300,
+       76,
+       4895,
+       "free"
+      ],
+      [
+       -1302,
+       81,
+       4892,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      306
+     ],
+     "cells": [
+      [
+       -1302,
+       72,
+       4898,
+       "free"
+      ],
+      [
+       -1301,
+       76,
+       4911,
+       "free"
+      ],
+      [
+       -1298,
+       81,
+       4898,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      307
+     ],
+     "cells": [
+      [
+       -1300,
+       71,
+       4912,
+       "free"
+      ],
+      [
+       -1297,
+       75,
+       4915,
+       "free"
+      ],
+      [
+       -1299,
+       80,
+       4915,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1292,
+       71,
+       4894,
+       "free"
+      ],
+      [
+       -1289,
+       76,
+       4892,
+       "free"
+      ],
+      [
+       -1294,
+       81,
+       4893,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      306
+     ],
+     "cells": [
+      [
+       -1292,
+       71,
+       4903,
+       "free"
+      ],
+      [
+       -1293,
+       76,
+       4898,
+       "free"
+      ],
+      [
+       -1295,
+       81,
+       4896,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      307
+     ],
+     "cells": [
+      [
+       -1293,
+       71,
+       4912,
+       "free"
+      ],
+      [
+       -1295,
+       76,
+       4912,
+       "free"
+      ],
+      [
+       -1290,
+       80,
+       4915,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      305
+     ],
+     "cells": [
+      [
+       -1302,
+       70,
+       4895,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1300,
+       73,
+       4895,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1300,
+       76,
+       4893,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      306
+     ],
+     "cells": [
+      [
+       -1301,
+       70,
+       4904,
+       "minecraft:light_blue_concrete"
+      ],
+      [
+       -1302,
+       73,
+       4900,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1299,
+       77,
+       4907,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      307
+     ],
+     "cells": [
+      [
+       -1299,
+       69,
+       4913,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1300,
+       70,
+       4913,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1298,
+       71,
+       4912,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      305
+     ],
+     "cells": [
+      [
+       -1288,
+       69,
+       4894,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1294,
+       70,
+       4895,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1294,
+       70,
+       4893,
+       "minecraft:stone_bricks"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      306
+     ],
+     "cells": [
+      [
+       -1294,
+       70,
+       4909,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1293,
+       73,
+       4910,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1290,
+       75,
+       4909,
+       "minecraft:glass"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      307
+     ],
+     "cells": [
+      [
+       -1295,
+       69,
+       4914,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1295,
+       70,
+       4914,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1295,
+       72,
+       4914,
+       "minecraft:lantern"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Foundry",
+   "kind": "smeltery",
+   "path": "craftsmanship/metallurgy/smeltery5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1291,
+    69,
+    4941
+   ],
+   "block": "minecolonies:blockhutsmeltery",
+   "box": [
+    -1309,
+    67,
+    4929,
+    -1286,
+    85,
+    4944
+   ],
+   "chunk": [
+    -81,
+    308
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "SMELT",
+   "nr": 35,
+   "phase": 3,
+   "deco": false,
+   "job": "ore becomes ingots",
+   "key": "35",
+   "label": "foundry",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      308
+     ],
+     "cells": [
+      [
+       -1306,
+       71,
+       4937,
+       "free"
+      ],
+      [
+       -1298,
+       77,
+       4936,
+       "free"
+      ],
+      [
+       -1301,
+       83,
+       4935,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      309
+     ],
+     "cells": [
+      [
+       -1302,
+       71,
+       4944,
+       "free"
+      ],
+      [
+       -1303,
+       77,
+       4944,
+       "free"
+      ],
+      [
+       -1304,
+       83,
+       4944,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1294,
+       71,
+       4937,
+       "free"
+      ],
+      [
+       -1290,
+       77,
+       4936,
+       "free"
+      ],
+      [
+       -1288,
+       83,
+       4935,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1291,
+       71,
+       4944,
+       "free"
+      ],
+      [
+       -1290,
+       77,
+       4944,
+       "free"
+      ],
+      [
+       -1291,
+       83,
+       4944,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      308
+     ],
+     "cells": [
+      [
+       -1297,
+       70,
+       4931,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1299,
+       74,
+       4942,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1302,
+       77,
+       4929,
+       "minecraft:stone_bricks"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1295,
+       70,
+       4931,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1295,
+       74,
+       4942,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1292,
+       77,
+       4940,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Mine",
+   "kind": "miner",
+   "path": "fundamentals/miner5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1125,
+    70,
+    5020
+   ],
+   "block": "minecolonies:blockhutminer",
+   "box": [
+    -1144,
+    63,
+    5018,
+    -1121,
+    82,
+    5033
+   ],
+   "chunk": [
+    -71,
+    313
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "MINE",
+   "nr": 38,
+   "phase": 3,
+   "deco": false,
+   "job": "one miner, stone and ore",
+   "key": "38",
+   "label": "mine",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      313
+     ],
+     "cells": [
+      [
+       -1143,
+       70,
+       5019,
+       "free"
+      ],
+      [
+       -1138,
+       70,
+       5021,
+       "free"
+      ],
+      [
+       -1137,
+       74,
+       5021,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      314
+     ],
+     "cells": [
+      [
+       -1141,
+       70,
+       5024,
+       "free"
+      ],
+      [
+       -1141,
+       70,
+       5025,
+       "free"
+      ],
+      [
+       -1141,
+       70,
+       5026,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      313
+     ],
+     "cells": [
+      [
+       -1129,
+       70,
+       5019,
+       "free"
+      ],
+      [
+       -1122,
+       70,
+       5022,
+       "free"
+      ],
+      [
+       -1121,
+       71,
+       5023,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      314
+     ],
+     "cells": [
+      [
+       -1125,
+       70,
+       5025,
+       "free"
+      ],
+      [
+       -1127,
+       70,
+       5031,
+       "free"
+      ],
+      [
+       -1121,
+       71,
+       5031,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      313
+     ],
+     "cells": [
+      [
+       -1142,
+       71,
+       5022,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1139,
+       75,
+       5023,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1138,
+       76,
+       5023,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      314
+     ],
+     "cells": [
+      [
+       -1140,
+       75,
+       5030,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1141,
+       76,
+       5024,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1138,
+       79,
+       5026,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      313
+     ],
+     "cells": [
+      [
+       -1124,
+       71,
+       5021,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1131,
+       73,
+       5019,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1131,
+       74,
+       5020,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      314
+     ],
+     "cells": [
+      [
+       -1128,
+       70,
+       5030,
+       "minecraft:cobblestone"
+      ],
+      [
+       -1132,
+       72,
+       5024,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1135,
+       75,
+       5026,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Guard tower, ridge",
+   "kind": "guardtower",
+   "path": "military/guardtower5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1256,
+    103,
+    4831
+   ],
+   "block": "minecolonies:blockhutguardtower",
+   "box": [
+    -1258,
+    101,
+    4826,
+    -1251,
+    125,
+    4833
+   ],
+   "chunk": [
+    -79,
+    301
+   ],
+   "radius": 5,
+   "parent": null,
+   "floor": 102,
+   "id": "TWR",
+   "nr": 43,
+   "phase": 4,
+   "deco": false,
+   "job": "one guard over the works",
+   "key": "43",
+   "label": "guard tower, ridge",
+   "site": [],
+   "whole": [
+    {
+     "chunk": [
+      -79,
+      301
+     ],
+     "cells": [
+      [
+       -1255,
+       106,
+       4831,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1254,
+       115,
+       4831,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1254,
+       120,
+       4830,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      302
+     ],
+     "cells": [
+      [
+       -1254,
+       105,
+       4832,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1255,
+       117,
+       4833,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1254,
+       120,
+       4833,
+       "minecraft:glowstone"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Armory",
+   "kind": "blacksmith",
+   "path": "craftsmanship/metallurgy/blacksmith5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1287,
+    69,
+    4818
+   ],
+   "block": "minecolonies:blockhutblacksmith",
+   "box": [
+    -1304,
+    67,
+    4814,
+    -1281,
+    79,
+    4829
+   ],
+   "chunk": [
+    -81,
+    301
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "ARM",
+   "nr": 41,
+   "phase": 4,
+   "deco": false,
+   "job": "tools and armour",
+   "key": "41",
+   "label": "armory",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      300
+     ],
+     "cells": [
+      [
+       -1301,
+       70,
+       4815,
+       "free"
+      ],
+      [
+       -1303,
+       74,
+       4815,
+       "free"
+      ],
+      [
+       -1299,
+       78,
+       4814,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      301
+     ],
+     "cells": [
+      [
+       -1298,
+       70,
+       4825,
+       "free"
+      ],
+      [
+       -1303,
+       74,
+       4823,
+       "free"
+      ],
+      [
+       -1304,
+       78,
+       4821,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      300
+     ],
+     "cells": [
+      [
+       -1287,
+       70,
+       4815,
+       "free"
+      ],
+      [
+       -1294,
+       74,
+       4815,
+       "free"
+      ],
+      [
+       -1285,
+       78,
+       4814,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      301
+     ],
+     "cells": [
+      [
+       -1295,
+       70,
+       4825,
+       "free"
+      ],
+      [
+       -1283,
+       74,
+       4822,
+       "free"
+      ],
+      [
+       -1296,
+       78,
+       4821,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      301
+     ],
+     "cells": [
+      [
+       -1301,
+       69,
+       4826,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1299,
+       72,
+       4826,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1300,
+       73,
+       4818,
+       "minecraft:stone_bricks"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      300
+     ],
+     "cells": [
+      [
+       -1285,
+       69,
+       4814,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1285,
+       71,
+       4815,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1283,
+       76,
+       4814,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      301
+     ],
+     "cells": [
+      [
+       -1285,
+       70,
+       4824,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1285,
+       73,
+       4817,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1285,
+       74,
+       4818,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Rock crusher",
+   "kind": "crusher",
+   "path": "craftsmanship/masonry/crusher5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1286,
+    69,
+    4800
+   ],
+   "block": "minecolonies:blockhutcrusher",
+   "box": [
+    -1304,
+    67,
+    4798,
+    -1281,
+    81,
+    4813
+   ],
+   "chunk": [
+    -81,
+    300
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "CRUSH",
+   "nr": 40,
+   "phase": 4,
+   "deco": false,
+   "job": "stone becomes gravel and sand",
+   "key": "40",
+   "label": "rock crusher",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      299
+     ],
+     "cells": [
+      [
+       -1301,
+       70,
+       4799,
+       "free"
+      ],
+      [
+       -1304,
+       75,
+       4799,
+       "free"
+      ],
+      [
+       -1300,
+       80,
+       4798,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      300
+     ],
+     "cells": [
+      [
+       -1302,
+       70,
+       4813,
+       "free"
+      ],
+      [
+       -1303,
+       75,
+       4807,
+       "free"
+      ],
+      [
+       -1299,
+       80,
+       4800,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      299
+     ],
+     "cells": [
+      [
+       -1281,
+       70,
+       4799,
+       "free"
+      ],
+      [
+       -1281,
+       75,
+       4798,
+       "free"
+      ],
+      [
+       -1295,
+       80,
+       4798,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      300
+     ],
+     "cells": [
+      [
+       -1288,
+       70,
+       4813,
+       "free"
+      ],
+      [
+       -1283,
+       75,
+       4806,
+       "free"
+      ],
+      [
+       -1293,
+       80,
+       4801,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      299
+     ],
+     "cells": [
+      [
+       -1301,
+       69,
+       4799,
+       "minecraft:smooth_stone"
+      ],
+      [
+       -1303,
+       70,
+       4799,
+       "minecraft:smooth_stone"
+      ],
+      [
+       -1299,
+       72,
+       4799,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      300
+     ],
+     "cells": [
+      [
+       -1301,
+       69,
+       4812,
+       "minecraft:cobblestone"
+      ],
+      [
+       -1302,
+       70,
+       4809,
+       "minecraft:cobblestone"
+      ],
+      [
+       -1297,
+       73,
+       4803,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      299
+     ],
+     "cells": [
+      [
+       -1294,
+       69,
+       4799,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1291,
+       71,
+       4799,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1288,
+       73,
+       4799,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      300
+     ],
+     "cells": [
+      [
+       -1286,
+       70,
+       4806,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1288,
+       73,
+       4800,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1290,
+       76,
+       4808,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Masonry shop",
+   "kind": "stonemason",
+   "path": "craftsmanship/masonry/stonemason5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1285,
+    69,
+    4784
+   ],
+   "block": "minecolonies:blockhutstonemason",
+   "box": [
+    -1304,
+    67,
+    4782,
+    -1281,
+    80,
+    4797
+   ],
+   "chunk": [
+    -81,
+    299
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "MASON",
+   "nr": 39,
+   "phase": 4,
+   "deco": false,
+   "job": "bricks, polished stone, slabs",
+   "key": "39",
+   "label": "masonry shop",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      298
+     ],
+     "cells": [
+      [
+       -1304,
+       71,
+       4782,
+       "free"
+      ],
+      [
+       -1302,
+       75,
+       4782,
+       "free"
+      ],
+      [
+       -1301,
+       79,
+       4782,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      299
+     ],
+     "cells": [
+      [
+       -1303,
+       70,
+       4794,
+       "free"
+      ],
+      [
+       -1300,
+       74,
+       4794,
+       "free"
+      ],
+      [
+       -1298,
+       79,
+       4787,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      298
+     ],
+     "cells": [
+      [
+       -1288,
+       70,
+       4783,
+       "free"
+      ],
+      [
+       -1295,
+       75,
+       4782,
+       "free"
+      ],
+      [
+       -1290,
+       79,
+       4782,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      299
+     ],
+     "cells": [
+      [
+       -1283,
+       70,
+       4793,
+       "free"
+      ],
+      [
+       -1293,
+       74,
+       4797,
+       "free"
+      ],
+      [
+       -1289,
+       79,
+       4786,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      298
+     ],
+     "cells": [
+      [
+       -1298,
+       69,
+       4783,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1299,
+       70,
+       4783,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1299,
+       71,
+       4783,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      299
+     ],
+     "cells": [
+      [
+       -1300,
+       69,
+       4789,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1298,
+       72,
+       4784,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1299,
+       74,
+       4786,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      298
+     ],
+     "cells": [
+      [
+       -1289,
+       69,
+       4783,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1290,
+       70,
+       4783,
+       "minecraft:gray_stained_glass"
+      ],
+      [
+       -1291,
+       71,
+       4783,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      299
+     ],
+     "cells": [
+      [
+       -1294,
+       69,
+       4791,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1293,
+       72,
+       4797,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1293,
+       74,
+       4788,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Vehicle workshop",
+   "kind": "mechanic",
+   "path": "craftsmanship/metallurgy/mechanic5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1264,
+    69,
+    4755
+   ],
+   "block": "minecolonies:blockhutmechanic",
+   "box": [
+    -1284,
+    67,
+    4740,
+    -1261,
+    80,
+    4763
+   ],
+   "chunk": [
+    -79,
+    297
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 68,
+   "id": "MECH",
+   "nr": 42,
+   "phase": 4,
+   "deco": false,
+   "job": "redstone parts, rails, lamps",
+   "key": "42",
+   "label": "vehicle workshop",
+   "site": [
+    {
+     "chunk": [
+      -81,
+      296
+     ],
+     "cells": [
+      [
+       -1282,
+       70,
+       4749,
+       "free"
+      ],
+      [
+       -1284,
+       75,
+       4740,
+       "free"
+      ],
+      [
+       -1283,
+       79,
+       4742,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      297
+     ],
+     "cells": [
+      [
+       -1282,
+       70,
+       4761,
+       "free"
+      ],
+      [
+       -1284,
+       75,
+       4752,
+       "free"
+      ],
+      [
+       -1283,
+       79,
+       4754,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      296
+     ],
+     "cells": [
+      [
+       -1274,
+       70,
+       4747,
+       "free"
+      ],
+      [
+       -1280,
+       75,
+       4741,
+       "free"
+      ],
+      [
+       -1272,
+       79,
+       4741,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      297
+     ],
+     "cells": [
+      [
+       -1277,
+       70,
+       4761,
+       "free"
+      ],
+      [
+       -1270,
+       74,
+       4762,
+       "free"
+      ],
+      [
+       -1277,
+       79,
+       4753,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      296
+     ],
+     "cells": [
+      [
+       -1262,
+       70,
+       4743,
+       "free"
+      ],
+      [
+       -1263,
+       74,
+       4748,
+       "free"
+      ],
+      [
+       -1264,
+       79,
+       4743,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      297
+     ],
+     "cells": [
+      [
+       -1262,
+       70,
+       4760,
+       "free"
+      ],
+      [
+       -1261,
+       74,
+       4761,
+       "free"
+      ],
+      [
+       -1263,
+       79,
+       4755,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -81,
+      296
+     ],
+     "cells": [
+      [
+       -1281,
+       70,
+       4751,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1281,
+       72,
+       4747,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1281,
+       75,
+       4747,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      297
+     ],
+     "cells": [
+      [
+       -1281,
+       69,
+       4753,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1283,
+       70,
+       4752,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1281,
+       74,
+       4756,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      296
+     ],
+     "cells": [
+      [
+       -1276,
+       70,
+       4751,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1272,
+       73,
+       4748,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1266,
+       75,
+       4746,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      297
+     ],
+     "cells": [
+      [
+       -1272,
+       71,
+       4755,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1267,
+       75,
+       4757,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1280,
+       75,
+       4752,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      296
+     ],
+     "cells": [
+      [
+       -1264,
+       69,
+       4743,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1263,
+       72,
+       4746,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1263,
+       75,
+       4749,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      297
+     ],
+     "cells": [
+      [
+       -1263,
+       70,
+       4757,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1263,
+       73,
+       4758,
+       "minecraft:yellow_concrete"
+      ],
+      [
+       -1264,
+       75,
+       4756,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Training center",
+   "kind": "combatacademy",
+   "path": "military/combatacademy5",
+   "level": 5,
+   "turn": "R270",
+   "r": 3,
+   "hut": [
+    -1103,
+    70,
+    4949
+   ],
+   "block": "minecolonies:blockhutcombatacademy",
+   "box": [
+    -1107,
+    68,
+    4928,
+    -1084,
+    79,
+    4951
+   ],
+   "chunk": [
+    -69,
+    309
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "ACAD",
+   "nr": 44,
+   "phase": 5,
+   "deco": false,
+   "job": "sword fighters train",
+   "key": "44",
+   "label": "training center",
+   "site": [
+    {
+     "chunk": [
+      -70,
+      308
+     ],
+     "cells": [
+      [
+       -1105,
+       70,
+       4930,
+       "free"
+      ],
+      [
+       -1106,
+       70,
+       4937,
+       "free"
+      ],
+      [
+       -1107,
+       71,
+       4933,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -70,
+      309
+     ],
+     "cells": [
+      [
+       -1106,
+       70,
+       4945,
+       "free"
+      ],
+      [
+       -1105,
+       70,
+       4948,
+       "free"
+      ],
+      [
+       -1107,
+       71,
+       4949,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      308
+     ],
+     "cells": [
+      [
+       -1095,
+       70,
+       4933,
+       "free"
+      ],
+      [
+       -1095,
+       70,
+       4940,
+       "free"
+      ],
+      [
+       -1093,
+       71,
+       4939,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      309
+     ],
+     "cells": [
+      [
+       -1103,
+       70,
+       4945,
+       "free"
+      ],
+      [
+       -1089,
+       70,
+       4947,
+       "free"
+      ],
+      [
+       -1090,
+       71,
+       4946,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      308
+     ],
+     "cells": [
+      [
+       -1085,
+       70,
+       4933,
+       "free"
+      ],
+      [
+       -1086,
+       71,
+       4931,
+       "free"
+      ],
+      [
+       -1086,
+       72,
+       4937,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      309
+     ],
+     "cells": [
+      [
+       -1088,
+       70,
+       4946,
+       "free"
+      ],
+      [
+       -1084,
+       70,
+       4950,
+       "free"
+      ],
+      [
+       -1085,
+       71,
+       4947,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -70,
+      308
+     ],
+     "cells": [
+      [
+       -1105,
+       70,
+       4939,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1105,
+       70,
+       4929,
+       "minecraft:spruce_fence"
+      ],
+      [
+       -1106,
+       76,
+       4930,
+       "minecraft:iron_bars"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      308
+     ],
+     "cells": [
+      [
+       -1093,
+       70,
+       4935,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1100,
+       72,
+       4942,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1095,
+       74,
+       4943,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      309
+     ],
+     "cells": [
+      [
+       -1103,
+       71,
+       4950,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1101,
+       74,
+       4949,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1094,
+       75,
+       4946,
+       "minecraft:glowstone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      308
+     ],
+     "cells": [
+      [
+       -1087,
+       70,
+       4931,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1087,
+       72,
+       4931,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1087,
+       73,
+       4933,
+       "minecraft:spruce_log"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      309
+     ],
+     "cells": [
+      [
+       -1088,
+       70,
+       4944,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1088,
+       72,
+       4947,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1088,
+       74,
+       4944,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Crew quarters 7",
+   "kind": "residencealt",
+   "path": "fundamentals/residencealt5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1149,
+    70,
+    5003
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1153,
+    68,
+    4999,
+    -1138,
+    80,
+    5014
+   ],
+   "chunk": [
+    -72,
+    312
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "Q7",
+   "nr": 50,
+   "phase": 5,
+   "deco": false,
+   "job": "5 beds",
+   "key": "50",
+   "label": "crew quarters 7",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      312
+     ],
+     "cells": [
+      [
+       -1142,
+       70,
+       5002,
+       "free"
+      ],
+      [
+       -1140,
+       71,
+       5000,
+       "free"
+      ],
+      [
+       -1142,
+       73,
+       5004,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      313
+     ],
+     "cells": [
+      [
+       -1141,
+       70,
+       5010,
+       "free"
+      ],
+      [
+       -1140,
+       71,
+       5008,
+       "free"
+      ],
+      [
+       -1144,
+       75,
+       5012,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      312
+     ],
+     "cells": [
+      [
+       -1147,
+       71,
+       5000,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1143,
+       73,
+       5001,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1145,
+       75,
+       5003,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      313
+     ],
+     "cells": [
+      [
+       -1142,
+       70,
+       5013,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1141,
+       73,
+       5009,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1145,
+       75,
+       5009,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Barracks",
+   "kind": "barracks",
+   "path": "military/barracks5",
+   "level": 5,
+   "turn": "R270",
+   "r": 3,
+   "hut": [
+    -1093,
+    70,
+    4985
+   ],
+   "block": "minecolonies:blockhutbarracks",
+   "box": [
+    -1107,
+    68,
+    4965,
+    -1076,
+    92,
+    4996
+   ],
+   "chunk": [
+    -69,
+    311
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "BARR",
+   "nr": 45,
+   "phase": 5,
+   "deco": false,
+   "job": "twenty soldiers in four corner towers",
+   "key": "45",
+   "label": "barracks",
+   "site": [
+    {
+     "chunk": [
+      -70,
+      311
+     ],
+     "cells": [
+      [
+       -1106,
+       70,
+       4988,
+       "free"
+      ],
+      [
+       -1107,
+       70,
+       4991,
+       "free"
+      ],
+      [
+       -1107,
+       71,
+       4991,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -70,
+      312
+     ],
+     "cells": [
+      [
+       -1106,
+       70,
+       4994,
+       "free"
+      ],
+      [
+       -1105,
+       71,
+       4994,
+       "free"
+      ],
+      [
+       -1106,
+       72,
+       4995,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      310
+     ],
+     "cells": [
+      [
+       -1090,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1093,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1102,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      311
+     ],
+     "cells": [
+      [
+       -1097,
+       70,
+       4979,
+       "free"
+      ],
+      [
+       -1091,
+       70,
+       4988,
+       "free"
+      ],
+      [
+       -1102,
+       70,
+       4991,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1104,
+       70,
+       4994,
+       "free"
+      ],
+      [
+       -1104,
+       71,
+       4992,
+       "free"
+      ],
+      [
+       -1098,
+       72,
+       4995,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      310
+     ],
+     "cells": [
+      [
+       -1080,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1081,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1082,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      311
+     ],
+     "cells": [
+      [
+       -1078,
+       70,
+       4981,
+       "free"
+      ],
+      [
+       -1087,
+       70,
+       4988,
+       "free"
+      ],
+      [
+       -1088,
+       71,
+       4983,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      312
+     ],
+     "cells": [
+      [
+       -1080,
+       69,
+       4992,
+       "ground"
+      ],
+      [
+       -1087,
+       69,
+       4994,
+       "ground"
+      ],
+      [
+       -1078,
+       69,
+       4995,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -70,
+      310
+     ],
+     "cells": [
+      [
+       -1107,
+       70,
+       4974,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1107,
+       72,
+       4975,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1107,
+       73,
+       4974,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -70,
+      311
+     ],
+     "cells": [
+      [
+       -1107,
+       70,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1107,
+       73,
+       4987,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1107,
+       75,
+       4983,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      310
+     ],
+     "cells": [
+      [
+       -1093,
+       70,
+       4967,
+       "minecraft:black_concrete"
+      ],
+      [
+       -1090,
+       71,
+       4970,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1097,
+       74,
+       4974,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      311
+     ],
+     "cells": [
+      [
+       -1092,
+       71,
+       4986,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1097,
+       75,
+       4984,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1095,
+       77,
+       4981,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1093,
+       70,
+       4995,
+       "minecraft:polished_andesite"
+      ],
+      [
+       -1091,
+       71,
+       4996,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1096,
+       73,
+       4996,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      310
+     ],
+     "cells": [
+      [
+       -1080,
+       70,
+       4975,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1086,
+       72,
+       4975,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1087,
+       74,
+       4974,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      311
+     ],
+     "cells": [
+      [
+       -1076,
+       70,
+       4979,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1085,
+       73,
+       4977,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1088,
+       76,
+       4982,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      312
+     ],
+     "cells": [
+      [
+       -1085,
+       70,
+       4996,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1084,
+       71,
+       4996,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1087,
+       73,
+       4996,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Barracks, tower 2",
+   "kind": "barrackstower",
+   "path": "military/barrackstower5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1103,
+    70,
+    4966
+   ],
+   "block": "minecolonies:blockhutbarrackstower",
+   "box": [
+    -1107,
+    68,
+    4965,
+    -1100,
+    92,
+    4972
+   ],
+   "chunk": [
+    -69,
+    310
+   ],
+   "radius": 0,
+   "parent": "BARR",
+   "floor": 69,
+   "id": "BARR.2",
+   "nr": 45,
+   "phase": 5,
+   "deco": false,
+   "job": "twenty soldiers in four corner towers",
+   "key": "45.2",
+   "label": "barracks, tower 2",
+   "probe": [
+    -1107,
+    80,
+    4965,
+    "minecraft:polished_deepslate"
+   ],
+   "site": [],
+   "whole": [
+    {
+     "chunk": [
+      -70,
+      310
+     ],
+     "cells": [
+      [
+       -1105,
+       72,
+       4972,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1106,
+       77,
+       4972,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1107,
+       83,
+       4966,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      310
+     ],
+     "cells": [
+      [
+       -1101,
+       72,
+       4972,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1102,
+       77,
+       4969,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1101,
+       82,
+       4965,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Barracks, tower 1",
+   "kind": "barrackstower",
+   "path": "military/barrackstower5",
+   "level": 5,
+   "turn": "R270",
+   "r": 3,
+   "hut": [
+    -1106,
+    70,
+    4992
+   ],
+   "block": "minecolonies:blockhutbarrackstower",
+   "box": [
+    -1107,
+    68,
+    4989,
+    -1100,
+    92,
+    4996
+   ],
+   "chunk": [
+    -70,
+    312
+   ],
+   "radius": 0,
+   "parent": "BARR",
+   "floor": 69,
+   "id": "BARR.1",
+   "nr": 45,
+   "phase": 5,
+   "deco": false,
+   "job": "twenty soldiers in four corner towers",
+   "key": "45.1",
+   "label": "barracks, tower 1",
+   "probe": [
+    -1107,
+    80,
+    4989,
+    "minecraft:polished_deepslate"
+   ],
+   "site": [],
+   "whole": [
+    {
+     "chunk": [
+      -70,
+      311
+     ],
+     "cells": [
+      [
+       -1105,
+       71,
+       4989,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1106,
+       76,
+       4989,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1107,
+       81,
+       4990,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -70,
+      312
+     ],
+     "cells": [
+      [
+       -1107,
+       73,
+       4995,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1107,
+       78,
+       4992,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1106,
+       84,
+       4996,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      311
+     ],
+     "cells": [
+      [
+       -1101,
+       72,
+       4989,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1104,
+       77,
+       4990,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1102,
+       81,
+       4990,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -69,
+      312
+     ],
+     "cells": [
+      [
+       -1104,
+       73,
+       4992,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1100,
+       77,
+       4994,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1100,
+       82,
+       4995,
+       "minecraft:light_gray_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Barracks, tower 3",
+   "kind": "barrackstower",
+   "path": "military/barrackstower5",
+   "level": 5,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1077,
+    70,
+    4969
+   ],
+   "block": "minecolonies:blockhutbarrackstower",
+   "box": [
+    -1083,
+    68,
+    4965,
+    -1076,
+    92,
+    4972
+   ],
+   "chunk": [
+    -68,
+    310
+   ],
+   "radius": 0,
+   "parent": "BARR",
+   "floor": 69,
+   "id": "BARR.3",
+   "nr": 45,
+   "phase": 5,
+   "deco": false,
+   "job": "twenty soldiers in four corner towers",
+   "key": "45.3",
+   "label": "barracks, tower 3",
+   "probe": [
+    -1083,
+    80,
+    4965,
+    "minecraft:polished_deepslate"
+   ],
+   "site": [],
+   "whole": [
+    {
+     "chunk": [
+      -68,
+      310
+     ],
+     "cells": [
+      [
+       -1083,
+       72,
+       4970,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1081,
+       77,
+       4969,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1080,
+       82,
+       4969,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Barracks, tower 4",
+   "kind": "barrackstower",
+   "path": "military/barrackstower5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1080,
+    70,
+    4995
+   ],
+   "block": "minecolonies:blockhutbarrackstower",
+   "box": [
+    -1083,
+    68,
+    4989,
+    -1076,
+    92,
+    4996
+   ],
+   "chunk": [
+    -68,
+    312
+   ],
+   "radius": 0,
+   "parent": "BARR",
+   "floor": 69,
+   "id": "BARR.4",
+   "nr": 45,
+   "phase": 5,
+   "deco": false,
+   "job": "twenty soldiers in four corner towers",
+   "key": "45.4",
+   "label": "barracks, tower 4",
+   "probe": [
+    -1083,
+    80,
+    4989,
+    "minecraft:polished_deepslate"
+   ],
+   "site": [],
+   "whole": [
+    {
+     "chunk": [
+      -68,
+      311
+     ],
+     "cells": [
+      [
+       -1079,
+       72,
+       4989,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1079,
+       77,
+       4991,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1079,
+       81,
+       4990,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      312
+     ],
+     "cells": [
+      [
+       -1078,
+       73,
+       4996,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1077,
+       78,
+       4996,
+       "minecraft:light_gray_concrete"
+      ],
+      [
+       -1076,
+       83,
+       4993,
+       "minecraft:gray_stained_glass"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Cattle pen",
+   "kind": "cowboy",
+   "path": "agriculture/husbandry/cowboy5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1069,
+    70,
+    4947
+   ],
+   "block": "minecolonies:blockhutcowboy",
+   "box": [
+    -1082,
+    68,
+    4928,
+    -1067,
+    79,
+    4951
+   ],
+   "chunk": [
+    -67,
+    309
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "COW",
+   "nr": 47,
+   "phase": 5,
+   "deco": false,
+   "job": "up to 10 cows: milk, beef, leather",
+   "key": "47",
+   "label": "cattle pen",
+   "site": [
+    {
+     "chunk": [
+      -68,
+      308
+     ],
+     "cells": [
+      [
+       -1076,
+       70,
+       4931,
+       "free"
+      ],
+      [
+       -1079,
+       70,
+       4940,
+       "free"
+      ],
+      [
+       -1082,
+       71,
+       4938,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      309
+     ],
+     "cells": [
+      [
+       -1078,
+       70,
+       4945,
+       "free"
+      ],
+      [
+       -1073,
+       70,
+       4948,
+       "free"
+      ],
+      [
+       -1081,
+       71,
+       4946,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      308
+     ],
+     "cells": [
+      [
+       -1070,
+       70,
+       4930,
+       "free"
+      ],
+      [
+       -1069,
+       70,
+       4935,
+       "free"
+      ],
+      [
+       -1070,
+       70,
+       4941,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      309
+     ],
+     "cells": [
+      [
+       -1071,
+       70,
+       4944,
+       "free"
+      ],
+      [
+       -1072,
+       70,
+       4946,
+       "free"
+      ],
+      [
+       -1071,
+       70,
+       4947,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -68,
+      308
+     ],
+     "cells": [
+      [
+       -1076,
+       71,
+       4939,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1077,
+       73,
+       4940,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1074,
+       75,
+       4943,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      309
+     ],
+     "cells": [
+      [
+       -1081,
+       71,
+       4950,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1077,
+       73,
+       4947,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1073,
+       75,
+       4946,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      308
+     ],
+     "cells": [
+      [
+       -1068,
+       71,
+       4940,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1069,
+       73,
+       4939,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1072,
+       75,
+       4940,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      309
+     ],
+     "cells": [
+      [
+       -1071,
+       71,
+       4948,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1072,
+       73,
+       4947,
+       "minecraft:spruce_planks"
+      ],
+      [
+       -1071,
+       75,
+       4948,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Firing range",
+   "kind": "archery",
+   "path": "military/archery5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1072,
+    70,
+    4970
+   ],
+   "block": "minecolonies:blockhutarchery",
+   "box": [
+    -1074,
+    68,
+    4965,
+    -1051,
+    80,
+    4996
+   ],
+   "chunk": [
+    -67,
+    310
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "RANGE",
+   "nr": 46,
+   "phase": 5,
+   "deco": false,
+   "job": "archers train",
+   "key": "46",
+   "label": "firing range",
+   "site": [
+    {
+     "chunk": [
+      -68,
+      310
+     ],
+     "cells": [
+      [
+       -1074,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1073,
+       69,
+       4969,
+       "ground"
+      ],
+      [
+       -1073,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      311
+     ],
+     "cells": [
+      [
+       -1074,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1074,
+       69,
+       4984,
+       "ground"
+      ],
+      [
+       -1073,
+       69,
+       4989,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      310
+     ],
+     "cells": [
+      [
+       -1062,
+       69,
+       4966,
+       "ground"
+      ],
+      [
+       -1062,
+       69,
+       4970,
+       "ground"
+      ],
+      [
+       -1064,
+       69,
+       4974,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      311
+     ],
+     "cells": [
+      [
+       -1069,
+       69,
+       4978,
+       "ground"
+      ],
+      [
+       -1064,
+       69,
+       4983,
+       "ground"
+      ],
+      [
+       -1066,
+       69,
+       4989,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      312
+     ],
+     "cells": [
+      [
+       -1064,
+       69,
+       4992,
+       "ground"
+      ],
+      [
+       -1070,
+       69,
+       4994,
+       "ground"
+      ],
+      [
+       -1071,
+       69,
+       4996,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -68,
+      310
+     ],
+     "cells": [
+      [
+       -1073,
+       70,
+       4974,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1073,
+       72,
+       4973,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1073,
+       73,
+       4972,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -68,
+      311
+     ],
+     "cells": [
+      [
+       -1073,
+       70,
+       4978,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1073,
+       72,
+       4978,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1073,
+       73,
+       4978,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      310
+     ],
+     "cells": [
+      [
+       -1071,
+       72,
+       4968,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1068,
+       74,
+       4968,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1068,
+       75,
+       4968,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      311
+     ],
+     "cells": [
+      [
+       -1066,
+       71,
+       4978,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1068,
+       73,
+       4988,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1068,
+       77,
+       4985,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      312
+     ],
+     "cells": [
+      [
+       -1061,
+       70,
+       4992,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1060,
+       71,
+       4992,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1060,
+       72,
+       4992,
+       "minecraft:spruce_log"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -66,
+      310
+     ],
+     "cells": [
+      [
+       -1056,
+       73,
+       4968,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1054,
+       74,
+       4970,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1053,
+       74,
+       4974,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -66,
+      311
+     ],
+     "cells": [
+      [
+       -1052,
+       71,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1054,
+       73,
+       4976,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1051,
+       77,
+       4989,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -66,
+      312
+     ],
+     "cells": [
+      [
+       -1054,
+       70,
+       4992,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1054,
+       71,
+       4992,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1054,
+       72,
+       4992,
+       "minecraft:spruce_log"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Poultry yard",
+   "kind": "chickenherder",
+   "path": "agriculture/husbandry/chickenherder5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1053,
+    70,
+    4947
+   ],
+   "block": "minecolonies:blockhutchickenherder",
+   "box": [
+    -1066,
+    68,
+    4928,
+    -1051,
+    79,
+    4951
+   ],
+   "chunk": [
+    -66,
+    309
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "HEN",
+   "nr": 48,
+   "phase": 5,
+   "deco": false,
+   "job": "up to 10 chickens: eggs, feathers",
+   "key": "48",
+   "label": "poultry yard",
+   "site": [
+    {
+     "chunk": [
+      -67,
+      308
+     ],
+     "cells": [
+      [
+       -1058,
+       69,
+       4929,
+       "ground"
+      ],
+      [
+       -1062,
+       69,
+       4933,
+       "ground"
+      ],
+      [
+       -1060,
+       69,
+       4936,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      309
+     ],
+     "cells": [
+      [
+       -1063,
+       69,
+       4946,
+       "ground"
+      ],
+      [
+       -1061,
+       69,
+       4948,
+       "ground"
+      ],
+      [
+       -1066,
+       69,
+       4951,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -67,
+      308
+     ],
+     "cells": [
+      [
+       -1060,
+       70,
+       4933,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1060,
+       72,
+       4939,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1060,
+       73,
+       4931,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      309
+     ],
+     "cells": [
+      [
+       -1066,
+       70,
+       4945,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1058,
+       72,
+       4946,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1066,
+       77,
+       4946,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -66,
+      308
+     ],
+     "cells": [
+      [
+       -1053,
+       70,
+       4930,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1053,
+       72,
+       4931,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1056,
+       74,
+       4939,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -66,
+      309
+     ],
+     "cells": [
+      [
+       -1052,
+       70,
+       4944,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1052,
+       72,
+       4944,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1055,
+       74,
+       4946,
+       "minecraft:green_concrete"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Courier 4",
+   "kind": "deliveryman",
+   "path": "craftsmanship/storage/deliveryman5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1065,
+    70,
+    5006
+   ],
+   "block": "minecolonies:blockhutdeliveryman",
+   "box": [
+    -1073,
+    68,
+    4999,
+    -1058,
+    80,
+    5014
+   ],
+   "chunk": [
+    -67,
+    312
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "C4",
+   "nr": 49,
+   "phase": 5,
+   "deco": false,
+   "job": "courier 4, for the camp",
+   "key": "49",
+   "label": "courier 4",
+   "site": [
+    {
+     "chunk": [
+      -67,
+      312
+     ],
+     "cells": [
+      [
+       -1071,
+       69,
+       5000,
+       "ground"
+      ],
+      [
+       -1070,
+       69,
+       5003,
+       "ground"
+      ],
+      [
+       -1071,
+       69,
+       5006,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -67,
+      312
+     ],
+     "cells": [
+      [
+       -1064,
+       71,
+       5004,
+       "minecraft:green_terracotta"
+      ],
+      [
+       -1064,
+       73,
+       5007,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1069,
+       75,
+       5007,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -67,
+      313
+     ],
+     "cells": [
+      [
+       -1067,
+       71,
+       5008,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1063,
+       73,
+       5012,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1059,
+       76,
+       5011,
+       "minecraft:green_terracotta"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Pilots' quarters",
+   "kind": "residencealt",
+   "path": "fundamentals/residencealt5",
+   "level": 5,
+   "turn": "R180",
+   "r": 2,
+   "hut": [
+    -1138,
+    70,
+    4733
+   ],
+   "block": "minecolonies:blockhutcitizen",
+   "box": [
+    -1149,
+    68,
+    4722,
+    -1134,
+    80,
+    4737
+   ],
+   "chunk": [
+    -72,
+    295
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 69,
+   "id": "Q8",
+   "nr": 51,
+   "phase": 5,
+   "deco": false,
+   "job": "5 beds at the airfield road",
+   "key": "51",
+   "label": "pilots' quarters",
+   "site": [
+    {
+     "chunk": [
+      -72,
+      295
+     ],
+     "cells": [
+      [
+       -1140,
+       70,
+       4723,
+       "free"
+      ],
+      [
+       -1138,
+       70,
+       4726,
+       "free"
+      ],
+      [
+       -1138,
+       70,
+       4730,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      295
+     ],
+     "cells": [
+      [
+       -1135,
+       70,
+       4723,
+       "free"
+      ],
+      [
+       -1136,
+       70,
+       4727,
+       "free"
+      ],
+      [
+       -1135,
+       70,
+       4730,
+       "free"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -72,
+      295
+     ],
+     "cells": [
+      [
+       -1146,
+       70,
+       4723,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1138,
+       73,
+       4733,
+       "minecraft:green_concrete"
+      ],
+      [
+       -1141,
+       75,
+       4731,
+       "minecraft:green_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -72,
+      296
+     ],
+     "cells": [
+      [
+       -1144,
+       70,
+       4736,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1144,
+       72,
+       4736,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1143,
+       73,
+       4736,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -71,
+      295
+     ],
+     "cells": [
+      [
+       -1135,
+       70,
+       4730,
+       "minecraft:dark_oak_stairs"
+      ],
+      [
+       -1135,
+       70,
+       4729,
+       "minecraft:dark_oak_slab"
+      ],
+      [
+       -1135,
+       70,
+       4728,
+       "minecraft:dark_oak_stairs"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Memorial",
+   "kind": "mysticalsite",
+   "path": "mystic/mysticalsite5",
+   "level": 5,
+   "turn": "NONE",
+   "r": 0,
+   "hut": [
+    -1273,
+    103,
+    4941
+   ],
+   "block": "minecolonies:blockhutmysticalsite",
+   "box": [
+    -1284,
+    101,
+    4932,
+    -1261,
+    121,
+    4955
+   ],
+   "chunk": [
+    -80,
+    308
+   ],
+   "radius": 2,
+   "parent": null,
+   "floor": 102,
+   "id": "MEMO",
+   "nr": 53,
+   "phase": 6,
+   "deco": false,
+   "job": "a quiet place; people come here in their free time",
+   "key": "53",
+   "label": "memorial",
+   "site": [
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1283,
+       102,
+       4932,
+       "ground"
+      ],
+      [
+       -1284,
+       102,
+       4934,
+       "ground"
+      ],
+      [
+       -1282,
+       102,
+       4943,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1281,
+       102,
+       4945,
+       "ground"
+      ],
+      [
+       -1284,
+       102,
+       4950,
+       "ground"
+      ],
+      [
+       -1284,
+       102,
+       4954,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      308
+     ],
+     "cells": [
+      [
+       -1266,
+       103,
+       4935,
+       "free"
+      ],
+      [
+       -1268,
+       103,
+       4938,
+       "free"
+      ],
+      [
+       -1277,
+       107,
+       4935,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      309
+     ],
+     "cells": [
+      [
+       -1266,
+       102,
+       4945,
+       "ground"
+      ],
+      [
+       -1278,
+       102,
+       4950,
+       "ground"
+      ],
+      [
+       -1276,
+       102,
+       4954,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      308
+     ],
+     "cells": [
+      [
+       -1264,
+       103,
+       4933,
+       "free"
+      ],
+      [
+       -1261,
+       103,
+       4934,
+       "free"
+      ],
+      [
+       -1261,
+       103,
+       4939,
+       "free"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      309
+     ],
+     "cells": [
+      [
+       -1261,
+       102,
+       4945,
+       "ground"
+      ],
+      [
+       -1264,
+       102,
+       4950,
+       "ground"
+      ],
+      [
+       -1264,
+       102,
+       4954,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1282,
+       103,
+       4934,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1282,
+       105,
+       4934,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1282,
+       107,
+       4934,
+       "minecraft:spruce_log"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1281,
+       103,
+       4950,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1283,
+       106,
+       4945,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1283,
+       108,
+       4947,
+       "minecraft:smooth_stone"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      308
+     ],
+     "cells": [
+      [
+       -1275,
+       103,
+       4942,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1273,
+       103,
+       4943,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1271,
+       103,
+       4943,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -80,
+      309
+     ],
+     "cells": [
+      [
+       -1273,
+       103,
+       4955,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1277,
+       107,
+       4954,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1272,
+       114,
+       4944,
+       "minecraft:white_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      308
+     ],
+     "cells": [
+      [
+       -1263,
+       103,
+       4934,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1263,
+       105,
+       4934,
+       "minecraft:spruce_log"
+      ],
+      [
+       -1263,
+       107,
+       4934,
+       "minecraft:spruce_log"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -79,
+      309
+     ],
+     "cells": [
+      [
+       -1263,
+       103,
+       4953,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1262,
+       106,
+       4946,
+       "minecraft:white_concrete"
+      ],
+      [
+       -1262,
+       108,
+       4947,
+       "minecraft:smooth_stone"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  },
+  {
+   "name": "Radar station",
+   "kind": "radar_station",
+   "path": "decorations/base/radar_station",
+   "level": 0,
+   "turn": "R90",
+   "r": 1,
+   "hut": [
+    -1292,
+    101,
+    4937
+   ],
+   "block": "minecolonies:decorationcontroller",
+   "box": [
+    -1306,
+    100,
+    4932,
+    -1291,
+    115,
+    4947
+   ],
+   "chunk": [
+    -81,
+    308
+   ],
+   "radius": -1,
+   "parent": null,
+   "floor": 100,
+   "phase": 6,
+   "nr": 52,
+   "deco": true,
+   "job": "radar dish on the hilltop",
+   "id": "RADAR",
+   "key": "52",
+   "label": "radar station",
+   "site": [
+    {
+     "chunk": [
+      -82,
+      308
+     ],
+     "cells": [
+      [
+       -1302,
+       100,
+       4933,
+       "ground"
+      ],
+      [
+       -1301,
+       100,
+       4940,
+       "ground"
+      ],
+      [
+       -1306,
+       100,
+       4943,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      309
+     ],
+     "cells": [
+      [
+       -1300,
+       100,
+       4944,
+       "ground"
+      ],
+      [
+       -1306,
+       100,
+       4946,
+       "ground"
+      ],
+      [
+       -1302,
+       100,
+       4947,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1293,
+       100,
+       4937,
+       "ground"
+      ],
+      [
+       -1293,
+       100,
+       4940,
+       "ground"
+      ],
+      [
+       -1296,
+       100,
+       4943,
+       "ground"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1293,
+       100,
+       4944,
+       "ground"
+      ],
+      [
+       -1296,
+       100,
+       4946,
+       "ground"
+      ],
+      [
+       -1294,
+       100,
+       4947,
+       "ground"
+      ]
+     ]
+    }
+   ],
+   "whole": [
+    {
+     "chunk": [
+      -82,
+      308
+     ],
+     "cells": [
+      [
+       -1303,
+       101,
+       4938,
+       "minecraft:cyan_terracotta"
+      ],
+      [
+       -1306,
+       103,
+       4942,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1299,
+       108,
+       4943,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -82,
+      309
+     ],
+     "cells": [
+      [
+       -1302,
+       101,
+       4947,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1301,
+       104,
+       4947,
+       "minecraft:polished_deepslate"
+      ],
+      [
+       -1301,
+       112,
+       4946,
+       "minecraft:white_concrete"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      308
+     ],
+     "cells": [
+      [
+       -1291,
+       101,
+       4936,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1295,
+       101,
+       4932,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1296,
+       103,
+       4932,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    },
+    {
+     "chunk": [
+      -81,
+      309
+     ],
+     "cells": [
+      [
+       -1291,
+       101,
+       4946,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1295,
+       101,
+       4947,
+       "minecraft:stone_bricks"
+      ],
+      [
+       -1296,
+       103,
+       4947,
+       "minecraft:polished_deepslate"
+      ]
+     ]
+    }
+   ],
+   "beyond": 0
+  }
+ ]
+}
