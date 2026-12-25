@@ -63,6 +63,8 @@ class Server:
 
     def start(self, need_mb=9000):
         if self.pid(): raise SystemExit('my server is running already')
+        t1 = time.time() + 150
+        while room() < need_mb and time.time() < t1: time.sleep(3)          # a server that has just been stopped gives its memory back a little later (g1r2, 25 Dec)
         free = room()
         if free < need_mb: raise SystemExit('only %d MB of memory available, %d wanted' % (free, need_mb))
         env = {k: v for k, v in os.environ.items() if k not in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS') and not k.endswith('_TOKEN')}

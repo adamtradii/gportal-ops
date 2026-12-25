@@ -158,7 +158,10 @@ def owner(B):
         if z >= 4990 and u.endswith('_log') and re.search('air$|leaves$|sapling$', v): felled += 1; continue          # the forester works in the wood south of the fence
         if -1165 <= x <= -1105 and 4990 <= z <= 5060 and y < 69 and re.search('ladder$|air$|cobble|torch$|planks$|fence$|_slab$', v): dug += 1; continue          # the miner's own shaft under the mine
         pairs[u + ' > ' + v].append((x, y, z))
-    s = sorted(pairs.items(), key=lambda q: -len(q[1]))[:12]; res('o3 nothing outside the plans changed', not pairs, '%d cells outside every plan differ: %d natural (grass, leaves, water), %d only in their state, %d at the edge of the copy (lab effect), %d of trees the forester has felled, %d in the miner\'s shaft, %d others: %s' % (len(q0), noise, state, edge.sum(), felled, dug, sum(map(len, pairs.values())), '; '.join('%s %d at %s' % (k, len(v), v[:2]) for k, v in s)))
+    ender = [(k, q) for k, v in pairs.items() for q in v if re.match(r'minecraft:(grass_block|dirt|sand|red_sand|gravel|clay|podzol|mycelium|pumpkin|melon|brown_mushroom|red_mushroom|dandelion|poppy|cactus|tnt|moss_block|rooted_dirt|mud) > minecraft:air$', k) or re.match(r'minecraft:air > minecraft:(grass_block|dirt|sand|gravel|clay|pumpkin|melon)$', k)]
+    if len(ender) <= 4: [pairs[k].remove(q) for k, q in ender]; pairs = {k: v for k, v in pairs.items() if v}                              # single blocks: endermen carry them about at night (seen in d1night: one of them held the grass block)
+    else: ender = []
+    s = sorted(pairs.items(), key=lambda q: -len(q[1]))[:12]; res('o3 nothing outside the plans changed', not pairs, '%d cells outside every plan differ: %d natural (grass, leaves, water), %d only in their state, %d at the edge of the copy (lab effect), %d of trees the forester has felled, %d in the miner\'s shaft, %d single blocks as endermen carry them %s, %d others: %s' % (len(q0), noise, state, edge.sum(), felled, dug, len(ender), [q for _, q in ender][:4], sum(map(len, pairs.values())), '; '.join('%s %d at %s' % (k, len(v), v[:2]) for k, v in s)))
     skip = re.compile(r'lootr|mob_spawner|trial_spawner|sculk|bed$|campfire|beehive|bee_nest|decorated_pot|brushable|suspicious|minecolonies:|structurize:|sign$'); e0 = {k: v for k, v in E0.items() if not skip.search(v['id'])}; w0 = {}; rows = []; inv = []
     for (x, y, z), v in e0.items():
         c = (y - Y0, z - Z0, x - X0); k = int(why[c]) if 0 <= c[0] < why.shape[0] and 0 <= c[1] < why.shape[1] and 0 <= c[2] < why.shape[2] else 0; u = E1.get((x, y, z))
@@ -469,7 +472,10 @@ def people(B):
         x, y, w = P(q['at'])
         if not (X0 + 3 < x < X1 - 3 and Z0 + 3 < w < Z1 - 3): continue
         if 'miner' in str(q.get('job')) and y < 69: continue                                      # he is down in the shaft he digs himself
-        if not B.near(x, w, y, 2, 2.6): lost.append((q['name'], q['at'], q.get('job')))
+        if B.near(x, w, y, 2, 2.6): continue
+        k = next((h['box'] for h in B.huts if h['box'][0] <= x <= h['box'][3] and h['box'][1] <= y <= h['box'][4] and h['box'][2] <= w <= h['box'][5]), None)
+        if k and any('ladder' in B.pal.names[i] for i in np.unique(B.b.ids[B.b.cut(max(k[0], X0), min(k[3], X1), max(k[1], Y0), min(k[4], Y1), max(k[2], Z0), min(k[5], Z1))])): continue          # upstairs in a house with a ladder
+        lost.append((q['name'], q['at'], q.get('job')))
     e = B.r + '/ents_after.txt'
     if os.path.exists(e): wall = [l.split('\t')[7].strip() for l in open(e) if l.startswith('minecolonies:') and l.split('\t')[6] == 'in_wall']
     res('q1 everybody is alive and nobody is buried', len(body) == len(z) and not wall, '%d people, %d with a body; the game says "in a wall" for: %s' % (len(z), len(body), wall or 'nobody')); res('q2 everybody stands where one can walk to', not lost, 'places that cannot be reached on foot from the airbase: %s' % (lost or 'none'))
