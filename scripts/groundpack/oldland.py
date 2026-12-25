@@ -7,7 +7,7 @@
   load(file)       Old, or World when the environment names a copy: OLD_LAND=<folder>. The generators write the small file anew then, when they are called with --record.
 
 Questions: at(x, y, z) = the block with all its properties, properties in the order of the alphabet | has(x, y, z) = inside the box | isair | ground(x, z) = height of the ground
-(plants, trees, snow, water do not count) | ores = the kinds of ore that the land holds round the place (in `orebox`, or in the box)."""
+(plants, trees, snow, water do not count) | ores = the kinds of ore that the land holds round the place (in `orebox`, or in the box; [] = not asked)."""
 import json, os, re, struct, sys, zlib, gzip
 
 AIRS = ('minecraft:air', 'minecraft:cave_air', 'minecraft:void_air')
@@ -39,7 +39,7 @@ def load_json(path):
 
 class Old(Land):
     def __init__(s, path):
-        s.path, d = path, load_json(path); s.box, s.ores, s.cells = d['box'], d['ores'], {}; S = d['states']
+        s.path, d = path, load_json(path); s.box, s.ores, s.cells = d['box'], d.get('ores', []), {}; S = d['states']
         for y, z, x, *r in d['rows']:
             for k, n in zip(r[::2], r[1::2]):
                 if k >= 0: s.cells.update({(q, y, z): S[k] for q in range(x, x + n)})
@@ -113,6 +113,7 @@ class World(Land):
 
     @property
     def ores(s):
+        if s.orebox == []: return []
         x0, y0, z0, x1, y1, z1 = s.orebox or s.box; out = set()
         for cx in range(x0 >> 4, (x1 >> 4) + 1):
             for cz in range(z0 >> 4, (z1 >> 4) + 1): out |= {bid(q) for y, (pal, data) in s.chunk(cx, cz).items() if y0 >> 4 <= y <= y1 >> 4 for q in pal if bid(q).endswith('_ore')}
@@ -124,7 +125,7 @@ class World(Land):
         rows = [[y, z, min(r), *(v for k, n in runs([r.get(x, -1) for x in range(min(r), max(r) + 1)]) for v in (k, n))] for (y, z), r in sorted(by.items())]; g = {}
         for (x, z), y in s.heights.items(): g.setdefault(z, {})[x] = y
         d = dict(about=about, box=list(s.box), orebox=s.orebox, ores=s.ores, states=S, ground=[[z, min(r), *(r.get(x) for x in range(min(r), max(r) + 1))] for z, r in sorted(g.items())], rows=rows); j = lambda v: json.dumps(v, separators=(',', ':'))
-        with open(path + '.new', 'w') as f: f.write('{%s}\n' % ',\n'.join('%s:%s' % (j(k), '[\n%s]' % ',\n'.join(map(j, v)) if k in ('rows', 'ground') and v else j(v)) for k, v in d.items() if v))
+        with open(path + '.new', 'w') as f: f.write('{%s}\n' % ',\n'.join('%s:%s' % (j(k), '[\n%s]' % ',\n'.join(map(j, v)) if k in ('rows', 'ground') and v else j(v)) for k, v in d.items() if v or k == 'orebox' and v == []))
         os.replace(path + '.new', path); print('%s: %d places, %d heights, %d kinds of blocks, %d bytes' % (path, len(s.asked), len(s.heights), len(S), os.path.getsize(path)))
 
 
