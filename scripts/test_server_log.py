@@ -171,5 +171,15 @@ class Loops(unittest.TestCase):
         self.assertIn('because of: java.lang.NullPointerException: no level', out)
 
 
+class Phases(unittest.TestCase):
+    def test_every_ground_pack_is_shown(self):
+        a = '[24Dec2026 18:11:3%d.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [%s] Done. Self-check passed'
+        names = ('Camp', 'Great Hall', 'Works', 'Garrison', 'Hilltop')
+        out = '\n'.join(L.report('\n'.join([a % (i, n) for i, n in enumerate(names)] + [a % (9, 'Other mod')])))
+        for n in names:
+            self.assertIn('[%s] Done.' % n, out)
+        self.assertNotIn('[Other mod] Done.', out)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)
