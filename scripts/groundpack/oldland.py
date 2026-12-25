@@ -7,7 +7,7 @@
   load(file)       Old, or World when the environment names a copy: OLD_LAND=<folder>. The generators write the small file anew then, when they are called with --record.
 
 Questions: at(x, y, z) = the block with all its properties, properties in the order of the alphabet | has(x, y, z) = inside the box | isair | ground(x, z) = height of the ground
-(plants, trees, snow, water do not count) | ores = the kinds of ore that the land holds round the place."""
+(plants, trees, snow, water do not count) | ores = the kinds of ore that the land holds round the place (in `orebox`, or in the box)."""
 import json, os, re, struct, sys, zlib, gzip
 
 AIRS = ('minecraft:air', 'minecraft:cave_air', 'minecraft:void_air')
@@ -83,8 +83,8 @@ def full(q): v = q.get('Properties') or {}; return q['Name'] + ('[%s]' % ','.joi
 
 
 class World(Land):
-    def __init__(s, folder, box):
-        s.folder = os.path.join(folder, 'region') if os.path.isdir(os.path.join(folder, 'region')) else folder; s.box, s.sec, s.asked, s.heights = tuple(box), {}, {}, {}
+    def __init__(s, folder, box, orebox=None):
+        s.folder = os.path.join(folder, 'region') if os.path.isdir(os.path.join(folder, 'region')) else folder; s.box, s.orebox, s.sec, s.asked, s.heights = tuple(box), orebox, {}, {}, {}
 
     def chunk(s, cx, cz):
         """{height of the section // 16: (its blocks, numbers of 4 bits and more packed in long numbers or None)}"""
@@ -109,7 +109,7 @@ class World(Land):
 
     @property
     def ores(s):
-        x0, y0, z0, x1, y1, z1 = s.box; out = set()
+        x0, y0, z0, x1, y1, z1 = s.orebox or s.box; out = set()
         for cx in range(x0 >> 4, (x1 >> 4) + 1):
             for cz in range(z0 >> 4, (z1 >> 4) + 1): out |= {bid(q) for y, (pal, data) in s.chunk(cx, cz).items() if y0 >> 4 <= y <= y1 >> 4 for q in pal if bid(q).endswith('_ore')}
         return sorted(out)
@@ -119,7 +119,7 @@ class World(Land):
         for (x, y, z), q in s.asked.items(): by.setdefault((y, z), {})[x] = ix[q]
         rows = [[y, z, min(r), *(v for k, n in runs([r.get(x, -1) for x in range(min(r), max(r) + 1)]) for v in (k, n))] for (y, z), r in sorted(by.items())]; g = {}
         for (x, z), y in s.heights.items(): g.setdefault(z, {})[x] = y
-        d = dict(about=about, box=list(s.box), ores=s.ores, states=S, ground=[[z, min(r), *(r.get(x) for x in range(min(r), max(r) + 1))] for z, r in sorted(g.items())], rows=rows); j = lambda v: json.dumps(v, separators=(',', ':'))
+        d = dict(about=about, box=list(s.box), orebox=s.orebox, ores=s.ores, states=S, ground=[[z, min(r), *(r.get(x) for x in range(min(r), max(r) + 1))] for z, r in sorted(g.items())], rows=rows); j = lambda v: json.dumps(v, separators=(',', ':'))
         with open(path + '.new', 'w') as f: f.write('{%s}\n' % ',\n'.join('%s:%s' % (j(k), '[\n%s]' % ',\n'.join(map(j, v)) if k in ('rows', 'ground') and v else j(v)) for k, v in d.items() if v))
         os.replace(path + '.new', path); print('%s: %d places, %d heights, %d kinds of blocks, %d bytes' % (path, len(s.asked), len(s.heights), len(S), os.path.getsize(path)))
 
@@ -134,4 +134,4 @@ def runs(l):
 
 def load(path):
     """the small file, or a copy of the world when the environment names one"""
-    f = os.environ.get('OLD_LAND'); return World(f, json.load(open(path))['box']) if f else Old(path)
+    f = os.environ.get('OLD_LAND'); q = json.load(open(path)) if f else {}; return World(f, q['box'], q.get('orebox')) if f else Old(path)
