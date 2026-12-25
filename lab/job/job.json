@@ -1,27 +1,25 @@
 {
- "name": "rel-g1disk",
+ "name": "lab-full-1",
  "base": {
-  "world": 17811991506,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-28T00:26:19Z",
-  "about": "the REAL land as copied 2026-12-25T00:13:32Z UTC (region copy ['17811965047']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17814123532,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
+  "until": "2026-12-28T01:23:03Z",
+  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
+  "name": "full"
  },
  "commands": [
-  "run rel/farmdrive.py disk"
+  "function terra:start",
+  "function hill:start",
+  "colony start => All [0-9]+ buildings of the base stand",
+  "wait 30",
+  "colony",
+  "restart",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 20,
  "save_world": true,
- "files": [
-  "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
-  "greathall_pack.zip",
-  "hilltop_pack.zip",
-  "works_pack.zip",
-  "colony_base.js"
- ],
- "sent": "2026-12-25 01:38:18"
+ "files": [],
+ "sent": "2026-12-25 02:13:18"
 }
