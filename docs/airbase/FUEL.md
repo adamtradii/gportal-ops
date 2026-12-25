@@ -3,7 +3,7 @@
 **State (2026-12-25): two versions of one data pack.** The first (`fuel_pack.zip` of commit 59db0ef, sha256 `6bcf330b...`) was put on the server while it was off, 2026-12-24 about 11:30 PM Pacific;
 the owner types the commands after the start. The second is the file in this folder of the repository: it does everything the first does and lays the pieces of pipe that take the diesel and the
 gasoline of the new oil station (`oil_pack.zip`) to the towers. **It works on top of the first** (same file name; then type `/function fuel:start` once more: it adds only what is missing) and on
-untouched towers, and before or after the pack of the oil station. Written by `scripts/fuel/fuel_towers.py` (never edit the zip), tests `python3 scripts/test_fuel_towers.py` (25, green), the truck on a
+untouched towers, and before or after the pack of the oil station. Written by `scripts/fuel/fuel_towers.py` (never edit the zip), tests `python3 scripts/test_fuel_towers.py` (26, green), the truck on a
 test server: `scripts/fuel/lab.py` or the lab farm. The pack does nothing until an operator types a command.
 
 ## What the owner wants
@@ -71,15 +71,34 @@ the port keeps the old one for ever (its field `source` is never cleared) and mo
 works) or pumps standing still (that is what the lever does). The numbers of the network objects in the test logs show exactly that. The dock is not the cause; a restart of the server helps too, because the game does not save the stuck network.
 
 ## The way onto the server
-Kit entry `{"kind":"datapack","source":"pack/datapacks/fuel_pack.zip","destination":"world4/datapacks/fuel_pack.zip"}` and a new manifest in the same commit (`docs/airbase/BASE-KIT.md`), server stopped, new G-Portal backup.
-After the start: `fuel:start` (also when the first version was used already), `fuel:dock`, `fuel:look`, then `/save-all flush`. With the oil station: `oil:start` before or after, both orders work.
+Kit entry `{"kind":"datapack","source":"pack/datapacks/fuel_pack.zip","destination":"world4/datapacks/fuel_pack.zip","replace":true}` (the first version is on the server under the same name) and a new manifest in the same commit:
+`python3 scripts/base_kit.py add --replace pack/datapacks/fuel_pack.zip` (`docs/airbase/BASE-KIT.md`), server stopped, new G-Portal backup. The commands were typed or not, tanks full or not, truck docked or not: all of it may stay as it is.
+After the start: `fuel:start` (also when the first version was used already), `fuel:dock` if there is no dock yet, `fuel:look`, then `/save-all flush`. With the oil station: `oil:start` before or after, both orders work; if `oil:start` came first
+it has laid the pieces under the towers itself and `fuel:start` says that they are there. Gasoline rises in the towers at once. **The diesel towers start to rise about 13 minutes later**: the dock's own pipe (110 buckets), its small tank (16) and the tanks of the station fill first. That is right and no fault.
 `GROUND_WAS` and `UNDER_WAS` in the generator are what lay in the ground in the copy of 2026-12-24, 10:12 PM: if somebody has dug there since, the commands say where and change nothing; then take a new copy and compare.
 
 ## For a pipe of the owner's own
 - Connect gasoline as well as diesel: Create Diesel Generators stops when ONE product has no room. Leave some diesel for the refinery's own engines (192 buckets was enough).
 - Mekanism pipes need no pump: the end at the source is set to pull with a Configurator. A basic pipe holds 2 buckets in each block and one pulling end takes 250 mB a tick.
 
-## What was tested (2026-12-24, all mods of the server, copy of the real world of 3:14 PM with the real truck)
+## What was tested on 2026-12-25 (this version; lab farm, all mods of the server, finished base and the land of 2026-12-24, 10:12 PM, with the real truck, colony of 25 living beside it)
+| test | result |
+|---|---|
+| filling, released, docked again with the step: ten times in a row (three of them after driving off and `fuel:park`) | 10 of 10, 26.3 to 27.1 mB a tick; without the step 0 mB every time |
+| the same with a half full truck; after full - released - emptied; with the lever off for only 0.15, 0.5 and 1 second; with the pumps off before docking and on after it | 4 of 4, 1 of 1, 5 of 5, 4 of 4 |
+| clean restart and power cut while docked; dockings after them | goes on by itself; 5 of 5 with the step |
+| empty truck to full in one go with 21 pieces of coal | 864,000 mB after 32,512 ticks = 27.1 minutes, nothing lost, both diesel towers empty |
+| `fuel:look` in eleven states (cold engine, valve shut, lever off, second docking, filling, almost full, full, towers empty, ...) | says the right thing in each |
+| tanks and dock of the first version stand, truck docked and filling, then this version: `fuel:start` | adds the 47 pieces of pipe, tanks keep everything, the truck goes on filling; `fuel:dock_off` + `fuel:undo` bring everything back |
+| pipeline of 200 blocks from the place of the oil station, laid before or after `fuel:start` | 0.7 seconds after the first bucket both towers of a kind get it, evenly; each tower holds only its own liquid; goes on after a restart; the truck fills meanwhile; `fuel:undo_full` leaves the other pack's pipe alone |
+| whole world after start, dock, dock_off, undo (twice), compared block by block with the start | none of our blocks left; only leaves, crops, crystals and doors of the living world differ |
+| clean stop and power cut in the moment of each of the four commands; land saved only in part (worked out for all 64 combinations offline, three of them on a server) | the same line typed again finishes it, or the way back brings everything back |
+| two players type at the same moment (nine pairs of commands), every line typed twice | nothing breaks, no block twice or missing |
+| vehicle, person or animal in the way, asked by the blocks of a vehicle and not by its middle | refused with the reason, nothing changed; a vehicle right beside the bay does not disturb |
+| another vehicle docked; the owner's helicopter of blocks (798) put together by its lever beside the dock and taken apart again | `fuel:look` says it is not the Camelus; the lever takes no block of the dock, and afterwards every block of the helicopter is back |
+| longest tick of any command, on machines of four kinds | 20 to 140 ms (the first version: up to 335 ms for `fuel:start`) |
+
+## What was tested on 2026-12-24 (first version, all mods of the server, copy of the real world of 3:14 PM with the real truck)
 | test | result |
 |---|---|
 | four tanks form, stop at exactly 432 buckets, window and `fuel:look` seen in a real client | works |
