@@ -5,7 +5,6 @@
     python3 scripts/power/power_pack.py <file.zip>             the same, but somewhere else: to look at it or to test it
     python3 scripts/power/power_pack.py --ready <folder>       the zip and what the release test program wants beside it (list of blocks, levers, exact words, sha256)
     OLD_LAND=<folder> python3 scripts/power/power_pack.py <file.zip> --record      a new plan needs new land: reads it in a copy of the world and writes oldland.json anew
-    POWER_NEXT=1 python3 scripts/power/power_pack.py <file.zip>     the repaired version for a later stop: the same station, block for block; only the two cables that the factory shares are treated better (search NEXT)
 
 Same inputs -> the same file, byte for byte. The server script oil_start.js of the kit must go up with it: it hangs the cabins on their ropes. What the pack does, its messages and its tests: docs/airbase/POWER.md.
 Never edit the zip. Tests: python3 scripts/test_power_pack.py
@@ -56,9 +55,8 @@ SHAFTAIR = set().union(*(l['air'] for l in LIFTS))
 right = lambda cmd: cmd.replace('create:controlled_contraption', 'create:stationary_contraption')
 OLD = {c: L.at(*c) for c in CELL}
 JOIN = [((-1274, 67, 4876), 'mekanism:basic_universal_cable'), ((-1273, 68, 4876), 'refinedstorage:cable[waterlogged=false]')]          # the last pieces to the owner's energy cube and storage controller: the factory pack sets the same two. Only when they are not there I set them, and only then my undo takes them away
-# NEXT = the version after 8dbda4b3b5 (docs/airbase/POWER.md, "Known and still open", point 1). Typed again, the two cables count as missing when their places are empty; a better or a coloured cable of the same net there is as good as mine;
-# and the undo leaves them when the factory stands (BEHIND: its next cable on each side). When this version is on the server: make it the only one and take the switch out
-NEXT = os.environ.get('POWER_NEXT') == '1'
+# Typed again, the two cables count as missing when their places are empty (factory:undo takes them away while the station stands); a better or a coloured cable of the same net there is as good as mine (JOINED);
+# and the undo leaves them when the factory stands (BEHIND: its next cable on each side)
 JOINED = [['mekanism:%s_universal_cable' % q for q in ('basic', 'advanced', 'elite', 'ultimate')], ['refinedstorage:cable'] + ['refinedstorage:%s_cable' % q for q in 'white orange magenta light_blue yellow lime pink light_gray cyan purple blue brown green red black'.split()]]
 BEHIND = [((-1275, 67, 4876), 'mekanism:basic_universal_cable'), ((-1273, 68, 4877), 'refinedstorage:cable')]
 
@@ -142,7 +140,7 @@ MOVING = SHAFTAIR | GROW
 INFO = {}; WANT_ = {}
 def build():
     F, T = {}, {}
-    T['block/void'] = tag(VOID); T.update({'block/joined%d' % i: tag(q) for i, q in enumerate(JOINED) if NEXT}); T['block/open'] = tag(OPEN); T['block/free'] = tag(['#power:open'] + SOIL + ORE + WILD + GREEN); T['block/self'] = tag(SELF); T['block/green'] = tag(['#power:open'] + GREEN); T['block/wood'] = tag(['#power:free'] + LOGS)
+    T['block/void'] = tag(VOID); T.update({'block/joined%d' % i: tag(q) for i, q in enumerate(JOINED)}); T['block/open'] = tag(OPEN); T['block/free'] = tag(['#power:open'] + SOIL + ORE + WILD + GREEN); T['block/self'] = tag(SELF); T['block/green'] = tag(['#power:open'] + GREEN); T['block/wood'] = tag(['#power:free'] + LOGS)
     E = oldland.load_json(HERE + '/../groundpack/creatures.json'); T.update({'entity_type/' + k: tag(v) for k, v in E.items()})
     where = 'the machine hall (x -1264 to -1241, z 4783 to 4828), the way behind it and the hilltop (x -1248 to -1236, z 4837 to 4905)' + (' and the lift place in the Great Hall' if any(l['key'] == '_hill' for l in LIFTS) else '')
     # ================================================================ the typed lines
@@ -262,7 +260,7 @@ def build():
         s = CELL[c]
         if CLS[c].endswith('dig'): return 'execute unless block %s #power:void unless block %s #power:self run %s' % (b3(c), b3(c), fn('miss') + at(c))
         return 'execute unless block %s %s run %s' % (b3(c), firm(s), fn('miss') + at(c))
-    CK = parts([ask(c) for c in sorted(CELL, key=lambda c: (c[1], c[2], c[0])) if c not in MOVING] + ['execute unless block %s %s run %s' % (b3(c), '#power:joined%d' % i if NEXT else bid(q), fn('miss') + at(c)) for i, (c, q) in enumerate(JOIN)], 1100)
+    CK = parts([ask(c) for c in sorted(CELL, key=lambda c: (c[1], c[2], c[0])) if c not in MOVING] + ['execute unless block %s #power:joined%d run %s' % (b3(c), i, fn('miss') + at(c)) for i, (c, q) in enumerate(JOIN)], 1100)
     for i, q in enumerate(CK): F['chk_%d' % (i + 1)] = [RUN] + q + [add('looks')]
     F['count'] = [RUN, sc('miss', 0), sc('looks', 0), sc('dat', 0), sc('works', 0), sc('twait', 0)]; F['miss'] = [RUN, add('miss'), '$execute if score miss power matches ..5 run ' + say('This place is not as planned: $(x) $(y) $(z).')]
     WANT = {c: DATA[c] for c in DATA if WHAT[c] in ('crusher', 'gas maker', 'water splitter', 'gas tank', 'breaker', 'gas switch', 'bamboo way', 'battery port store', 'battery port socket')}
@@ -279,7 +277,7 @@ def build():
     F['good'] = [RUN, G('data modify BASE done set value 1b'), say('Done. The power station runs. Self-check passed: all %d places are as planned, the battery answers.' % len(CELL)), say('To look at it: /function power:look. To take it away again: /function power:undo.'), say('Now type /save-all flush and wait for "Saved the game".'), fn('end')]
     # ================================================================ typed again on the finished station: what is missing comes back, what you changed stays
     calm = [c for c in CELL if not CLS[c].endswith('dig') and CLS[c] != 'plant' and c not in MOVING and bid(CELL[c]) not in OPEN]
-    GP = parts(['execute if block %s #power:open run %s' % (b3(c), fn('hole') + at(c)) for c in sorted(calm, key=lambda c: (c[1], c[2], c[0]))] + ['execute if block %s #power:void run %s' % (b3(c), fn('hole') + at(c)) for c, q in JOIN if NEXT], 1300)
+    GP = parts(['execute if block %s #power:open run %s' % (b3(c), fn('hole') + at(c)) for c in sorted(calm, key=lambda c: (c[1], c[2], c[0]))] + ['execute if block %s #power:void run %s' % (b3(c), fn('hole') + at(c)) for c, q in JOIN], 1300)
     for i, q in enumerate(GP): F['gap_%d' % (i + 1)] = [RUN] + q
     F['hole'] = [RUN, add('gap'), '$execute if score gap power matches ..5 if score yes power matches 0 run ' + say('A block of the power station is missing at $(x) $(y) $(z).')]
     by = collections.defaultdict(list)                                       # the record can be saved while a part of the land is not (power cut): twelve places in every chunk that all hold the very block of the old land = this chunk was never saved
@@ -316,7 +314,7 @@ def build():
     def usteps(name, lines):
         for i, q in enumerate(lines): F['%s_%d' % (name, i + 1)] = [RUN, WORK, YES] + q
         return ['%s_%d' % (name, i + 1) for i in range(len(lines))]
-    F['udrive'] = [RUN, WORK, YES] + ['execute if data storage power:base {join%d:1b} if block %s %s %srun setblock %s minecraft:air' % (i, b3(c), bid(q), 'unless block %s %s ' % (b3(BEHIND[i][0]), BEHIND[i][1]) if NEXT else '', b3(c)) for i, (c, q) in enumerate(JOIN)] + ['data remove storage power:base join%d' % i for i in range(len(JOIN))] + ['# things that lie there go out to the street; what is in my hoppers is not dropped'] + ['tp @e[type=minecraft:item,%s] %.1f %.1f %.1f' % ((sel(b),) + DROP) for b in BOXES] + ['execute if block %s minecraft:hopper run data modify block %s Items set value []' % (b3(c), b3(c)) for c in sorted(CELL) if bid(CELL[c]) == M + 'hopper'] + [right(v) for l in LIFTS for v in l['J']['undo']['commands']]; pu.append('udrive')
+    F['udrive'] = [RUN, WORK, YES] + ['execute if data storage power:base {join%d:1b} if block %s %s unless block %s %s run setblock %s minecraft:air' % (i, b3(c), bid(q), b3(BEHIND[i][0]), BEHIND[i][1], b3(c)) for i, (c, q) in enumerate(JOIN)] + ['data remove storage power:base join%d' % i for i in range(len(JOIN))] + ['# things that lie there go out to the street; what is in my hoppers is not dropped'] + ['tp @e[type=minecraft:item,%s] %.1f %.1f %.1f' % ((sel(b),) + DROP) for b in BOXES] + ['execute if block %s minecraft:hopper run data modify block %s Items set value []' % (b3(c), b3(c)) for c in sorted(CELL) if bid(CELL[c]) == M + 'hopper'] + [right(v) for l in LIFTS for v in l['J']['undo']['commands']]; pu.append('udrive')
     # what stands on or hangs on something goes first, then machines, then everything else turns straight into what was there. A place whose old block was a plant, a leaf or a log comes last, from below
     soft = lambda c: bid(OLD[c]) in GREEN or bid(OLD[c]) in LOGS; rank = {'small': 0, 'lift_small': 0, 'liquid': 0, 'lift_liquid': 0, 'plant': 0, 'bound': 1, 'machine': 1, 'lift_machine': 1}
     to = lambda c: AIR if soft(c) else OLD[c]
@@ -381,7 +379,7 @@ WORDS = {'start': '/function power:start', 'finished': r'\[Power\] Done\. The po
              'The lift from the machine hall to the turbines makes its first ride past both stops, all by itself. This takes about half a minute.', 'The lift from the Great Hall to the hilltop makes its first ride past both stops, all by itself. This takes about half a minute.',
              'Done. The power station runs. Self-check passed: all %d places are as planned, the battery answers.' % len(CELL), 'To look at it: /function power:look. To take it away again: /function power:undo.', 'Now type /save-all flush and wait for "Saved the game".'],
          'typed again when all is there': ['The power station is built. I look at every block once more; this takes some seconds.', 'All is there. Nothing to do.'],
-         **({'typed again after /function factory:undo (the two cables that join the station to the storage were the factory\'s and went with it)': ['The power station is built. I look at every block once more; this takes some seconds.'] + ['A block of the power station is missing at %d %d %d.' % c for c, q in JOIN] + ['Blocks of the power station that are missing: 2. I put them back now. Everything else stays as it is, also what you have changed.', 'Done. The power station is whole again.']} if NEXT else {}),
+         'typed again after /function factory:undo (the two cables that join the station to the storage were the factory\'s and went with it)': ['The power station is built. I look at every block once more; this takes some seconds.'] + ['A block of the power station is missing at %d %d %d.' % c for c, q in JOIN] + ['Blocks of the power station that are missing: 2. I put them back now. Everything else stays as it is, also what you have changed.', 'Done. The power station is whole again.'],
          'typed again after a stop or a power cut': ['Started (pack @VERSION@). I load the land and look at it first; nothing is changed until I have seen everything.', 'I go on with the work that was cut off.   (or: I find work of mine from before, but no record of it (was there a power cut?). I go on with it.)', 'then as above from the lifts on'],
          'the undo': ['This takes the whole power station away and puts back what was there before. Blocks and machines that you added stay where they are.', 'The energy in the battery, the bamboo, the gas and the by-product are lost. Are you sure? Then type /function power:undo again within a minute.', 'Taking the power station away (pack @VERSION@). Please stay out of it until I say Done.', 'Done. The power station is gone. Hall and hill are as they were before, block for block.', 'Now type /save-all flush and wait for "Saved the game".']}
 def make():

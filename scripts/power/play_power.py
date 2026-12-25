@@ -2,6 +2,7 @@
 """Plays the power station's pack offline, in the small model of the game (scripts/groundpack), on the old land that the pack has on record: 2 to 3 minutes for everything, no server.
 
     python3 scripts/power/play_power.py [file.zip] [part ...]        without a zip the pack is written fresh; parts: build changed before inside stop powercut lifts typed factory
+    OLDER=<older power_pack.zip> python3 scripts/power/play_power.py older        the station of an older pack stands, then the new pack comes (an older one: git show <commit>:pack/datapacks/power_pack.zip > <file>)
 
 Liquids do not flow and machines do not run here: that is what the lab farm is for (docs/airbase/POWER.md, "How to change it"). scripts/test_power_pack.py plays a part of this at every test."""
 import os, pathlib, random, re, sys, tempfile
@@ -48,13 +49,13 @@ class Server(mcf.Server):
 def left(s): return play.left(s, ['power_look'])
 def wrong(s): return [(c, s.v.at(*c)) for c, q in B.CELL.items() if c not in B.MOVING and B.bid(s.v.at(*c)) != B.bid(q)] + ([] if len(s.cabins()) == len(B.LIFTS) else ['cabins: %d' % len(s.cabins())])
 def back(s, want=None): d = diff(s.v, want or LAND); return not d and not left(s), (len(d), [(c, s.v.at(*c), (want or LAND).at(*c)) for c in sorted(d)[:4]], str(left(s))[:200])
-
-
-
 def joined(s): return all(B.bid(s.v.at(*c)) == B.bid(q) for c, q in B.JOIN)
-def cables_again(s):
-    """the factory is taken away while the station stands, and takes the two shared cables with it. Does the start line, typed again, set them again?"""
-    typed(s, START); [s.v.put(c, LAND.at(*c)) for c, q in B.JOIN]; s.log.clear(); typed(s, START); return joined(s)
+
+
+def factory(s, stands):
+    """the finished factory is laid as blocks, or the old land comes back in its places. The two shared cables come and go with it, as in the real packs"""
+    import factory_pack as F
+    [s.v.put(c, q if stands else LAND.at(*c)) for c, q in list(F.CELL.items()) + B.JOIN if s.v.inside(*c)]
 
 
 def main(z, parts=(), quiet=False):
@@ -109,12 +110,24 @@ def main(z, parts=(), quiet=False):
     if part('typed'):                                                          # inner functions typed by hand; the tour
         s = server(); s.obj |= {'power', 'power_fl'}; [s.type('/function ' + f, s.players()[0]) for f in s.p.fn if f.split(':')[1] not in ('start', 'undo', 'look', 'stop')]; s.settle(3000); L('inner functions typed by hand: nothing happens', not diff(s.v, LAND) and not says(s) and not s.forced, says(s)[:3])
         typed(s, '/function power:look'); L('look without a station', said(s, 'no finished power station'), says(s)); s = server(); typed(s, START); p = s.players()[0]; seen = [typed(s, '/function power:look') or (p.x, p.y, p.z) for _ in range(9)]; L('the tour: 8 places, then the first again', len(set(seen)) == 8 and seen[8] == seen[0], seen)
-    if part('factory'):                                                        # the underground factory stands already: its two last cables are the same as ours
+    if part('factory'):                                                        # the underground factory comes and goes while the station stands; both packs set the same two cables
         import factory_pack as F
-        both = set(F.CELL) & PLACES - {c for c, q in B.JOIN}; L('no place is used by both packs', not both, sorted(both)[:5]); s = server(); [s.v.put(c, q) for c, q in list(F.CELL.items()) + B.JOIN if s.v.inside(*c)]
-        b = s.v.copy(); typed(s, START); d = diff(s.v, b); L('Done, only planned places changed', said(s, FINE) and not d - PLACES - set(B.LOOSE) - set(B.GRASS), (says(s)[-2:], sorted(d - PLACES)[:5])); undo(s); L('undo: the land with the factory is back, its two cables stay', *back(s, b))
-        a = cables_again(s); L('factory taken away, start typed again: %s' % ('the two cables are back' if a else 'the two cables are NOT set again (known: docs/airbase/POWER.md, "Known and still open")'), a or said(s, 'All is there'), says(s)[-1:])
-        if not a: undo(s); typed(s, START); L('   undo, then start: the station feeds the storage again', joined(s) and said(s, FINE), says(s)[-2:])
+        both = set(F.CELL) & PLACES - {c for c, q in B.JOIN}; L('no place is used by both packs', not both, sorted(both)[:5]); s = server(); factory(s, True); withf = s.v.copy(); mine = {c for c, q in B.JOIN} | {B.JSIGN}
+        for order in ('FPfPp FPfPFPp FPfPFpf FPfPFfp PFPp PFpf PFfPp FPfp FPp FPpf' if not quiet else 'FPfPFPp PFfPp').split():          # F f = the factory and its undo, P p = the station and its undo
+            s, stands, built, bad = server(), False, False, []
+            for k in order:
+                b, was = s.v.copy(), joined(s); s.log.clear()
+                if k in 'Ff': stands = k == 'F'; factory(s, stands)
+                elif k == 'p': undo(s); built = False
+                else:
+                    typed(s, START); d = diff(s.v, b); want, may = (FINE, PLACES | mine | set(B.LOOSE) | set(B.GRASS)) if not built else ('Nothing to do', set()) if was else ('whole again', mine); built = True
+                    if not said(s, want) or not joined(s) or d - may: bad.append((want, says(s)[-2:], sorted(d - may)[:3]))
+            ok, why = back(s, withf if stands else None); L('%-8s every start line says and does the right thing, the two cables are there after it; at the end the land %s' % (order, 'with the factory, its two cables stay' if stands else 'as at the beginning'), ok and not bad, (bad, why) if bad or not ok else '')
+        s = server(); factory(s, True); better = [(B.JOIN[0][0], 'mekanism:ultimate_universal_cable'), (B.JOIN[1][0], 'refinedstorage:red_cable')]; [s.v.put(c, q) for c, q in better]; typed(s, START); a = said(s, FINE); s.log.clear(); typed(s, START); a = a and said(s, 'Nothing to do'); undo(s)
+        L('a better and a coloured cable of a player there: right too, and they stay', a and all(s.v.at(*c) == q for c, q in better), says(s)[-2:])
+    if parts and 'older' in parts:                                             # the pack is exchanged while the station of an older version stands
+        s = Server(os.environ['OLDER']); player(s, -1270.5, 69, 4800.5); typed(s, START); a = said(s, FINE); s.p = play.pack(z); b = s.v.copy(); s.log.clear(); typed(s, START); d = diff(s.v, b); L('the station of the older pack, then this one: nothing to do, not one block changes', a and said(s, 'Nothing to do') and not d, (says(s)[-2:], sorted(d)[:5]))
+        undo(s); L('   undo with this one: the land is back', *back(s))
     if not quiet: print('\n' + ('ALL GOOD' if not L.bad else '%d BAD' % L.bad))
     return L.bad
 
