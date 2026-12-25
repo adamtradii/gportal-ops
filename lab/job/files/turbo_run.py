@@ -1,5 +1,5 @@
 """turbo_run.py <part> [<part> ...]: driver of the lab farm for the turbolift (test only; `farm` = the farm's program).
-parts: build twice check oil rides:<list|all|some> two busy leave cut pets seat colony guest creative carry broken things cost undo unundone installcut undocut look"""
+parts: build twice check door oil rides:<list|all|some> two busy leave cut pets seat colony guest creative carry broken things cost undo undone installcut undocut look"""
 import json, math, os, random, re, time
 HERE = os.path.dirname(os.path.abspath(__file__)); S = farm.srv; ok = farm.check
 L = json.load(open(HERE + '/turbo.json')); PAL = L['palette']; ST = {s['n']: s for s in L['stations']}; SKIP = {10}; TOUCHED = {}
@@ -58,6 +58,21 @@ def p_build():
     stand('built: every block of the 8 cabins is as planned', [n for n in ST if n not in SKIP], 4); s = state(); ok('  all 8 are switched on, the oil station waits', all(s['st'][str(n)].get('ok') == 1 for n in ST if n not in SKIP) and not s['st']['10'].get('ok'), json.dumps(s)[:900]); forced()
 def p_twice():
     m = S.size(); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); stand('typed a second time: nothing changes', [n for n in ST if n not in SKIP], 4); farm.type('function turbolift:check', r'\[Turbolift\] (Self-check|\d+ of)', r'\[Turbolift\] (PROBLEM|STOPPED)', 100)
+CW = {'n': (1, 0), 'e': (0, 1), 's': (-1, 0), 'w': (0, -1)}
+def p_door():
+    """the door itself: nine parts as the mod places them, all of them free when it is open and solid when it is shut, a click on each of them does no harm, a broken part takes the door with it and nothing else"""
+    p = js('placed -1180 200 4862'); print('     ', json.dumps(p)[:400])
+    for f in 'nesw':
+        n = [q for q in ST if ST[q]['face'] == f and q not in SKIP]; want = sorted(map(tuple, p[dict(n='north', e='east', s='south', w='west')[f]]))
+        for k in n: d = ST[k]['door']; mine = sorted((c[0] - d[0][0], c[1] - d[0][1], c[2] - d[0][2], next(PAL[v[4]] for v in ST[k]['cells'] if v[:3] == c).split('part=')[1].split(',')[0]) for c in d); ok('the nine parts of the door stand as the mod itself places them: ' + name(k), mine == want and len(mine) == 9, '%s, the mod %s' % (mine, want))
+    for n in [q for q in ST if q not in SKIP]:
+        away(); calm(); a = json.loads(tt('solid %d' % n).split(' ', 1)[1]); cmd('tt place Tester %d 0 -5' % n, .1); until(lambda: isopen(n), 6); b = json.loads(tt('solid %d' % n).split(' ', 1)[1]); ok('door %s: shut = all nine parts stop a body, open = none of them' % name(n), sum(a) == 9 and sum(b) == 0, 'shut %s open %s' % (a, b))
+    m = S.size(); o = []; away(); calm(); cmd('tt place Tester 6 0 -5', .1); until(lambda: isopen(6), 6); time.sleep(.3)
+    for k in range(9): o.append(tt('part Tester 6 %d' % k)); time.sleep(.5); o[-1] += ' then ' + state(6)['st']['6']['door']
+    bad = [l for l in S.text(m).split('\n') if re.search(r'Cannot get property|IllegalArgument|Failed to handle packet|suppressing error|TT FAILED|KICK of', l)]; ok('a click on each of the nine parts: no error, the door is open again half a second later', not bad and all(q.endswith('then OOOOOOOOO') for q in o), '%s | %s' % (o[:3], bad[:2]))
+    q = {tuple(c[:3]) for c in ST[6]['cells']}; x0, y0, z0 = (min(c[i] for c in q) - 2 for i in range(3)); x1, y1, z1 = (max(c[i] for c in q) + 2 for i in range(3)); box = [(x, y, z) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) for z in range(z0, z1 + 1)]
+    for k in (0, 1, 8): a = cells(box); r = tt('part Tester 6 %d break' % k); time.sleep(.6); b = cells(box); diff = sorted(c for c in box if not same(a[c], b[c])); ok('he breaks part %d: the whole door goes, and nothing else' % k, diff == sorted(map(tuple, ST[6]['door'])), '%s; changed %s' % (r, diff)); cmd('kill @e[type=item,x=%d,y=%d,z=%d,distance=..12]' % tuple(ST[6]['at'])); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); away(); calm(); cmd('tt place Tester 6 0 -5', .1); until(lambda: isopen(6), 6)
+    stand('start put the door back', [6], 4); away(); calm()
 def p_oil():
     """the oil station is not on this land: its pump is set by hand, then the tenth cabin has to come"""
     q = (-1106, 75, 4724); cmd('forceload add -1106 4724', 2); a = cells([q])[q]; cmd('setblock -1106 75 4724 createdieselgenerators:pumpjack_bearing[facing=south]', 1); cmd('forceload remove -1106 4724', 1); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200)
@@ -99,8 +114,8 @@ def p_two():
     ok('two groups want the same place: the second waits until the cabin there is empty, then it comes too', bool(a and b) and rode(a[0]) and rode(b[0]) and b[0]['t'] > a[0]['t'] + 60 and x and x['n'] == 9, 'Friend waited at %s; %s | %s' % (x, a[:1], b[:1])); r = js('report'); ok('  nobody was in a block, fell or was hurt', r.get('alarms') == 0, r)
 def p_busy():
     friend(); cmd('tt rec Tester Friend'); tt('zero'); away('Friend'); cmd('tt place Friend 8 0.4 0.6', 2.5); m = S.size(); print('     ', go('Tester', 2, 8)); time.sleep(4); a = jumps(m, 'Tester', 8); s = where('Tester')['station']; told = bars(m); m2 = S.size()
-    ok('somebody stands in the cabin there: the ride waits, doors open, both are told', not a and s and s['n'] == 2 and isopen(2) and isopen(8), 'he stands at %s; %s' % (s, told[-4:])); tt('walk Friend 8 0 -4.4'); S.wait(r'TT jump Tester', 10, m2); a = jumps(m2, 'Tester'); ok('  he steps out: the ride begins', bool(a) and rode(a[0]), a[:1]); time.sleep(4.6)
-    away(); away('Friend'); calm(); cmd('tt place Friend 8 0.4 0.6', 2.5); m = S.size(); go('Tester', 2, 8); l = S.wait(r'TT jump Tester', 40, m); time.sleep(.5); f = where('Friend'); a, b = jumps(m, 'Tester'), jumps(m, 'Friend'); time.sleep(4.6)
+    ok('somebody stands in the cabin there: the ride waits, doors open, both are told', not a and s and s['n'] == 2 and isopen(2) and isopen(8) and any('Tester: Somebody is in the cabin there' in v for v in told) and any('Friend: Somebody wants to come here' in v for v in told), 'he stands at %s; %s' % (s, told[-4:])); tt('walk Friend 8 0 -4.4'); S.wait(r'TT jump Tester', 10, m2); a = jumps(m2, 'Tester'); ok('  he steps out: the ride begins', bool(a) and rode(a[0]), a[:1]); time.sleep(4.6)
+    away(); away('Friend'); calm(); cmd('tt place Friend 8 0.4 0.6', 2.5); m = S.size(); go('Tester', 2, 8); l = S.wait(r'TT jump Tester.*"to":8', 40, m); time.sleep(.5); f = where('Friend'); a, b = jumps(m, 'Tester', 8), jumps(m, 'Friend'); time.sleep(4.6)
     ok('he does not move for 15 seconds: he comes to the front of the door, unhurt, then the ride begins', bool(a) and rode(a[-1]) and f['station'] and f['station']['n'] == 8 and f['station']['l'][2] < -3 and f['hp'] == 20, 'Friend %s; %s; %s' % (f, a[-1:], bars(m)[-5:])); r = js('report'); ok('  nobody was in a block, fell or was hurt', r.get('alarms') == 0, r)
 def getsout(who, n, text, sec=6):
     """who is in the closed cabin n: the door opens and he walks out"""
@@ -112,9 +127,9 @@ def p_leave():
         go('Friend', 1, 7); time.sleep(wait); s = state(1, 7); w = where('Friend'); leave('Friend'); t = calm(20); s2 = state(); ok('a player leaves the game during the ride, %s: everything goes to sleep' % text, not s2.get('run') and not s2.get('watch') and all('l' not in s2['st'][q]['door'] for q in ('1', '7')) and not any(s2['st'][q].get(k) for q in ('1', '7') for k in 'dra'), 'he was at %s; doors then %s; after %s s %s' % (w.get('station'), {q: v['door'] for q, v in s['st'].items()}, t, json.dumps({q: s2['st'][q] for q in ('1', '7')}))); forced('  and no land stays loaded')
         friend(); w = where('Friend')['station']; getsout('Friend', int(w['n']) if w else 1, '  he comes back into the closed cabin: the door opens, he walks out'); away('Friend'); calm()
     # one of two leaves
-    cmd('tt place Friend 1 -0.8 -0.5', .2); m = S.size(); go('Tester', 1, 6, .7, .6); time.sleep(1.5); leave('Friend'); S.wait(r'TT jump Tester', 12, m); time.sleep(4.6); a = jumps(m, 'Tester'); ok('one of two leaves: the other one arrives', bool(a) and rode(a[-1]) and isopen(6), a[-1:]); friend(); getsout('Friend', 1, '  and he comes back in the first cabin and walks out'); away('Friend'); away(); calm()
+    cmd('tt place Friend 1 -0.8 -0.5', .2); m = S.size(); go('Tester', 1, 6, .7, .6); time.sleep(1.5); leave('Friend'); S.wait(r'TT jump Tester.*"to":6', 12, m); time.sleep(4.6); a = jumps(m, 'Tester', 6); ok('one of two leaves: the other one arrives', bool(a) and rode(a[-1]) and isopen(6), a[-1:]); friend(); getsout('Friend', 1, '  and he comes back in the first cabin and walks out'); away('Friend'); away(); calm()
     # he comes back into a cabin that others are riding to
-    go('Friend', 7, 1); time.sleep(1.2); leave('Friend'); calm(15); m = S.size(); go('Tester', 2, 7); time.sleep(1.4); friend(); w = where('Friend'); l = S.wait(r'TT jump Tester', 25, m); time.sleep(4.6); a = jumps(m, 'Tester'); f = where('Friend')
+    go('Friend', 7, 1); time.sleep(1.2); leave('Friend'); calm(15); m = S.size(); go('Tester', 2, 7); time.sleep(1.4); friend(); w = where('Friend'); l = S.wait(r'TT jump Tester.*"to":7', 30, m); time.sleep(4.6); a = jumps(m, 'Tester', 7); f = where('Friend')
     ok('somebody comes back into the game in the very cabin others are riding to: he gets out first', bool(a) and rode(a[-1]) and f['hp'] == 20 and f['station'] and f['station']['l'][2] < -2.6, 'he woke up at %s; now %s; %s; %s' % (w.get('station'), f.get('station'), a[-1:], bars(m)[-5:])); r = js('report'); ok('  nobody was in a block, fell or was hurt', r.get('alarms') == 0, r)
 def p_cut(which='all'):
     """the server stops or loses its power in the middle of a ride"""
@@ -185,7 +200,7 @@ def p_undocut():
 def p_things():
     """something stands in a place: that cabin is not built, the others are"""
     a = cell(9, 1, 1); b = inside(7, 0, 0); cmd('setblock %d %d %d minecraft:oak_planks' % tuple(a), .3); cmd('summon minecraft:boat %.2f %.2f %.2f {Tags:["tt_boat"]}' % tuple(b), .5); m = S.size(); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); t = say_(m); stand('6 cabins stand', [n for n in ST if n not in SKIP | {7, 9}], 4)
-    q = {tuple(c[:3]): PAL[c[3]] for n in (7, 9) for c in ST[n]['cells']}; h = cells(sorted(q)); diff = [c for c in q if not same(q[c], h[c])]; ok('the two places with something in them are not touched, and he is told', len(diff) == 1 and any('South gate: something' in v for v in t) and any('Hangars: in the place' in v for v in t), '%s | %s' % (diff, t)); cmd('setblock %d %d %d minecraft:air' % tuple(a), .3); cmd('kill @e[tag=tt_boat]', .3); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); stand('typed again after both are gone: all 8 stand', [n for n in ST if n not in SKIP], 4)
+    q = {tuple(c[:3]): PAL[c[3]] for n in (7, 9) for c in ST[n]['cells']}; h = cells(sorted(q)); diff = [c for c in q if not same(q[c], h[c])]; ok('the two places with something in them are not touched, and he is told', len(diff) == 1 and any('South gate: something' in v for v in t) and any('Hangars: this is in the place' in v for v in t), '%s | %s' % (diff, t)); cmd('setblock %d %d %d minecraft:air' % tuple(a), .3); cmd('kill @e[tag=tt_boat]', .3); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); stand('typed again after both are gone: all 8 stand', [n for n in ST if n not in SKIP], 4)
 def p_look(): print('     ', json.dumps(state()), flush=True)
 def p_rec(): cmd('tt rec Tester Friend')
 for a in args:
