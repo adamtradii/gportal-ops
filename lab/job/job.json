@@ -1,5 +1,5 @@
 {
- "name": "lag-try-1",
+ "name": "floor-4",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,17 +8,16 @@
   "name": "real"
  },
  "commands": [
-  "run lagdrive.py main SHBTF 14"
+  "run floortest.py back remove restart dig crash dig crashdone"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
- "save_world": false,
+ "minutes": 40,
+ "save_world": true,
  "files": [
-  "lagticks.js",
-  "lagdrive.py",
-  "laglib.py",
-  "sparkread.py"
+  "airfield_floor.zip",
+  "floortest.py",
+  "floor_cells.json"
  ],
- "sent": "2026-12-25 03:34:04"
+ "sent": "2026-12-25 03:37:01"
 }
