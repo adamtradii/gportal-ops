@@ -52,7 +52,8 @@ For everything that needs the other 330 mods (Create, Refined Storage, vehicles)
 
 - The server pack is the file of this repository's release `cus2-serverpack` (827 MB); its checksum stands in `scripts/build_cus2.py`.
 - The two storage add-ons are not in it: put both jars of `docs/minecolonies/ADDONS.md` into `srv/mods` when the test is about them, the real server has them.
-- A data pack goes into `srv/world/datapacks`; `reload` takes 50 seconds with all mods. A copy of the real world: put `level.dat` and `region/` into `srv/world` before the start.
+- A data pack goes into `srv/world/datapacks`; `reload` takes 50 seconds with all mods. A copy of the real world: move the flat `srv/world` away, make a new one and
+  put `level.dat` and `region/` of the copy into it, before the start.
 - The server loads the land around the place where the test player JOINED (`lab town player <name> x y z`), a later `tp` does not move it. Other land: `forceload add`.
 - What only a start with all mods shows: `docs/minecolonies/LAB.md`.
 

@@ -112,9 +112,10 @@ Keys in the seat: W/S drive, A/D steer, SPACE whistle, R filling port, F outlet 
 
 ## A test server for this
 1. A lab with all mods of the server: `scripts/minecolonies/lab/README.md`, "The complete server pack".
-2. The world: a copy of the regions `-3.9 -3.8 -2.9 -2.8` (workflow "Copy world regions", everything else at its default, never `sable=true`). `level.dat` and `region/` go into `<lab>/srv/world`.
+2. The world: a copy of the regions `-3.9 -3.8 -2.9 -2.8` (workflow "Copy world regions", everything else at its default, never `sable=true`: it hung for 9 minutes and blocked the queue).
+   Move the lab's own flat world away (`mv <lab>/srv/world <lab>/srv/world_flat`), make a new folder `<lab>/srv/world`, put `level.dat` and `region/` into it.
 3. The vehicles, the Camelus among them: unpack `vehicles-2026-12-24-1514.tar.xz` from the private repository (folder as in "Open" 1) into `<lab>/srv/world`, it holds the folder `sublevels`.
    That is the truck as it stood on 2026-12-24, 3:14 PM Pacific. Start the lab.
 4. `python3 scripts/fuel/lab.py <lab> pack`, then `build`, then for example `again pumps` (docks a second time, shows the trap and the cure) or `show`. The file explains the rest.
 
-Tried from an empty folder world on 2026-12-24 in exactly this order. Pictures from the real game: `scripts/minecolonies/lab/README.md`, "The game itself".
+Tried from an empty folder on 2026-12-24 in exactly this order: 1 minute for the lab, 133 seconds for the first start, 1 minute for `pack`, 20 seconds for `build`. Pictures from the real game: `scripts/minecolonies/lab/README.md`, "The game itself".
