@@ -8,7 +8,7 @@ PAL = mcf.Pal(); bid = mcf.base
 
 
 @functools.lru_cache(None)
-def pack(path): p = mcf.Pack(path); assert not p.broken, 'the game would not load: %s' % p.broken; return p
+def pack(*paths): p = mcf.Pack(*paths); assert not p.broken, 'the game would not load: %s' % p.broken; return p
 
 
 def land(old, box, ground):

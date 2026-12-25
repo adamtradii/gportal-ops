@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Tests of the turbolift's pack (no server, no network, no copy of the world, about half a minute; needs numpy).   Run: python3 scripts/test_turbolift_pack.py
+"""Tests of the turbolift's pack (no server, no network, no copy of the world, about a minute; needs numpy).   Run: python3 scripts/test_turbolift_pack.py
 
   1. The generator writes exactly the pack that was tested on the lab farm: byte for byte, or, with another version of the compressor, text for text. Whoever changes the turbolift on purpose puts the new numbers
      here, after the tests of docs/airbase/TURBOLIFT.md ("How to change it").
-  2. A part of the offline plays: the typed lines (built, typed again, taken away, things in the way, broken cabins, stopped, power cut) and a few minutes of rides with players who come and go.
+  2. A part of the offline plays: the typed lines (built, typed again, taken away, things in the way, broken cabins, stopped, power cut, the factory that comes and goes under its cabin) and a few minutes of rides with players who come and go.
      Everything: python3 scripts/turbolift/play_turbolift.py and python3 scripts/turbolift/play_rides.py"""
 import json
 import os
@@ -16,10 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, 'turbolift'), os.path.join(HERE, 'groundpack')]
 import frozen  # noqa: E402
 
-FILE = 'b46a447beb31c271b7e5c67fb50aea44c044438a26e97703d91bd9fd6052e58e'             # turbolift_pack.zip, frozen 2026-12-25, 13:46 UTC, "pack f7aec15095" in its messages
-CONTENT = '1f055e7bab44cf616455ae320f7167362f4d47d8fcf89faa111194686400bda4'
-BESIDE = {'turbolift_cells.json': '99e320348bac711b7fbd45e5e760546ce5e44ac93a390f9dc8e5460cbb896cc9', 'words.json': '8ab9f86b74efdc537574d3bd0592fc3736d4ca63f168e240c6186aa65cf15db0'}
-SMALL = 'c090134111f27f66ee565c8efffbdcf33374402585c8b521eddd81d4c8bb4856'            # the content of the pack for a small test server (--lite)
+FILE = 'cefa2bc0791e2faa3b656c3f791aca0fb0e6fa876cc5cf59c52fafc44ed16d09'             # turbolift_pack.zip, frozen 2026-12-25, 15:37 UTC, "pack c55bcdd385" in its messages
+CONTENT = '388483ac0a141c837bcd16cec7db67d6c26da3ae3c88d974b166cfb0b167b5bf'
+BESIDE = {'turbolift_cells.json': '04e0988e9fcfd6b545050bbbf0ddf8b337b5a729b3e5c83ecd1a9de0deda731b', 'words.json': '9eac2c7936eb5690c3968d25cb3cd94d46eca8bf71b1b83132d429ec77815570'}
+SMALL = '962d62f449436062a42c0d8916398e6cd73787689f531a21d59952efe76c1d0d'            # the content of the pack for a small test server (--lite)
 TMP = tempfile.TemporaryDirectory()
 
 
@@ -50,10 +50,21 @@ class Written(unittest.TestCase):
 sys.path[:0] = [%r, %r]
 import oldland
 asked, at = set(), oldland.Old.at
-oldland.Old.at = lambda s, x, y, z: (asked.add((x, y, z)), at(s, x, y, z))[1]
+oldland.Old.at = lambda s, x, y, z: (s.path.endswith('turbolift/oldland.json') and asked.add((x, y, z)), at(s, x, y, z))[1]
 import turbolift_pack as B
 B.make(); [B.touched(s) for s in B.ALL]; print(json.dumps([len(asked ^ set(B.L.cells)), len(B.L.top), len(asked)]))''' % (os.path.join(HERE, 'turbolift'), os.path.join(HERE, 'groundpack'))
         out = json.loads(subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True, check=True).stdout); self.assertEqual(out[:2], [0, 0]); self.assertGreater(out[2], 1500)
+
+    def test_what_is_on_record_is_not_read_again(self):
+        """a new place is recorded out of a copy of today's world, in which the old cabins stand: their land must come from oldland.json all the same"""
+        code = '''import sys, hashlib
+sys.path[:0] = [%r, %r]
+import oldland
+def no(s, *c): raise SystemExit('the copy of the world was asked for %%s' %% (c,))
+oldland.World.read, oldland.World.chunk = no, lambda s, x, z: {}               # (chunks: only the factory asks, for its kinds of ore)
+import turbolift_pack as B
+print(type(B.L).__name__, hashlib.sha256(B.make()[0]).hexdigest() == B.hashlib.sha256(open(sys.argv[1], 'rb').read()).hexdigest())''' % (os.path.join(HERE, 'turbolift'), os.path.join(HERE, 'groundpack'))
+        f = os.path.join(TMP.name, 'fresh.zip'); run('turbolift_pack.py', f); out = subprocess.run([sys.executable, '-B', '-c', code, f], capture_output=True, text=True, env={**os.environ, 'OLD_LAND': TMP.name}); self.assertEqual((out.stdout.split(), out.stderr), (['World', 'True'], ''))
 
 
 class Played(unittest.TestCase):
@@ -72,6 +83,8 @@ class Played(unittest.TestCase):
     def test_things_and_people(self): self.play('way', 'inside')
     def test_broken(self): self.play('broken')
     def test_stopped_and_power_cut(self): self.play('stop', 'powercut')
+    def test_the_factory_comes_and_goes(self): self.play('later', 'orders', 'works')
+    def test_somebody_is_in_the_cabin_when_the_factory_goes(self): self.play('gone', 'gonecut')
 
     def test_rides(self):
         import play_rides

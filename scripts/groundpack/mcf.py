@@ -297,6 +297,13 @@ class Server:
         self.unknown, self.err, self.ncmd, self.tick_cmds, self.tick_cells, self.order = collections.Counter(), collections.Counter(), 0, 0, 0, 0
         self.on_step, self.fnstack, self._mask, self._npal, self._sel = None, [], {}, 0, {}
 
+    def exchange(self, pack): self.p = pack; self._mask, self._npal, self._sel = {}, 0, {}          # another version of the pack, or one more
+
+    def clone(self):
+        """a second server in the same state, with an empty log"""
+        q = copy.copy(self); q.v = self.v.copy(); q.v.be, q.store, q.ents = copy.deepcopy(self.v.be), copy.deepcopy(self.store), copy.deepcopy(self.ents); q.obj, q.scores, q.sched, q.forced, q.veh = set(self.obj), dict(self.scores), list(self.sched), dict(self.forced), list(self.veh)
+        q.unknown, q.err, q.log, q.fnstack, q.on_step, q._mask, q._npal, q._sel = collections.Counter(), collections.Counter(), [], [], None, {}, 0, {}; return q
+
     def out(self, kind, text): self.log.append((self.t, kind, text))
     def here(self): return self.fnstack[-1] if self.fnstack else ''
 
@@ -355,6 +362,7 @@ class Server:
                 elif a == 'distance': t = in_range(math.dist((e.x, e.y, e.z), (X, Y, Z)), u)
                 elif a == 'nbt': t = nbt_match(snbt(u), e.nbt)
                 elif a == 'scores': t = all(sv is not None and in_range(sv, b.strip()) for q in u.strip('{}').split(',') for a_, b in [q.split('=')] for sv in [self.scores.get(('@%d' % e.id, a_.strip()))])
+                elif a == 'predicate': t = False                                 # the packs only ask whether somebody sneaks: nobody does here (the rides have a model of their own, scripts/turbolift/play_rides.py)
                 else: raise PackError('selector option ' + a)
                 if t == neg: break
             else: r.append(e)

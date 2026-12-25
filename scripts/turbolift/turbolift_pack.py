@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes pack/datapacks/turbolift_pack.zip: nine cabins that all look the same; whoever chooses a place on the panel gets out there a few seconds later.
+"""Writes pack/datapacks/turbolift_pack.zip: ten cabins that all look the same; whoever chooses a place on the panel gets out there a few seconds later.
 
     python3 scripts/turbolift/turbolift_pack.py                       writes the zip into the kit's place and prints its sha256 (then: python3 scripts/base_kit.py add --replace pack/datapacks/turbolift_pack.zip)
     python3 scripts/turbolift/turbolift_pack.py <file.zip>            the same, but somewhere else: to look at it or to test it
     python3 scripts/turbolift/turbolift_pack.py --ready <folder>      the zip and what the release test program wants beside it (list of blocks, exact words, sha256)
-    python3 scripts/turbolift/turbolift_pack.py --lite <file.zip>     for a small test server with a few mods only: it does not ask for vehicles and takes every place as built
+    python3 scripts/turbolift/turbolift_pack.py --lite <file.zip>     for a small test server with a few mods only: it does not ask for vehicles and takes every place as built, only the factory it asks for (a little pack can play its part)
     OLD_LAND=<folder> python3 scripts/turbolift/turbolift_pack.py <file.zip> --record      a new place needs new land: reads it in a copy of the world and writes oldland.json anew
 
 Same inputs -> the same file, byte for byte. A pure data pack, no server script. What it does, its messages and its tests: docs/airbase/TURBOLIFT.md. Never edit the zip. Tests: python3 scripts/test_turbolift_pack.py
@@ -12,6 +12,7 @@ Same inputs -> the same file, byte for byte. A pure data pack, no server script.
   stations.py       the list of the places: one more place = one more line there
   cabin.py          the design of the cabin and the nine parts of its door
   oldland.json      the land before the work, as it was in the copy of the world of 2026-12-24, 10:12 PM Pacific: only the places that this program reads. The undo brings it back
+  ../factory/factory_pack.py      the list of the finished factory: the Factory's cabin stands in the wall of its engine room, so there the undo brings back the factory's blocks, or the natural rock when the factory is gone
 
 First half of this file: doors, panel, lights and the ride. Second half: the typed lines start, check, stop, undo. Local frame of a cabin: x right, z depth (door wall z -2, back wall z +2), y = height above the
 cabin's floor; a passenger who looks at the panel has +x on the left.
@@ -20,8 +21,9 @@ The state of station n (scores of the objective turbolift):
   ok 1 = the cabin stands and works | d 0 asleep, 1 awake with shut doors, 2 open | c how long nobody is near | r 0 nothing, 1 the group waits for the other cabin, 2 it rides | to where | w how long it waits | t age of the ride
   a = the station a group comes from (0 = nobody comes) | p 0 not looked at, 1 the other cabin is ready, 3 it cannot be used | j jump now | u age of the arrival | q clock of the lights | g way of the lights | h copy of g | v way of the lights after the jump | e extra ticks after a far jump"""
 import hashlib, io, json, os, re, sys, zipfile
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..')); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'groundpack')]
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..')); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'groundpack'), os.path.join(HERE, '..', 'factory')]
 import cabin as C  # noqa: E402
+import factory_pack  # noqa: E402
 import oldland  # noqa: E402
 import stations as ST  # noqa: E402
 ZIP = os.path.join(ROOT, 'pack', 'datapacks', 'turbolift_pack.zip')
@@ -29,8 +31,11 @@ ZIP = os.path.join(ROOT, 'pack', 'datapacks', 'turbolift_pack.zip')
 LITE = '--lite' in sys.argv
 NS, OB, P = 'turbolift', 'turbolift', '[Turbolift]'
 AIR = 'minecraft:air'; DOOR = 'ad_astra:iron_sliding_door'; STEP = 'ad_astra:marked_iron_pillar'; SIGN = 'minecraft:spruce_wall_sign'; bid = lambda s: s.split('[')[0]
-L = oldland.load(HERE + '/oldland.json')
-def at(x, y, z): s = L.at(x, y, z); return s if not LITE or s.startswith('minecraft:') else 'minecraft:short_grass'
+L = oldland.load(HERE + '/oldland.json'); FACTORY = factory_pack.CELL
+# Lower than UNDER a cabin stands in the finished factory. Its old land = the natural rock of oldland.json (rock) and on top of it what the factory's pack has set there (at)
+UNDER = 60; only = lambda s, y: s if not LITE or s.startswith('minecraft:') else AIR if y < UNDER else 'minecraft:short_grass'          # (a small test server does not know blocks of other mods)
+def rock(x, y, z): return only(L.at(x, y, z), y)
+def at(x, y, z): return only(FACTORY[x, y, z], y) if y < UNDER and (x, y, z) in FACTORY else rock(x, y, z)
 
 
 def f(v):
@@ -43,9 +48,9 @@ def g(v):                                                                    # a
 
 class Station:
     def __init__(s, row):
-        s.n, s.name, s.cx, s.fy, s.cz, s.face, s.col, s.row, s.need = row; s.need = () if LITE else s.need; s.t = C.TURN[s.face]; s.at = (s.cx, s.fy, s.cz)
+        s.n, s.name, s.cx, s.fy, s.cz, s.face, s.col, s.row, s.need = row; s.need = () if LITE and s.n not in ST.GONE else s.need; s.gone, s.work = ST.GONE.get(s.n, (None, None)); s.there = ' ' + s.gone.replace('unless ', 'if ', 1) if s.gone else ''; s.t = C.TURN[s.face]; s.at = (s.cx, s.fy, s.cz)
         s.new = dict(C.place(C.cells(), s.at, s.face)); s.sign = s.cell(0, 4, -3); s.new[s.sign] = '%s[facing=%s,waterlogged=false]' % (SIGN, C.LETTER[s.face])
-        s.old = {c: at(*c) for c in s.new}; s.ctl = s.cell(0, 1, -2)
+        s.old = {c: at(*c) for c in s.new}; s.rock = {c: rock(*c) for c in s.new} if s.gone else None; s.ctl = s.cell(0, 1, -2); s.way = [s.cell(0, y, z) for z in (-3, -4) for y in (1, 2)]
         dr = {c: q for c, q in s.new.items() if bid(q) == DOOR}; assert len(dr) == 9 and all(C.controller(q, c) == s.ctl for c, q in dr.items()), 'the parts of the door do not find their controller: ' + s.name
         s.ring = [c for x in range(-2, 3) for z in range(-2, 3) for c in [s.cell(x, 0, z)] if c not in s.new]          # the ground under the walls: grass turns to earth there
         s.inner = [s.cell(x, y, z) for y in (1, 2) for x in (-1, 0, 1) for z in (-1, 0, 1)]              # where people stand (a lamp under the ceiling does no harm)
@@ -120,7 +125,7 @@ def panel(s):
     o = ['# panel, lights (still without size) and touch fields of ' + s.name] + ['kill @e[type=minecraft:%s,tag=tl_s%d]' % (q, s.n) for q in KINDS]
     o += [text(s, 0, 2.83, 1.46, .8, 'TURBOLIFT', 'aqua', ('tl_head',), True), text(s, 0, 2.61, 1.46, .5, rest(s), 'white', ('tl_sub',)), text(s, 0, 1.055, 1.46, .4, HINT, 'gray', ('tl_hint',))]
     for m in ALL:
-        x, y = COLX[m.col], ROWY[m.row]; q = 'execute %s run ' % iff('ok%d' % m.n, 1)
+        x, y = COLX[m.col], ROWY[m.row]; q = 'execute %s%s run ' % (iff('ok%d' % m.n, 1), m.there)
         o += [q + plate(s, x, y, 1.488, PW, PH, .02, OLIVE, ('tl_plate', 'tl_to%d' % m.n)), q + plate(s, x + PW / 2 - .02, y, 1.484, .035, PH, .024, CY, ('tl_edge',)), q + text(s, x - .01, y - .012, 1.468, .62, m.name, 'white', ('tl_name', 'tl_name%d' % m.n)),
               q + 'summon minecraft:interaction %s {Tags:%s,width:%s,height:%s,response:1b}' % (p3(s.pt(x, y - .135, 1.5 + BTN / 2 - .06)), TAGS(s, 'tl_btn', 'tl_go%d' % m.n), g(BTN), g(.27))]
     return o + [plate(s, x, 1.5, 0, 0, 0, 0, 'minecraft:white_concrete' if k % 2 else CY, ('tl_bar', 'tl_b%d' % k), True) for k in range(4) for x in (-1.492, 1.492)]
@@ -170,6 +175,9 @@ KEYS = ('d', 'c', 'r', 'to', 'w', 't', 'a', 'p', 'j', 'u', 'q', 'g', 'h', 'v', '
 SIT = 'execute as %s run ride @s dismount'
 
 
+def front(s): return fn('front/%d' % s.n) if s.gone else 'tp @s ' + p3(s.out)           # @s comes in front of the door
+
+
 def rides():
     F = FN; K = lambda k, n: '%s%d' % (k, n)
     PRED['sneak'] = {'condition': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'flags': {'is_sneaking': True}}}
@@ -186,10 +194,12 @@ def rides():
         ADV['near/%d' % n] = {'parent': NS + ':root', 'criteria': {'near': {'trigger': 'minecraft:location', 'conditions': {'player': [{'condition': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {
             'location': {'dimension': 'minecraft:overworld', 'position': {k: {'min': round(min(p, q), 3), 'max': round(max(p, q), 3)} for k, p, q in zip('xyz', a, b)}}}}]}}}, 'rewards': {'function': '%s:near/%d' % (NS, n)}}
         F['near/%d' % n] = ['# the player @s is near: ' + s.name, 'advancement revoke @s from turbolift:root', ex('if entity @s[gamemode=spectator]', 'return 0'), ex('unless loaded ' + b3(s.at), 'return 0'), ex(unl(K('ok', n), 1), 'return run ' + fn('off/%d' % n)),
-                            ex('unless block %s %s' % (b3(s.ctl), DOOR), 'return run ' + fn('gone/%d' % n)), ex('if entity @s[%s]' % s.wall, 'unless entity @s[%s]' % s.ins, 'tp @s ' + p3(s.out)), fn('alive'), ex(iff(K('d', n), 0), iff(K('a', n), 0), fn('up/%d' % n))]
+                            ex('unless block %s %s' % (b3(s.ctl), DOOR), 'return run ' + fn('gone/%d' % n)), ex('if entity @s[%s]' % s.wall, 'unless entity @s[%s]' % s.ins, front(s)), fn('alive'), ex(iff(K('d', n), 0), iff(K('a', n), 0), fn('up/%d' % n))]
         F['off/%d' % n] = ['# this cabin is switched off or gone. Nobody stays locked in or in a block: whoever is inside a standing cabin gets an open door, whoever comes back into the game where the ground is filled again comes to the front',
-                           ex('unless entity @s[%s]' % s.wall, 'return 0'), ex('if block %s %s' % (b3(s.ctl), DOOR), 'if entity @s[%s]' % s.ins, 'return run ' + fn('door/%d_open' % n)), 'execute at @s if block ~ ~1.6 ~ #turbolift:free run return 0', 'tp @s ' + p3(s.out)]
+                           ex('unless entity @s[%s]' % s.wall, 'return 0'), ex('if block %s %s' % (b3(s.ctl), DOOR), 'if entity @s[%s]' % s.ins, 'return run ' + fn(('out_of/%d' if s.gone else 'door/%d_open') % n)), 'execute at @s if block ~ ~1.6 ~ #turbolift:free run return 0', front(s)]
+        if s.gone: F['front/%d' % n] = ['# in front of the door; where that place is gone (rock) into the Great Hall'] + [ex('unless block %s #turbolift:free' % b3(c), 'return run tp @s ' + p3(ALL[0].out)) for c in s.way] + ['tp @s ' + p3(s.out)]
         F['up/%d' % n] = [sc(K('d', n), 1), sc(K('c', n), 0), '# a power cut can leave the door of a sleeping cabin open or locked', ex('unless block %s %s[open=false,locked=false]' % (b3(s.ctl), DOOR), fn('door/%d_shut' % n)), fn('begin')]
+        if s.gone: F['out_of/%d' % n] = ['# switched off, and @s is in the cabin: the door opens; is there rock behind it, he is brought out', fn('door/%d_open' % n)] + [ex('unless block %s #turbolift:free' % b3(c), 'return run ' + fn('front/%d' % n)) for c in s.way]
         F['gone/%d' % n] = ['# the door of this cabin is broken: out of order until /function turbolift:start', sc(K('ok', n), 0), sc(K('d', n), 0), fn('dark/%d' % n), 'title @s actionbar ' + js('The turbolift here is out of order.', 'yellow')]
         F['watch/%d' % n] = [sc('any', 1), '# during a ride the ride decides about the doors', ex(iff(K('r', n), 2), 'return 0'), ex(iff(K('a', n), '1..'), 'return 0'),
                              ex('if entity @a[%s,gamemode=!spectator]' % s.near, 'return run ' + fn('here/%d' % n)), ex(iff(K('d', n), 2), add(K('c', n))), ex(iff(K('d', n), 2), iff(K('c', n), '5..'), 'return run ' + fn('shut/%d' % n)),
@@ -209,7 +219,7 @@ def rides():
         F['out/%d_one' % n] = ['execute unless entity @s[type=#turbolift:cart] unless data entity @s Health run return 0', sc('put', 1), '# only where it has room; otherwise it stays in the cabin'] + [ex('unless block %s #turbolift:free' % b3(s.cell(0, y, -4)), 'return 0') for y in (1, 2)] + ['tp @s ' + p3(s.out)]
         # ================================================================ 2. somebody chooses a place: a click on its name (right or left), or a look at it and sneaking (the colony and land claims stop clicks of guests, a look they cannot stop)
         F['look/%d' % n] = ['# @s has just begun to sneak in this cabin: at which name does he look?', sc('m', 0), sc('ray', 0), '# he looked at it before he bent down: from the height of the eyes of somebody who stands', 'execute at @s positioned ~ ~1.62 ~ run ' + fn('ray'), ex(iff('m', '1..'), fn('ask/%d' % n))]
-        F['ask/%d' % n] = ['# the player @s in this cabin chose place number m', ex(iff('m', n), 'return run title @s actionbar ' + js('You are at this place already: ' + s.name, 'aqua')), ex(iff(K('r', n), 2), 'return 0'), ex(iff(K('a', n), '1..'), 'return 0')] + [
+        F['ask/%d' % n] = ['# the player @s in this cabin chose place number m', ex(iff('m', n), 'return run title @s actionbar ' + js('You are at this place already: ' + s.name, 'aqua'))] + [ex(iff('m', m.n), m.gone, 'return run title @s actionbar ' + js('That place is not there any more.', 'yellow')) for m in ALL if m.gone and m is not s] + [ex(iff(K('r', n), 2), 'return 0'), ex(iff(K('a', n), '1..'), 'return 0')] + [
             ex(iff('m', m.n), unl(K('ok', m.n), 1), 'return 0') for m in ALL if m is not s] + [cp(K('to', n), 'm'), sc(K('w', n), 0), sc(K('r', n), 1), fn('style/%d' % n)] + [ex(iff('m', m.n), fn('mark/%d_%d' % (n, m.n))) for m in ALL if m is not s] + [
             sound(s.occ, s, 'block.note_block.bit', 0.7, 1.6), ex(unl('run', 1), 'schedule function turbolift:run 1t replace'), sc('run', 1), now('br')]
         for m in ALL:
@@ -233,7 +243,7 @@ def rides():
                                           ex(iff(K('w', n), W_PUSH), unl(K('r', m.n), '1..'), iff(K('a', m.n), 0), fn('push/%d' % m.n)), ex(iff(K('w', n), '%d..' % W_MAX), fn('sorry/%d' % n))]
         F['drop/%d' % n] = ['# all have left the cabin before the doors shut', sc(K('r', n), 0), ex(iff(K('d', n), 2), fn('style/%d' % n))]
         F['sorry/%d' % n] = [sc(K('r', n), 0), bar(s.ins, 'The cabin there is still busy. Please try again in a moment.', 'yellow'), fn('style/%d' % n)]
-        F['push/%d' % n] = ['# somebody stands in this cabin and does not move, others wait for it: he comes to the front of the door', bar(s.occ, 'Others want to come here, so you stand in front of the door now.', 'yellow'), SIT % ('@a[%s,gamemode=!spectator]' % s.occ), 'tp @a[%s,gamemode=!spectator] %s' % (s.occ, p3(s.out))]
+        F['push/%d' % n] = ['# somebody stands in this cabin and does not move, others wait for it: he comes to the front of the door (when there is room)'] + ([] if s.gone else [ex('unless block %s #turbolift:free' % b3(c), 'return 0') for c in s.way]) + [bar(s.occ, 'Others want to come here, so you stand in front of the door now.', 'yellow'), SIT % ('@a[%s,gamemode=!spectator]' % s.occ), 'execute as @a[%s,gamemode=!spectator] run %s' % (s.occ, front(s)) if s.gone else 'tp @a[%s,gamemode=!spectator] %s' % (s.occ, p3(s.out))]
         F['free/%d' % n] = ['# may the group in cabin number n come to %s? 1 = yes, 2 = yes, and the people here want to go there: both groups change places' % s.name, ex(iff(K('r', n), 2), 'return 0'), ex(iff(K('a', n), '1..'), 'return 0'), ex(iff(K('r', n), 1), same(K('to', n), 'n'), 'return run ' + sc('free', 2)), ex('if entity @a[%s,gamemode=!spectator]' % s.occ, 'return 0'), sc('free', 1)]
         # -------- the start
         F['go_/%d' % n] = ['# the doors of this cabin shut in a moment'] + [sc(K('r', n), 2)] + [sc(K(k, n), 0) for k in 'tjq'] + [bar(s.ins, 'The doors are closing.'), sound(s.occ, s, 'block.note_block.chime', 0.8, 1)]
@@ -251,7 +261,7 @@ def rides():
         F['ride/%d' % n] = [sc('more', 1), add(K('t', n)), cp('t', K('t', n))] + [ex(to(m), 'return run ' + fn('trip/%d_%d' % (n, m.n))) for m in others] + ['# no such place: should never happen', fn('stay/%d' % n)]
         for m in others:
             both = [iff(K('p', m.n), 1), unl(K('r', m.n), 2)]
-            F['trip/%d_%d' % (n, m.n)] = ['# %s -> %s, once a tick; t = age of the ride' % (s.name, m.name), ex(iff('t', '..%d' % len(m.chunks)), fn('hold/%d' % m.n)), ex(iff(K('p', m.n), 0), fn('ready/%d' % m.n)), ex(iff(K('p', m.n), 3), 'return run ' + fn('no/%d' % n)),
+            F['trip/%d_%d' % (n, m.n)] = ['# %s -> %s, once a tick; t = age of the ride' % (s.name, m.name)] + ([ex(m.gone, 'return run ' + fn('no/%d' % n))] if m.gone else []) + [ex(iff('t', '..%d' % len(m.chunks)), fn('hold/%d' % m.n)), ex(iff(K('p', m.n), 0), fn('ready/%d' % m.n)), ex(iff(K('p', m.n), 3), 'return run ' + fn('no/%d' % n)),
                 ex(iff('t', T_SHUT), fn('close/%d' % n)), ex(iff(K('r', n), 0), 'return 0'), ex(iff('t', '%d..' % T_LIGHT), add(K('q', n))), ex(iff('t', T_HUM), fn('hum/%d' % n)), ex(iff('t', '%d..' % T_LIGHT), fn('lights/%d' % n)), '# the same light at the same moment in the other cabin',
                 ex(iff('t', '%d..' % T_LIGHT), *both, cp(K('q', m.n), K('q', n))), ex(iff('t', '%d..' % T_LIGHT), *both, fn('lights/%d' % m.n)), ex(iff('t', T_WIN), fn('plates/%d' % n)), ex(iff('t', T_WIN), *both, fn('plates/%d' % m.n)), ex(iff('t', '%d..' % T_JUMP), fn('gate/%d_%d' % (n, m.n)))]
             F['gate/%d_%d' % (n, m.n)] = ['# is somebody in here, and is the other cabin awake and empty? Then the jump', ex(nobody % s.ins, 'return run ' + fn('empty/%d' % n)), sc('go', 0), sc('n', n), ex(iff(K('p', m.n), 1), fn('clear/%d' % m.n)), ex(iff('go', 1), 'return run ' + fn('ticket/%d' % n)), ex(iff('t', '%d..' % (T_JUMP + 30)), bar(s.ins, 'Somebody is in the cabin there. One moment, please.', 'yellow')), ex(iff('t', '%d..' % T_BACK), fn('back/%d' % n))]
@@ -314,7 +324,7 @@ soft = lambda s: name_(bid(s)) in SOIL + GREEN + ['air', 'cave_air'] or bid(s) i
 plant = lambda s: name_(bid(s)) in GREEN or bid(s) in BOP
 isair = lambda s: bid(s) in AIRS
 SIGN_DATA = lambda s: "{is_waxed:1b,front_text:{has_glowing_text:1b,color:\"light_blue\",messages:['\"\"','%s','%s','\"\"']}}" % (js('TURBOLIFT', None, bold=True), js(s.name))
-S_WHOLE, S_BUILD, S_FOREIGN, S_VEHICLE, S_THING, S_PEOPLE, S_NOTYET, S_BAD, S_NONE = 1, 2, 3, 4, 5, 6, 7, 8, 9
+S_WHOLE, S_BUILD, S_FOREIGN, S_VEHICLE, S_THING, S_PEOPLE, S_NOTYET, S_BAD, S_NONE, S_TAKE, S_WORK = range(1, 12)
 
 
 def typed():
@@ -349,8 +359,8 @@ def typed():
     F['i/waiting'] = [RUN, ex(iff('away', '1..'), 'return run ' + fn('i/late')), add('calm'), '# all is loaded: a second more, so that parked vehicles are there too', ex(iff('calm', '10..'), sc('step', 1))]
     F['i/late'] = [RUN, add('gone'), ex(iff('gone', '600..'), say('STOPPED: the land does not load. Please type the line again, it goes on from here.')), ex(iff('gone', '600..'), fn('i/end'))]
     # ================================================================ things that all stations share
-    F['i/foreign'] = [RUN, add('foreign'), '$execute if score #foreign turbolift matches ..3 run ' + say('$(name): something that is not from me is at $(x) $(y) $(z).')]
-    F['i/odd'] = [RUN, '# not what my copy of the land says: is it only nature?', '$execute unless block $(x) $(y) $(z) #turbolift:nature run return run function turbolift:i/foreign {name:"$(name)",x:$(x),y:$(y),z:$(z)}', add('nat'), '# remember it for the undo'] + [
+    F['i/foreign'] = [RUN, '# rep 1 = a cabin was built here before: an empty place in it is a block of mine that somebody has broken. Start puts it back', '$' + ex(iff('rep', 1), 'if block $(x) $(y) $(z) #turbolift:air', 'return 0'), add('foreign'), '$execute if score #foreign turbolift matches ..3 run ' + say('$(name): something that is not from me is at $(x) $(y) $(z).')]
+    F['i/odd'] = [RUN, '# not what my copy of the land says: is it only nature?', '$execute unless block $(x) $(y) $(z) #turbolift:nature run return run function turbolift:i/foreign {name:"$(name)",x:$(x),y:$(y),z:$(z)}', add('nat'), '# remember it for the undo, but only before the first build: later it is not the old land any more', ex(iff('rep', 1), 'return 0')] + [
         '$execute if block $(x) $(y) $(z) %s run return run data modify storage turbolift:undo new append value {x:$(x),y:$(y),z:$(z),b:"%s"}' % (q, q) for q in NOTE] + ['$data modify storage turbolift:undo new append value {x:$(x),y:$(y),z:$(z),b:"minecraft:air"}']
     F['i/thing'] = [RUN, add('things'), '$execute if score #things turbolift matches ..3 run ' + say('$(name): this is in the place of the cabin: @s.')]
     F['i/note'] = [RUN, '$execute unless data storage turbolift:undo s$(n)[0] run return 0', '$data modify storage turbolift:base at set from storage turbolift:undo s$(n)[0]', fn('i/note2') + ' with storage turbolift:base at', '$data remove storage turbolift:undo s$(n)[0]', add('notes'), '$execute if score #notes turbolift matches ..500 run function turbolift:i/note {n:$(n)}']
@@ -365,7 +375,8 @@ def typed():
         old = lambda c: '#turbolift:air' if isair(s.old[c]) else s.old[c]
         ends = lambda c, *q: ' '.join('unless block %s %s' % (b3(c), v) for v in dict.fromkeys(q))
         # -------- look: 113 cells, vehicles, things, people
-        lk = [RUN, sc('foreign', 0), sc('nat', 0), sc('miss', 0), sc('veh', 0), sc('things', 0), sc(K('S', n), 0), 'data remove storage turbolift:undo new']
+        lk = [RUN, sc('foreign', 0), sc('nat', 0), sc('miss', 0), sc('veh', 0), sc('things', 0), sc(K('S', n), 0), 'data remove storage turbolift:undo new', sc('rep', 0), 'execute if data storage turbolift:base st.s%d run %s' % (n, sc('rep', 1))]
+        if s.gone: lk[1:1] = ['# that place was taken away: its cabin goes too', ex(s.gone, 'return run ' + fn('s/%d/gone' % n))]
         if s.need: lk += [sc('need', 0), 'execute %s run %s' % (' '.join(s.need), sc('need', 1))]
         lk += ['execute %s run %s' % (ends(c, full(c)), add('miss')) for c in cells] + [ex(iff('miss', 0), 'return run ' + sc(K('S', n), S_WHOLE))]
         if s.need: lk += ['# this place waits for something else', ex(iff('need', 0), 'return run ' + sc(K('S', n), S_NOTYET))]
@@ -375,8 +386,15 @@ def typed():
         if not LITE: lk += ['# has a vehicle a block here?'] + ['execute positioned %s in_sub_level @e[distance=..150] unless block ~ ~ ~ minecraft:air run %s' % (p3((c[0] + .5, c[1] + .5, c[2] + .5)), add('veh')) for c in sorted({s.cell(x, y, z) for x in range(-2, 3) for y in range(1, 5) for z in range(-2, 3)} | set(front))]
         lk += ['execute as @e[type=#turbolift:keep,tag=!tl,%s] run %s' % (box, mac('i/thing', dict(name=s.name))), ex(iff('foreign', '1..'), 'return run ' + sc(K('S', n), S_FOREIGN)), ex(iff('veh', '1..'), 'return run ' + sc(K('S', n), S_VEHICLE)), ex(iff('things', '1..'), 'return run ' + sc(K('S', n), S_THING)), sc(K('S', n), S_BUILD)]
         F['s/%d/look' % n] = lk
+        hall = p3(ALL[0].out); outall = 'execute as @a[%s,gamemode=!spectator] run ' % inbox
+        if s.gone:
+            F['s/%d/gone' % n] = [RUN, '# does its cabin still stand, or a part of it?', fn('s/%d/ulook' % n), ex(iff(K('S', n), S_NONE), 'return run ' + sc(K('S', n), S_NOTYET)), sc(K('S', n), S_TAKE), '# somebody builds or clears that place right now: not in the middle of that', ex(s.work, sc(K('S', n), S_WORK))]
+            F['s/%d/leave' % n] = [RUN, say('%s: that place is gone, so I take its cabin away.' % s.name), '# whoever is in there comes to the Great Hall', outall + 'ride @s dismount', outall + fn('front/%d' % n)]
+            F['s/%d/take' % n] = [RUN, add('built'), '# a ride from or to this cabin ends', ex(iff(K('ok', n), 1), fn('reset')), sc(K('ok', n), 0), outall + 'ride @s dismount', outall + fn('front/%d' % n), sc(K('S', n), S_BUILD), fn('s/%d/uback' % n), sc(K('S', n), S_TAKE)]
+            F['s/%d/took' % n] = [RUN, fn('s/%d/after' % n), add('later')]
+        takes = lambda f_: [ex(iff(K('S', n), S_TAKE), 'return run ' + fn('s/%d/%s' % (n, f_)))] if s.gone else []
         # -------- judge: what to say, and wait for people
-        F['s/%d/judge' % n] = [RUN, ex(iff(K('S', n), S_FOREIGN), 'return run ' + say('%s: not built. Please take these things away, then type the line again.' % s.name)), ex(iff(K('S', n), S_VEHICLE), 'return run ' + say('%s: not built, a vehicle stands in the place of the cabin (x %d, z %d). Drive it away, then type the line again.' % (s.name, s.cx, s.cz))),
+        F['s/%d/judge' % n] = [RUN] + takes('leave') + ([ex(iff(K('S', n), S_WORK), 'return run ' + say('%s: somebody builds or clears that place right now, so I leave its cabin as it is. Type /function turbolift:start again when that is finished.' % s.name))] if s.gone else []) + [ex(iff(K('S', n), S_FOREIGN), 'return run ' + say('%s: not built. Please take these things away, then type the line again.' % s.name)), ex(iff(K('S', n), S_VEHICLE), 'return run ' + say('%s: not built, a vehicle stands in the place of the cabin (x %d, z %d). Drive it away, then type the line again.' % (s.name, s.cx, s.cz))),
                                ex(iff(K('S', n), S_THING), 'return run ' + say('%s: not built. Please take these things away, then type the line again.' % s.name)), ex(iff(K('S', n), S_NOTYET), add('later')), ex(iff(K('S', n), S_NOTYET), 'return run ' + say('%s: no cabin yet, because that place is not finished. Type /function turbolift:start again when it is.' % s.name)),
                                ex(unl(K('S', n), S_BUILD), 'return 0'), ex('unless entity @a[%s,gamemode=!spectator]' % inbox, 'return 0'), '# somebody stands there: wait, do not count this step', add('pst'), ex(iff('pst', 1), say('%s: somebody stands in the place of the cabin (x %d, z %d). Please step aside, I wait.' % (s.name, s.cx, s.cz))),
                                ex(iff('pst', '600..'), 'return run ' + fn('s/%d/people' % n)), add('step', -1)]
@@ -388,37 +406,49 @@ def typed():
             put.append('execute unless block %s %s run setblock %s %s%s' % (b3(c), full(c), b3(c), s.new[c], SIGN_DATA(s) if bid(s.new[c]) == SIGN else ''))
         dr = [(px, py, part) for (px, py), part in sorted(C.PART.items(), key=lambda q: q[1] != 'bottom')]
         put[-1:-1] = ['execute unless block %s %s run setblock %s %s' % (b3(s.cell(px, 1 + py, -2)), full(s.cell(px, 1 + py, -2)), b3(s.cell(px, 1 + py, -2)), C.door_state(C.LETTER[s.face], part, False, False)) for px, py, part in dr]
-        F['s/%d/build' % n] = [RUN, ex(unl(K('S', n), S_BUILD), 'return 0'), sc('pst', 0), add('built'), '# the record first', 'data modify storage turbolift:base begun set value 1b', 'data modify storage turbolift:base st.s%d set value 1b' % n, 'execute unless data storage turbolift:undo s%d run data modify storage turbolift:undo s%d set value []' % (n, n),
-                               'execute if data storage turbolift:undo new unless data storage turbolift:undo s%d[0] run data modify storage turbolift:undo s%d set from storage turbolift:undo new' % (n, n), '# a cabin that was broken: no ride while it is repaired', ex(iff(K('ok', n), 1), fn('reset')), sc(K('ok', n), 0),
+        F['s/%d/build' % n] = [RUN] + takes('take') + [ex(unl(K('S', n), S_BUILD), 'return 0'), sc('pst', 0), add('built'), '# the record first: the old land (only before the first build), then the mark that a cabin was built here', 'data modify storage turbolift:base begun set value 1b', 'execute unless data storage turbolift:base st.s%d run data modify storage turbolift:undo s%d set value []' % (n, n),
+                               'execute unless data storage turbolift:base st.s%d if data storage turbolift:undo new run data modify storage turbolift:undo s%d set from storage turbolift:undo new' % (n, n), 'data modify storage turbolift:base st.s%d set value 1b' % n, '# a cabin that was broken: no ride while it is repaired', ex(iff(K('ok', n), 1), fn('reset')), sc(K('ok', n), 0),
                                '# whoever lives and stands there steps in front of the door', 'execute as @e[type=!#turbolift:stays,%s] if data entity @s Health run tp @s %s' % (inbox, p3(s.out))] + put
         # -------- check: every cell, and the door opens and shuts once
         F['s/%d/see' % n] = [RUN, sc('bad', 0)] + ['execute %s run %s' % (ends(c, full(c)), mac('i/miss', at_(c))) for c in cells]
-        F['s/%d/check' % n] = [RUN, ex(unl(K('S', n), '1..2'), 'return 0'), fn('s/%d/see' % n), ex(iff('bad', '1..'), 'return run ' + fn('s/%d/bad' % n)), '# in use right now: then the doors work', ex(unl(K('d', n), 0), 'return run ' + fn('s/%d/good' % n)), ex(unl(K('a', n), 0), 'return run ' + fn('s/%d/good' % n)), sc('dt', 0),
+        F['s/%d/check' % n] = [RUN] + takes('took') + [ex(unl(K('S', n), '1..2'), 'return 0'), fn('s/%d/see' % n), ex(iff('bad', '1..'), 'return run ' + fn('s/%d/bad' % n)), '# in use right now: then the doors work', ex(unl(K('d', n), 0), 'return run ' + fn('s/%d/good' % n)), ex(unl(K('a', n), 0), 'return run ' + fn('s/%d/good' % n)), sc('dt', 0),
                                fn('door/%d_open' % n), 'execute if block %s %s[open=true,locked=false] run %s' % (b3(s.ctl), DOOR, add('dt')), fn('door/%d_shut' % n), 'execute if block %s %s[open=false,locked=false] run %s' % (b3(s.ctl), DOOR, add('dt')), ex(iff('dt', 2), 'return run ' + fn('s/%d/good' % n)), say('%s: the door does not move.' % s.name), fn('s/%d/bad' % n)]
         F['s/%d/good' % n] = [add('good'), sc(K('ok', n), 1), 'data modify storage turbolift:base begun set value 1b', 'data modify storage turbolift:base st.s%d set value 1b' % n]
         F['s/%d/bad' % n] = [sc(K('S', n), S_BAD), sc(K('ok', n), 0), say('PROBLEM: the cabin at %s is not complete. Type /function turbolift:start again. If this line comes a second time, send it to Claude.' % s.name)]
         start += [('s/%d/look' % n, s), ('s/%d/judge' % n, s), ('s/%d/build' % n, s), ('s/%d/check' % n, s)]
         # -------- check only
-        F['s/%d/tell' % n] = [RUN, sc('mine', 0)] + ['execute if block %s %s run %s' % (b3(c), any_(c), add('mine')) for c in [s.ctl, s.cell(0, 0, -2), s.cell(-2, 1, -2), s.cell(2, 1, -2)]] + [ex(iff('mine', '..1'), 'return run ' + say('%s: there is no cabin.' % s.name)), fn('s/%d/see' % n), ex(iff('bad', '1..'), 'return run ' + say('%s: not complete. /function turbolift:start repairs it.' % s.name)), add('good'),
+        F['s/%d/tell' % n] = [RUN, sc('mine', 0)] + ['execute if block %s %s run %s' % (b3(c), any_(c), add('mine')) for c in [s.ctl, s.cell(0, 0, -2), s.cell(-2, 1, -2), s.cell(2, 1, -2)]] + [ex(iff('mine', '..1'), 'return run ' + say('%s: there is no cabin.' % s.name))] + ([ex(s.gone, 'return run ' + say('%s: that place is gone, but its cabin still stands there. /function turbolift:start takes it away.' % s.name))] if s.gone else []) + [fn('s/%d/see' % n), ex(iff('bad', '1..'), 'return run ' + say('%s: not complete. /function turbolift:start repairs it.' % s.name)), add('good'),
                               ex(iff(K('ok', n), 1), 'return 0'), say('%s: complete, but switched off. /function turbolift:start switches it on.' % s.name), add('left')]
         check.append(('s/%d/tell' % n, s))
         # -------- undo
-        F['s/%d/ulook' % n] = [RUN, sc('foreign', 0), sc('things', 0), sc('mine', 0), sc(K('S', n), 0)] + ['execute if block %s %s run %s' % (b3(c), any_(c), add('mine')) for c in cells if bid(s.new[c]) in (DOOR, STEP) or 'glowing' in s.new[c]] + ['execute unless data storage turbolift:base st.s%d %s run return run %s' % (n, iff('mine', 0), sc(K('S', n), S_NONE))] + [
-            'execute %s run %s' % (ends(c, any_(c), old(c), '#turbolift:nature' if soft(s.old[c]) or isair(s.new[c]) else '#turbolift:air'), mac('i/foreign', at_(c))) for c in cells] + ['execute as @e[type=#turbolift:keep,tag=!tl,%s] run %s' % (inbox, mac('i/thing', dict(name=s.name))), ex(iff('foreign', '1..'), 'return run ' + sc(K('S', n), S_FOREIGN)), ex(iff('things', '1..'), 'return run ' + sc(K('S', n), S_THING)), sc(K('S', n), S_BUILD)]
-        F['s/%d/ujudge' % n] = [RUN, ex(iff(K('S', n), '%d..%d' % (S_FOREIGN, S_THING)), add('sum')), ex(iff(K('S', n), '%d..%d' % (S_FOREIGN, S_THING)), 'return run ' + say('%s: this cabin stays. Please take these things away, then type the line again.' % s.name)), ex(unl(K('S', n), S_BUILD), 'return 0'), ex('unless entity @a[%s,gamemode=!spectator]' % inbox, 'return 0'),
+        for ch in {(c[0] >> 4, c[2] >> 4) for c in cells}:                    # the part of the cabin in every single chunk is big enough to be recognised
+            k = [c for c in cells if (c[0] >> 4, c[2] >> 4) == ch]; assert s.sign in k or any(bid(s.new[c]) in (DOOR, STEP) or 'glowing' in s.new[c] for c in k) or sum(not isair(s.new[c]) and bid(s.new[c]) != bid(s.old[c]) for c in k) >= 8, (s.name, ch)
+        F['s/%d/piece' % n] = [RUN, '# no record and neither door nor step nor pillar: does a piece of my cabin stand here all the same? (a power cut in the undo can bring one back: the record was saved, that land was not)', sc('piece', 0)] + [
+            'execute if block %s %s run %s' % (b3(c), bid(s.new[c]), add('piece')) for c in cells if not isair(s.new[c]) and bid(s.new[c]) not in (SIGN, bid(s.old[c]))] + ['execute if block %s %s[facing=%s]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"light_blue"}} run %s' % (b3(s.sign), SIGN, C.LETTER[s.face], add('piece', 8)), ex(iff('piece', '8..'), sc('mine', 1))]
+        F['s/%d/ulook' % n] = [RUN, sc('foreign', 0), sc('things', 0), sc('mine', 0), sc(K('S', n), 0)] + ['execute if block %s %s run %s' % (b3(c), any_(c), add('mine')) for c in cells if bid(s.new[c]) in (DOOR, STEP) or 'glowing' in s.new[c]] + ['execute unless data storage turbolift:base st.s%d %s run %s' % (n, iff('mine', 0), fn('s/%d/piece' % n)), 'execute unless data storage turbolift:base st.s%d %s run return run %s' % (n, iff('mine', 0), sc(K('S', n), S_NONE))] + [
+            'execute %s run %s' % (ends(c, any_(c), old(c), *([s.rock[c]] if s.gone else []), '#turbolift:nature' if soft(s.old[c]) or isair(s.new[c]) else '#turbolift:air'), mac('i/foreign', at_(c))) for c in cells] + ['execute as @e[type=#turbolift:keep,tag=!tl,%s] run %s' % (inbox, mac('i/thing', dict(name=s.name)))] + ([ex(s.gone, 'return run ' + fn('s/%d/ugone' % n))] if s.gone else []) + [ex(iff('foreign', '1..'), 'return run ' + sc(K('S', n), S_FOREIGN)), ex(iff('things', '1..'), 'return run ' + sc(K('S', n), S_THING)), sc(K('S', n), S_BUILD)]
+        if s.gone: F['s/%d/ugone' % n] = [RUN, '# there nothing stands in the way: urock looks after things and blocks that are not mine', sc(K('S', n), S_BUILD)]
+        F['s/%d/ujudge' % n] = [RUN] + ([ex(iff(K('S', n), S_BUILD), s.gone, outall + 'ride @s dismount'), ex(iff(K('S', n), S_BUILD), s.gone, outall + fn('front/%d' % n))] if s.gone else []) + [ex(iff(K('S', n), '%d..%d' % (S_FOREIGN, S_THING)), add('sum')), ex(iff(K('S', n), '%d..%d' % (S_FOREIGN, S_THING)), 'return run ' + say('%s: this cabin stays. Please take these things away, then type the line again.' % s.name)), ex(unl(K('S', n), S_BUILD), 'return 0'), ex('unless entity @a[%s,gamemode=!spectator]' % inbox, 'return 0'),
                                 add('pst'), '# the door stands open for him', fn('door/%d_open' % n), ex(iff('pst', 1), say('%s: somebody is in the cabin. Please step out, I wait.' % s.name)), ex(iff('pst', '600..'), 'return run ' + fn('s/%d/upeople' % n)), add('step', -1)]
         F['s/%d/upeople' % n] = [sc('pst', 0), sc(K('S', n), S_PEOPLE), add('sum'), say('%s: this cabin stays, somebody was in it all the time. Please type the line again.' % s.name)]
         back = sorted((c for c in cells if isair(s.old[c]) or plant(s.old[c]) or bid(s.new[c]) in (SIGN, DOOR)), key=lambda c: (bid(s.new[c]) != SIGN, bid(s.new[c]) != DOOR, -c[1], c)); clear = ['setblock %s %s' % (b3(c), s.old[c] if isair(s.old[c]) else AIR) for c in back]
         solid = ['setblock %s %s' % (b3(c), s.old[c]) for c in sorted((c for c in cells if not isair(s.old[c]) and not plant(s.old[c])), key=lambda c: (bid(s.old[c]).endswith('_leaves'), c[1], c))]; green = ['setblock %s %s' % (b3(c), s.old[c]) for c in sorted((c for c in cells if plant(s.old[c])), key=lambda c: (c[1], c))]
         F['s/%d/uback' % n] = [RUN, ex(unl(K('S', n), S_BUILD), 'return 0'), sc('pst', 0), 'kill @e[type=minecraft:block_display,tag=tl_s%d]' % n, 'kill @e[type=minecraft:text_display,tag=tl_s%d]' % n, 'kill @e[type=minecraft:interaction,tag=tl_s%d]' % n, 'execute as @e[type=!#turbolift:stays,%s] if data entity @s Health run tp @s %s' % (inbox, p3(s.out)), 'tp @e[type=#turbolift:thing,%s] %s' % (inbox, p3(s.out))] + clear + solid + green + [
                                '# earth that was grass before the walls stood on it'] + ['execute if block %s minecraft:dirt run setblock %s %s' % (b3(c), b3(c), at(*c)) for c in s.ring if bid(at(*c)) == 'minecraft:grass_block']
+        if s.gone:                                                           # the same with the old rock, only where a block of mine stands (or none)
+            mine = lambda c: ['if block %s %s' % (b3(c), any_(c))] + ([] if isair(s.new[c]) else ['if block %s #turbolift:nature' % b3(c)]); F['s/%d/uback' % n].insert(3, ex(s.gone, 'return run ' + fn('s/%d/urock' % n))); F['s/%d/uback' % n].insert(3, sc('rk', 0))
+            F['s/%d/urock' % n] = [RUN, sc('rk', 1), '# that place is gone: everything of mine becomes the old rock. Blocks that are not mine stay, things come up', ex(iff('foreign', '1..'), say('%s: what is not from me stays where it is, inside the rock.' % s.name)), ex(iff('things', '1..'), say('%s: things that stood in its cabin are in the Great Hall now, in front of the cabin there.' % s.name))] + ['kill @e[type=minecraft:%s,tag=tl_s%d]' % (q, n) for q in KINDS] + ['execute as @e[type=!#turbolift:stays,%s] if data entity @s Health run tp @s %s' % (inbox, hall), 'tp @e[type=#turbolift:keep,tag=!tl,%s] %s' % (inbox, hall), 'tp @e[type=#turbolift:thing,%s] %s' % (inbox, hall)] + [
+                'execute if block %s %s run setblock %s %s' % (b3(c), bid(s.new[c]), b3(c), AIR) for c in cells if bid(s.new[c]) in (SIGN, DOOR)] + ['execute %s run setblock %s %s' % (q, b3(c), s.rock[c]) for c in cells for q in mine(c)]
+            F['s/%d/rchk' % n] = [RUN] + ['execute unless block %s %s %s run %s' % (b3(c), s.rock[c], q, mac('i/miss', at_(c))) for c in cells for q in mine(c)[:1]] + ['data remove storage turbolift:undo s%d' % n]
         F['s/%d/ucheck' % n] = [RUN, ex(unl(K('S', n), S_BUILD), 'return 0'), sc('bad', 0)] + ['execute %s run %s' % (ends(c, s.old[c]), mac('i/miss', at_(c))) for c in cells] + ['# what was different from my copy on the day of the start', sc('notes', 0), 'execute if data storage turbolift:undo s%d[0] run %s' % (n, mac('i/note', dict(n=n))), ex(iff('bad', '1..'), add('left')),
                                 'data remove storage turbolift:undo s%d' % n, 'data remove storage turbolift:base st.s%d' % n, add('good')]
+        if s.gone: q = F['s/%d/ucheck' % n]; body = q[2:-1]; F['s/%d/after' % n] = [RUN, sc('bad', 0), ex(iff('rk', 1), fn('s/%d/rchk' % n))] + [l if not l.startswith('execute unless block') else l.replace('execute ', 'execute if score #rk turbolift matches 0 ', 1) for l in body[1:]]; q[2:-1] = [fn('s/%d/after' % n)]
         undo += [('s/%d/ulook' % n, s), ('s/%d/ujudge' % n, s), ('s/%d/uback' % n, s), ('s/%d/ucheck' % n, s)]
     # ================================================================ the ends
     ncell = len(ALL[0].new); give = lambda k, j: 'execute store result storage turbolift:base at.%s int 1 run scoreboard players get #%s turbolift' % (k, j)
     F['i/fin'] = [RUN, give('n', 'good'), ex(iff('good', 0), say('No cabin works. Please read the lines above.')), ex(iff('good', '1..'), fn('i/fin2')), fn('i/end')]
-    F['i/fin2'] = [RUN, cp('sum', 'good'), sc('each', ncell), op('sum', '*=', 'each'), give('c', 'sum'), '# rest 0 = nothing was built and nothing is in the way', sc('rest', len(ALL)), op('rest', '-=', 'good'), op('rest', '-=', 'later'), op('rest', '+=', 'built'), 'data modify storage turbolift:base done set value 1b', 'data modify storage turbolift:base pack set value "@VERSION@"', fn('i/fin3') + ' with storage turbolift:base at']
+    F['i/fin2'] = [RUN, cp('sum', 'good'), sc('each', ncell), op('sum', '*=', 'each'), give('c', 'sum'), '# rest 0 = nothing was built and nothing is in the way', sc('rest', len(ALL)), op('rest', '-=', 'good'), op('rest', '-=', 'later'), op('rest', '+=', 'built'), 'data modify storage turbolift:base done set value 1b', 'data modify storage turbolift:base pack set value "@VERSION@"', ex(iff('built', '1..'), fn('i/signs')), fn('i/fin3') + ' with storage turbolift:base at']
+    F['i/signs'] = [RUN, '# where a cabin stands open right now its panel shows the new list of places'] + [ex(iff(K('d', n), 2), iff(K('r', n), 0), iff(K('a', n), 0), fn('anew/%d' % n)) for n in NUM]; F.update({'anew/%d' % n: [fn('panel/%d' % n), fn('style/%d' % n)] for n in NUM})
     F['i/fin3'] = [RUN, '$' + ex(iff('rest', 0), 'return run ' + say('All is there. Nothing to do. $(n) cabins stand and work: all $(c) blocks are as planned, and every door opened and shut.')), '$' + say('Done. $(n) cabins stand and work. Walk up to a door and it opens. In the cabin click a place on the panel, or look at it and sneak.'), '$' + say('Self-check passed: all $(c) blocks of $(n) cabins are as planned, and every door opened and shut.'), say('Now type /save-all flush and wait for "Saved the game". If you want the old land back: /function turbolift:undo')]
     F['i/told'] = [RUN, give('n', 'good'), fn('i/told2') + ' with storage turbolift:base at', fn('i/end')]
     F['i/told2'] = [RUN, '$' + ex(iff('good', len(ALL)), iff('left', 0), 'return run ' + say('Self-check passed: all $(n) cabins are complete and switched on.')), '$' + say('$(n) of %d cabins are complete. See the lines above for the others.' % len(ALL))]
@@ -473,6 +503,11 @@ def beside(out):
              'typed again when all is there': [first, line('[Turbolift] All is there. Nothing to do. %d cabins stand and work: all %d blocks are as planned, and every door opened and shut.' % (n, c))],
              'typed again after a stop or a power cut': ['the same words as the first time; every step looks at the land itself, so it just goes on (or says that all is there)'],
              'where the oil station does not stand': [line('[Turbolift] Oil station: no cabin yet, because that place is not finished. Type /function turbolift:start again when it is.')],
+             'where the factory does not stand, or is not finished': [line('[Turbolift] Factory: no cabin yet, because that place is not finished. Type /function turbolift:start again when it is.')],
+             'over the version with nine cabins (f7aec15095)': ['exchange the zip while the server is stopped, start, type /function turbolift:start once: the words of the first time with 10 cabins, no word about the nine old ones; only the cabin in the factory is built'],
+             'after /function factory:undo, when the cabin still stands there': [line('[Turbolift] Factory: that place is gone, so I take its cabin away.'), '[Turbolift] Done. 9 cabins stand and work. ... (then as above)'],
+             'while somebody builds or clears the factory at that moment': [line('[Turbolift] Factory: somebody builds or clears that place right now, so I leave its cabin as it is. Type /function turbolift:start again when that is finished.')],
+             'the order of the two undo lines does not matter': 'turbolift:undo, then factory:undo, or the other way round: the old rock is back. After factory:undo alone its cabin stands closed in the rock until /function turbolift:start (or turbolift:undo) is typed; factory:start says STOPPED until then, because blocks that are not from it stand in its wall',
              'for round.py freeze (nobody of the colony, no animal, no monster may ever be in a cabin)': ' '.join('closed.cabin_%s=%s' % (s.name.lower().replace(' ', '_'), corner([s.cell(x, y, w) for x in (-1, 1) for y in (1, 3) for w in (-1, 1)])) for s in ALL),
              'for round.py send (the start line is done after about 5 seconds, so the power cut has to come early)': 'cut=2'}
     files = {'turbolift_pack.zip': data, 'turbolift_cells.json': json.dumps(dict(pack=V, new=new, touched=[list(q) for q in near], moving=[]), separators=(',', ':')).encode(), 'words.json': json.dumps(words, indent=1).encode()}
@@ -491,7 +526,8 @@ def main(args):
         with open(out + '.new', 'wb') as h: h.write(data)
         os.replace(out + '.new', out); print('%s: pack %s, %d bytes, sha256 %s' % (out, version, len(data), hashlib.sha256(data).hexdigest()))
     print('%d functions, %d lines, longest chat line %d signs, places: %s%s' % (len(FN), sum(map(len, FN.values())), max(LONG or [0]), ', '.join('%d %s' % (s.n, s.name) for s in ALL), ' (for a small test server)' if LITE else ''))
-    if '--record' in args: [touched(s) for s in ALL]; L.save(HERE + '/oldland.json', 'the land before the turbolift, copy of the world of 2026-12-24, 10:12 PM Pacific; only what scripts/turbolift/turbolift_pack.py reads')
+    if '--record' in args: [touched(s) for s in ALL]; L.save(HERE + '/oldland.json', 'the land before the turbolift, copy of the world of 2026-12-24, 10:12 PM Pacific; only what scripts/turbolift/turbolift_pack.py reads. '
+                                         'The places lower than y 60 are those of the Factory\'s cabin: here stands the natural rock. What the finished factory has there is not in this file, it comes from the factory\'s own list (scripts/factory/factory_pack.py)')
 
 
 if __name__ == '__main__': main(sys.argv[1:])

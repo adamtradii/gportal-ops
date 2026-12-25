@@ -87,7 +87,7 @@ def older_zip():
 
 def older(z, tank=True):
     """a factory that the first version has built, now with the new pack"""
-    s = Server(older_zip()); tanks(s, tank); typed(s, START); assert said(s, FINE), says(s)[-3:]; ticks(s, 20); s.p = play.pack(z); s.log.clear(); return s
+    s = Server(older_zip()); tanks(s, tank); typed(s, START); assert said(s, FINE), says(s)[-3:]; ticks(s, 20); s.exchange(play.pack(z)); s.log.clear(); return s
 
 
 def main(z, parts=(), quiet=False):
@@ -194,7 +194,7 @@ def search(z, runs, seed, quiet=False):
             s.v, s.v.be, s.store, s.obj, s.scores, s.ride = first['v'].copy(), copy.deepcopy(first['be']), copy.deepcopy(first['store']), set(first['obj']), dict(first['scores']), 0; s.ents += [copy.deepcopy(e) for e in first['ents'] if not e.player]
         disk = keepsake(s)
         if rnd.random() < .45:                                                 # the older pack is cut off in the middle of its work, then the new one takes its place
-            s.p = play.pack(older_zip()); line, most = (UNDO, 260) if was else (START, 900); was and typed(s, UNDO); s.type(line, s.players()[0]); m = rnd.randint(5, most); ticks(s, m); tale += ['%s with the older pack %d ticks' % (line.split(':')[1], m), broken(s, disk, rnd.choice(('stop', 'power')))]; s.sched = []; s.p = play.pack(z); disk = keepsake(s)
+            s.exchange(play.pack(older_zip())); line, most = (UNDO, 260) if was else (START, 900); was and typed(s, UNDO); s.type(line, s.players()[0]); m = rnd.randint(5, most); ticks(s, m); tale += ['%s with the older pack %d ticks' % (line.split(':')[1], m), broken(s, disk, rnd.choice(('stop', 'power')))]; s.sched = []; s.exchange(play.pack(z)); disk = keepsake(s)
         for _ in range(rnd.choice((1, 1, 2))): s.type(START, s.players()[0]); m = rnd.randint(5, 170 if was else 900); ticks(s, m); tale += ['start %d ticks' % m, broken(s, disk, rnd.choice(('stop', 'power', 'power')))]; disk = keepsake(s) if rnd.random() < .5 else disk; ticks(s, 80)
         ok = again(s, START, END); w = wrong(s) + [c for c in B.TOW if B.bid(s.v.at(*c)) != B.bid(B.TOW[c])]
         if not ok or w: bad += 1; print('BAD  run', r, tale, says(s)[-3:], len(w), w[:4], flush=True); continue

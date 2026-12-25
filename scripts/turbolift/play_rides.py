@@ -2,11 +2,10 @@
 """The rides of the turbolift, played offline: a small model of the game runs the pack's own command files, with players who walk, click, sneak, leave and come back at any moment, animals, clean stops and power cuts.
 
     python3 scripts/turbolift/play_rides.py [file.zip] [plays, e.g. 1-40] [minutes of each play]      without a zip the pack is written fresh; 1-20 and 10 minutes when nothing is said (about 1 minute)
-    python3 scripts/turbolift/play_rides.py [file.zip] broken                                       which mistakes can the model see? Breaks the pack in 11 places, one after the other (about 20 minutes)
-                                                                                                 5 of the 11 showed a fault (2026-12-25); the model says nothing about the other 6 lines
+    python3 scripts/turbolift/play_rides.py [file.zip] broken                                       can the model see mistakes at all? Breaks the pack in 18 places, one after the other: which of them show a fault? (a quarter of an hour)
 
-It finds mistakes in the order of things (who may ride when, who gets out). What a block, a client or a mod does is tested in the real game. The rules that must hold in every tick are in check(); no start and no undo runs
-here, play_turbolift.py does those. scripts/test_turbolift_pack.py runs a few short plays at every test."""
+It finds mistakes in the order of things (who may ride when, who gets out). What a block, a client or a mod does is tested in the real game. The rules that must hold in every tick are in check(). No start and no undo runs
+here, play_turbolift.py does those; but the factory under station 5 comes and goes (factory() says how), and then the steps of the pack run that take its cabin away. scripts/test_turbolift_pack.py runs a few short plays at every test."""
 import collections, copy, json, math, os, pathlib, random, re, sys, tempfile, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import turbolift_pack as B  # noqa: E402
@@ -56,10 +55,10 @@ class Ctx:
     def __init__(s, me=None, pos=(0., 0., 0.), yaw=0.): s.me, s.pos, s.yaw = me, pos, yaw
 class World:
     def __init__(s, seed):
-        s.r = random.Random(seed); s.time = 1000; s.score = {}; s.sched = {}; s.forced = set(); s.store = {}; s.ents = []; s.players = {}; s.block = {}; s.log = []; s.fn = {}; s.fault = []; s.jumps = 0; s.loadt = {}; s.n = collections.Counter()
+        s.r = random.Random(seed); s.time = 1000; s.score = {}; s.sched = {}; s.forced = set(); s.store = {}; s.ents = []; s.players = {}; s.block = {}; s.log = []; s.fn = {}; s.fault = []; s.jumps = 0; s.loadt = {}; s.n = collections.Counter(); s.up = set()
         for n, S in ST.items():
             for x, y, z, b in S['cells']: s.block[x, y, z] = b
-        s.solid = {tuple(c[:3]) for S in ST.values() for c in S['cells'] if c[3] != 'minecraft:air' and DOOR not in c[3]}
+        s.flag = {'turbolift:base run': 0, 'factory:base done': 1, 'factory:base run': 0}; s.fac = dict(st='there', t=s.r.choice((200, 1500, 6000, 10 ** 9)), rock=False)
     # ---- land that is loaded: near a player who is in the game, or held
     def loaded(s, x, z):
         c = (math.floor(x) >> 4, math.floor(z) >> 4)
@@ -115,10 +114,14 @@ class World:
                 a, b = math.radians(c.yaw), math.radians(c.me.mem.get('pitch', 0) if c.me else 0); return (c.pos[0] - math.sin(a) * math.cos(b) * k, c.pos[1] - math.sin(b) * k, c.pos[2] + math.cos(a) * math.cos(b) * k)
             return g
         f = [one(v, i) for i, v in enumerate(w[:3])]; return lambda c: tuple(q(c) for q in f)
+    def at(s, x, y, z):
+        """the rooms of the factory (x -1249 and more) are rock as long as it is not there"""
+        return s.block.get((x, y, z)) or ('minecraft:andesite' if s.fac['rock'] and -1249 <= x <= -1220 and 42 <= y <= 57 and 4900 <= z <= 4945 else 'minecraft:air')
+    def solid(s, c): return s.at(*c).split('[')[0] not in ('minecraft:air', DOOR, 'minecraft:spruce_wall_sign')
     def isblock(s, pos, want):
         x, y, z = (math.floor(v) for v in pos)
         if not s.known(x, z): return False
-        b = s.block.get((x, y, z), 'minecraft:air'); i = b.split('[')[0]
+        b = s.at(x, y, z); i = b.split('[')[0]
         if want.startswith('#'):
             q = want.split(':')[1]
             if q == 'hole': return i in ('minecraft:air', 'minecraft:water', 'minecraft:lava')
@@ -130,6 +133,7 @@ class World:
         w = split(line); h = w[0]
         if h == 'execute': return s.execute(w[1:])
         if h == 'function':
+            if len(w) > 2 and w[2].startswith('{'): return lambda c: s.bad('called: ' + line)                    # i/miss, i/foreign: a block is not as it should be
             if len(w) > 2: assert w[2:4] == ['with', 'storage'], line; return lambda c: s.call(w[1], c, s.store.get(w[4], {}))
             return lambda c: s.call(w[1], c)
         if h == 'return':
@@ -156,7 +160,7 @@ class World:
         if h == 'setblock':
             pos = tuple(int(v) for v in w[1:4]); st = w[4]
             def f(c):
-                if not s.loaded(pos[0], pos[2]) or s.block.get(pos) == st: return 0
+                if not s.loaded(pos[0], pos[2]) or s.at(*pos) == st: return 0
                 s.block[pos] = st; return 1
             return f
         if h == 'forceload':
@@ -208,7 +212,8 @@ class World:
                 elif q == 'entity': p = s.sel(w[i + 2]); t = (lambda p: lambda c: bool(p(c)))(p); i += 3
                 elif q == 'block': pos = s.coord(w[i + 2:i + 5]); t = (lambda pos, b: lambda c: s.isblock(pos(c), b))(pos, w[i + 5]); i += 6
                 elif q == 'loaded': pos = s.coord(w[i + 2:i + 5]); t = (lambda pos: lambda c: s.loaded(pos(c)[0], pos(c)[2]))(pos); i += 5
-                elif q == 'data' and w[i + 2] == 'storage': t = lambda c: False; i += 5                                   # no start or undo runs in the model
+                elif q == 'data' and w[i + 2] == 'storage':
+                    k = w[i + 3] + ' ' + w[i + 4].strip('{}').split(':')[0]; t = (lambda k: lambda c: bool(s.flag.get(k, 0)))(k); i += 5                                   # no start or undo runs in the model but the steps of s.factory()
                 elif q == 'data' and w[i + 2] == 'entity': assert w[i + 4] == 'Health'; t = lambda c: c.me.type in ('pig', 'citizen', 'player'); i += 5
                 else: raise SystemExit('the model does not know the question: ' + ' '.join(w))
                 steps.append((lambda t, want: lambda c: [c] if t(c) == want else [])(t, want))
@@ -239,9 +244,14 @@ class World:
         if d < 8: return
         if e.type == 'player':
             s.jumps += 1; n, l = s.where(e)
+            if max(abs(a - b) for a, b in zip(e.pos, s.world(1, 0, .05, -3.6))) < .01:                    # brought up to the Great Hall: only from the place of the factory's cabin, and only when it has no way out
+                s.jumps -= 1; s.n['brought up'] += 1; e.go = None
+                if not s.fac['rock']: s.bad('%s was brought up although the way out is free' % e.name)
+                return
+            if n == 5 and not s.flag['factory:base done']: s.bad('%s was sent to the factory, which is not there' % e.name)
             if n is None or not (abs(l[0]) < 1.31 and -2.6 < l[2] < 1.31 and abs(l[1]) < .2): s.bad('%s landed at %s' % (e.name, [round(v, 2) for v in e.pos]))
             e.mem['rode'] = s.time
-        elif e.type in ('pig', 'citizen'): s.bad('a %s travelled' % e.type)
+        elif e.type in ('pig', 'citizen') and s.time not in s.up: s.bad('a %s travelled' % e.type)
     def bad(s, t): s.fault.append('tick %d: %s' % (s.time, t)); s.log.append((s.time, 'FAULT ' + t))
     def where(s, e):
         for n, S in ST.items():
@@ -256,7 +266,7 @@ class World:
     def door(s, n): return s.block.get(tuple(ST[n]['door'][0]), '')
     def isopen(s, n): return 'open=true' in s.door(n)
     def tick(s):
-        s.time += 1; c0 = Ctx()
+        s.time += 1; c0 = Ctx(); s.factory()
         for f in sorted((f for f, t in s.sched.items() if t <= s.time), key=lambda f: s.sched[f]):
             if s.sched.pop(f, None) is not None: s.call(f, c0)
         for p in list(s.players.values()):
@@ -274,9 +284,9 @@ class World:
     def wander(s, e):
         """animals and people of the colony walk about; into an open cabin too (worse than in the real colony)"""
         n, l = s.where(e)
-        if n is None or s.r.random() < .3: n = s.r.choice(list(ST)); e.pos = s.world(n, s.r.uniform(-1, 1), 0, s.r.uniform(-7, -4)); return
+        if n is None or s.r.random() < .3: n = s.r.choice([q for q in ST if q != 5 or not s.fac['rock']]); e.pos = s.world(n, s.r.uniform(-1, 1), 0, s.r.uniform(-7, -4)); return
         x, z = l[0], l[2]; inside = z > -2.4
-        if inside and s.isopen(n): e.pos = s.world(n, x, 0, -4.) if s.r.random() < .5 else e.pos
+        if inside and s.isopen(n): e.pos = s.world(n, x, 0, -4.) if s.r.random() < .5 and not (n == 5 and s.fac['rock']) else e.pos
         elif not inside and s.isopen(n): e.pos = s.world(n, s.r.uniform(-.9, .9), 0, s.r.uniform(-2.6, 1))
     def live(s, p):
         """one tick of a player who follows a plan and may leave the game at any moment"""
@@ -288,7 +298,8 @@ class World:
         plan = p.go
         if plan is None:
             if inside: p.go = plan = r.choice(('ride', 'ride', 'ride', 'out', 'afk'))
-            else: p.go = plan = 'come'; m['n'] = r.choice(m['fav']); p.pos = s.world(m['n'], r.uniform(-.9, .9), 0, r.uniform(-14, -5)); return
+            else:
+                p.go = plan = 'come'; m['n'] = r.choice([q for q in m['fav'] if q != 5 or not s.fac['rock']] or [1]); p.pos = s.world(m['n'], r.uniform(-.9, .9), 0, r.uniform(-14, -5)); return
         if plan == 'come':
             if n is None: p.go = None; return
             tz = r.uniform(-1, 1); m.setdefault('tz', tz)
@@ -316,6 +327,7 @@ class World:
             if l[2] > -5:
                 z = l[2] - .2
                 if l[2] > -2.0 >= z - .3 and not s.isopen(n): z = max(l[2], -1.9) if l[2] < -1.9 else l[2]
+                if n == 5 and s.fac['rock'] and l[2] >= -2.21 and z < -2.2: z = -2.2; p.go = r.choice(('ride', 'ride', None)); m['wait'] = s.time + r.choice((5, 40, 200))          # rock behind the door
                 p.pos = s.world(n, l[0] * .98, 0, z)
             else: p.go = None; m['wait'] = s.time + r.choice((0, 0, 40, 200, 1000)); p.pos = p.pos if r.random() < .6 else [0., 300., 0.]
         elif plan == 'afk': m['wait'] = s.time + r.choice((40, 200, 900)); p.go = None
@@ -329,7 +341,7 @@ class World:
         for p in s.players.values():
             if not p.on: continue
             n, l = s.where(p); inside = n is not None and abs(l[0]) < 1.5 and -2.3 < l[2] < 1.5 and abs(l[1]) < 1.2
-            if tuple(math.floor(v) for v in p.pos) in s.solid: s.bad('%s is in a block at %s' % (p.name, p.pos))
+            if s.solid(tuple(math.floor(v) for v in p.pos)) and p.age > 45: s.bad('%s is in a block at %s' % (p.name, p.pos))          # (who comes back into the game in a block is brought out within two seconds)
             if inside and not s.isopen(n): p.mem['shut'] = p.mem.get('shut', 0) + 1
             else: p.mem['shut'] = 0
             if p.mem['shut'] == 460: s.bad('%s is locked in at %d for 23 s: %s' % (p.name, n, {k: v for k, v in s.score.items() if re.fullmatch(r'#(d|r|a|p|t|u|to|w|e|ok)%d' % n, k)}))
@@ -337,13 +349,42 @@ class World:
             if e.type not in ('pig', 'citizen'): continue
             n, l = s.where(e); e.mem['shut'] = e.mem.get('shut', 0) + 1 if n and abs(l[0]) < 1.5 and -2.2 < l[2] < 1.5 and 'locked=true' in s.door(n) else 0
             if e.mem['shut'] == 40 and any(p.on and s.where(p)[0] == n and s.where(p)[1][2] > -2.3 for p in s.players.values()): s.bad('a %s rides along at %d' % (e.type, n))
+    # ================================================================ the factory comes and goes
+    def rooms(s, rock):
+        s.fac['rock'] = rock; s.log.append((s.time, 'the rooms of the factory are %s' % ('rock' if rock else 'there')))
+        for p in s.players.values():                                         # who left the game in there comes back somewhere else (that is the factory's own business)
+            n, l = s.where(p)
+            if n == 5 and l[2] < -2.4 and not p.on: p.pos = [0., 300., 0.]
+    def factory(s):
+        f, r = s.fac, s.r
+        if f['t'] > s.time or 5 not in ST: return
+        if f['st'] == 'gone' and not f.get('hold'):                          # the start loads the land first
+            f['hold'] = [q for q in {(c[0] >> 4, c[2] >> 4) for n in (1, 5) for c in ST[n]['cells']} if q not in s.forced]; s.forced.update(f['hold']); s.loadt.update({q: s.time for q in f['hold']}); f['t'] = s.time + 20; return
+        st = f['st']; go = lambda q, *t: f.update(st=q, t=s.time + r.choice(t)); run = lambda q: (s.up.add(s.time), s.flag.update({'turbolift:base run': 1}), s.call('turbolift:s/5/' + q, Ctx()), s.flag.update({'turbolift:base run': 0}))
+        if st == 'there': s.flag['factory:base done'] = 0; s.n['factory goes'] += 1; s.log.append((s.time, 'factory:undo')); go('going', 1, 3, 40, 100, 300)
+        elif st == 'going':
+            if r.random() < .1: s.flag['factory:base done'] = 1; go('there', 40, 400)                      # its undo was stopped, its start typed again
+            elif any(p.on and s.where(p)[0] == 5 and s.where(p)[1][2] < -1.2 for p in s.players.values()): go('going', 2)
+            else: s.rooms(True); go('gone', 1, 20, 60, 100, 400, 3000)
+        elif st == 'gone':
+            if s.block[tuple(ST[5]['door'][0])].startswith(DOOR): s.score['#S5'] = 10; s.score['#foreign'] = s.score['#things'] = 0; s.log.append((s.time, 'turbolift:start takes the cabin away')); run('leave'); go('take', 2)                    # (the start holds all land it needs)
+            else: go('empty', 1, 200); s.forced -= set(f.pop('hold', ()))
+        elif st == 'take': run('take'); s.score['#later'] = 0; go('took', 2)
+        elif st == 'took':
+            run('took'); s.forced -= set(f.pop('hold', ())); s.n['cabin 5 taken away'] += 1; go('empty', 1, 100, 1000)
+            bad = [c for c in ST[5]['cells'] if s.at(*c[:3]).split('[')[0] not in ('minecraft:andesite', 'mekanism:tin_ore')]
+            if bad: s.bad('not rock: %s' % bad[:3])
+        elif st == 'empty': s.rooms(False); s.flag['factory:base done'] = 1; go('new', 20, 200)
+        elif st == 'new':                                                    # turbolift:start builds the cabin anew
+            for x, y, z, b in ST[5]['cells']: s.block[x, y, z] = b
+            s.score.update({'#ok5': 1}); s.log.append((s.time, 'the cabin of the factory is there again')); go('there', 400, 1500, 6000)
     # ================================================================ stops and power cuts
-    def save(s): return copy.deepcopy((s.time, s.score, s.sched, s.forced, s.block, [(e.type, e.pos, e.tags) for e in s.ents if 'tl' in e.tags], {k: (list(p.pos), p.yaw) for k, p in s.players.items()}))
+    def save(s): return copy.deepcopy((s.time, s.score, s.sched, s.forced, s.block, [(e.type, e.pos, e.tags) for e in s.ents if 'tl' in e.tags], {k: (list(p.pos), p.yaw) for k, p in s.players.items()}, s.flag, s.fac))
     def cut(s, how, old):
         now = s.save(); a = now if how == 'stop' else old
         s.time, s.score, s.sched, s.forced = copy.deepcopy(a[:4])
         if how == 'stop' and s.r.random() < .3 and old: s.time, s.sched = copy.deepcopy((old[0], old[2]))                     # a clean stop that did not write level.dat: clock and booked functions are old
-        s.block = dict(now[4]) if how == 'stop' or s.r.random() < .6 else dict(old[4]); s.ents = [e for e in s.ents if 'tl' not in e.tags]; k = now if s.r.random() < .5 else a
+        b = now if how == 'stop' or s.r.random() < .6 else old; s.block = dict(b[4]); s.flag, s.fac = dict(a[7]), dict(a[8]); s.fac['rock'] = b[8]['rock']; s.flag['turbolift:base run'] = 0; s.ents = [e for e in s.ents if 'tl' not in e.tags]; k = now if s.r.random() < .5 else a
         for t, pos, tg in k[5]: e = E(t, pos); e.tags = set(tg); s.ents.append(e)
         for q, p in s.players.items():
             if how != 'stop' and p.on: p.pos, p.yaw = list(a[6][q][0]), a[6][q][1]
@@ -360,6 +401,7 @@ def split_comma(t):
     return out + ([cur] if cur else [])
 def play(seed, minutes):
     s = World(seed); r = s.r; s.call('turbolift:load', Ctx()); [s.score.__setitem__('#ok%d' % n, 1) for n in ST]; fav = r.sample(list(ST), r.choice((2, 3, 9)))
+    if r.random() < .7 and 5 in ST and 5 not in fav: fav[0] = 5
     for i in range(r.choice((1, 2, 3, 5))): p = E('player', [0., 300., 0.], 'P%d' % i); p.mem = dict(quit=r.choice((0, .1, .5)), fav=fav); s.players[p.name] = p
     for i in range(r.choice((0, 3, 8))): s.ents.append(E(r.choice(('pig', 'citizen')), s.world(r.choice(fav), 0, 0, -5)))
     old = s.save(); end = minutes * 1200; cuts = r.choice((0, 0, 2, 6, 20)) / 6000; every = r.choice((6000, 6000, 300))                                    # every = how often the game saves everything (it is 6000; 300 finds more)
@@ -390,7 +432,7 @@ def plays(first, last, minutes, quiet=False):
 
 
 def broken():
-    """each line breaks the pack in one place; plays that show a fault prove that the model can see such a mistake"""
+    """each line breaks the pack in one place; a play that shows a fault proves that the model can see such a mistake. The others are seen by play_turbolift.py or in the real game, or they do no harm"""
     def drop(name, what):
         def f():
             n = 0
@@ -401,8 +443,11 @@ def broken():
     whole = {k: list(v) for k, v in FILES.items()}
     for name, f in {'nothing broken': lambda: 0, 'no look whether the door is really open': drop(r'here/\d+', r'open=true,locked=false'), 'no heartbeat': drop(r'near/\d+', r'alive'), 'the other cabin is not asked for people before the ride': drop(r'free/\d+', r'if entity @a'),
                     'nor before the jump': drop(r'clear/\d+', r'if entity @a'), 'animals are not put out': drop(r'(close|ready)/\d+', r'turbolift:out'), 'nobody is told to go when the group left the game': drop(r'gate/\d+_\d+', r'turbolift:empty'), 'land is not let go': drop(r'arrive/\d+', r'turbolift:let'),
-                    'the door stays locked after the jump': drop(r'left/\d+', r'_shut'), 'a cabin that sleeps is not woken by a player': drop(r'near/\d+', r'turbolift:up'), 'a ride does not give up': drop(r'gate/\d+_\d+', r'turbolift:back'), 'no swap': drop(r'free/\d+', r'set #free turbolift 2')}.items():
-        FILES.clear(); FILES.update({k: list(v) for k, v in whole.items()}); n = f(); found = [s.fault[0] for q in range(1, 41) for s in [play(q, 10)] if s.fault]; print('%-60s %4d lines gone: %2d of 40 plays show a fault  %s' % (name, n, len(found), found[0][:150] if found else ''), flush=True)
+                    'the door stays locked after the jump': drop(r'left/\d+', r'_shut'), 'a cabin that sleeps is not woken by a player': drop(r'near/\d+', r'turbolift:up'), 'a ride does not give up': drop(r'gate/\d+_\d+', r'turbolift:back'), 'no swap': drop(r'free/\d+', r'set #free turbolift 2'),
+                    'the factory goes: a ride to it goes on': drop(r'trip/\d+_5', r'factory:base'), 'the factory goes: a choice of it is not refused, and the ride goes on': drop(r'(ask/\d+|trip/\d+_5)', r'factory:base'), 'the factory goes, all is switched off: nobody is brought up': drop(r'out_of/5', r'front/5'),
+                    'the cabin is taken away: whoever is inside is not brought up': drop(r's/5/(leave|take)', r'front/5'), 'in front of the door, also when that is rock': drop(r'front/5', r'unless block'), 'the cabin is taken away: a ride does not end': drop(r's/5/take', r'turbolift:reset'),
+                    'the cabin is taken away, but not switched off': drop(r's/5/take', r'set #ok5')}.items():
+        FILES.clear(); FILES.update({k: list(v) for k, v in whole.items()}); n = f(); found = next(((q, s.fault[0]) for q in range(1, 31) for s in [play(q, 10)] if s.fault), None); print('%-75s %3d lines gone: %s' % (name, n, 'play %d shows it: %s' % (found[0], found[1][:150]) if found else 'no fault in 30 plays'), flush=True)
 
 
 if __name__ == '__main__':

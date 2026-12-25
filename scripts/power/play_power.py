@@ -126,7 +126,7 @@ def main(z, parts=(), quiet=False):
         s = server(); factory(s, True); better = [(B.JOIN[0][0], 'mekanism:ultimate_universal_cable'), (B.JOIN[1][0], 'refinedstorage:red_cable')]; [s.v.put(c, q) for c, q in better]; typed(s, START); a = said(s, FINE); s.log.clear(); typed(s, START); a = a and said(s, 'Nothing to do'); undo(s)
         L('a better and a coloured cable of a player there: right too, and they stay', a and all(s.v.at(*c) == q for c, q in better), says(s)[-2:])
     if parts and 'older' in parts:                                             # the pack is exchanged while the station of an older version stands
-        s = Server(os.environ['OLDER']); player(s, -1270.5, 69, 4800.5); typed(s, START); a = said(s, FINE); s.p = play.pack(z); b = s.v.copy(); s.log.clear(); typed(s, START); d = diff(s.v, b); L('the station of the older pack, then this one: nothing to do, not one block changes', a and said(s, 'Nothing to do') and not d, (says(s)[-2:], sorted(d)[:5]))
+        s = Server(os.environ['OLDER']); player(s, -1270.5, 69, 4800.5); typed(s, START); a = said(s, FINE); s.exchange(play.pack(z)); b = s.v.copy(); s.log.clear(); typed(s, START); d = diff(s.v, b); L('the station of the older pack, then this one: nothing to do, not one block changes', a and said(s, 'Nothing to do') and not d, (says(s)[-2:], sorted(d)[:5]))
         undo(s); L('   undo with this one: the land is back', *back(s))
     if not quiet: print('\n' + ('ALL GOOD' if not L.bad else '%d BAD' % L.bad))
     return L.bad

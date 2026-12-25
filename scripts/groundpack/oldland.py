@@ -5,6 +5,8 @@
   World(folder)    the same questions, answered out of a copy of the world (a folder with region/r.X.Z.mca, workflow "Copy world regions"). It writes down what it was asked;
                    save(file) makes the small file out of that.
   load(file)       Old, or World when the environment names a copy: OLD_LAND=<folder>. The generators write the small file anew then, when they are called with --record.
+                   What is on record already stays as it is, only new places are read in the copy: so a copy of today's world will do, in which the work itself stands already.
+                   (Everything from the beginning: first empty the lists states, rows and ground in the file, and take a copy from before the work.)
 
 Questions: at(x, y, z) = the block with all its properties, properties in the order of the alphabet | has(x, y, z) = inside the box | isair | ground(x, z) = height of the ground
 (plants, trees, snow, water do not count) | ores = the kinds of ore that the land holds round the place (in `orebox`, or in the box; [] = not asked)."""
@@ -87,8 +89,9 @@ def full(q): v = q.get('Properties') or {}; return q['Name'] + ('[%s]' % ','.joi
 
 
 class World(Land):
-    def __init__(s, folder, box, orebox=None):
+    def __init__(s, folder, box, orebox=None, known=None):
         s.folder = os.path.join(folder, 'region') if os.path.isdir(os.path.join(folder, 'region')) else folder; s.box, s.orebox, s.sec, s.asked, s.heights = tuple(box), orebox, {}, {}, {}
+        s.known = dict(cells=known.cells, top=known.top, ores=known.ores) if known else dict(cells={}, top={}, ores=[])
 
     def chunk(s, cx, cz):
         """{height of the section // 16: (its blocks, numbers of 4 bits and more packed in long numbers or None)}"""
@@ -107,14 +110,15 @@ class World(Land):
 
     def at(s, x, y, z):
         if not s.has(x, y, z): raise KeyError((x, y, z))
-        s.asked[x, y, z] = q = s.read(x, y, z); return q
+        q = s.known['cells'].get((x, y, z)); s.asked[x, y, z] = q = s.read(x, y, z) if q is None else q; return q
 
-    def ground(s, x, z): s.heights[x, z] = y = next((y for y in range(s.box[4], s.box[1] - 1, -1) for q in [s.read(x, y, z)] if not soft(q) and not tree(q)), -999); return y
+    def ground(s, x, z):
+        y = s.known['top'].get((x, z)); s.heights[x, z] = y = next((y for y in range(s.box[4], s.box[1] - 1, -1) for q in [s.read(x, y, z)] if not soft(q) and not tree(q)), -999) if y is None else y; return y
 
     @property
     def ores(s):
         if s.orebox == []: return []
-        x0, y0, z0, x1, y1, z1 = s.orebox or s.box; out = set()
+        x0, y0, z0, x1, y1, z1 = s.orebox or s.box; out = set(s.known['ores'])
         for cx in range(x0 >> 4, (x1 >> 4) + 1):
             for cz in range(z0 >> 4, (z1 >> 4) + 1): out |= {bid(q) for y, (pal, data) in s.chunk(cx, cz).items() if y0 >> 4 <= y <= y1 >> 4 for q in pal if bid(q).endswith('_ore')}
         return sorted(out)
@@ -139,4 +143,4 @@ def runs(l):
 
 def load(path):
     """the small file, or a copy of the world when the environment names one"""
-    f = os.environ.get('OLD_LAND'); q = load_json(path) if f else {}; return World(f, q['box'], q.get('orebox')) if f else Old(path)
+    f = os.environ.get('OLD_LAND'); q = load_json(path) if f else {}; return World(f, q['box'], q.get('orebox'), Old(path)) if f else Old(path)
