@@ -1,5 +1,5 @@
 {
- "name": "fuel-cause-1",
+ "name": "oil-claim-2",
  "base": {
   "world": 17814123532,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
@@ -8,21 +8,21 @@
   "name": "full"
  },
  "commands": [
-  "run fueltest.py cause"
+  "console oilclaim -92 -56 288 320 => OILCLAIM (finished|failed)",
+  "console execute in minecraft:overworld positioned -1112 69 4728 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1064 71 5062 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1137 69 4833 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1080 69 4910 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1304 94 4914 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1176 69 4870 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1167 69 4860 run cdg oil get => of Oil in this Chunk|oil chunk is infinite"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 40,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py"
+  "claim_probe.js"
  ],
- "sent": "2026-12-25 06:33:58"
+ "sent": "2026-12-25 06:37:46"
 }
