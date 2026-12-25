@@ -1,5 +1,5 @@
 {
- "name": "power-l1",
+ "name": "turbo-5",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,38 +8,17 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 20",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "snap built",
-  "dress spawn spawn_q.txt spawn_a.txt",
-  "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
-  "wait 30",
-  "function power:undo => Are you sure",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
-  "snap undone",
-  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 20",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "function power:undo => Are you sure",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
-  "snap undone2",
-  "colony"
+  "run turbo_run.py installcut build cut undo undocut"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 60,
  "save_world": true,
- "stand": [
-  -1270.5,
-  69.0,
-  4800.5
- ],
  "files": [
-  "power_pack.zip",
-  "oil_start.js",
-  "spawn_q.txt"
+  "turbolift_pack.zip",
+  "turbo_test.js",
+  "turbo.json",
+  "turbo_run.py"
  ],
- "sent": "2026-12-25 12:10:29"
+ "sent": "2026-12-25 12:14:16"
 }
