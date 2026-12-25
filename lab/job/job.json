@@ -1,23 +1,18 @@
 {
- "name": "turbo-base",
+ "name": "turbo-12",
  "base": {
-  "world": 17833986333,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
-  "until": "2026-12-28T07:29:20Z",
-  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
-  "name": "real"
+  "name": "turbo-base",
+  "world": 17854460964
  },
  "commands": [
-  "run turbo_run.py snap",
   "run driver.py calm",
-  "tp -1079.5 70 4890.5",
-  "run driver.py ready",
-  "run turbo_run.py nine ways0:5 look",
-  "console save-all flush => Saved the game"
+  "run driver.py upload",
+  "run driver.py calm",
+  "run turbo_run.py nine swap ways:5 people door aims colony colony:5 animals:5 two:5 busy:5 leave:5 rides:all others:fuel,oil,power,factory undo back"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 65,
  "save_world": true,
  "stand": [
   -1079.5,
@@ -29,7 +24,9 @@
   "driver.py",
   "round.json",
   "turbo.json",
+  "snap.json",
+  "ways.json",
   "turbo_run.py"
  ],
- "sent": "2026-12-25 14:28:05"
+ "sent": "2026-12-25 14:36:10"
 }

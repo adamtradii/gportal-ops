@@ -84,7 +84,7 @@ def p_ways0(one=None):
     cmd('gamemode survival Tester', .2); away()
 def p_ways(one=None):
     """a colonist's ways round every cabin, before and after: a cabin may not close a way"""
-    if not WAYS and os.path.exists(farm.r + '/ways.json'): WAYS.update({n: {(a, b): v for a, b, v in w} for n, w in json.load(open(farm.r + '/ways.json'))})
+    for q in (HERE + '/ways.json', farm.r + '/ways.json'): WAYS.update({n: {(a, b): v for a, b, v in w} for n, w in json.load(open(q))} if not WAYS and os.path.exists(q) else {})
     for n in [int(one)] if one else [q for q in ST if q not in SKIP]:
         cmd('gamemode spectator Tester', .1); cmd('tp Tester %.1f %d %.1f' % (ST[n]['at'][0], ST[n]['at'][1] + 12, ST[n]['at'][2]), 2.5); b, p = ways(n); a = WAYS.get(n, {}); worse = {k: (a[k], b.get(k)) for k in a if 0 <= a[k] <= 120 and (b.get(k, -1) < 0 or b[k] > a[k] + 20)}          # longer ways are at the end of what the search looks at
         ok('the ways of the colony past the cabin stay open: ' + name(n), len(a) > 0 and not worse, '%d ways between places round it, none much longer (longest detour %s steps); worse: %s; places %s' % (len(a), max([b.get(k, 0) - a[k] for k in a if a[k] >= 0 and b.get(k, -1) >= 0] or [0]), worse, p))
@@ -307,7 +307,7 @@ def p_fnone():
     m = S.size(); S.cmd('lab as Tester function factory:start'); S.wait(r'\[Factory\] The place is free', 60, m); time.sleep(12); nine('while the factory is being built: the same'); farm.again('crash'); nine('after a power cut in the middle of the building of the factory: the same'); t = quiet_line('factory:start', FEND, FBAD, 900); ok('the factory is finished', any('Done. The factory' in v or 'All is there' in v for v in t), t[-4:]); m = S.size(); farm.type(*START); stand('typed again: all ten stand', list(ST), 4); rides('  rides go to the Factory', ['4-5', '5-10', '10-5', '5-3'])
 def p_installcut():
     """power cut and stop in the middle of the start, at different moments; typed again it goes on"""
-    for how, sec in (('crash', 1.5), ('crash', 2.6), ('stop', 2.2)): farm.step('%s %s function turbolift:start => \\[Turbolift\\] (Now type|No cabin|All is there)' % (how, sec)); stand('%s %s s after the start was typed: at the end all 8 cabins stand' % (how, sec), [n for n in ST if n not in SKIP], 4); forced(); undo(); stand('  and undo brings everything back', [n for n in ST if n not in SKIP], 3); ring('  also the ground', [n for n in ST if n not in SKIP])
+    for how, sec in (('crash', 1.5), ('crash', 2.6), ('stop', 2.2)): farm.step('%s %s function turbolift:start => \\[Turbolift\\] (Now type|No cabin|All is there)' % (how, sec)); stand('%s %s s after the start was typed: at the end all cabins stand' % (how, sec), [n for n in ST if n not in SKIP], 4); forced(); undo(); stand('  and undo brings everything back', [n for n in ST if n not in SKIP], 3); ring('  also the ground', [n for n in ST if n not in SKIP])
 def p_undocut():
     for sec in (1.6, 2.4):
         farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin|All is there)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200); S.ask('save-all flush', 'Saved the game', 200); S.ask('lab as Tester function turbolift:undo', r'\[Turbolift\] This takes', 20); time.sleep(1); S.cmd('lab as Tester function turbolift:undo'); time.sleep(sec); farm.again('crash'); s = state(); print('      after the cut:', json.dumps(s)[:600]); n = [q for q in ST if q not in SKIP]
@@ -320,7 +320,7 @@ def p_look(): print('     ', json.dumps(state()), flush=True)
 def p_rec(): cmd('tt rec Tester Friend')
 for a in args:
     k, _, v = a.partition(':'); print('===', a, flush=True); t0 = time.time()
-    try: (globals()['p_' + k])(*([v] if v else []))
+    try: (globals()['p_' + k])(*(v.split(':') if v else []))
     except Exception as e:
         import traceback; traceback.print_exc(); ok('driver part ' + a, False, repr(e))
     print('=== %s took %.0f s' % (a, time.time() - t0), flush=True)
