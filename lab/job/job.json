@@ -1,5 +1,5 @@
 {
- "name": "power-4",
+ "name": "power-c1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,14 +8,25 @@
   "name": "real"
  },
  "commands": [
-  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED)",
-  "run t2b.py",
+  "wait 20",
+  "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
+  "wait 10",
+  "crash 9 function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
+  "wait 15",
+  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
+  "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
+  "snap built",
+  "console save-all flush => Saved the game",
   "function power:undo => Are you sure",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)"
+  "crash 6 function power:undo => (Are you sure|no record)",
+  "function power:undo => (Are you sure|no record)",
+  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
+  "snap undone",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 55,
  "save_world": true,
  "stand": [
   -1270.5,
@@ -24,12 +35,9 @@
  ],
  "files": [
   "power_pack.zip",
-  "rsq.js",
-  "oil_start.js",
   "ticklog.js",
-  "pa.py",
-  "power.json",
-  "t2b.py"
+  "oil_start.js",
+  "factory_pack.zip"
  ],
- "sent": "2026-12-25 12:29:16"
+ "sent": "2026-12-25 12:29:19"
 }
