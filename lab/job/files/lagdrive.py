@@ -229,5 +229,19 @@ def evening(sec='90', *_):
     st.at('field'); st.m('no vehicle, 50 people, again', 60, people=50, state='none')
 
 
-PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far, 'threads': threads, 'shapes': shapes, 'evening': evening}
+def hole(sec='40', *_):
+    """why does the aircraft with the floor cost ten times as much as a plate of the same size: the plate on open ground, the plate stuck in its own hole (as the airbase floor), the hole one block wider, the aircraft itself"""
+    st, sec = Study(), float(sec); st.warm(30); s = st.s; X, Z, Y = -1130, 4785, 111; W = (X - 4, Z - 4, X + 40, Z + 48)
+    s.cmd('fill %d %d %d %d %d %d minecraft:stone' % (W[0], Y - 1, W[1], W[2], Y - 1, W[3])); st.at('field', 15)
+    def one(name, rim):
+        """rim: None = no wall round the plate, 0 = the wall touches it on all sides, 1 = one block of air between"""
+        s.cmd('fill %d %d %d %d %d %d air' % (W[0], Y, W[1], W[2], Y + 6, W[3]))
+        if rim is not None: s.cmd('fill %d %d %d %d %d %d minecraft:stone' % (W[0], Y, W[1], W[2], Y, W[3])); s.cmd('fill %d %d %d %d %d %d air' % (X - rim, Y, Z - rim, X + 34 + rim, Y, Z + 42 + rim))
+        s.cmd('fill %d %d %d %d %d %d minecraft:smooth_stone' % (X, Y, Z, X + 34, Y, Z + 42)); time.sleep(3); s.cmd('sable assemble area %d %d %d %d %d %d' % (X, Y, Z, X + 34, Y, Z + 42)); time.sleep(12)
+        near = lambda: min(st.L.vehicles(), key=lambda a: abs(a[0] - X - 17.5) + abs(a[1] - Y) + abs(a[2] - Z - 21.5)); q = near(); farm.check('test body ' + name, abs(q[1] - Y) < 3 and q[3] == 1505, str(q))
+        V['X'] = (name, tuple(q[:3])); st.m(name + ', asleep', sec * .75, shape=name, state='asleep'); st.awake('X', sec, name + ', awake', True, shape=name, state='awake'); say('it lies now at %s' % (near(),)); V['X'] = (name, tuple(near()[:3])); st.L.remove(V['X'][1], 9); time.sleep(4)
+    st.m('nothing 1', sec, shape='none'); one('plate on open ground', None); one('plate in its own hole', 0); one('plate in a wider hole', 1); st.m('nothing 2', sec, shape='none'); st.awake('F', sec, 'floor aircraft awake', True, shape='F', state='awake'); one('plate in its own hole, again', 0); st.m('nothing 3', sec, shape='none')
+
+
+PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far, 'threads': threads, 'shapes': shapes, 'evening': evening, 'hole': hole}
 if args: PLANS[args[0]](*args[1:])
