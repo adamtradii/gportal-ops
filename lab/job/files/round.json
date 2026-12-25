@@ -1,0 +1,14 @@
+{
+ "old": [
+  "function fuel:start => \\[Fuel\\] (?:Done|The four towers have)",
+  "function fuel:dock => \\[Fuel\\] (?:Done\\. The diesel|The dock is there)",
+  "function oil:start => \\[Oil\\] (?:Now type /save-all|All is there)",
+  "function factory:start => \\[Factory\\] (?:Now type /save-all|All is there|Everything else is there|Done\\. The factory is whole)",
+  "function power:start => \\[Power\\] (?:Now type /save-all|All is there|Done\\. The power station is whole)",
+  "function turbolift:start => \\[Turbolift\\] (?:Now type /save-all|All is there)"
+ ],
+ "new": [],
+ "undo": [
+  []
+ ]
+}
