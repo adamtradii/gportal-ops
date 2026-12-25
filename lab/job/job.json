@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-r2h",
+ "name": "rel-oil-r2d",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,25 +8,25 @@
   "name": "real"
  },
  "commands": [
+  "function oil:start",
   "function fuel:start",
   "function fuel:dock => \\[Fuel\\] Done",
-  "run oil_rel.py cut 6 save",
-  "run oil_rel.py play 180",
+  "function fuel:look",
+  "run oil_rel.py play 420",
+  "console save-all flush => Saved the game",
   "function oil:undo => Are you sure",
   "function oil:undo => \\[Oil\\] Done",
-  "run oil_rel.py late 75",
-  "run oil_rel.py play 180",
-  "run oil_rel.py snapend",
+  "function fuel:look",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 45,
  "save_world": false,
  "files": [
   "oil_start.js",
   "oil_pack.zip",
   "oil_rel.py"
  ],
- "sent": "2026-12-25 08:10:45"
+ "sent": "2026-12-25 08:11:06"
 }
