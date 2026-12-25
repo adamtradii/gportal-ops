@@ -1,14 +1,16 @@
 {
- "name": "floor-10",
+ "name": "floor-11",
  "base": {
-  "world": 17811991506,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-28T00:26:19Z",
-  "about": "the REAL land as copied 2026-12-25T00:13:32Z UTC (region copy ['17811965047']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17814123532,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
+  "until": "2026-12-28T01:23:03Z",
+  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
+  "name": "full"
  },
  "commands": [
-  "run floortest.py back remove edge dig restart dig crash dig crashdone"
+  "run floortest.py vehicle back remove whole again dig farwhole",
+  "restart",
+  "function floorfix:start => Nothing is missing, nothing to do"
  ],
  "checks": [],
  "heap": "7g",
@@ -19,5 +21,5 @@
   "floortest.py",
   "floor_cells.json"
  ],
- "sent": "2026-12-25 04:15:15"
+ "sent": "2026-12-25 04:15:27"
 }
