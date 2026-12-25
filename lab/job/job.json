@@ -1,24 +1,31 @@
 {
- "name": "turbo-10",
+ "name": "fac-w6",
  "base": {
-  "world": 17833986333,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
-  "until": "2026-12-28T07:29:20Z",
-  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
-  "name": "real"
+  "name": "fac-w1",
+  "world": 17849187568
  },
  "commands": [
-  "run turbo_run.py ways0 build ways check two busy leave guest creative carry broken rides:all oil undo"
+  "wait 30",
+  "function factory:undo => Are you sure",
+  "function factory:undo => \\] (Done[.,]|STOPPED)",
+  "snap undone",
+  "console rsq net -1273 69 4876 => RSQ net",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 60,
  "save_world": true,
- "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "turbo.json",
-  "turbo_run.py"
+ "stand": [
+  -1240.5,
+  69.0,
+  4920.5
  ],
- "sent": "2026-12-25 13:04:59"
+ "files": [
+  "factory_pack.zip",
+  "oil_start.js",
+  "rsq.js",
+  "ticklog.js"
+ ],
+ "sent": "2026-12-25 13:05:16"
 }
