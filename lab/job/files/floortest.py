@@ -78,7 +78,7 @@ def gone_far():
 
 def p_far():
     """2 nobody is near, the land is not loaded: the stored vehicle is found all the same; typed by the player 650 blocks away, then in the console"""
-    S.cmd('tp Tester -1700 150 4820')
+    S.cmd('tp Tester -1700 150 4820'); gone_far(); time.sleep(45)          # the land lies cold on the disk then, and nothing of it is being written any more
     for who in ('player', 'console'):
         gone_far(); r = typed(r'STOPPED', who); ok('2 it stops because of the vehicle (%s)' % who, any('STOPPED' in q and 'vehicle' in q for q in r), ' | '.join(r)); clean()
     gone_far(); S.cmd('forceload add -1136 4720 -976 4896'); t0, seen = time.time(), {}
@@ -90,7 +90,7 @@ def p_far():
 
 def p_farwhole():
     """nobody is near, the vehicle is gone: the floor comes all the same"""
-    S.cmd('tp Tester -1700 150 4820'); gone_far(); r = typed(r'Done\.'); ok('2 Done from far away', any('Done.' in q for q in r), ' | '.join(r)); gone_far(); p_back()
+    S.cmd('tp Tester -1700 150 4820'); gone_far(); time.sleep(45); r = typed(r'Done\.'); ok('2 Done from far away', any('Done.' in q for q in r), ' | '.join(r)); gone_far(); p_back()
     b = cells(); bad = [p for p in WANT if b[p] != WANT[p]]; ok('2 the floor is whole', not bad, '%d of %d right' % (len(WANT) - len(bad), len(WANT))); clean()
 
 
