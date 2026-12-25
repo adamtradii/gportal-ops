@@ -1,5 +1,5 @@
 {
- "name": "power-k1",
+ "name": "turbo-base",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,50 +8,28 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "function factory:start => \\] (Now type /save-all|PROBLEM|STOPPED|Not started)",
-  "wait 10",
-  "console save-all flush => Saved the game",
-  "crash 14 function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|Not started)",
-  "wait 15",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "function power:start => \\[Power\\] All is there\\. Nothing to do",
-  "console save-all flush => Saved the game",
-  "function factory:undo => Are you sure",
-  "function factory:undo => \\] (Now type /save-all|STOPPED|PROBLEM|I have no record|Done)",
-  "wait 4",
-  "console save-all flush => Saved the game",
-  "crash 2 function power:start => \\[Power\\] Done\\. The power station is whole again",
-  "wait 10",
-  "function power:start => \\[Power\\] All is there\\. Nothing to do",
-  "console execute in minecraft:overworld if block -1274 67 4876 mekanism:basic_universal_cable => Test passed",
-  "console execute in minecraft:overworld if block -1273 68 4876 refinedstorage:cable => Test passed",
-  "console save-all flush => Saved the game",
-  "function power:undo => Are you sure",
-  "crash 7 function power:undo => (Are you sure|no record)",
-  "function power:undo => \\] (Now type /save-all|STOPPED|PROBLEM|I have no record|Done)",
-  "wait 4",
-  "console execute in minecraft:overworld if block -1274 67 4876 minecraft:air => Test passed",
-  "console execute in minecraft:overworld if block -1273 68 4876 minecraft:air => Test passed",
-  "snap undone",
-  "colony"
+  "run turbo_run.py snap",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "run turbo_run.py nine ways0:5 look",
+  "console save-all flush => Saved the game"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 40,
  "save_world": true,
  "stand": [
-  -1270.5,
-  69.0,
-  4800.5
+  -1079.5,
+  70.0,
+  4890.5
  ],
  "files": [
-  "power_pack.zip",
-  "factory_pack.zip",
-  "oil_start.js",
-  "ticklog.js",
-  "swap.py",
-  "feed.py"
+  "turbo_test.js",
+  "driver.py",
+  "round.json",
+  "turbo.json",
+  "turbo_run.py"
  ],
- "sent": "2026-12-25 14:22:30"
+ "sent": "2026-12-25 14:28:05"
 }
