@@ -1,5 +1,5 @@
 {
- "name": "rel-z1-e",
+ "name": "turbo-7",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,43 +8,17 @@
   "name": "real"
  },
  "commands": [
-  "run driver.py cars",
-  "run driver.py calm",
-  "tp -1079.5 70 4890.5",
-  "run driver.py ready",
-  "console save-all flush => Saved the game",
-  "run driver.py upload",
-  "run driver.py calm",
-  "tp -1079.5 70 4890.5",
-  "run driver.py fac crowd 24000 500",
-  "tp -1262 69 4921",
-  "run driver.py new",
-  "run driver.py fac levers on",
-  "wait 30",
-  "run driver.py fac crowd 24000 500",
-  "run driver.py fac floor",
-  "run driver.py measure all_levers_on",
-  "run driver.py fac levers off",
-  "wait 20",
-  "run driver.py measure all_levers_off",
-  "tp -1079.5 70 4890.5",
-  "run driver.py cars",
-  "run driver.py snapend",
-  "colony"
+  "run turbo_run.py ways0 build ways door aims colony two busy pets seat carry guest creative broken others undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 60,
  "save_world": true,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "driver.py",
-  "round.json",
-  "yard.json"
+  "turbolift_pack.zip",
+  "turbo_test.js",
+  "turbo.json",
+  "turbo_run.py"
  ],
- "sent": "2026-12-25 12:38:31"
+ "sent": "2026-12-25 12:43:47"
 }
