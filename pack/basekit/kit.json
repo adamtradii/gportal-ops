@@ -4,8 +4,13 @@
   {"kind": "blueprint", "source": "pack/us-military-base/dist/US Military Base", "destination": "blueprints/us-military-base", "replace": true},
   {"kind": "datapack", "source": "pack/datapacks/airbase_terrain.zip", "destination": "world4/datapacks/airbase_terrain.zip"},
   {"kind": "datapack", "source": "pack/datapacks/hill_pack.zip", "destination": "world4/datapacks/hill_pack.zip"},
-  {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip"},
-  {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js"},
+  {"kind": "datapack", "source": "pack/datapacks/colony_pack.zip", "destination": "world4/datapacks/colony_pack.zip", "replace": true, "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "datapack", "source": "pack/datapacks/camp_pack.zip", "destination": "world4/datapacks/camp_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "datapack", "source": "pack/datapacks/greathall_pack.zip", "destination": "world4/datapacks/greathall_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "datapack", "source": "pack/datapacks/works_pack.zip", "destination": "world4/datapacks/works_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "datapack", "source": "pack/datapacks/garrison_pack.zip", "destination": "world4/datapacks/garrison_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "datapack", "source": "pack/datapacks/hilltop_pack.zip", "destination": "world4/datapacks/hilltop_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
+  {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js", "replace": true},
   {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
   {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
  ]
