@@ -1,5 +1,5 @@
 {
- "name": "turbo-12",
+ "name": "turbo-13",
  "base": {
   "name": "turbo-base",
   "world": 17854460964
@@ -8,7 +8,7 @@
   "run driver.py calm",
   "run driver.py upload",
   "run driver.py calm",
-  "run turbo_run.py nine swap ways:5 people door aims colony colony:5 animals:5 two:5 busy:5 leave:5 rides:all others:fuel,oil,power,factory undo back"
+  "run turbo_run.py nine tenthcut cut:all:1-5 cut:power_cut:5-9 break10 undo back installcut"
  ],
  "checks": [],
  "heap": "7g",
@@ -28,5 +28,5 @@
   "ways.json",
   "turbo_run.py"
  ],
- "sent": "2026-12-25 14:36:10"
+ "sent": "2026-12-25 14:36:30"
 }
