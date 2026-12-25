@@ -1,5 +1,5 @@
 {
- "name": "mach-full-3",
+ "name": "link-5",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "run m_full.py 120"
+  "run link5.py"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 60,
- "save_world": false,
- "files": [
-  "flab.zip",
-  "fa.py",
-  "extras.py",
-  "mlib.py",
-  "factory.json",
-  "m_full.py"
+ "save_world": true,
+ "stand": [
+  -1266.0,
+  69.0,
+  4920.0
  ],
- "sent": "2026-12-25 11:07:03"
+ "files": [
+  "flink.zip",
+  "rsq.js",
+  "link5.py",
+  "link.json",
+  "factory.json"
+ ],
+ "sent": "2026-12-25 11:07:12"
 }
