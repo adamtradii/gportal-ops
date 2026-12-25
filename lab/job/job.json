@@ -1,5 +1,5 @@
 {
- "name": "fac-f3",
+ "name": "power-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,51 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "function factory:start => (switched off: switch on the ones you want|one lever each|\\] PROBLEM|STOPPED)",
-  "console setblock -1237 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
-  "console setblock -1230 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
-  "console setblock -1223 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
-  "console setblock -1216 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
-  "console setblock -1237 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
-  "console setblock -1230 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
-  "console setblock -1223 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
-  "console setblock -1216 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
-  "console setblock -1203 48 4933 minecraft:lever[face=wall,facing=west,powered=false]",
-  "snap built",
-  "tp -1180.5 69 4862.5",
-  "console difficulty normal",
-  "console time set 13000",
-  "day 11000",
-  "dress spawn spawn_q.txt spawn_day.txt",
-  "console execute if entity @e[type=#factory:mobs,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
-  "console execute if entity @e[type=#factory:monsters,x=-1250,y=42,z=4920,dx=61,dy=15,dz=24]",
-  "console execute if entity @e[type=#factory:monsters,x=-1255,y=41,z=4926,dx=4,dy=36,dz=4]",
-  "tp -1290.5 69 4921.5",
-  "console time set 13000",
-  "day 11000",
-  "snap night",
-  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM|STOPPED)",
-  "restart",
-  "wait 30",
-  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM|STOPPED)",
-  "snap restart",
-  "colony"
+  "function power:start",
+  "function power:start",
+  "run t2.py",
+  "function power:undo => within a minute",
+  "function power:undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 55,
  "save_world": true,
- "stand": [
-  -1240.5,
-  69.0,
-  4920.5
- ],
  "files": [
-  "factory_pack.zip",
-  "oil_start.js",
-  "ticklog.js",
-  "spawn_q.txt"
+  "power_pack.zip",
+  "rsq.js",
+  "pwalk.js",
+  "pa.py",
+  "power.json",
+  "t2.py"
  ],
- "sent": "2026-12-25 11:36:20"
+ "sent": "2026-12-25 11:43:21"
 }
