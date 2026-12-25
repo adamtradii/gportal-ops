@@ -1,5 +1,5 @@
 {
- "name": "lifts-8",
+ "name": "mach-up3-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,27 +8,21 @@
   "name": "real"
  },
  "commands": [
-  "run lift_run.py list:liftp.json list:lifth.json factory use:lift.json rides:0-2,2-1,1-0 newscript again:stop main use:lift.json rides:0-2,2-1,1-0 use:liftp.json build use:lifth.json build alive:before again:stop alive:after_a_restart main use:lift.json rides:0-1,2-0 again:crash alive:after_a_power_cut main"
+  "run m_up3.py"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
- "save_world": true,
- "stand": [
-  -1259.5,
-  104.0,
-  4900.5
- ],
+ "minutes": 60,
+ "save_world": false,
  "files": [
-  "factory_pack.zip",
-  "lifts_pack.zip",
-  "oil_start.js",
-  "lift_test.js",
-  "lift.json",
-  "liftp.json",
-  "lifth.json",
-  "oil_new.js",
-  "lift_run.py"
+  "up3.zip",
+  "fa.py",
+  "extras.py",
+  "mlib.py",
+  "m_up3.py",
+  "factory.json",
+  "factory3.json",
+  "up3.json"
  ],
- "sent": "2026-12-25 12:32:58"
+ "sent": "2026-12-25 12:34:59"
 }
