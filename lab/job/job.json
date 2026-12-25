@@ -1,5 +1,5 @@
 {
- "name": "floor-14",
+ "name": "floor-15",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,7 +8,7 @@
   "name": "real"
  },
  "commands": [
-  "run floortest.py vehicle far back remove whole again twice people dig things"
+  "run floortest.py back remove edge dig restart dig crash dig crashdone dig farwhole"
  ],
  "checks": [],
  "heap": "7g",
@@ -19,5 +19,5 @@
   "floortest.py",
   "floor_cells.json"
  ],
- "sent": "2026-12-25 04:32:33"
+ "sent": "2026-12-25 04:32:45"
 }
