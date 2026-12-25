@@ -85,7 +85,7 @@ def p_far():
     while time.time() - t0 < 60 and len(seen) < 2:
         if 'land' not in seen and yes('execute if loaded -1136 69 4720 if loaded -976 69 4720 if loaded -1136 69 4896 if loaded -976 69 4896 if loaded -1050 69 4820 if loaded -1100 69 4800 if loaded -1000 69 4840'): seen['land'] = round(time.time() - t0, 2)
         if 'vehicle' not in seen and vehicle_there(): seen['vehicle'] = round(time.time() - t0, 2)
-    ok('2 how long a stored vehicle needs to come back', 'vehicle' in seen, 'seconds after forceload: %s (the pack waits 3 seconds after the land is loaded)' % seen); S.cmd('forceload remove all'); time.sleep(1); gone_far()
+    ok('2 how long a stored vehicle needs to come back', 'vehicle' in seen, 'seconds after forceload: %s (the pack waits 3 seconds after the land is loaded)' % seen); S.cmd('forceload remove -1136 4720 -976 4896'); time.sleep(1); gone_far()
 
 
 def p_farwhole():
@@ -133,6 +133,7 @@ def alive():
 
 def p_people():
     """6 people and animals stand in the hole"""
+    if cells((-1051, 69, 4820, -1050, 69, 4821))[-1050, 69, 4820] != 'minecraft:air': p_dig()
     for n, at in PEOPLE.items(): farm.join(n, 'survival', at)
     S.cmd(*['summon minecraft:%s %s %s %s {%sTags:["ft"],PersistenceRequired:1b}' % (k, x, y, z, more) for k, x, y, z, more in MOBS], 'summon minecraft:item -1048.2 69.1 4806.2 {Item:{id:"minecraft:diamond",count:3},Tags:["ft"],Age:-32768}')
     time.sleep(2); h0 = {n: number('data get entity %s Health' % n) for n in PEOPLE}; n0 = alive()
@@ -153,24 +154,24 @@ def p_dig():
 
 THINGS = {(-1050, 69, 4820): 'minecraft:chest[facing=north]{Items:[{Slot:0b,id:"minecraft:diamond",count:5},{Slot:13b,id:"minecraft:oak_log",count:64}]}', (-1049, 69, 4820): 'minecraft:crafting_table', (-1045, 69, 4830): 'minecraft:oak_sign[rotation=4]{front_text:{messages:[\'"mine"\',\'""\',\'""\',\'""\']}}',
           (-1036, 69, 4839): 'create:cogwheel[axis=y]', (-1060, 69, 4810): 'minecraft:oak_stairs[facing=east]', (-1040, 69, 4803): 'minecraft:barrel[facing=up]{Items:[{Slot:3b,id:"minecraft:bread",count:7}]}'}
-FRAME = (-1064, 69, 4799)
-KINDS = ('armor_stand', 'painting', 'chest_minecart')
+FRAME, PAINT = (-1064, 69, 4799), (-1059, 69, 4799)            # hanging things become BLOCKS in this modpack (fastitemframes, fast paintings)
+KINDS = ('armor_stand', 'chest_minecart')
 
 
 def p_things():
     """7 things of the owner stand in the hole"""
-    S.cmd(*['setblock %d %d %d %s' % (*p, b) for p, b in THINGS.items()], 'summon minecraft:armor_stand -1055.5 69 4825.5 {Tags:["ft"],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}', 'summon minecraft:item_frame -1064 69 4799 {Tags:["ft"],Facing:3b,Item:{id:"minecraft:clock",count:1}}', 'summon minecraft:painting -1058.5 69.5 4799.03 {Tags:["ft"],facing:0b,variant:"minecraft:kebab",TileX:-1059,TileY:69,TileZ:4799}',
+    S.cmd(*['setblock %d %d %d %s' % (*p, b) for p, b in THINGS.items()], 'summon minecraft:armor_stand -1055.5 69 4825.5 {Tags:["ft"],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}', 'summon minecraft:item_frame -1064 69 4799 {Tags:["ft"],Facing:3b,Item:{id:"minecraft:clock",count:1}}', 'summon minecraft:painting -1058.5 69.5 4799.03 {Tags:["ft"],facing:0b,variant:"minecraft:kebab"}',
           'summon minecraft:chest_minecart -1042.5 69 4822.5 {Tags:["ft"],Items:[{Slot:0b,id:"minecraft:emerald",count:9}]}', 'setblock -1058 69 4838 minecraft:water', 'setblock -1057 69 4839 minecraft:water')
     time.sleep(3); a = cells(); wet = [p for p in WANT if a[p].startswith('minecraft:water')]; E0 = {e[4]: e for e in ents() if e[0].split(':')[1] in KINDS}; box0 = number('data get block -1050 69 4820 Items'), number('data get block -1040 69 4803 Items')
-    ok('7 the things stand there', len(E0) == 3 and all(a[p] != 'minecraft:air' for p in THINGS) and 'diamond' in box0[0] and len(wet) > 2, 'blocks %s; things %s; %d places with water; the item frame is %s' % ([a[p].split('[')[0] for p in THINGS], sorted(e[0] for e in E0.values()), len(wet), a[FRAME]))
+    ok('7 the things stand there', len(E0) == 2 and all(a[p] != 'minecraft:air' for p in THINGS) and 'diamond' in box0[0] and len(wet) > 2, 'blocks %s; things %s; %d places with water; the item frame is %s, the painting %s' % ([a[p].split('[')[0] for p in THINGS], sorted(e[0] for e in E0.values()), len(wet), a[FRAME].split('[')[0], a[PAINT].split('[')[0]))
     r = typed(r'Done\.'); b = cells(); d = differ(a, b); E1 = {e[4]: e for e in ents() if e[4] in E0}; box1 = number('data get block -1050 69 4820 Items'), number('data get block -1040 69 4803 Items')
     ok('7 blocks of the owner stay, with what is in them', all(b[p] == a[p] for p in THINGS) and box0 == box1, box1[0][:150])
-    ok('7 stand, painting and cart stay where they are', {k: v[:4] for k, v in E0.items()} == {k: v[:4] for k, v in E1.items()}, str([(e[0], e[1], e[2], e[3]) for e in E1.values()]))
-    time.sleep(6); hang = [e for e in ents() if e[0] == 'minecraft:painting']; c = cells(); ok('7 the painting still hangs after 6 seconds, the item frame too', len(hang) == 1 and c[FRAME] == a[FRAME] != 'minecraft:air', '%s %s' % (hang, c[FRAME]))
-    open_ = sorted(p for p in WANT if b[p] != WANT[p] and not (p[1] == 68 and b[p[0], 69, p[2]] != WANT[p[0], 69, p[2]])); far = [p for p in open_ if p not in THINGS and p != FRAME and min(max(abs(p[0] + .5 - float(e[1])), abs(p[2] + .5 - float(e[3]))) for e in E0.values()) > 1.3]
+    ok('7 stand and cart stay where they are', {k: v[:4] for k, v in E0.items()} == {k: v[:4] for k, v in E1.items()}, str([(e[0], e[1], e[2], e[3]) for e in E1.values()]))
+    time.sleep(6); c = cells(); ok('7 item frame and painting are as before after 6 seconds', c[FRAME] == a[FRAME] and c[PAINT] == a[PAINT], '%s, %s' % (c[FRAME], c[PAINT]))
+    open_ = sorted(p for p in WANT if b[p] != WANT[p] and not (p[1] == 68 and b[p[0], 69, p[2]] != WANT[p[0], 69, p[2]])); far = [p for p in open_ if p not in THINGS and p not in (FRAME, PAINT) and min(max(abs(p[0] + .5 - float(e[1])), abs(p[2] + .5 - float(e[3]))) for e in E0.values()) > 1.3]
     ok('7 everything else is whole, water is gone', not far and set(d) <= set(WANT) and not [p for p in b if b[p].startswith('minecraft:water') and p[1] == 69 and p in WANT], '%d places not filled: %s | %s' % (len(open_), open_, ' | '.join(r)))
     n = re.search(r'in (\d+) stands', ' '.join(r)); ok('7 the last lines count them', bool(n) and int(n[1]) == len(open_), 'counted %s, really %d' % (n and n[1], len(open_))); clean()
-    S.cmd('kill @e[tag=ft]', *['setblock %d %d %d minecraft:air' % p for p in (*THINGS, FRAME)]); time.sleep(1); S.cmd('kill @e[type=item,x=-1080,y=60,z=4790,dx=60,dy=30,dz=60]'); time.sleep(1); p_whole('7 the things are taken out, typed again')
+    S.cmd('kill @e[tag=ft]', *['setblock %d %d %d minecraft:air' % p for p in (*THINGS, FRAME, PAINT)]); time.sleep(1); S.cmd('kill @e[type=item,x=-1080,y=60,z=4790,dx=60,dy=30,dz=60]'); time.sleep(1); p_whole('7 the things are taken out, typed again')
 
 
 def flip(x, y, z):
