@@ -2,7 +2,8 @@
 """The rides of the turbolift, played offline: a small model of the game runs the pack's own command files, with players who walk, click, sneak, leave and come back at any moment, animals, clean stops and power cuts.
 
     python3 scripts/turbolift/play_rides.py [file.zip] [plays, e.g. 1-40] [minutes of each play]      without a zip the pack is written fresh; 1-20 and 10 minutes when nothing is said (about 1 minute)
-    python3 scripts/turbolift/play_rides.py [file.zip] broken                                       can the model see mistakes at all? Breaks the pack in 11 places, one after the other; many of them have to show a fault
+    python3 scripts/turbolift/play_rides.py [file.zip] broken                                       which mistakes can the model see? Breaks the pack in 11 places, one after the other (about 20 minutes)
+                                                                                                 5 of the 11 showed a fault (2026-12-25); the model says nothing about the other 6 lines
 
 It finds mistakes in the order of things (who may ride when, who gets out). What a block, a client or a mod does is tested in the real game. The rules that must hold in every tick are in check(); no start and no undo runs
 here, play_turbolift.py does those. scripts/test_turbolift_pack.py runs a few short plays at every test."""
