@@ -1,26 +1,26 @@
 {
- "name": "mach-guard-2",
+ "name": "link-4",
  "base": {
-  "world": 17833986333,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
-  "until": "2026-12-28T07:29:20Z",
-  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
-  "name": "real"
+  "world": 17804282442,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/phase1",
+  "until": "2026-12-27T22:04:23Z",
+  "about": "DEFAULT: finished phase 1 on the real land of 24 Dec 12:00 PM Pacific, living colony of the test player, 13 buildings, 20 people (made by the farm, test base-phase1)",
+  "name": "phase1"
  },
  "commands": [
-  "run m_guard.py 120"
+  "run stfile.py"
  ],
- "checks": [],
+ "checks": [
+  "ls -la \"$WORLD/data\" | grep -i refined; cp \"$WORLD/data/refinedstorage_storages.dat\" \"$OUT/\" && python3 storage_facts.py \"$OUT/refinedstorage_storages.dat\""
+ ],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 20,
  "save_world": false,
  "files": [
-  "flab.zip",
-  "fa.py",
-  "extras.py",
-  "mlib.py",
-  "m_guard.py",
-  "factory.json"
+  "rsq.js",
+  "stfile.py",
+  "storage_facts.py",
+  "colony_facts.py"
  ],
- "sent": "2026-12-25 10:55:59"
+ "sent": "2026-12-25 10:57:46"
 }
