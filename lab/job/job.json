@@ -1,5 +1,5 @@
 {
- "name": "fuel-pipes-1",
+ "name": "oil-facts-3",
  "base": {
   "world": 17814123532,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
@@ -8,22 +8,17 @@
   "name": "full"
  },
  "commands": [
-  "run fueltest.py pipes"
+  "run oil_run2.py hired"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 50,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json"
+  "oil_start.js",
+  "oil_order.js",
+  "oil_run2.py",
+  "s3h_cells.json"
  ],
- "sent": "2026-12-25 07:18:58"
+ "sent": "2026-12-25 07:23:04"
 }
