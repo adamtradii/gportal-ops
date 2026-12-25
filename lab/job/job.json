@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-h1b",
+ "name": "rel-oil-h1d",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -11,14 +11,16 @@
   "run oil_rel.py upload",
   "run oil_rel.py calm",
   "tp -1079.5 70 4890.5",
+  "function oil:start",
   "function fuel:start",
   "function fuel:dock => \\[Fuel\\] Done",
-  "crash 7 function oil:start",
-  "run oil_rel.py play 420",
+  "function fuel:look",
+  "run oil_rel.py play 840",
   "console save-all flush => Saved the game",
-  "crash",
-  "run oil_rel.py play 300",
-  "run oil_rel.py snapend",
+  "function oil:undo => Are you sure",
+  "function oil:undo => \\[Oil\\] Done",
+  "tp -1079.5 70 4890.5",
+  "function fuel:look",
   "colony"
  ],
  "checks": [],
@@ -33,5 +35,5 @@
  "files": [
   "oil_rel.py"
  ],
- "sent": "2026-12-25 08:47:45"
+ "sent": "2026-12-25 08:47:50"
 }
