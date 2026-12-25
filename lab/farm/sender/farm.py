@@ -198,7 +198,7 @@ def places():
 def slot(name):
     """one of the places; waits for a free one, first come first served, but a rehearsal of the release tester (rel-...) goes before single tests. The open file is the place."""
     os.makedirs(H + '/queue', exist_ok=True)
-    me = '%s/queue/%d_%015d_%d' % (H, 0 if name.startswith('rel-') else 1, time.time() * 1000, os.getpid())
+    me = '%s/queue/%d_%015d_%d' % (H, 0 if name.startswith(('rel-', 'base-real')) else 1, time.time() * 1000, os.getpid())
     open(me, 'w').write(name)
     told = 0
     try:
