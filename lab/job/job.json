@@ -1,5 +1,5 @@
 {
- "name": "turbo-2",
+ "name": "lifts-4",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,17 +8,25 @@
   "name": "real"
  },
  "commands": [
-  "run turbo_run.py build two busy leave"
+  "run lift_run.py list:liftp.json list:lifth.json factory use:liftp.json build use:lifth.json build alive:before facagain alive:after_the_repair_of_the_main_lift facundo alive:after_factory:undo use:liftp.json rides:0-1,0-1,1-0 use:lifth.json rides:0-1,0-1,1-0 again:stop alive:after_a_restart again:crash alive:after_a_power_cut factory alive:after_the_factory_stands_again use:liftp.json off main use:lifth.json off main"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 55,
  "save_world": true,
- "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "turbo.json",
-  "turbo_run.py"
+ "stand": [
+  -1259.5,
+  104.0,
+  4900.5
  ],
- "sent": "2026-12-25 12:00:46"
+ "files": [
+  "factory_pack.zip",
+  "lifts_pack.zip",
+  "oil_start.js",
+  "lift_test.js",
+  "liftp.json",
+  "lifth.json",
+  "lift_run.py"
+ ],
+ "sent": "2026-12-25 12:02:54"
 }
