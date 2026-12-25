@@ -8,8 +8,10 @@ What it is, how to use it and what was tested: docs/airbase/FUEL.md. Tests: pyth
 
 The towers come from the owner's airbase blueprint (military_airbase_rot, placed at -1132 69 4600). Each is a hollow drum of white concrete,
 7 wide and 7 high, with a red band. Its looks stay, except for one upright window, 1 wide and 5 high, towards the aisle: behind it stands the tank
-and shows its level. The lowest block of the window stays open, to connect a pipe. (Create's tanks take a bucket by hand only in creative; in survival a pipe to a
-Spout over a Depot fills buckets.) The owner connects the refinery to the towers.
+and shows its level. The lowest block of the window stays open: there a pipe of the owner's own can be connected. (Create's tanks take a bucket by hand only in creative; in
+survival a pipe to a Spout over a Depot fills buckets.)
+Under the ground lies the towers' side of the pipeline from the oil station: from two inlets west of the towers (INLET) to the two diesel and the two gasoline tanks. The pack of the oil
+station brings its two pipes up to the block west of each inlet; the pipes join by themselves, whichever pack comes first.
 The dock is the owner's drawing camelus_diesel_dock, block for block, plus one small tank at its "Diesel in".
 Commands: /function fuel:start   fuel:dock   fuel:park   fuel:how   fuel:look   fuel:dock_off   fuel:undo"""
 import json, os, sys, zipfile
@@ -68,14 +70,13 @@ PORTS = {'name=%s' % TRUCK: ((-2, 0, 6), (-1, 0, 6), (-3, 2, 4)), ARM: ((-3, -1,
 IN_TO_TANK = (-7, 2, -4)                                                         # from the truck's filling port to the first block of its tank, in the truck's own blocks
 TRUCK_FULL = 864
 # The pumps of the truck have to be switched on AFTER docking: from the second time on nothing flows otherwise (docs/airbase/FUEL.md, "The one trap")
-HOW = ['How to fill the Camelus. 1. Park it in its bay, or type /function fuel:park.',
-       '2. In the driver\'s seat press R: the filling port comes out.',
-       '3. Pull the lever at the dock. It holds the truck.',
-       '4. On the truck, beside the dock, sign "Pipeline valve": click the round red wheel once. It may stay open from then on.',
-       '5. EVERY time you dock: turn the truck\'s lever "Switch power pump" off (down), wait a second, turn it on again (up). Without this nothing flows from the second time on.',
-       '6. Click with coal on the side of the red engine (not on its top). One piece lasts 80 seconds. An empty truck takes 21 pieces and 27 minutes.',
-       '7. It stops by itself when the truck is full. Pull the lever at the dock again, press R, drive off. Type /function fuel:look at any time: it shows the level and says what is missing.']
-FLIP = 'Turn the truck\'s lever "Switch power pump" off (down), wait a second, turn it on again (up).'
+HOW = ['How to fill the Camelus. Park it in its bay first, or type /function fuel:park.',
+       '1. In the driver\'s seat press R: the filling port comes out.',
+       '2. Pull the lever at the dock. It holds the truck.',
+       '3. On the truck, beside the dock: click the round red wheel once. Then turn the lever "Switch power pump" off (down), wait a second, turn it on (up). Do this EVERY time you dock: from the second time on nothing flows without it.',
+       '4. Click with coal on the side of the red engine, not on its top. One piece lasts 80 seconds, an empty truck takes 21 pieces and 27 minutes. (A creative blaze cake burns for ever.)',
+       '5. It stops by itself when the truck is full. Pull the lever at the dock again, press R, drive off. /function fuel:look shows the level at any time and says what is missing.']
+FLIP = 'Turn the truck\'s lever "Switch power pump" off (down), wait a second, turn it on (up).'
 LEVER, VALVE = (-3, 1, 1), (-5, 1, -1)                                           # that lever and the valve of the sign "Pipeline valve", seen from the filling port, in the truck's own blocks
 
 # ---- the pipe from the two diesel towers to the dock, two blocks below the ground
@@ -89,6 +90,17 @@ GROUND_WAS = [
     ('dirt', '-1095 68 4890 -1095 68 4890'),
     ('dirt', '-1095 68 4900 -1095 68 4900'),
     ('dirt', '-1066 68 4889 -1066 68 4889'),
+]
+
+
+# ---- the towers' side of the pipeline from the oil station. Diesel lies two blocks below the ground, gasoline four: so it passes below the dock's pipe. Mekanism pipes that touch become one pipe,
+# so between any two of the three there is always a block of earth. Everything from x -1099 to the east is ours, the block west of an inlet belongs to the oil station's pipe.
+INLET = {'Diesel': (-1099, 67, 4895), 'Gasoline': (-1099, 65, 4895)}
+UNDER_WAS = [                                                                    # what lay there in the copy of 2026-12-24, 10:12 PM Pacific
+    ('dirt', '-1099 67 4895 -1099 67 4895'), ('dirt', '-1098 67 4891 -1098 67 4899'), ('dirt', '-1098 68 4891 -1096 68 4891'), ('dirt', '-1098 68 4899 -1096 68 4899'),
+    ('stone', '-1099 65 4895 -1097 65 4895'), ('dirt', '-1096 65 4895 -1087 65 4895'), ('dirt', '-1087 65 4891 -1087 65 4894'), ('dirt', '-1087 65 4896 -1087 65 4899'),
+    ('dirt', '-1087 66 4891 -1087 68 4891'), ('dirt', '-1087 66 4899 -1087 68 4899'),
+    ('smooth_stone', '-1096 69 4891 -1096 69 4891'), ('smooth_stone', '-1096 69 4899 -1096 69 4899'), ('smooth_stone', '-1087 69 4891 -1087 69 4891'), ('smooth_stone', '-1087 69 4899 -1087 69 4899'),
 ]
 
 
@@ -113,6 +125,22 @@ def way():
     """cells of the pipe: from the far tower to the dock, then the branch of the near one"""
     (x, _, z1), (_, _, z3) = PULL[1], PULL[3]
     return line([PULL[3], (x, DEEP, z3), (x, DEEP, END[2]), (END[0], DEEP, END[2]), END]) + line([PULL[1], (x, DEEP + 1, z1)])
+
+
+def feed():
+    """cells of the pieces from the two inlets to the four tanks"""
+    d, g = INLET['Diesel'], INLET['Gasoline']; x, X = d[0] + 1, -1087; out = []
+    for way_ in ([d, (x, 67, 4895)], [(x, 67, 4891), (x, 67, 4899)], [(x, 68, 4891), (-1096, 68, 4891), (-1096, 69, 4891)], [(x, 68, 4899), (-1096, 68, 4899), (-1096, 69, 4899)],
+                 [g, (X, 65, 4895)], [(X, 65, 4891), (X, 65, 4899)], [(X, 66, 4891), (X, 69, 4891)], [(X, 66, 4899), (X, 69, 4899)]): out += [p for p in line(way_) if p not in out]
+    return out
+
+
+def ground(what):
+    """{cell: block} of a list of what lay in the ground"""
+    out = {}
+    for m, r in what:
+        v = [int(k) for k in r.split()]; out.update({(x, y, z): 'minecraft:' + m for x in range(v[0], v[3] + 1) for y in range(v[1], v[4] + 1) for z in range(v[2], v[5] + 1)})
+    return out
 
 
 def plan(n):
@@ -173,9 +201,10 @@ def runs(cells):
 
 
 def level(name, pos, full):
-    c = '%d %d %d' % pos if len(pos) == 3 else pos
-    return ['scoreboard players set #mb fuel 0', 'execute store result score #mb fuel run data get block %s TankContent.Fluid.amount 0.001' % c,
-            'tellraw @s [{"text":"[Fuel] ","color":"dark_green"},{"text":"%s: "},{"score":{"name":"#mb","objective":"fuel"},"color":"green"},{"text":" of %d buckets "},{"nbt":"TankContent.Fluid.id","block":"%s","color":"gray"}]' % (name, full, c)]
+    c = '%d %d %d' % pos if len(pos) == 3 else pos; is_ = lambda k: 'data block %s TankContent.Fluid{id:"createdieselgenerators:%s"}' % (c, k)
+    say = lambda what: 'tellraw @s [{"text":"[Fuel] ","color":"dark_green"},{"text":"%s: "},{"score":{"name":"#mb","objective":"fuel"},"color":"green"},{"text":" of %d buckets "},%s]' % (name, full, what)
+    return ['scoreboard players set #mb fuel 0', 'execute store result score #mb fuel run data get block %s TankContent.Fluid.amount 0.001' % c] + ['execute if %s run ' % is_(k) + say('{"text":"%s","color":"gray"}' % k) for k in ('diesel', 'gasoline')] + [
+            'execute unless %s unless %s run ' % (is_('diesel'), is_('gasoline')) + say('{"nbt":"TankContent.Fluid.id","block":"%s","color":"gray"}' % c)]
 
 
 # ---- "has a vehicle a block here?" The middle of a vehicle says too little: it can be 69 blocks long. So many places are looked at, each turned into the vehicle's own grid.
@@ -217,17 +246,30 @@ def files():
 
     # ---- the towers
     # one tower after the other, APART ticks from each other: 216 tank blocks at once made one tick of up to a third of a second
-    missing = zero('#todo') + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for n in TOWERS for p, (_, new) in sorted(plan(n).items()) if new != AIR]
-    f['start'] = head + missing + [no('#todo') + stop('The four towers have their tanks already. Next: /function fuel:dock', 'gray'), 'tag @s add fuel.start', 'function fuel:start/1']
-    for n in TOWERS: f['start/%d' % n] = ['function fuel:tower/%d' % n, 'schedule function fuel:start/%d %dt' % (n + 1, APART)]
-    f['start/%d' % (len(TOWERS) + 1)] = missing + [
-        no('#todo') + 'run ' + tell('Done. Every tower holds %d buckets, one liquid each. The window towards the aisle shows the level. Its lowest block is open: connect the pipe from your refinery there. Next: /function fuel:dock' % FULL, who=ME),
-        yes('#todo') + 'run ' + tell('Not every tower has its tank yet. Read the lines above, then type /function fuel:start again.', 'gold', ME), SAVE.replace('@s', ME, 1), 'tag @a remove fuel.start']
+    missing = zero('#todo') + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for n in TOWERS for p, (_, new) in sorted(plan(n).items()) if new != AIR] + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), PIPE) for p in feed()]
+    f['start'] = head + missing + [no('#todo') + stop('The four towers have their tanks and pipes already. /function fuel:look shows what is in them.', 'gray'), 'tag @s add fuel.start', 'function fuel:start/1']
+    steps = ['tower/%d' % n for n in TOWERS] + ['feed']
+    for i, k in enumerate(steps): f['start/%d' % (i + 1)] = ['function fuel:' + k, 'schedule function fuel:start/%d %dt' % (i + 2, APART)]
+    f['start/%d' % (len(steps) + 1)] = missing + [
+        no('#todo') + 'run ' + tell('Done. Four tanks of %d buckets: diesel in 1 and 3, gasoline in 2 and 4. The windows towards the aisle show the level. The pipe from the oil station comes in under the ground by itself.' % FULL, who=ME),
+        yes('#todo') + 'run ' + tell('Not everything is there yet. Read the lines above, then type /function fuel:start again.', 'gold', ME),
+        'execute unless block %s %s run ' % (b(CONNECTOR), PLATE) + tell('Next: /function fuel:dock', who=ME), SAVE.replace('@s', ME, 1), 'tag @a remove fuel.start']
+    # the pieces of pipe from the inlets to the tanks
+    U = ground(UNDER_WAS)
+    f['feed'] = ['execute unless loaded %s run return 0' % b(p) for p in (INLET['Diesel'], (-1087, 69, 4899))] + [
+        'execute unless block %s %s unless block %s %s ' % (b(p), U[p], b(p), PIPE) + stop('Something else lies where the pipe under the towers comes (at %s). I left the pipe away.' % b(p), who=ME) for p in feed()] + [
+        'fill %s %s replace minecraft:%s' % (r, PIPE, m) for m, r in UNDER_WAS]
+    f['unfeed'] = zero('#todo') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), PIPE) for p in feed()] + [no('#todo') + 'run return 0'] + [
+        'fill %s minecraft:%s replace %s' % (r, m, PIPE) for m, r in UNDER_WAS] + [tell('The pieces of pipe under the towers are gone too, the ground is as before.')]
     P = way(); D = [(at(*p), s) for p, s in DOCK]
-    f['undo'] = head + ['schedule clear fuel:start/%d' % (n + 1) for n in TOWERS] + zero('#todo', '#left') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in [(p, PIPE) for p in P] + D if one(s) not in (GRAY, YELLOW, STONE)] + [
+    f['undo'] = head + ['schedule clear fuel:start/%d' % (i + 2) for i in range(len(steps))] + zero('#todo', '#left') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in [(p, PIPE) for p in P] + D if one(s) not in (GRAY, YELLOW, STONE)] + [
         yes('#todo') + stop('The dock still hangs on the towers. Type /function fuel:dock_off first.')] + ['function fuel:back/%d' % n for n in TOWERS] + [
-        'execute if block %s %s run scoreboard players add #left fuel 1' % (b(corner(n)), TANK) for n in TOWERS] + [yes('#left') + 'run return 0', SAVE, 'data remove storage fuel:dock at', 'scoreboard objectives remove fuel']
-    f['look'] = head + ['function fuel:level/%d' % n for n in TOWERS] + ['execute if loaded %s if loaded %s run function fuel:level/refinery' % (b(GAS), b(CRU)),
+        'execute if block %s %s run scoreboard players add #left fuel 1' % (b(corner(n)), TANK) for n in TOWERS] + [yes('#left') + 'run return 0', 'function fuel:unfeed', SAVE, 'data remove storage fuel:dock at', 'scoreboard objectives remove fuel']
+    west = {k: b((x - 1, y, z)) for k, (x, y, z) in INLET.items()}
+    f['level/pipe'] = ['execute unless block %s %s ' % (b(INLET['Diesel']), PIPE) + stop('The pipes under the towers are missing. Type /function fuel:start.'),
+        'execute if block %s #fuel:pipe if block %s #fuel:pipe ' % (west['Diesel'], west['Gasoline']) + stop('Pipeline from the oil station: diesel and gasoline are joined.', 'gray'),
+        tell('Pipeline from the oil station: not there yet. It has to arrive at %s (diesel) and %s (gasoline).' % (west['Diesel'], west['Gasoline']), 'gray')]
+    f['look'] = head + ['function fuel:level/%d' % n for n in TOWERS] + ['function fuel:level/pipe'] + ['execute if loaded %s if loaded %s run function fuel:level/refinery' % (b(GAS), b(CRU)),
                         'execute if block %s %s run function fuel:level/dock' % (b(CONNECTOR), PLATE)]
     f['how'] = [tell(q, 'gray') for q in HOW]
     f['level/refinery'] = ['execute if block %s %s run function fuel:level/%s' % (b(p), TANK, k) for p, k in ((DIE, 'diesel'), (GAS, 'gasoline'), (CRU, 'crude'))]
@@ -261,12 +303,13 @@ def files():
              'fill %s %s replace %s' % (t, TANK, WALL), 'fill %s %s replace minecraft:air' % (t, TANK), 'fill %s %s minecraft:air replace %s' % (b(low), b(low), WALL), 'fill %s %s replace %s' % (glass_box(n), GLASS, WALL),
              'execute if block %s minecraft:air run setblock %s %s[facing=%s]{front_text:{color:"white",has_glowing_text:1b,messages:[\'{"text":"TANK %d"}\',\'{"text":"%s"}\',\'{"text":""}\',\'{"text":"%d buckets"}\']}}' % (b(sg), b(sg), S, face, n, FUEL[n].upper(), FULL)]
         f['back/%d' % n] = zero('#todo', '#mb') + ['execute if block %s %s run scoreboard players add #todo fuel 1' % (b(p), new) for p, new in mine] + [no('#todo') + stop(who + ' has no tank.', 'gray')] + \
-            ['execute if data block %s TankContent.Fluid run scoreboard players add #mb fuel 1' % b(p) for p, new in mine if new == TANK] + [yes('#mb') + stop(who + ' still holds fuel. Pump it out first, then type this again.'),
+            ['execute if data block %s TankContent.Fluid run scoreboard players add #mb fuel 1' % b(p) for p, new in mine if new == TANK] + [yes('#mb') + stop(who + ' still holds fuel. Switch off the pipe at the oil station, empty the tank, then type this again.'),
              'execute unless block %s minecraft:air unless block %s %s ' % (b(low), b(low), WALL) + stop('Something of yours is in the window of the %s tower (at %s). Take it out first, then type this again.' % (NAMES[n], b(low))),
              'function fuel:cars/tower_%d' % n, yes('#hit') + stop('A vehicle stands in the window of the %s tower. Move it away, then type it again.' % NAMES[n]),
              'execute if block %s %s run setblock %s minecraft:air' % (b(sg), S, b(sg)), 'fill %s %s replace %s' % (box([p for p, (old, new) in Q.items() if new == TANK and old == WALL]), WALL, TANK), 'fill %s minecraft:air replace %s' % (t, TANK),
              'fill %s %s replace %s' % (sl, WALL, GLASS), 'fill %s %s %s replace minecraft:air' % (b(low), b(low), WALL), tell(who + ' is as before.')]
-        f['level/%d' % n] = level('Tank %d, %s tower' % (n, NAMES[n]), corner(n), FULL)
+        f['level/%d' % n] = level('Tank %d, %s tower' % (n, NAMES[n]), corner(n), FULL) + ['execute if data block %s TankContent.Fluid unless data block %s TankContent.Fluid{id:"createdieselgenerators:%s"} run ' % (b(corner(n)), b(corner(n)), FUEL[n].lower()) + tell(
+            'Careful: tank %d is meant for %s.' % (n, FUEL[n].lower()), 'gold')]
 
     # ---- the truck. #trucks: loaded trucks with that name plate, #arms: rear arms beside them. #inway: trucks that stand near the dock. #docked: connectors of the truck and its arm that hold on to something. #free: the truck may be moved
     me = '@e[name=%s,limit=1]' % TRUCK; its = '@e[%s,distance=..12,sort=nearest,limit=1]' % ARM
@@ -291,9 +334,7 @@ def files():
         'function fuel:truck/check', no('#free') + 'run return 0', 'function fuel:truck/move', tell('The Camelus is parked at the dock.'), 'function fuel:how']
 
     # ---- the dock and its pipe
-    ends = {**{p: FLOOR for p in PULL.values()}, END: GRAY}; was = {}
-    for m, r in GROUND_WAS:
-        v = [int(k) for k in r.split()]; was.update({(x, y, z): 'minecraft:' + m for x in range(v[0], v[3] + 1) for y in range(v[1], v[4] + 1) for z in range(v[2], v[5] + 1)})
+    ends = {**{p: FLOOR for p in PULL.values()}, END: GRAY}; was = ground(GROUND_WAS)
     first = [s for s in D if one(s[1]) not in LOOSE]; loose = [s for s in D if one(s[1]) in LOOSE]; ALL = [(p, PIPE) for p in P] + D
     f.update(ask('dock', [(x + i, y + j, z + k) for (x, y, z), _ in D for i, j, k in IN_CELL]))
     f['dock'] = head + zero('#todo') + ['execute unless block %s %s run scoreboard players add #todo fuel 1' % (b(p), one(s)) for p, s in ALL] + [no('#todo') + stop('The dock is there already.', 'gray')] + \
@@ -329,10 +370,12 @@ def pack():
     """{path in the pack: text}"""
     out = {'data/fuel/function/%s.mcfunction' % n: '\n'.join(l) + '\n' for n, l in files().items()}
     out['data/fuel/tags/entity_type/folk.json'] = json.dumps({'values': FOLK}, indent=1) + '\n'
+    out['data/fuel/tags/block/pipe.json'] = json.dumps({'values': [{'id': k, 'required': False} for k in PIPES]}, indent=1) + '\n'
     out['pack.mcmeta'] = json.dumps({'pack': {'pack_format': 48, 'description': 'Real tanks in the white fuel towers and the Camelus dock: /function fuel:start'}}, indent=1) + '\n'
     return out
 
 
+PIPES = ['mekanism:%s_mechanical_pipe' % k for k in ('basic', 'advanced', 'elite', 'ultimate')] + ['create:' + k for k in ('fluid_pipe', 'encased_fluid_pipe', 'glass_fluid_pipe', 'mechanical_pump')]
 ZIP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pack', 'datapacks', 'fuel_pack.zip')
 
 if __name__ == '__main__':
