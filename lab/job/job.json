@@ -1,5 +1,5 @@
 {
- "name": "fuel-f1-look",
+ "name": "oil-ticks-4a",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,22 +8,19 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py look"
+  "run sitetest.py put wait:45 build data pump undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 20,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json"
+  "oil_pack.zip",
+  "oil_start.js",
+  "ticklog.js",
+  "oil_station.blueprint",
+  "sitetest.py",
+  "site_cells.json"
  ],
- "sent": "2026-12-25 08:35:40"
+ "sent": "2026-12-25 08:35:45"
 }
