@@ -1,5 +1,5 @@
 {
- "name": "fuel-costforeign-2",
+ "name": "fuel-look-2",
  "base": {
   "world": 17814123532,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
@@ -8,7 +8,7 @@
   "name": "full"
  },
  "commands": [
-  "run fueltest.py cost foreign"
+  "run fueltest.py look"
  ],
  "checks": [],
  "heap": "7g",
@@ -25,5 +25,5 @@
   "fueltest.py",
   "fuel_cells.json"
  ],
- "sent": "2026-12-25 07:16:43"
+ "sent": "2026-12-25 07:16:47"
 }
