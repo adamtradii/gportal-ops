@@ -1,5 +1,5 @@
 {
- "name": "fuel-f1-crowdway",
+ "name": "fuel-f1-line",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,11 +8,11 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py crowd way"
+  "run fueltest.py line"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 40,
  "save_world": false,
  "stand": [
   -1079.5,
@@ -25,5 +25,5 @@
   "fueltest.py",
   "fuel_cells.json"
  ],
- "sent": "2026-12-25 08:05:45"
+ "sent": "2026-12-25 08:07:21"
 }
