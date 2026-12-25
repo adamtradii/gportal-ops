@@ -1,5 +1,5 @@
 {
- "name": "fuel-f1-cyclecost",
+ "name": "fuel-f1-crowdway",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,7 +8,7 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py cost cycle"
+  "run fueltest.py crowd way"
  ],
  "checks": [],
  "heap": "7g",
@@ -25,5 +25,5 @@
   "fueltest.py",
   "fuel_cells.json"
  ],
- "sent": "2026-12-25 08:05:01"
+ "sent": "2026-12-25 08:05:45"
 }
