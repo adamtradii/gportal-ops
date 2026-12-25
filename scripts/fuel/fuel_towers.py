@@ -361,6 +361,7 @@ def files():
          'execute if data block %s Inventory.item ' % b(ENGINE) + stop('There is coal in the red engine. Take it out first.')] + \
         ['execute if block %s %s run setblock %s minecraft:air' % (b(p), one(s), b(p)) for p, s in loose[::-1] + first[::-1]] + \
         ['execute if block %s %s run setblock %s %s' % (b(p), PIPE, b(p), s) for p, s in ends.items()] + ['fill %s minecraft:%s replace %s' % (r, m, PIPE) for m, r in GROUND_WAS] + [
+         'fill %d %d %d %d %d %d minecraft:dirt replace minecraft:grass_block' % (PULL[1][0], DEEP - 1, END[2], END[0], DEEP - 1, END[2]),      # light falls through a pipe: grass creeps down to the earth below it
          tell('The dock and its pipe are gone, the ground is as before. What was in the pipe is lost (up to %d buckets), the towers keep their fuel.' % (2 * len(P) + 16)), SAVE]
     return f
 

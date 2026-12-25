@@ -357,6 +357,9 @@ class T(unittest.TestCase):
         for p, k, t in ((F.CONNECTOR, 'OtherConnector', 'A truck is docked'), (F.ENGINE, 'Inventory.item', 'coal in the red engine'), (F.BARREL, 'Items[0]', 'barrel')):
             w = docked(); w.holds.add((p, k)); self.refused(w, 'dock_off', t)
 
+    def test_grass_that_crept_under_the_pipe_becomes_earth_again(self):
+        w = docked(); [w.set((x, 66, 4889), 'minecraft:grass_block' if x > -1082 else 'minecraft:stone') for x in range(-1095, -1065)]; w.run('dock_off'); self.assertEqual({w.get((x, 66, 4889)) for x in range(-1081, -1065)}, {'minecraft:dirt'}); self.assertEqual({w.get((x, 66, 4889)) for x in range(-1095, -1081)}, {'minecraft:stone'})
+
     def test_the_owners_own_blocks_stay(self):
         w = docked(); mine = [(-1097, 70, 4890), (-1096, 67, 4889), (-1070, 71, 4893)]; [w.set(p, F.PIPE) for p in mine]; w.set((-1089, 70, 4890), F.PIPE); w.run('dock_off'); self.assertEqual([w.get(p) for p in mine], 3 * [F.PIPE])
         w.told.clear(); w.run('undo'); self.assertTrue(any('Something of yours is in the window of the north-east tower (at -1089 70 4890)' in t for t in w.told)); self.assertEqual([w.get(F.corner(n)) == F.TANK for n in F.TOWERS], [False, True, False, False])
