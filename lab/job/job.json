@@ -1,5 +1,5 @@
 {
- "name": "fuel-f1-crowd",
+ "name": "rel-oil-h1a",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,22 +8,31 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py crowd"
+  "run oil_rel.py before",
+  "run oil_rel.py upload",
+  "run oil_rel.py calm",
+  "function fuel:start",
+  "function fuel:dock => \\[Fuel\\] Done",
+  "function fuel:look",
+  "function oil:start",
+  "console save-all flush => Saved the game",
+  "run oil_rel.py play 1200",
+  "restart",
+  "run oil_rel.py play 600",
+  "run oil_rel.py yard",
+  "run oil_rel.py snapend",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 25,
+ "minutes": 65,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
+  "oil_rel.py",
+  "oil_pack.zip",
   "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json"
+  "oil_start.js",
+  "style.zip"
  ],
- "sent": "2026-12-25 08:30:23"
+ "sent": "2026-12-25 08:32:33"
 }
