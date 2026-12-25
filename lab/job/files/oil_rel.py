@@ -1,0 +1,120 @@
+"""oil_rel.py <part> ...: driver of the release test of the oil station (farm, all mods, the real land). It only looks and measures; what a player types stands in the job's own lines.
+ before            tick time before anything of ours is there
+ play <seconds>    play on, look every half minute: do all four towers rise, reserve, engine, anything spilled, tick time
+ full              towers and tanks full: does the plant go on or rest, the flares; then somebody takes fuel
+ yard              who stands in the station's yard, who was hurt
+ cut <s> [save]    types oil:start, power cut <s> seconds later (save: the game writes everything down in the middle of the work first), start, typed again
+ late <s>          types oil:start to its end, <s> seconds of play, power cut WITHOUT a save (the land on the disk is then newer than the pack's own record), start, typed again
+ folk              puts six people of the colony and four animals right beside the moving parts and watches them for three minutes (places: yard.json beside this file)
+ snapend           last look, all numbers"""
+import json, os, re, time
+s = farm.srv; A = 'TankContent.Fluid.amount'; C = farm.check             # noqa: F821
+if not hasattr(farm, 'oil'): farm.oil = {}                               # noqa: F821
+KEEP = farm.oil                                                          # noqa: F821
+def say(*a): print(time.strftime('%H:%M:%S', time.gmtime()), 'OIL', *a, flush=True)
+def ask(c, p, t=10): return s.ask(c, p, t)
+def ov(c): s.cmd('execute in minecraft:overworld run ' + c)
+def gt(): return int(re.search(r'The time is (\d+)', ask('time query gametime', r'The time is')).group(1))
+def w(x, y, z): return [-1101-x, 69+y, 4740-z]                           # cell of the blueprint -> place 1
+def val(q, path):
+    r = ask('execute in minecraft:overworld run data get block %d %d %d %s' % (*q, path), r'block data|no elements|not a block|not loaded'); m = re.search(r'block data: (.*)', r or ''); return m.group(1).strip() if m else None
+def num(q, path=A): m = re.match(r'-?[\d.]+', val(q, path) or ''); return float(m.group(0)) if m else 0.0
+def ctl(x, y, z, n=3): a, b = w(x, y, z), w(x+n-1, y, z+n-1); return [min(a[0], b[0]), a[1], min(a[2], b[2])]
+TW = {'T1': (-1096, 70, 4889), 'T2': (-1088, 70, 4889), 'T3': (-1096, 70, 4899), 'T4': (-1088, 70, 4899)}
+AT = {'crude': ctl(13, 2, 13), 'L2': ctl(13, 3, 13), 'L3': ctl(13, 4, 13), 'D': ctl(19, 1, 13), 'G': ctl(19, 1, 19), 'own': ctl(9, 3, 18, 2), 'engine': w(9, 1, 18), 'dock': (-1066, 70, 4889), 'flareD': w(22, 15, 17), 'flareG': w(21, 15, 17), **TW}
+BOXES = {'station': (-1130, 62, 4710, -1097, 90, 4745), 'pipeline': (-1123, 62, 4741, -1115, 72, 4898), 'towers and dock': (-1104, 62, 4884, -1060, 80, 4906)}
+def state():
+    r = {'t': gt(), 'hole': num(w(11, 2, 15), 'Tanks[0].'+A)}
+    for n, q in AT.items(): r[n] = num(q)
+    r['rpm'] = num(w(9, 1, 17), 'Speed'); return r
+def short(b): return ' '.join('%s=%g' % (k, v) for k, v in b.items() if k != 't')
+def spilled():
+    """open fluid of the oil mods lying in the world"""
+    out = []
+    for n, b in BOXES.items():
+        f = os.path.join(farm.r, 'fluid.json'); s.ask('execute in minecraft:overworld run lab dump %d %d %d %d %d %d %s' % (*b, f), 'LAB dump|failed', 60)          # noqa: F821
+        d = json.load(open(f)); bad = {i for i, q in enumerate(d['palette']) if re.match(r'(createdieselgenerators|tfmg|createaddition):(crude_oil|diesel|gasoline|kerosene|naphtha|biodiesel|ethanol|plant_oil|bioethanol|seed_oil)\b', q)}
+        k = [i for i, q in enumerate(d['blocks']) if q in bad]; x0, y0, z0, x1, y1, z1 = b; W, D = x1-x0+1, z1-z0+1
+        out += ['%d %d %d %s' % (x0+i % W, y0+i//(W*D), z0+(i//W) % D, d['palette'][d['blocks'][i]]) for i in k[:6]]; os.remove(f)
+    return out
+def stand(): ov('tp Tester -1122 70 4812')
+def ticks(sec): farm.ticks(); time.sleep(sec); return farm.ticks()       # noqa: F821
+
+part = args[0] if args else 'play'                                       # noqa: F821
+if part == 'before':
+    stand(); time.sleep(40); x = [ticks(25)['mean_ms'] for _ in range(3)]; KEEP['before'] = sorted(x)[1]; say('tick time before: %.2f ms' % KEEP['before'], x)
+elif part == 'play':
+    sec = int(args[1]) if len(args) > 1 else 600; stand(); time.sleep(8); a = state(); t0 = time.time(); say('begin', short(a)); low, ms, worst, eng, rose = 1e9, [], 0, 1e9, {}; KEEP.setdefault('own_low', 1e9)          # noqa: F821
+    farm.ticks()                                                         # noqa: F821
+    while time.time()-t0 < sec:
+        time.sleep(30); k = farm.ticks(); ms.append(k.get('mean_ms', 0)); worst = max(worst, k.get('longest_ms', 0)); b = state(); farm.ticks(); eng = min(eng, b['engine']); KEEP['own_low'] = min(KEEP['own_low'], b['own'])          # noqa: F821
+        for k_ in TW:
+            if b[k_] > a[k_]+200: rose.setdefault(k_, round(time.time()-t0))
+        if len(ms) % 4 == 1: say('%4d s' % (time.time()-t0), short(b), '| %.2f ms' % ms[-1])
+    b = state(); n = b['t']-a['t']; r = {k: b[k]-a[k] for k in TW}; mid = sorted(ms)[len(ms)//2]
+    say('end  ', short(b)); up = {k: v > 0 for k, v in r.items()}
+    first = not (up['T1'] and up['T3']) and up['T2'] and up['T4'] and (b['dock'] > a['dock'] or b['D'] > a['D'] or sec < 900)          # the pipe of the dock (110 buckets) and the plant's own stock fill before the diesel towers
+    C('%d s of play: both diesel and both gasoline towers rise' % sec, True if all(up.values()) else None if first and sec < 900 else False, 'in %d ticks: %s mB%s; now %s; first rise seen after (s) %s' % (n, {k: int(v) for k, v in r.items()}, ' (the diesel still fills the stock of the plant and the long pipe of the dock)' if first else '', {k: int(b[k]) for k in TW}, rose))
+    C('the engine runs and keeps its reserve', b['rpm'] != 0 and eng > 900 and KEEP['own_low'] > 25000, 'speed %g, engine never under %d of 1000 mB, its own tank never under %d mB (now %d), big diesel tank %d' % (b['rpm'], eng, KEEP['own_low'], b['own'], b['D']))
+    f = spilled(); C('no fuel lies open anywhere', not f, 'nothing found in the boxes %s' % ', '.join(BOXES) if not f else str(f))
+    C('tick time while playing', None if worst < 250 else None, 'middle %.2f ms (before our commands %s), longest single tick %d ms' % (mid, '%.2f' % KEEP['before'] if 'before' in KEEP else 'not measured', worst))
+elif part == 'full':
+    kind = lambda n: 'diesel' if n in ('T1', 'T3', 'D') else 'gasoline'
+    def fill(names, mb):
+        for n in names: ov('data merge block %d %d %d {TankContent:{Fluid:{id:"createdieselgenerators:%s",amount:%d}}}' % (*AT[n], kind(n), mb))
+        time.sleep(1)
+    def leap(n): m = s.size(); s.cmd('tick sprint %d' % n); s.wait(r'[Ss]print completed|not sprinting', 600, m); return state()
+    stand(); time.sleep(5); fill(['T1', 'T2', 'T3', 'T4', 'D', 'G'], 431000); t0 = gt(); seen = {'flareG': 0, 'flareD': 0}
+    def look(tag, b):
+        say(tag, '%d ticks later:' % (b['t']-t0), short(b))
+        for _ in range(4): time.sleep(1.5); q = state(); seen.update({k: max(seen[k], q[k]) for k in seen})
+    for i in range(3): look('towers full, the pipes fill,', leap(4500))
+    fill(['T1', 'T2', 'T3', 'T4', 'D', 'G'], 431900)
+    for i in range(4): look('everything full,', leap(3000))
+    a = state(); b = leap(1500); f = spilled(); rest = b['L2'] > 71000 or b['L3'] > 71000
+    C('towers, pipes and tanks full: the refinery rests cleanly, nothing breaks, nothing spills, the engine lives', b['rpm'] != 0 and b['engine'] > 900 and not f and rest and b['own'] > 25000, '%s; spilled %s' % (short(b), f or 'nothing'))
+    C('flares', None, 'most seen in the gasoline flare %d mB, in the diesel flare %d mB' % (seen['flareG'], seen['flareD']))
+    fill(['T1', 'T2', 'T3', 'T4'], 100000); a = state(); time.sleep(40); b = state(); say('fuel taken out of all four towers, 40 s later:', short(b)); C('somebody takes fuel: the towers rise again at once', all(b[k] > a[k]+2000 for k in TW), ', '.join('%s %d -> %d' % (k, a[k], b[k]) for k in TW))
+    b = leap(9000); f = spilled(); C('and the refinery works again', b['L2'] < 71000 and b['L3'] < 71000 and b['D'] < 431000 and not f, '%s; spilled %s' % (short(b), f or 'nothing'))
+elif part == 'yard':
+    p = os.path.join(farm.r, 'colony-yard.json'); s.ask('lab list ' + p, r'LAB list|failed', 60); c = json.load(open(p))[0]; inside = []          # noqa: F821
+    for z in c['citizens']:
+        q = [int(v) for v in (z.get('at') or '0 0 0').split()]
+        if -1130 <= q[0] <= -1097 and 4710 <= q[2] <= 4745: inside.append((z.get('job'), q, z.get('health')))
+    C('people in the yard of the station', None, '%d of %d: %s; lowest health in the colony %s' % (len(inside), len(c['citizens']), inside, min([z.get('health') or 99 for z in c['citizens']] or [0])))
+elif part in ('cut', 'late'):
+    LINE = 'function oil:start'; done = r'\[Oil\] (?:Done|All is there|The oil station is built)'; sec = float(args[1])          # noqa: F821
+    look = lambda: (ask('data get storage oil:base', r'torage|ontents') or '').split('contents: ')[-1].strip()[:200]
+    if part == 'late': farm.type(LINE, r'\[Oil\] (?:Done|Now type)'); time.sleep(sec); how = '%g s after the end of the work, nothing saved by hand' % sec          # noqa: F821
+    else:
+        m = s.size(); s.cmd('lab as Tester '+LINE); time.sleep(sec); n = re.search(r'has (\d+) \[oil\]', ask('scoreboard players get step oil', r'has \d+|Can.t|Unknown') or ''); how = '%g s after typing (step %s)' % (sec, n[1] if n else '?')
+        if args[2:3] == ['save']: q = s.size(); s.cmd('save-all flush'); s.wait('Saved the game', 120, q); how += ', everything saved in that moment'          # noqa: F821
+        [say('it had said:', b[:160]) for a, b in farm.chat(m) if '[Oil]' in b]                                                              # noqa: F821
+    farm.again('crash'); time.sleep(20); rec = look(); st = [num(TW['T1']), num(ctl(19, 1, 13)), val(w(5, 6, 16), 'Running')]; say('after the power cut', how, '| record of the pack:', rec, '| tank D and pump on the disk:', st)          # noqa: F821
+    f = farm.type(LINE, r'\[Oil\] (?:Done|Now type|All is there)'); said = [b[6:170] for a, b in f['chat'] if '[Oil]' in b]; time.sleep(30)          # noqa: F821
+    C('power cut %s: typed again it comes to a good end' % how, f['ok'], ' | '.join(said)[-700:]); r = val(w(5, 6, 16), 'Running'); C('the pumpjack runs afterwards', bool(r and r.startswith('1')), 'Running %s; hole %g mB' % (r, num(w(11, 2, 15), 'Tanks[0].'+A)))
+elif part == 'folk':
+    spots = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'yard.json'))); IN = (-1125, -1100, 4716, 4733)          # noqa: F821
+    stand(); s.cmd('time set 2500'); time.sleep(45); p = os.path.join(farm.r, 'colony-folk.json'); s.ask('lab list '+p, r'LAB list|failed', 60); c = json.load(open(p))[0]          # noqa: F821
+    z = [q for q in c['citizens'] if not q.get('asleep') and not re.search('knight|ranger|druid', q.get('job') or '')][:len(spots)]; g = [q for q in c['citizens'] if re.search('knight', q.get('job') or '')][:1]; who = (g+z)[:len(spots)]
+    for i, (q, sp) in enumerate(zip(who, spots)):
+        a = [int(v) for v in q['at'].split()]; ov('tag @e[type=minecolonies:citizen,x=%d,y=%d,z=%d,distance=..4,limit=1,sort=nearest] add oilman%d' % (*a, i)); ov('tp @e[tag=oilman%d,limit=1] %.1f %d %.1f' % (i, sp[1]+.5, sp[2], sp[3]+.5))
+    kinds = ['cow', 'sheep', 'chicken', 'pig']
+    for k, sp in zip(kinds, spots): ov('summon minecraft:%s %.1f %d %.1f {Tags:["oilbeast","oil%s"],PersistenceRequired:1b}' % (k, sp[1]+.5, sp[2], sp[3]+.5, k))
+    def ent(sel):
+        a = ask('data get entity %s Pos' % sel, r'entity data|No entity'); h = ask('data get entity %s Health' % sel, r'entity data|No entity'); m = re.search(r'\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]', a or ''); n = re.search(r'entity data: ([\d.]+)', h or ''); return ([float(v) for v in m.groups()] if m else None, float(n[1]) if n else None)
+    time.sleep(3); track = {i: [] for i in range(len(who))}; first = {i: ent('@e[tag=oilman%d,limit=1]' % i) for i in track}; say('put down:', {i: (who[i]['job'].split(':')[1], spots[i][0], first[i]) for i in track})
+    for _ in range(18):
+        time.sleep(8)
+        for i in track: track[i].append(ent('@e[tag=oilman%d,limit=1]' % i))
+    inside = lambda q: q and IN[0] <= q[0] <= IN[1] and IN[2] <= q[2] <= IN[3]; res = []; bad = []
+    for i in track:
+        l = track[i]; h = [v[1] for v in l if v[1] is not None]; out_ = next((n for n, v in enumerate(l) if v[0] and not inside(v[0])), None); still = l[-1][0]; moved = max([abs(l[-1][0][0]-v[0][0])+abs(l[-1][0][2]-v[0][2]) for v in l[-8:] if v[0]] or [0]) if still else 0
+        res.append('%s at the %s: %s, health %s' % (who[i]['job'].split(':')[1], spots[i][0], 'left the yard after %d s' % (8*(out_+1)+3) if out_ is not None else 'still in the yard at %s, moved %.1f blocks in the last minute' % (still, moved), '%g to %g' % (min(h), max(h)) if h else 'gone'))
+        if not h or first[i][1] is not None and min(h) < first[i][1]-0.1 and min(h) < 20: bad.append(res[-1])
+        if out_ is None and moved < 0.6: bad.append('stands still: '+res[-1])
+    C('people put right beside the machines walk away unhurt', not bad, ' | '.join(res) if not bad else 'LOOK: %s || all: %s' % (bad, ' | '.join(res)))
+    b = {k: ent('@e[tag=oil%s,limit=1]' % k) for k in kinds}; full = {'cow': 10, 'sheep': 8, 'chicken': 4, 'pig': 10}; C('animals beside the machines for %d minutes' % 2, all(b[k][1] == full[k] for k in kinds), str(b)); ov('kill @e[tag=oilbeast]')
+    for i in track: ov('tag @e[tag=oilman%d] remove oilman%d' % (i, i))
+elif part == 'snapend':
+    b = state(); f = spilled(); say('at the end', short(b)); C('last look', not f, short(b)+('' if not f else '; OPEN FUEL '+str(f)))
