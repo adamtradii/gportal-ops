@@ -106,7 +106,7 @@ def tail(n=30):
         return []
 
 
-def start(timeout=240):
+def start(timeout=900):          # the small lab needs 15-40 s, the complete server pack two minutes and more; a server that dies ends the wait at once
     """Starts the server (if it is not running) and waits for 'Done ('. Returns the seconds it took."""
     if running():
         return 0.0

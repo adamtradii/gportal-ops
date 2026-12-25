@@ -420,7 +420,7 @@ class Manifest(Case):
         self.kit_refused('"replace" may only be true', n=1, replace='yes')
         self.kit_refused('"reviewed" only a list', n=1, reviewed='data/minecraft/tags/function/load.json')
         self.kit_refused('two entries', more=[dict(self.e.kit['entries'][1], source='pack/datapacks/colony_pack.zip')])
-        self.kit_refused('more than 1', more=[{'kind': 'script', 'source': 'pack/basekit/colony_base.js', 'destination': B.SCRIPTS + '/b.js'}])
+        self.kit_refused('more than 2', more=[{'kind': 'script', 'source': 'pack/basekit/colony_base.js', 'destination': B.SCRIPTS + '/%s.js' % n} for n in 'bc'])
         self.kit_refused('more than 5', more=[dict(self.e.kit['entries'][4], key='k%d' % i) for i in range(4)])
         self.kit_refused('one style pack at most', more=[dict(self.e.kit['entries'][0], destination='blueprints/two')])
         for kit in ({}, [], {'entries': []}, {'entries': 'x'}, {'entries': [1]}):
@@ -580,13 +580,13 @@ class Add(Case):
         self.assertEqual(B.read(os.path.join(self.e.repo, 'pack/basekit/colony_base.js')), b'console.info("proven")\n')
 
     def test_what_cannot_be_added(self):
-        for name, data in (('x.jar', b'x'), ('folder/readme.txt', b'x'), ('bad.zip', b'PK no zip'), ('second.js', b'x'), ('Big Name.zip', b'PK')):
+        for name, data in (('x.jar', b'x'), ('folder/readme.txt', b'x'), ('bad.zip', b'PK no zip'), ('Bad Name.js', b'x'), ('Big Name.zip', b'PK')):
             self.e.write(os.path.join(self.other, name), data)
         good = os.path.join(self.other, 'hill_pack.zip')
         self.e.write(good, zip_bytes({'data/hill/function/start.mcfunction': 'a newer one'}))
         for what, word in (('nothing.zip', 'there is no file or folder'), ('nobranch:pack/x.zip', 'git rev-parse'), ('main:pack/x.zip', 'git cat-file'),
                            (self.other + '/x.jar', 'is neither a zip'), (self.other + '/folder', 'is neither a zip'), ('main:pack/basekit', 'is neither a zip'),
-                           (self.other + '/bad.zip', 'not a readable zip'), (self.other + '/second.js', 'more than 1 entries of the kind script'),
+                           (self.other + '/bad.zip', 'not a readable zip'), (self.other + '/Bad Name.js', 'may not go to'),
                            (self.other + '/Big Name.zip', 'may not go to')):
             self.assertIn(word, self.add(good, what, rc=1))
             self.assertEqual(self.git('status', '--porcelain'), '')                 # not even the good one of the two was taken
