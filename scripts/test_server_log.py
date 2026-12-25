@@ -158,5 +158,28 @@ class Cli(unittest.TestCase):
         self.assertIn('could not be read (network)', out)
 
 
+
+class Loops(unittest.TestCase):
+    def test_places_and_reasons(self):
+        a = '[24Dec2026 14:20:0%d.000] [Server thread/ERROR] [net.minecraft.world.level.redstone.CollectingNeighborUpdater/]: Too many chained neighbor updates. Skipping the rest. First skipped position: %s'
+        text = '\n'.join([a % (1, '-10, 70, 5'), a % (2, '-10, 70, 5'), a % (3, '7, 8, -9'),
+                          '[24Dec2026 14:21:00.000] [Server thread/ERROR] [x/]: Failed to handle packet P@1, suppressing error',
+                          'java.lang.NullPointerException: no level', '\tat a.b.c(D.java:1)'])
+        out = '\n'.join(L.report(text))
+        self.assertIn('3 time(s) "Too many chained neighbor updates" at 2 place(s)', out)
+        self.assertLess(out.index('2 x -10 70 5   24Dec2026 14:20:01 .. 24Dec2026 14:20:02'), out.index('1 x 7 8 -9'))
+        self.assertIn('because of: java.lang.NullPointerException: no level', out)
+
+
+class Phases(unittest.TestCase):
+    def test_every_ground_pack_is_shown(self):
+        a = '[24Dec2026 18:11:3%d.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [%s] Done. Self-check passed'
+        names = ('Camp', 'Great Hall', 'Works', 'Garrison', 'Hilltop')
+        out = '\n'.join(L.report('\n'.join([a % (i, n) for i, n in enumerate(names)] + [a % (9, 'Other mod')])))
+        for n in names:
+            self.assertIn('[%s] Done.' % n, out)
+        self.assertNotIn('[Other mod] Done.', out)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

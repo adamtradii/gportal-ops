@@ -45,7 +45,7 @@ WANTED = re.compile('|'.join((
     r'Running function', r'Function \S+ returned', r'Failed to execute function', r'Command execution stopped',
     r'Registered structure pack', r'(Missing Mod: .* for Pack|Wrong Pack Format|Error Reading pack)',
     r'Loaded script server_scripts', r'KubeJS server scripts',                                       # the base kit
-    r'\[(?:Airbase|Hill|Base)\]', r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',           # the run
+    r'\[(?:Airbase|Hill|Base|Camp|Great Hall|Works|Garrison|Hilltop)\]', r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',  # the run
     r"Can't keep up!", r'A single server tick took', r'Considering it to be crashed',
     r'(Preparing|saved to:?.*) crash.report', r'Encountered an unexpected exception', r'Exception ticking world',
     r'Stopping (the )?server', r'Saving worlds', r'Saved the game', r'Unable to save the game',
@@ -65,6 +65,28 @@ def mask(text):
 def kind(m):
     """An ERROR line without its numbers, so that repeated ones count as one kind."""
     return re.sub(r'[0-9]+', '#', '%s %s' % (m.group('who').strip('/'), m.group('text')))[:150]
+
+
+def loops(lines):
+    """Blocks that set each other off without end ("Too many chained neighbor updates"): each time the game stands still for seconds.
+    The log names the place where it gave up; the places with the most lines come first. And the reason of every packet that failed."""
+    spots, when = {}, {}
+    for l in lines:
+        m = re.search(r'First skipped position: (-?[0-9]+), (-?[0-9]+), (-?[0-9]+)', l)
+        if m:
+            k = ' '.join(m.groups())
+            spots[k] = spots.get(k, 0) + 1
+            when.setdefault(k, []).append(l[1:19])
+    out = []
+    if spots:
+        out.append('--- %d time(s) "Too many chained neighbor updates" at %d place(s): times, x y z, first and last time'
+                   % (sum(spots.values()), len(spots)))
+        out += ['%6d x %s   %s .. %s' % (spots[k], k, when[k][0], when[k][-1]) for k in sorted(spots, key=lambda k: -spots[k])[:30]]
+    for i, l in enumerate(lines):
+        if 'Failed to handle packet' in l:
+            why = [x.strip()[:200] for x in lines[i + 1:i + 40] if re.match(r'\s*(?:Caused by: )?[\w.$]+(?:Exception|Error)\b', x)]
+            out.append('--- failed packet %s because of: %s' % (l[1:19], ' <- '.join(why[:3]) or 'not said'))
+    return out
 
 
 def report(text):
@@ -89,6 +111,7 @@ def report(text):
     if len(want) > MOST:
         want = want[:MOST // 2] + ['... %d line(s) left out ...' % (len(want) - MOST)] + want[-(MOST // 2):]
     out += [l[:400] for l in want]
+    out += loops(lines)
     typed = max([i for i, l, _ in found if 'Running function' in l] or [-1])
     before, after = {}, {}
     for i, _, m in found:

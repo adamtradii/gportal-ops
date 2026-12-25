@@ -1,0 +1,26 @@
+# Read-only: what the colony on the server looks like (buildings, open orders, research, number of people), without any name.
+# This repository is public and the colony file holds the names and ids of players, so the file is never kept or shown:
+# scripts/colony_facts.py prints facts from a closed list and deletes its copy (tests: scripts/test_colony_facts.py).
+name: Colony facts (safe read)
+on:
+  workflow_dispatch:
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Print the facts, without names
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/colony_facts.py --fetch
