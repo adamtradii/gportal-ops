@@ -17,12 +17,12 @@ EntityEvents.spawned('minecraft:marker', event => {
   }
   server.scheduleInTicks(20, start)
 })
-// The lift. Its marker (tag "usmb_lift") stands inside the elevator pulley and STAYS there. When the lift has just been built, and each time this land is loaded again, the script looks at it for a few seconds:
+// The lifts. The marker of each (tag "usmb_lift"; further lifts have "usmb_lift_more", so that the factory pack, which takes away every "usmb_lift", never touches them) stands inside the elevator pulley and STAYS there. When the lift has just been built, and each time this land is loaded again, the script looks at it for a few seconds:
 // is the cabin not on its rope yet, it is hung on (the same as a click with an empty hand on the pulley) and makes one ride past all stops (before its first ride a cabin does not open its door); then the marker
 // gets the tag "usmb_lift_ok": the data pack waits for it. Is the cabin lost (a power cut), the data pack is asked once to set a new one. Nothing runs in between.
 EntityEvents.spawned('minecraft:marker', event => {
   let e = event.entity
-  if (!e.getTags().contains('usmb_lift')) return
+  if (!e.getTags().contains('usmb_lift') && !e.getTags().contains('usmb_lift_more')) return
   let level = event.level, server = event.server, tries = 0, empty = 0
   let p = e.blockPosition(), where = p.getX() + ' ' + p.getY() + ' ' + p.getZ()
   let log = t => console.info('[Lift] ' + t)
