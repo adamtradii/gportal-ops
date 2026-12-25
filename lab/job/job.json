@@ -1,23 +1,24 @@
 {
- "name": "base-real",
+ "name": "oil-chain-1",
  "base": {
-  "name": "real-new",
   "world": 17814123532,
-  "land": [
-   17830460101
-  ]
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
+  "until": "2026-12-28T01:23:03Z",
+  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
+  "name": "full"
  },
  "commands": [
-  "function terra:start",
-  "function hill:start",
-  "colony start => All [0-9]+ buildings of the base stand",
-  "wait 30",
-  "colony"
+  "function fuel:start",
+  "run oil_chain1.py"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
- "save_world": true,
- "files": [],
- "sent": "2026-12-25 07:25:10"
+ "minutes": 62,
+ "save_world": false,
+ "files": [
+  "oil_start.js",
+  "fuel_pack.zip",
+  "oil_chain1.py"
+ ],
+ "sent": "2026-12-25 07:27:14"
 }
