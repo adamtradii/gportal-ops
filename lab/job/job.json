@@ -1,5 +1,5 @@
 {
- "name": "hall-h2",
+ "name": "garrison-11",
  "base": {
   "world": 17804974936,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -9,12 +9,11 @@
  },
  "commands": [
   "function camp:start",
-  "run drv2.py 18 stop no",
-  "function greathall:start",
-  "colony",
-  "day 3000",
+  "run gtest.py odd2",
+  "function garrison:start",
   "restart",
-  "colony"
+  "colony",
+  "function garrison:start"
  ],
  "checks": [],
  "heap": "7g",
@@ -22,8 +21,8 @@
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "greathall_pack.zip",
-  "drv2.py"
+  "garrison_pack.zip",
+  "gtest.py"
  ],
- "sent": "2026-12-25 00:14:07"
+ "sent": "2026-12-25 00:17:28"
 }
