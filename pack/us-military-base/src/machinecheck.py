@@ -30,7 +30,7 @@ class F:
     def takes(s, c, d):
         """does the block at c take or give fluid on its side d?"""
         n, p = s.b.get(c, ('', {}))
-        if n in (C+'fluid_tank', T+'steel_fluid_tank', G+'distillation_tank', T+'flarestack'): return True
+        if n.endswith('fluid_tank') or n in (G+'distillation_tank', T+'flarestack'): return True
         return n == G+'pumpjack_hole' and AXIS[d] != 'y' and p[d] == 'true' or n == G+'large_diesel_engine' and d == 'up' and p['pipe'] == 'true' or n == C+'spout' and d != 'down'
     def pipe(s, c): return 'pipe' in s.n(c) and 'down' in s.p(c) and s.n(c) in MACH
 def turning(s, closed):
@@ -130,7 +130,7 @@ def check(p):
         if not b1+b2: info.append(f'pump {c} {f}: '+', '.join(f'{tank(s, q)[0]} {tank(s, q)[1]}' for q, _ in a)+'  ->  '+', '.join(f'{tank(s, q)[0]} {tank(s, q)[1]} after {k} pipes' for q, k in z))
         if {tank(s, q)[:2] for q, _ in a} & {tank(s, q)[:2] for q, _ in z}: out.append(f'pump {c} pumps in a circle')
     for c in s.all(C+'stockpile_switch'):
-        q = step(c, s.p(c)['facing']); near = [d for d in SIX if s.n(step(c, d)) == C+'clutch']
+        q = step(c, {'floor': 'down', 'ceiling': 'up', 'wall': s.p(c)['facing']}[s.p(c)['target']]); near = [d for d in SIX if s.n(step(c, d)) == C+'clutch']
         if 'tank' not in s.n(q): out.append(f'switch {c} looks at {s.n(q)}')
         if not near: out.append(f'switch {c} touches no clutch')
         t = s.te.get(c); cap = tank(s, q)[2]*8000

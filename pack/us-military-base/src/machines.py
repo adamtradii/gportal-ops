@@ -45,25 +45,27 @@ def shaft(b, x0, x1, y0, y1, z0, z1, axis): b.box(x0, x1, y0, y1, z0, z1, f'{C}s
 def gearbox(b, x, y, z, axis): b.put(x, y, z, f'{C}gearbox[axis={axis}]')                    # joins the four sides that are not on its axis
 def clutch(b, x, y, z, axis, off): b.put(x, y, z, f'{C}clutch[axis={axis},powered={"true" if off else "false"}]')          # a signal opens it
 def switch(b, x, y, z, facing, on, off, inverted):
-    """threshold switch: looks at the tank it faces. Signal from `on` mB up until it falls to `off`; inverted = the other way round. It gives its signal to the clutch beside it, no dust needed"""
-    b.put(x, y, z, f'{C}stockpile_switch[facing={facing},level=0,target=wall]')
+    """threshold switch: looks at the tank it faces ('down' = it stands on the tank). Signal from `on` mB up until it falls to `off`; inverted = the other way round.
+    It gives its signal to the clutch beside it, no dust needed"""
+    b.put(x, y, z, f'{C}stockpile_switch[facing={"north" if facing == "down" else facing},level=0,target={"floor" if facing == "down" else "wall"}]')
     b.data(x, y, z, OnAboveAmount=Float(on), OffBelowAmount=Float(off), Inverted=yes if inverted else no, Powered=yes if inverted else no, PoweredAfterDelay=no)
     # `Powered` says "the tank is full": false in truth, so the switch changes its mind in its first second and tells the clutch. Without that change it stays silent and the clutch closed
 
 # ---------- tanks
 def core(b, x0, y0, z0, w, h, block=C+'fluid_tank', fluid=None, each=8000):
-    """square tank as the game shows it once it has joined up. fluid: what it holds at the start. Every block of the LOWEST layer brings its own share, so it does not
-    matter which corner leads after a turn. None in the top layer: the block that is set last would read its share after the tank has joined, and stay a tank of its own"""
+    """square tank as the game shows it once it has joined up. fluid: what it holds at the start. Every block below the top layer brings its own share, so it does
+    not matter which corner leads after a turn. None in the top layer: the block that is set last would read its share after the tank has joined, and stay a tank of its own"""
     for dx in range(w):
         for dz in range(w):
             for dy in range(h):
                 win = 'window' if w == 1 or w == 3 and (dx == 1) != (dz == 1) else 'window_'+('n' if dz == 0 else 's')+('w' if dx == 0 else 'e') if w == 2 else 'plain'
                 b.put(x0+dx, y0+dy, z0+dz, f'{block}[bottom={"true" if dy == 0 else "false"},shape={win},top={"true" if dy == h-1 else "false"}]')
-                if fluid and dy == 0: b.data(x0+dx, y0+dy, z0+dz, Uninitialized=yes, Window=yes, Size=Int(1), Height=Int(1), TankContent=holds(fluid, each))
+                if fluid and dy < h-1: b.data(x0+dx, y0+dy, z0+dz, Uninitialized=yes, Window=yes, Size=Int(1), Height=Int(1), TankContent=holds(fluid, each))
 
 # ---------- the big machines
-def pumpjack(b, tail, pivot, head, z, crank, beam, hood):
-    """walking beam along x at height crank+3 in the plane z: tail at x=tail, pivot at x=pivot, head and well at x=head. Returns the height of the beam.
+def pumpjack(b, tail, pivot, head, z, crank, beam, side=1):
+    """walking beam along x at height crank+3 in the plane z: tail at x=tail, pivot at x=pivot, head and well at x=head. The pivot's bearing, the one to click, stands at z+side.
+    Returns the height of the beam.
     - The mod wants exactly one `bearing_b` 4 to 16 blocks from the pivot, looking along the beam, with a crank three blocks below it. It does not turn with
       the building, so after a quarter turn it looks across and the pumpjack does not start. So there are two, left and right of the tail, one looking along the
       beam and one across it, each with its own crank: whichever way the building stands, one of them is right and the other is not counted.
@@ -79,7 +81,7 @@ def pumpjack(b, tail, pivot, head, z, crank, beam, hood):
     b.box(min(tail, head)+1, max(tail, head)-1, y, y, z, z, beam)
     b.put(pivot, y, z, f'{C}radial_chassis[axis=z,sticky_east=true,sticky_north=true,sticky_south=true,sticky_west=true]')
     b.put(head, y, z, f'{G}pumpjack_head[facing={to}]')
-    b.put(pivot, y, z+1, f'{G}pumpjack_bearing[facing=north]')
+    b.put(pivot, y, z+side, f'{G}pumpjack_bearing[facing={"north" if side > 0 else "south"}]')
     return y
 def well(b, x, y, z):
     """hole at height y, one pipe and one block of bedrock below it: the mod only asks for a pipe that ends on bedrock, how deep is all the same"""
