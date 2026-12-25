@@ -1,5 +1,5 @@
 {
- "name": "oil-claim-1",
+ "name": "fuel-cause-1",
  "base": {
   "world": 17814123532,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
@@ -8,14 +8,21 @@
   "name": "full"
  },
  "commands": [
-  "console oilclaim -96 -52 283 321 => OILCLAIM (finished|failed)"
+  "run fueltest.py cause"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 30,
  "save_world": false,
- "files": [
-  "claim_probe.js"
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 06:33:14"
+ "files": [
+  "fuel_pack.zip",
+  "fuellab.js",
+  "fueltest.py"
+ ],
+ "sent": "2026-12-25 06:33:58"
 }
