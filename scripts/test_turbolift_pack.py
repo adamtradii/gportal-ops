@@ -78,4 +78,7 @@ class Played(unittest.TestCase):
         play_rides.load(self.pack()); self.assertEqual(play_rides.plays(1, 6, 6, quiet=True), 0, 'see the lines above')
 
 
+def tearDownModule(): TMP.cleanup()
+
+
 if __name__ == '__main__': unittest.main()

@@ -76,4 +76,7 @@ class Played(unittest.TestCase):
     def test_a_factory_of_the_first_version(self): self.play('renew')
 
 
+def tearDownModule(): TMP.cleanup()
+
+
 if __name__ == '__main__': unittest.main()

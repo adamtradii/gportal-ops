@@ -66,4 +66,7 @@ class Played(unittest.TestCase):
     def test_lifts(self): self.play('lifts')
 
 
+def tearDownModule(): TMP.cleanup()
+
+
 if __name__ == '__main__': unittest.main()
