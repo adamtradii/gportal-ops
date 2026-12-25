@@ -50,7 +50,8 @@ That is also the way on after a power cut, when the game has saved one part of t
 26.7 mB a tick: an empty truck takes 27 minutes and 21 pieces of coal (80 seconds each), and empties both diesel towers. It stops by itself at 864 buckets and nothing is lost. The engine has no switch: it
 burns all the coal it holds; a creative blaze cake burns for ever (measured, same speed). `fuel:dock` and `fuel:park` print these steps, `fuel:how` shows them again.
 Faster, the owner's choice, not needed: with the two rear connectors of the truck switched in (its small levers 32 128 80 and 32 129 80, in the bay at -1068 73 4899 and -1068 74 4899) it takes **42 mB a tick = 17 minutes**
-(measured). They stand out without being docked, and every 11 ticks they make the straight pipes beside them start anew.
+(measured). They stand out without being docked, and every 11 ticks they make the straight pipes beside them start anew. A hand reaches the two levers from above, standing on the back of the truck (worked out from its
+blocks, not tried in the game).
 
 **The one trap: from the second time on nothing flows until the pumps are switched on AFTER docking** (step 3). Measured on the test server, 2026-12-24, 10:35 PM Pacific:
 
