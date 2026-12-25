@@ -1,5 +1,5 @@
 {
- "name": "mach-v3-1",
+ "name": "turbo-8",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,29 @@
   "name": "real"
  },
  "commands": [
-  "run m_v3.py"
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "console save-all flush => Saved the game",
+  "run turbo_run.py nine ways0 build ways twice check door aims rides:1-10,10-4,4-7,7-10,10-9,9-2,2-3,3-8,8-6,6-10,10-1 colony cut:clean_stop_before others undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
- "save_world": false,
- "files": [
-  "flab3.zip",
-  "fa.py",
-  "extras.py",
-  "mlib.py",
-  "m_v3.py",
-  "factory3.json"
+ "minutes": 65,
+ "save_world": true,
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 12:47:33"
+ "files": [
+  "turbolift_pack.zip",
+  "turbo_test.js",
+  "driver.py",
+  "round.json",
+  "yard.json",
+  "turbo.json",
+  "turbo_run.py"
+ ],
+ "sent": "2026-12-25 12:48:50"
 }
