@@ -109,7 +109,8 @@ Lab farm: all 364 mods of the server, the land of 2026-12-24, 10:12 PM, colony o
 | `oil-last-2` | first build with a vehicle at three places, a chest, a stone in the way of the pipe, somebody on the site: stops or waits, 0 cells changed; a switch set differently, two machines without data, a lost beam: said, `oil:again` or `oil:start` sets them right; two undos, 0 cells different each time |
 | `oil-last-3`, with the fuel pack | 12 of the 47 pieces under the towers and the record gone: `oil:start` lays them again (longest tick 88 ms, 676 ms before the cure); after the undo the towers keep their 47 pieces |
 | `oil-last-4`, `-6` | power cut 10, 12 and 13.6 seconds after `oil:start`, 9 and 11 seconds after `oil:undo`, stop 9 seconds after `oil:undo`, the player 3,000 blocks away: typed again, everything built or 0 cells different |
-| longest tick in these five tests | `oil:start` 170 ms (once 259: the game's own five-minute save fell into it), `oil:again` 91, `oil:undo` 195 (once, 20 seconds after a server start; else 120 at most) |
+| `oil-last-5`, both packs, 22 minutes | 548 places of the site had changed since the copy, all natural: longest tick 113 ms, the undo brings exactly those back. Built again, after 15 minutes 100 buckets of diesel in each of the towers 1 and 3 (without the dock), 142 of gasoline in 2 and 4; goes on after a restart; typed again: "All is there" |
+| longest tick in these six tests | `oil:start` 170 ms (once 259: the game's own five-minute save fell into it), `oil:again` 91, `oil:undo` 195 (once, 20 seconds after a server start; else 120 at most) |
 
 Not measured: the real server's own long tick. On the farm it was 120 to 190 ms, once 485 ms on the slowest machine when the line was typed 7 seconds after the server start. So wait a minute after a start.
 
