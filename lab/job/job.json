@@ -1,25 +1,26 @@
 {
- "name": "lag-shape2",
+ "name": "oil-map-1",
  "base": {
-  "world": 17811991506,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-28T00:26:19Z",
-  "about": "the REAL land as copied 2026-12-25T00:13:32Z UTC (region copy ['17811965047']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "world": 17814123532,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
+  "until": "2026-12-28T01:23:03Z",
+  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
+  "name": "full"
  },
  "commands": [
-  "run lagdrive.py hole 40"
+  "console oilmap -96 -52 283 321 => OILMAP (finished|failed)",
+  "console execute in minecraft:overworld positioned -1188 68 4870 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1091 69 4895 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1150 69 4900 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1050 69 4870 run cdg oil get => of Oil in this Chunk|oil chunk is infinite",
+  "console execute in minecraft:overworld positioned -1000 69 4860 run cdg oil get => of Oil in this Chunk|oil chunk is infinite"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 40,
  "save_world": false,
  "files": [
-  "lagticks.js",
-  "lagtools.js",
-  "lagdrive.py",
-  "laglib.py",
-  "sparkread.py"
+  "oil_probe.js"
  ],
- "sent": "2026-12-25 05:13:17"
+ "sent": "2026-12-25 06:25:04"
 }
