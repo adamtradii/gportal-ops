@@ -1,5 +1,5 @@
 {
- "name": "mach-life-1",
+ "name": "lift-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "run m_life.py"
+  "run lift_run.py build look rides:0-2,2-1,1-0,0-1,1-2,2-0 path mobs"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
- "save_world": false,
- "files": [
-  "flab.zip",
-  "fa.py",
-  "extras.py",
-  "mlib.py",
-  "m_life.py",
-  "factory.json"
+ "minutes": 40,
+ "save_world": true,
+ "stand": [
+  -1246.5,
+  69.0,
+  4922.5
  ],
- "sent": "2026-12-25 10:24:08"
+ "files": [
+  "lift_pack.zip",
+  "oil_start.js",
+  "lift_test.js",
+  "lift.json",
+  "lift_run.py"
+ ],
+ "sent": "2026-12-25 10:25:40"
 }
