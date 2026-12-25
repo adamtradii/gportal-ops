@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Tests of the fuel pack (no server, no network).   Run: python3 scripts/test_fuel_towers.py
+
+The commands of the pack are carried out in a small model of the world: the airbase as its own blueprint has it, the earth the pipe goes through and
+vehicles as points with a name, a size and a weight. So a wrong cell, a wrong order or something that undo forgets shows up here. How the real
+truck, dock and pipes behave can only be seen on a test server: docs/airbase/FUEL.md."""
+import gzip
+import json
+import os
+import re
+import struct
+import sys
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, 'fuel')]
+import datapack_guard as G  # noqa: E402
+import fuel_towers as F  # noqa: E402
+
+PACKS = os.path.join(HERE, '..', 'pack', 'datapacks')
+
+
+def nbt(buf):
+    """a structure file as plain Python values"""
+    p = 0
+
+    def u(f):
+        nonlocal p
+        v = struct.unpack_from('>' + f, buf, p)[0]; p += struct.calcsize(f); return v
+
+    def text():
+        nonlocal p
+        n = u('H'); s = buf[p:p + n].decode('utf-8', 'replace'); p += n; return s
+
+    def val(t):
+        nonlocal p
+        if t in (1, 2, 3, 4, 5, 6): return u('bhiqfd'[t - 1])
+        if t == 8: return text()
+        if t == 9:
+            e, n = u('b'), u('i'); return [val(e) for _ in range(n)]
+        if t == 10:
+            o = {}
+            while True:
+                e = u('b')
+                if not e: return o
+                k = text(); o[k] = val(e)
+        n = u('i'); f = {7: 'b', 11: 'i', 12: 'q'}[t]; v = struct.unpack_from('>%d%s' % (n, f), buf, p); p += struct.calcsize(f) * n; return list(v)
+    t = u('b'); text(); return val(t)
+
+
+def airbase():
+    """{world cell: block} of the depot and the south edge of the helipad, from the owner's blueprint as it was placed on the server"""
+    with zipfile.ZipFile(os.path.join(PACKS, 'airbase_terrain.zip')) as z: d = nbt(gzip.decompress(z.read('data/terra/structure/military_airbase_rot.nbt')))
+    out = {}
+    for b in d['blocks']:
+        x, y, z = b['pos']
+        if 28 <= x <= 92 and y <= 20 and 278 <= z <= 312: out[x + F.OX, y + F.OY, z + F.OZ] = d['palette'][b['state']]['Name']
+    return out
+
+
+def cells(b):
+    v = [int(k) for k in b]; return [(x, y, z) for x in range(min(v[0], v[3]), max(v[0], v[3]) + 1) for y in range(min(v[1], v[4]), max(v[1], v[4]) + 1) for z in range(min(v[2], v[5]), max(v[2], v[5]) + 1)]
+
+
+def inside(v, r):
+    lo, _, hi = r.partition('..'); return float(lo or '-inf') <= v <= float(hi or 'inf') if '..' in r else v == float(r)
+
+
+class World:
+    """understands exactly the commands the pack uses; everything else is an error"""
+    def __init__(self, blocks, *vehicles):
+        self.b = dict(blocks); self.s = {}; self.fuel = {}; self.told = []; self.F = F.files(); self.data = {}; self.holds = set(); self.person = False; self.v = [dict(v) for v in vehicles]; self.moved = []
+
+    def get(self, p): return self.b.get(p, 'minecraft:air')
+
+    def set(self, p, what):
+        m = re.fullmatch(r'([a-z0-9_:]+)(\[[^\]]*\])?(\{.*\})?', what, re.S); name = m[1]; same = self.get(p) == name
+        if not same: self.data.pop(p, None); self.fuel.pop(p, None)
+        if m[3] and not same: self.data[p] = m[3]                                # the game: no new data for a block that stands there already
+        self.b[p] = name
+
+    def pick(self, sel):
+        """vehicles a selector means: name, volume, mass, x and z of the middle"""
+        want = dict(k.split('=') for k in re.fullmatch(r'@e\[(.*)\]', sel)[1].split(',')); n = int(want.pop('limit', 99)); want.pop('sort', 0); want.pop('distance', 0); out = []
+        for v in self.v:
+            if all(v['name'] == r if k == 'name' else inside(v[k], r) for k, r in want.items()): out.append(v)
+        return out[:n]
+
+    def cond(self, a, v):
+        """one condition of execute, returns (true?, rest)"""
+        if a[0] == 'entity': return (self.person if a[1].startswith('@a') else True), a[2:]
+        if a[0] == 'dimension': return True, a[2:]
+        if a[0] == 'loaded': return True, a[4:]
+        if a[0] == 'block':
+            b = self.get(tuple(int(k) for k in a[1:4])); return (b in F.GROUND if a[4] == '#fuel:ground' else b == a[4]), a[5:]
+        if a[0] == 'blocks':
+            r, to = cells(a[1:7]), [int(k) for k in a[7:10]]; o = r[0]; return all(self.get(p) == self.get(tuple(t + i - j for t, i, j in zip(to, p, o))) for p in r), a[11:]
+        if a[0] == 'data':
+            assert a[1] == 'block', a; return (bool(v and v.get('docked')) if a[2][0] == '~' else (tuple(int(k) for k in a[2:5]), a[5]) in self.holds), a[6:]
+        if a[0] == 'score': assert a[2:4] == ['fuel', 'matches'], a; return inside(self.s.get(a[1], 0), a[4]), a[5:]
+        raise AssertionError(a)
+
+    def run(self, name):
+        for l in self.F[name]:
+            if self.do(l.split(' ')) == 'return': return
+
+    def do(self, a, v=None):
+        if a[0] == 'execute':
+            a = a[1:]
+            while a[0] != 'run':
+                if a[0] == 'store':
+                    assert a[1:8] == ['result', 'score', '#mb', 'fuel', 'run', 'data', 'get'] and a[8] == 'block', a
+                    p = tuple(int(k) for k in a[a.index('block') + 1:a.index('block') + 4]); self.s['#mb'] = int(self.fuel.get(p, 0) * (float(a[-1]) if a[-1].startswith('0.') else 1)); return
+                if a[0] == 'centered_in_sub_level':
+                    for one in self.pick(a[1]): self.do(['execute'] + a[2:], one)
+                    return
+                if a[0] == 'out_sub_level': a = a[2:]; continue
+                if a[0] == 'positioned': a = a[4:]; continue
+                yes, rest = self.cond(a[1:], v)
+                if yes != (a[0] == 'if'): return
+                a = rest
+            return self.do(a[1:], v)
+        if a[0] == 'return':
+            if a[1] == 'run': self.do(a[2:], v)
+            return 'return'
+        if a[0] == 'function': return self.run(a[1].split(':')[1])
+        if a[0] == 'scoreboard':
+            if a[2] == 'set': self.s[a[3]] = int(a[5])
+            elif a[1] == 'players': self.s[a[3]] = self.s.get(a[3], 0) + int(a[5]) * {'add': 1, 'remove': -1}[a[2]]
+            return
+        if a[0] == 'tellraw': self.told.append(''.join(x if isinstance(x, str) else x.get('text', '') for x in json.loads(' '.join(a[2:])))); return
+        if a[0] == 'say': return
+        if a[0] == 'sable':
+            assert a[1] == 'teleport' and len(a) == 8, a
+            for one in self.pick(a[2]): one['x'], one['z'] = float(a[3]), float(a[5]); self.moved.append(one['name'] or 'arm')
+            return
+        if a[0] == 'setblock': return self.set(tuple(int(k) for k in a[1:4]), ' '.join(a[4:]))
+        if a[0] == 'fill':
+            c = cells(a[1:7]); assert len(c) <= 32768 and len(a) == 8, a
+            for p in c: self.set(p, a[7])
+            return
+        raise AssertionError('unknown command ' + ' '.join(a))
+
+
+BASE = airbase()
+TRUCK = {'name': F.TRUCK, 'x': -1059.18, 'z': 4895.41, 'volume': 2000, 'mass': 511.25}      # where it stood in the copy of 3:14 PM: right where the dock comes
+ARM = {'name': '', 'x': -1071.72, 'z': 4893.87, 'volume': 72, 'mass': 19.0}
+OTHER = {'name': 'plane', 'x': -1055.0, 'z': 4910.0, 'volume': 18, 'mass': 9.0}
+far = lambda v: {**v, 'x': v['x'] + 300}
+
+
+def world(*vehicles):
+    b = dict(BASE)
+    for (m, r) in F.GROUND_WAS:
+        for p in cells(r.split(' ')): b[p] = 'minecraft:' + m
+    return World(b, *vehicles)
+
+
+def docked(*vehicles): w = world(*vehicles); w.run('start'); w.run('dock'); return w
+
+
+class T(unittest.TestCase):
+    def refused(self, w, cmd, text):
+        b = dict(w.b); w.moved.clear(); w.told.clear(); w.run(cmd); self.assertEqual(b, w.b); self.assertEqual(w.moved, []); self.assertTrue(any(text in t for t in w.told), w.told)
+
+    def test_towers_are_as_the_blueprint_has_them(self):
+        for n in F.TOWERS:
+            for p, (old, _) in F.plan(n).items(): self.assertEqual(BASE.get(p, 'minecraft:air'), old, (n, p))
+            self.assertEqual(BASE.get(F.sign(n)[0], 'minecraft:air'), 'minecraft:air')
+
+    def test_start_builds_four_joined_tanks_and_a_window(self):
+        w = world(); w.run('start')
+        for n in F.TOWERS:
+            c = cells(F.tank_box(n).split(' ')); self.assertEqual(len(c), 54); self.assertTrue(all(w.get(p) == F.TANK for p in c)); self.assertEqual(c[0], F.corner(n))
+            self.assertEqual([w.get(p) for p in cells(F.slot_box(n).split(' '))], [F.AIR] + 4 * [F.GLASS]); self.assertIn('432', w.data[F.sign(n)[0]])
+        changed = {p for p in set(w.b) | set(BASE) if w.get(p) != world().get(p)}; self.assertEqual(len(changed), 4 * (54 + 5 + 1))
+
+    def test_start_twice_changes_nothing(self):
+        w = world(); w.run('start'); b = dict(w.b); w.run('start'); self.assertEqual(b, w.b)
+
+    def test_a_tower_with_something_inside_is_left_alone(self):
+        w = world(); w.set((-1095, 71, 4900), 'minecraft:chest'); w.run('start')
+        self.assertEqual([w.get(F.corner(n)) for n in F.TOWERS], [F.TANK, F.TANK, F.WALL, F.TANK]); self.assertEqual(w.get((-1095, 71, 4900)), 'minecraft:chest'); self.assertTrue(any('south-west tower does not look' in t for t in w.told))
+        self.refused(w, 'dock', 'fuel:start first')                              # tower 3 is a diesel tower
+
+    def test_way_there_and_back_leaves_no_trace(self):
+        w = world(); before = dict(w.b); w.run('start'); w.run('dock'); self.assertEqual(sum(v == F.PIPE for v in w.b.values()), 47)
+        for p, s in F.DOCK: self.assertEqual(w.get(F.at(*p)), s.split('[')[0].split('{')[0], p)
+        self.refused(w, 'dock', 'there already'); self.refused(w, 'undo', 'fuel:dock_off first'); w.run('dock_off')
+        w.fuel[F.corner(2)] = 5000; w.run('undo'); self.assertEqual([w.get(F.corner(n)) == F.TANK for n in F.TOWERS], [False, True, False, False])
+        w.fuel.clear(); w.run('undo'); self.assertEqual({p: w.get(p) for p in set(w.b) | set(before)}, {p: before.get(p, 'minecraft:air') for p in set(w.b) | set(before)})
+
+    def test_pipe_pulls_under_the_diesel_towers_and_ends_under_the_small_tank(self):
+        w = docked(); P = F.way(); near = lambda a, b: sum(abs(i - j) for i, j in zip(a, b)) == 1; self.assertEqual({F.FUEL[n] for n in F.PULL}, {'Diesel'})
+        for n, p in F.PULL.items(): self.assertIn('connection:[I;0,2,0,0,0,0]', w.data[p]); self.assertIn((p[0], 70, p[2]), cells(F.tank_box(n).split(' ')))
+        self.assertEqual(w.get((F.END[0], 70, F.END[2])), F.TANK); self.assertEqual(F.SMALL, (F.END[0], 70, F.END[2]))
+        seen, todo = set(), [F.END]
+        while todo:
+            p = todo.pop()
+            if p not in seen: seen.add(p); todo += [q for q in P if near(p, q)]
+        self.assertEqual(seen, set(P)); self.assertEqual(len(P), len(set(P)))
+
+    def test_the_dock_is_the_drawing_and_one_small_tank(self):
+        self.assertEqual(len(F.DOCK) - len(F.INLET), 74); self.assertEqual(len({p for p, _ in F.DOCK}), len(F.DOCK))
+        for p, _ in F.DOCK: self.assertEqual(BASE.get(F.at(*p), 'minecraft:air'), 'minecraft:air', p)
+        self.assertEqual((F.CONNECTOR, F.ENGINE, F.BARREL, F.SMALL), ((-1066, 73, 4894), (-1064, 72, 4891), (-1052, 71, 4893), (-1066, 70, 4889)))
+
+    def test_every_cell_of_the_pipe_is_known_for_the_way_back(self):
+        known = {p for _, r in F.GROUND_WAS for p in cells(r.split(' '))}; ends = {F.END, *F.PULL.values()}; self.assertEqual(known | ends, set(F.way())); self.assertFalse(known & ends)
+        self.assertEqual([BASE[p] for p in F.PULL.values()] + [BASE[F.END]], [F.FLOOR, F.FLOOR, F.GRAY])
+
+    def test_what_stops_the_dock(self):
+        w = world(); w.run('start'); w.set((-1080, 67, 4889), 'minecraft:chest'); self.refused(w, 'dock', 'on the way of the pipe')
+        w = world(); w.run('start'); w.set(F.at(0, 0, 3), 'minecraft:chest'); self.refused(w, 'dock', 'where the dock comes')
+        w = world(OTHER); w.run('start'); self.refused(w, 'dock', 'Another vehicle')
+        w = world({**TRUCK, 'docked': True}, ARM); w.run('start'); self.refused(w, 'dock', 'docked to something else')
+        w = world(TRUCK, ARM); w.run('start'); w.person = True; self.refused(w, 'dock', 'Somebody stands')
+        w = world(TRUCK, ARM); w.run('start'); w.set((-1050, 71, 4903), 'minecraft:chest'); self.refused(w, 'dock', 'Something is built')
+
+    def test_the_truck_is_moved_with_its_arm_and_only_when_it_is_in_the_way(self):
+        w = docked(TRUCK, ARM); self.assertEqual(w.moved, ['arm', F.TRUCK]); self.assertEqual([(v['x'], v['z']) for v in w.v], [(F.BAY[0], F.BAY[2]), (F.BAY_ARM[0], F.BAY_ARM[2])])
+        w = docked(far(TRUCK), far(ARM)); self.assertEqual(w.moved, []); self.assertEqual(w.get(F.CONNECTOR), F.PLATE); w.run('park'); self.assertEqual(w.moved, ['arm', F.TRUCK])
+
+    def test_what_stops_parking(self):
+        w = world(TRUCK, ARM); w.run('start'); self.refused(w, 'park', 'no dock yet')
+        self.refused(docked(), 'park', 'cannot find the Camelus'); self.refused(docked(far(TRUCK), far(ARM), far(TRUCK)), 'park', 'two trucks')
+        w = docked(far(TRUCK), far(ARM)); w.holds.add((F.CONNECTOR, 'OtherConnector')); self.refused(w, 'park', 'A truck is docked')
+
+    def test_what_stops_taking_the_dock_away(self):
+        for p, k, t in ((F.CONNECTOR, 'OtherConnector', 'A truck is docked'), (F.ENGINE, 'Inventory.item', 'coal in the red engine'), (F.BARREL, 'Items[0]', 'barrel')):
+            w = docked(); w.holds.add((p, k)); self.refused(w, 'dock_off', t)
+
+    def test_zip_is_what_the_generator_writes(self):
+        with zipfile.ZipFile(F.ZIP) as z: self.assertEqual({n: z.read(n).decode() for n in z.namelist()}, F.pack())
+
+    def test_pack_is_quiet_until_a_command_is_typed(self):
+        for n in F.pack():
+            if n != 'pack.mcmeta': p = n.split('/'); self.assertEqual(p[:2], ['data', 'fuel']); self.assertIn(p[2], G.QUIET)
+        for name, l in F.files().items():
+            for c in l: self.assertNotRegex(c, r'\b(schedule|forceload|summon|give|op|kill|datapack|reload)\b', name)
+
+
+if __name__ == '__main__': unittest.main()
