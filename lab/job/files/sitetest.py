@@ -195,6 +195,11 @@ def p_own():
     typed(UNDO, 'Are you sure|STOPPED'); quiet('oil:undo names them too, changes nothing', typed(UNDO, r'\[Oil\] Done|STOPPED|PROBLEM'), 'Something of yours stands at -1103 72 4731.', 'STOPPED: something that is not from me')
     quiet('  and the station still counts as finished', typed(START, r'All is there|places are not|PROBLEM|STOPPED'), 'All is there')
     S.cmd('setblock %s minecraft:air' % hall, 'setblock -1103 70 4731 minecraft:air', 'kill @e[type=minecraft:armor_stand,tag=oilown]', 'kill @e[type=minecraft:item,x=-1135,y=60,z=4705,dx=45,dy=40,dz=45]'); time.sleep(2); d = {q: v for q, v in differ(b0, cells()).items() if not same(*v) and q in NEW}; ok('his things are away again', not d, show(d)); forced()
+def p_taken():
+    """the first file (00ad9179): what happens to the owner's own barrel and chest in the finished station when oil:undo is typed?"""
+    S.cmd('setblock -1103 72 4731 minecraft:barrel{Items:[{Slot:0b,id:"minecraft:coal",count:5}]}'); time.sleep(1.5); ok('his barrel stands there with coal', '5' in number('data get block -1103 72 4731 Items[0].count'), ''); r = typed(START, r'All is there|places are not|PROBLEM|STOPPED'); ok('typed again', None, ' | '.join(r))
+    S.cmd('setblock -1103 70 4731 minecraft:chest'); time.sleep(1); typed(UNDO, 'Are you sure|STOPPED'); r = typed(UNDO, r'\[Oil\] Done|STOPPED|PROBLEM'); ok('with a chest beside it: stops and names the chest', any('yours stands at -1103 70 4731' in q for q in r), ' | '.join(r)); S.cmd('setblock -1103 70 4731 minecraft:air'); time.sleep(1)
+    typed(UNDO, 'Are you sure|STOPPED'); r = typed(UNDO, r'\[Oil\] Done|STOPPED|PROBLEM'); ok('with the barrel alone', None, ' | '.join(r)); ok('what stands at the place of the barrel now', None, bid(cells([(-1103, 72, 4731, -1103, 72, 4731)])[-1103, 72, 4731])); floor()
 def p_putdown():
     """the bearing goes while the pump runs: where does the game put the beam down? Then oil:again"""
     S.cmd('setblock -1106 75 4724 minecraft:air'); time.sleep(2); b = cells(); bad = [(q, bid(b[tuple(q[:3])])) for q in C['beam'] if tuple(q[:3]) in b and bid(b[tuple(q[:3])]) != q[3]]; ok('the bearing goes: the beam comes down at its own places', not bad, '%d of %d; %s' % (len(bad), len(C['beam']), bad[:5]))

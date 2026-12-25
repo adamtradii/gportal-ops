@@ -1,5 +1,5 @@
 {
- "name": "oil-cured-1",
+ "name": "oil-first-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,19 +8,18 @@
   "name": "real"
  },
  "commands": [
-  "run sitetest.py put build data pump swap again fewer own putdown data pump undo"
+  "run sitetest.py put build taken"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 25,
  "save_world": false,
  "files": [
   "oil_pack.zip",
   "oil_start.js",
   "oil_station.blueprint",
   "sitetest.py",
-  "site_cells.json",
-  "oil_next.zip"
+  "site_cells.json"
  ],
- "sent": "2026-12-25 09:30:13"
+ "sent": "2026-12-25 09:39:52"
 }
