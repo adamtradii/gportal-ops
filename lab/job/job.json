@@ -1,5 +1,5 @@
 {
- "name": "rel-p2-p",
+ "name": "power-s2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,35 +8,40 @@
   "name": "real"
  },
  "commands": [
-  "run driver.py cars",
-  "run driver.py upload",
-  "run driver.py calm",
-  "tp -1079.5 70 4890.5",
-  "run driver.py together",
-  "console save-all flush => Saved the game",
-  "run driver.py play 300",
+  "wait 20",
+  "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
+  "wait 10",
+  "function power:start => Started",
+  "function power:start => Already at work",
+  "wait 8",
   "restart",
-  "run driver.py play 120",
-  "run driver.py new again",
-  "run driver.py fac floor",
-  "tp -1079.5 70 4890.5",
-  "run driver.py cars",
-  "run driver.py snapend",
+  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
+  "wait 15",
+  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
+  "function power:undo => Are you sure",
+  "function power:undo => Please stay out",
+  "function power:undo => Already at work",
+  "wait 4",
+  "restart",
+  "wait 60",
+  "function power:undo => I have no record",
+  "snap undone",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 55,
  "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1270.5,
+  69.0,
+  4800.5
  ],
  "files": [
-  "driver.py",
-  "round.json",
-  "yard.json"
+  "power_pack.zip",
+  "ticklog.js",
+  "oil_start.js",
+  "factory_pack.zip"
  ],
- "sent": "2026-12-25 13:34:55"
+ "sent": "2026-12-25 13:37:43"
 }
