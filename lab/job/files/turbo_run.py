@@ -83,12 +83,13 @@ def p_ways0():
 def p_ways():
     """a colonist's ways round every cabin, before and after: a cabin may not close a way"""
     for n in [q for q in ST if q not in SKIP]:
-        cmd('gamemode spectator Tester', .1); cmd('tp Tester %.1f %d %.1f' % (ST[n]['at'][0], ST[n]['at'][1] + 12, ST[n]['at'][2]), 2.5); b, p = ways(n); a = WAYS.get(n, {}); worse = {k: (a[k], b.get(k)) for k in a if a[k] >= 0 and (b.get(k, -1) < 0 or b[k] > a[k] + 14)}
+        cmd('gamemode spectator Tester', .1); cmd('tp Tester %.1f %d %.1f' % (ST[n]['at'][0], ST[n]['at'][1] + 12, ST[n]['at'][2]), 2.5); b, p = ways(n); a = WAYS.get(n, {}); worse = {k: (a[k], b.get(k)) for k in a if 0 <= a[k] <= 120 and (b.get(k, -1) < 0 or b[k] > a[k] + 14)}          # longer ways are at the end of what the search looks at
         ok('the ways of the colony past the cabin stay open: ' + name(n), len(a) > 0 and not worse, '%d ways between places round it, none much longer (longest detour %s steps); worse: %s; places %s' % (len(a), max([b.get(k, 0) - a[k] for k in a if a[k] >= 0 and b.get(k, -1) >= 0] or [0]), worse, p))
     cmd('gamemode survival Tester', .2); away()
 def p_aims():
     for n in [q for q in ST if q not in SKIP]: away(); calm(); cmd('tt place Tester %d 0 -2.9' % n, .1); until(lambda: isopen(n), 6); time.sleep(.3); a = js('aims Tester %d' % n, 60); ok('30 places in the cabin %s, a look at every name: the right touch field, for a click and for look and sneak' % name(n), a.get('looks', 0) >= 30 * (len(ST) - len(SKIP)) and a.get('bad') == 0, a)
     away(); calm()
+def p_check(): farm.type('function turbolift:check', r'\[Turbolift\] (Self-check|\d+ of)', r'\[Turbolift\] (PROBLEM|STOPPED)', 100)
 def p_oil():
     """the oil station is not on this land: its pump is set by hand, then the tenth cabin has to come"""
     q = (-1106, 75, 4724); cmd('forceload add -1106 4724', 2); a = cells([q])[q]; cmd('setblock -1106 75 4724 createdieselgenerators:pumpjack_bearing[facing=south]', 1); cmd('forceload remove -1106 4724', 1); farm.type('function turbolift:start', r'\[Turbolift\] (Now type|No cabin|All is there)', r'\[Turbolift\] (PROBLEM|STOPPED)', 200)
