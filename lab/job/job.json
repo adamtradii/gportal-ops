@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-r1e",
+ "name": "fuel-look-4",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,22 @@
   "name": "real"
  },
  "commands": [
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "function oil:start",
-  "run oil_rel.py yard",
-  "day 24000",
-  "run oil_rel.py yard",
-  "colony",
-  "run oil_rel.py snapend"
+  "run fueltest.py look"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 50,
+ "minutes": 30,
  "save_world": false,
- "files": [
-  "oil_start.js",
-  "oil_pack.zip",
-  "oil_rel.py"
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 07:49:20"
+ "files": [
+  "fuel_pack.zip",
+  "fuellab.js",
+  "fueltest.py",
+  "fuel_cells.json"
+ ],
+ "sent": "2026-12-25 07:54:20"
 }
