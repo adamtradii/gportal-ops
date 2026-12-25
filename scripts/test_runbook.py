@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """docs/airbase/RUNBOOK.md against the code and the pack it describes.   Run: python3 scripts/test_runbook.py
-Once pack/datapacks/airbase_terrain.zip is in the repo, the last test asks that the run book was refreshed for exactly
-that zip: no FILL IN mark left, its sha256 in the table, and every message the pack can print in the run book."""
+The book is closed: the airbase was uploaded and built on 24 December 2026. The pack still lies in the repository, in the
+base kit and on the server, so the book has to go on fitting exactly this zip: no open mark, its sha256, and every
+message that the pack can print."""
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -21,7 +23,10 @@ def read(*parts):
 
 BOOK = read('docs', 'airbase', 'RUNBOOK.md')
 FLAT = ' '.join(BOOK.split())
-CARD = BOOK.split('\n## 1. ')[1].split('\n## 2. ')[0]
+HEAD, REST = BOOK.split('\n## 1. ')
+CARD = REST.split('\n## 2. ')[0]
+ONE_FOR_EACH = {r'check failed: ': 'check failed: <what>', r'step \S+ did not finish': 'step <name> did not finish',             # one line for each block, step or place: the book has their form
+                r'Something stands in the place of the airbase: between x -?\d+ and -?\d+, z -?\d+ and -?\d+$': 'Something stands in the place of the airbase: between x <x> and <x>, z <z> and <z>'}
 
 
 def messages(path):
@@ -36,14 +41,13 @@ def messages(path):
 
 def missing(path, book=FLAT):
     """Why the run book does not fit this zip: a list, empty when it does."""
-    out = ['a FILL IN mark is left'] if re.search(r'\[FILL IN\](?!\*\* only the final)', book) else []     # not the legend
+    out = ['a FILL IN mark is left'] if '[FILL IN]' in book else []
     with open(path, 'rb') as f:
         if hashlib.sha256(f.read()).hexdigest() not in book:
             out.append('the sha256 of the zip')
     for text in sorted(messages(path)):
-        if re.match(r'check failed: |step \S+ did not finish', text):       # one line for each block or step
-            parts = ['check failed: <what>' if text.startswith('check') else 'step <name> did not finish']
-        else:                                                  # the fixed words, sentence by sentence
+        parts = [form for start, form in ONE_FOR_EACH.items() if re.match(start, text)]
+        if not parts:                                          # the fixed words, sentence by sentence
             parts = [s for p in re.split(r'\$\(\w+\)|@s\b', text) for s in re.split(r'(?<=[.:;?)])\s+|\s+(?=\()', p)]
         if any(len(p.strip()) >= 12 and p.strip() not in book for p in parts):
             out.append('the message "%s"' % text)
@@ -97,17 +101,28 @@ class RunBook(unittest.TestCase):
                 z.writestr('data/terra/function/start.mcfunction',
                            'execute if score a b matches 1 run return run say [Airbase] Already built. Nothing to do.\n'
                            '$say [Airbase] In the work area: @s at $(x) $(y) $(z)\nsay [Airbase] check failed: torch at 1 2 3\n'
-                           'say [Airbase] Something nobody wrote down has happened.\n')
+                           'say [Airbase] Something nobody wrote down has happened.\n'
+                           'say [Airbase] Something stands in the place of the airbase: between x -5 and 7, z 8 and 9\n'
+                           'say [Airbase] Something stands in the place of the airbase: between x -5 and the pond\n')
             with open(path, 'rb') as f:
                 sha = hashlib.sha256(f.read()).hexdigest()
-            news = 'the message "Something nobody wrote down has happened."'
-            self.assertEqual(missing(path, FLAT + ' [FILL IN]'), ['a FILL IN mark is left', 'the sha256 of the zip', news])
-            self.assertEqual(missing(path, FLAT.replace('[FILL IN]', '') + sha), [news])
+            news = ['the message "Something nobody wrote down has happened."',
+                    'the message "Something stands in the place of the airbase: between x -5 and the pond"']
+            self.assertEqual(missing(path, FLAT + ' [FILL IN]'), ['a FILL IN mark is left', 'the sha256 of the zip'] + news)
+            self.assertEqual(missing(path, FLAT + sha), news)
 
-    @unittest.skipUnless(os.path.exists(FINAL), 'the final pack is not in the repo yet')
     def test_the_run_book_fits_the_committed_pack(self):
-        self.assertTrue(messages(FINAL))
+        self.assertGreater(len(messages(FINAL)), 300)
         self.assertEqual(missing(FINAL), [])
+
+    def test_the_book_is_closed_with_the_file_that_the_kit_holds(self):
+        with open(FINAL, 'rb') as f:
+            sha = hashlib.sha256(f.read()).hexdigest()
+        kit = [e for e in json.loads(read('pack', 'basekit', 'manifest.json'))['entries'] if e.get('source') == 'pack/datapacks/airbase_terrain.zip']
+        self.assertEqual([e['sha256'] for e in kit], [sha])
+        mark = [re.match(r'Started \((pack \w+)\)', m)[1] for m in messages(FINAL) if m.startswith('Started')]
+        for words in ['CLOSED: done on 24 December 2026', sha, 'run 51657554184', '12:42:41'] + mark:
+            self.assertIn(words, HEAD)
 
 
 if __name__ == '__main__':

@@ -61,8 +61,8 @@ unless `replace_cus2=true`.
   `pack/basekit/manifest.json` and nothing else. Files come in with `python3 scripts/base_kit.py add ...`; after a change by hand in
   `pack/basekit/kit.json` or in a file of the kit: `python3 scripts/base_kit.py manifest` (`test_base_kit.py` notices when that was forgotten).
 - Tests: `test_ftp_exact.py`, `test_datapack_guard.py`, `test_datapack_ftp.py`, `test_props_keys.py`, `test_server_log.py`,
-  `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: once `airbase_terrain.zip` is committed it fails
-  until the run book is refreshed for exactly that zip (sha256, every message the pack can print, no FILL IN mark).
+  `test_server_file.py`, `test_workflows.py` (they need lftp), `test_runbook.py`: the run book is closed (the airbase was built on 24 December),
+  but it has to go on fitting the committed `airbase_terrain.zip` (sha256, every message the pack can print).
 
 ## Factory, power station, elevators, turbolift, 25 December 2026
 On the server since 8:01 AM Pacific (third upload of the day, main 57dc8e4, read back identical; the factory went up at 6:12 AM); nobody has typed their lines yet. Every pack is written by a generator out of small lists in this repository; **never edit the zips**. The test of each one rebuilds the
