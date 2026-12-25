@@ -1,5 +1,5 @@
 {
- "name": "rel-p3-ub",
+ "name": "rel-p3-v2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -9,27 +9,26 @@
  },
  "commands": [
   "run driver.py cars",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "console save-all flush => Saved the game",
   "run driver.py upload",
   "run driver.py calm",
   "tp -1079.5 70 4890.5",
-  "run driver.py ready older",
-  "console save-all flush => Saved the game",
   "tp -1262 69 4921",
   "run driver.py new",
-  "run driver.py fac levers on",
-  "wait 120",
-  "run driver.py undo 1",
-  "console save-all flush => Saved the game",
-  "run driver.py play 300",
+  "run driver.py undo 2",
+  "function power:start => (?:\\[Power\\] Now type /save-all flush|\\[Power\\] All is there\\. Nothing to do\\.|\\[Power\\] Done\\. The power station is whole again\\.)",
+  "function turbolift:start => (?:\\[Turbolift\\] Now type /save-all flush|\\[Turbolift\\] All is there\\. Nothing to do\\.)",
   "run driver.py fac floor",
   "tp -1079.5 70 4890.5",
   "run driver.py cars",
-  "run driver.py snapend",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 50,
  "save_world": true,
  "stand": [
   -1079.5,
@@ -41,5 +40,5 @@
   "round.json",
   "yard.json"
  ],
- "sent": "2026-12-25 15:19:03"
+ "sent": "2026-12-25 15:19:06"
 }
