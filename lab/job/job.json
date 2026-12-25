@@ -1,5 +1,5 @@
 {
- "name": "power-s2",
+ "name": "rel-p2-v2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,40 +8,37 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
-  "wait 10",
-  "function power:start => Started",
-  "function power:start => Already at work",
-  "wait 8",
-  "restart",
-  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 15",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "function power:undo => Are you sure",
-  "function power:undo => Please stay out",
-  "function power:undo => Already at work",
-  "wait 4",
-  "restart",
-  "wait 60",
-  "function power:undo => I have no record",
-  "snap undone",
+  "run driver.py cars",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "console save-all flush => Saved the game",
+  "run driver.py upload",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "tp -1262 69 4921",
+  "run driver.py new",
+  "run driver.py undo 2",
+  "function power:start => (?:\\[Power\\] Now type /save-all flush|\\[Power\\] All is there\\. Nothing to do\\.|\\[Power\\] Done\\. The power station is whole again\\.)",
+  "function turbolift:start => (?:\\[Turbolift\\] Now type /save-all flush|\\[Turbolift\\] All is there\\. Nothing to do\\.)",
+  "run driver.py fac floor",
+  "tp -1079.5 70 4890.5",
+  "run driver.py cars",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 55,
+ "minutes": 50,
  "save_world": true,
  "stand": [
-  -1270.5,
-  69.0,
-  4800.5
+  -1079.5,
+  70.0,
+  4890.5
  ],
  "files": [
-  "power_pack.zip",
-  "ticklog.js",
-  "oil_start.js",
-  "factory_pack.zip"
+  "driver.py",
+  "round.json",
+  "yard.json"
  ],
- "sent": "2026-12-25 13:37:43"
+ "sent": "2026-12-25 13:52:57"
 }
