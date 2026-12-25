@@ -270,9 +270,12 @@ def cycle():
     typed('start', 'Done'); typed('dock', 'Done'); land(2); typed('dock_off', 'are gone'); typed('undo', 'is as before'); land(0)
 
 
-def place(name):
-    """where the middle of a vehicle is"""
-    l = S.ask('fuellab where %s' % name, r'FUELLAB (?:where|failed)', 10) or ''; m = re.search(r'where \S+ (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)', l); return tuple(float(v) for v in m.groups()) if m else None
+def middle(sel):
+    """where the middle of a vehicle is (the vehicle mod's own answer)"""
+    l = S.ask('sable info %s' % sel, r'Position: -?[\d.]|No |not found|rror', 10) or ''; m = re.search(r'Position: (-?[\d.]+(?:E-?\d+)?) (-?[\d.]+(?:E-?\d+)?) (-?[\d.]+(?:E-?\d+)?)', l); return tuple(round(float(v), 3) for v in m.groups()) if m else None
+
+
+def place(name): return middle('@e[name=%s,limit=1]' % name)
 
 
 def crowd():
@@ -320,9 +323,11 @@ def foreign():
     S.cmd('sable remove @e[x=-1067..-1065,z=4897..4901,volume=..200,limit=1]'); time.sleep(2)
     m = [(-1066, 70, 4889), (-1066, 71, 4889), (-1065, 71, 4889)]; box = [(x, y, z) for y in range(70, 82) for z in range(4850, 4896) for x in range(-1080, -1048)]; a = names(box); l = lab('asm -1063 73 4877', 'asm'); time.sleep(3); b = names(box); gone = [(p, u) for p, u, v in zip(box, a, b) if u != v]
     ok("the helicopter's lever takes no block of the dock", land(2, ' (helicopter put together)'), '%s; %d blocks went with it, of the dock: %s' % (l, len(gone), [p for p, _ in gone if p in m]))
-    l = S.ask('fuellab where ANY', r'FUELLAB (?:where|failed)', 10); farm_say('   ' + str(l)[-500:]); asm = re.search(r'assembler (-?\d+) (-?\d+) (-?\d+) of the vehicle at -106[0-9.]+ [0-9.]+ 48[67]', str(l))
-    if asm: l = lab('asm %s %s %s' % asm.groups(), 'asm'); time.sleep(3); c = names(box); ok('taken apart again: every block is back', c == a, '%s; %d places differ' % (l, sum(u != v for u, v in zip(a, c)))); land(2)
-    else: ok('taken apart again', None, 'the assembler of the helicopter was not found in: %s' % str(l)[-300:])
+    heli = '@e[x=-1072..-1054,z=4855..4888,limit=1]'; w = middle(heli); q = re.findall(r'-?[\d.]+', (S.ask('execute centered_in_sub_level %s run fuellab here h' % heli, r'FUELLAB here|rror|not', 10) or '').split('here h')[-1]); farm_say('   helicopter: middle %s, in its own blocks %s' % (w, q))
+    if w and len(q) >= 3:
+        import math
+        cell = [math.floor(v + .5 - m + float(o)) for v, m, o in zip((-1063, 73, 4877), w, q)]; l = lab('asm %d %d %d' % tuple(cell), 'asm'); time.sleep(3); c = names(box); ok('taken apart again: every block is back', c == a, '%s at %s; %d places differ' % (l, cell, sum(u != v for u, v in zip(a, c)))); land(2)
+    else: ok('taken apart again', None, 'the helicopter was not found')
 
 
 # ---------------------------------------------------------------- clean stop and power cut

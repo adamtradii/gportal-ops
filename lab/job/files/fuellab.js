@@ -56,15 +56,8 @@ ServerEvents.commandRegistry(event => {
     let was = String(level.getBlockState(p)), r = rd(P, 'gameMode').useItemOn(P, level, P.getMainHandItem(), Hand.MAIN_HAND, new Hit(new Vec3(x, y, z), d, p, false))
     out('hand on ' + was + ' ' + w[3] + ': ' + String(r) + ', in the hand now ' + String(P.getMainHandItem()) + ', block now ' + String(level.getBlockState(p)))
   })
-  // where <name>: the middle of the vehicle with this name; where ANY: all vehicles and the places of their assemblers
-  run('where', (ctx, a) => {
-    let l = rd(ctx.source.level.sable$getPlotContainer(), 'subLevels'), s = '', i = 0                 // (the class itself cannot be asked by a script: one of its methods names a class that only a client has)
-    let one = v => { if (v == null) return; let p = v.logicalPose().position(), n = String(v.getName()), at_ = p.x().toFixed(2) + ' ' + p.y().toFixed(2) + ' ' + p.z().toFixed(2)
-      if (n == a) s += ' ' + at_
-      if (a == 'ANY') each(v.getPlot().getLoadedChunks().iterator(), h => each(h.getChunk().getBlockEntities().values().iterator(), b => { if (String(b).indexOf('PhysicsAssembler') >= 0) { let q = b.getBlockPos(); s += ' | assembler ' + q.getX() + ' ' + q.getY() + ' ' + q.getZ() + ' of the vehicle at ' + at_ } })) }
-    for (i = 0; i < l.length; i++) one(l[i])
-    out('where ' + a + s)
-  })
+  // the place a command is run at (with "execute centered_in_sub_level ... run": the middle of a vehicle in its own blocks)
+  run('here', (ctx, a) => { let p = ctx.source.getPosition(); out('here ' + a + ' ' + p.x().toFixed(3) + ' ' + p.y().toFixed(3) + ' ' + p.z().toFixed(3)) })
   run('asm', (ctx, a) => { let b = ctx.source.level.getBlockEntity(at(nums(a))); if (b == null) { out('asm nothing there'); return } b.assembleOrDisassemble(); let x = b.getLastAssemblyException(); out('asm lever moved, trouble: ' + (x == null ? 'none' : String(x.getMessage()))) })
   // says who takes away the "door" to the tank of a block (NeoForge calls this when a remembered capability is no longer valid)
   const Loc = Java.loadClass('org.apache.logging.log4j.util.StackLocatorUtil'), Cache = Java.loadClass('net.neoforged.neoforge.capabilities.BlockCapabilityCache'), Cap = Java.loadClass('net.neoforged.neoforge.capabilities.Capabilities$FluidHandler').BLOCK, Dir = Java.loadClass('net.minecraft.core.Direction')
