@@ -325,8 +325,8 @@ def foreign():
     ok("the helicopter's lever takes no block of the dock", land(2, ' (helicopter put together)'), '%s; %d blocks went with it, of the dock: %s' % (l, len(gone), [p for p, _ in gone if p in m]))
     heli = '@e[x=-1072..-1054,z=4855..4888,limit=1]'; w = middle(heli); q = re.findall(r'-?[\d.]+', (S.ask('execute centered_in_sub_level %s run fuellab here h' % heli, r'FUELLAB here|rror|not', 10) or '').split('here h')[-1]); farm_say('   helicopter: middle %s, in its own blocks %s' % (w, q))
     if w and len(q) >= 3:
-        import math
-        cell = [math.floor(v + .5 - m + float(o)) for v, m, o in zip((-1063, 73, 4877), w, q)]; l = lab('asm %d %d %d' % tuple(cell), 'asm'); time.sleep(3); c = names(box); ok('taken apart again: every block is back', c == a, '%s at %s; %d places differ' % (l, cell, sum(u != v for u, v in zip(a, c)))); land(2)
+        o = [int(float(v) // 1) for v in q]; near = [(o[0] + i, o[1] + j, o[2] + k) for j in range(-10, 11) for i in range(-18, 19) for k in range(-26, 27)]; found = [p for p, u in zip(near, names(near)) if u == 'simulated:physics_assembler']; farm_say('   its assembler: %s' % found)
+        l = lab('asm %d %d %d' % found[0], 'asm') if found else 'no assembler found'; time.sleep(4); c = names(box); ok('taken apart again: every block is back', c == a, '%s at %s; %d places differ' % (l, found, sum(u != v for u, v in zip(a, c)))); land(2)
     else: ok('taken apart again', None, 'the helicopter was not found')
 
 
