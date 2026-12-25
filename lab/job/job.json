@@ -1,5 +1,5 @@
 {
- "name": "turbo-1",
+ "name": "fac-h4",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,17 +8,56 @@
   "name": "real"
  },
  "commands": [
-  "run turbo_run.py build look twice rides:some"
+  "wait 20",
+  "function factory:start => (switched off: switch on the ones you want|one lever each|\\] PROBLEM|STOPPED)",
+  "wait 25",
+  "crash",
+  "function factory:start => (\\] All is there|whole again|one lever each|\\] PROBLEM|STOPPED)",
+  "console execute if block -1204 48 4923 minecraft:lever[powered=false] => Test passed",
+  "console execute if block -1202 48 4923 minecraft:lever[powered=false] => Test passed",
+  "console execute if block -1204 48 4941 minecraft:lever[powered=false] => Test passed",
+  "console execute if block -1208 47 4942 minecraft:lever[powered=false] => Test passed",
+  "wait 20",
+  "console execute if entity @e[type=create:stationary_contraption,x=-1212,y=53,z=4921,dx=22,dy=2,dz=22] => Test passed",
+  "snap built",
+  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM|STOPPED)",
+  "console save-all flush => Saved the game",
+  "wait 5",
+  "crash",
+  "wait 20",
+  "console execute if entity @e[type=create:stationary_contraption,x=-1212,y=53,z=4921,dx=22,dy=2,dz=22] => Test passed",
+  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM|STOPPED)",
+  "console setblock -1231 46 4928 minecraft:air",
+  "wait 3",
+  "function factory:start => (whole again|\\] PROBLEM|STOPPED|Nothing to do)",
+  "console execute if block -1231 46 4929 create:belt => Test passed",
+  "console execute if block -1231 46 4928 create:belt => Test passed",
+  "function factory:undo => Are you sure",
+  "function factory:undo => Please stay out",
+  "wait 4",
+  "restart",
+  "function factory:start => (switched off: switch on the ones you want|one lever each|\\] PROBLEM|STOPPED)",
+  "wait 15",
+  "console execute if entity @e[type=create:stationary_contraption,x=-1212,y=53,z=4921,dx=22,dy=2,dz=22] => Test passed",
+  "snap built2",
+  "function factory:undo => Are you sure",
+  "function factory:undo => \\] (Done[.,]|STOPPED)",
+  "snap undone",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 60,
  "save_world": true,
- "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "turbo.json",
-  "turbo_run.py"
+ "stand": [
+  -1240.5,
+  69.0,
+  4920.5
  ],
- "sent": "2026-12-25 11:45:09"
+ "files": [
+  "factory_pack.zip",
+  "oil_start.js",
+  "ticklog.js"
+ ],
+ "sent": "2026-12-25 11:45:53"
 }
