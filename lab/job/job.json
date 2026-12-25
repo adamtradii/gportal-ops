@@ -1,47 +1,31 @@
 {
- "name": "fac-w3",
+ "name": "link-9",
  "base": {
-  "name": "fac-w1",
-  "world": 17849187568
+  "world": 17833986333,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
+  "until": "2026-12-28T07:29:20Z",
+  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
+  "name": "real"
  },
  "commands": [
-  "wait 20",
-  "crash 5.5 function factory:start => \\[Factory\\] (All is there|Everything else is there|Done\\. The factory is (whole|up)|PROBLEM|STOPPED|Now type /save-all)",
-  "console execute if block -1201 51 4936 create:andesite_encased_shaft => Test passed",
-  "console execute if block -1242 49 4928 minecraft:redstone_lamp => Test passed",
-  "console execute if block -1243 48 4929 minecraft:spruce_wall_sign => Test passed",
-  "console execute if data block -1249 45 4924 front_text{color:\"white\",has_glowing_text:1b} => Test passed",
-  "console execute if block -1094 69 4891 refinedstorage:external_storage => Test passed",
-  "console execute if block -1088 69 4891 refinedstorage:external_storage => Test passed",
-  "console execute if block -1094 69 4899 refinedstorage:external_storage => Test passed",
-  "console execute if block -1088 69 4899 refinedstorage:external_storage => Test passed",
-  "console execute if block -1200 42 4932 refinedstorage:cable => Test passed",
-  "console execute if entity @e[type=create:stationary_contraption,x=-1212,y=53,z=4921,dx=22,dy=2,dz=22] => Test passed",
-  "wait 5",
-  "console rsq net -1273 69 4876 => RSQ net",
-  "snap renewed",
-  "function factory:start => All is there\\. Nothing to do",
-  "console save-all flush => Saved the game",
-  "function factory:undo => Are you sure",
-  "crash 4 function factory:undo => (Are you sure|no record)",
-  "function factory:undo => (\\] Done[.,]|no record|STOPPED)",
-  "snap undone",
-  "colony"
+  "run link9.py"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 40,
  "save_world": true,
  "stand": [
-  -1240.5,
-  69.0,
-  4920.5
+  -1079.5,
+  70.0,
+  4890.5
  ],
  "files": [
-  "factory_pack.zip",
-  "oil_start.js",
+  "flink.zip",
+  "fuel_pack.zip",
   "rsq.js",
-  "ticklog.js"
+  "link9.py",
+  "link.json",
+  "towers.json"
  ],
- "sent": "2026-12-25 13:01:06"
+ "sent": "2026-12-25 13:01:59"
 }
