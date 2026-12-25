@@ -35,10 +35,10 @@ class Round(unittest.TestCase):
         self.assertEqual({n: frozen.content(os.path.join(up, n + '_pack.zip')) for n in ('factory', 'power', 'turbolift')}, {'factory': test_factory_pack.CONTENT, 'power': test_power_pack.CONTENT, 'turbolift': test_turbolift_pack.CONTENT})
         self.assertEqual(self.d['files'], {n: frozen.sha(frozen.read(os.path.join(up, n))) for n in os.listdir(up)})
 
-    def test_no_two_packs_want_the_same_place(self): self.assertIn('no two lists want different blocks at one place', self.out.stdout)
+    def test_no_two_packs_want_the_same_place(self): self.assertIn('meant: factory and turbolift want different blocks at 24 places', self.out.stdout); self.assertIn('no other two lists want different blocks at one place', self.out.stdout)          # the Factory's cabin stands in the factory's wall
 
     def test_lines_rooms_levers(self):
-        self.assertEqual([re.match(r'function (\w+):start', q)[1] for q in self.d['new']], ['power', 'factory', 'turbolift'], 'the turbolift comes last'); self.assertEqual(len(self.d['closed']), 13); self.assertGreater(len(self.d['levers']), 12)
+        self.assertEqual([re.match(r'function (\w+):start', q)[1] for q in self.d['new']], ['power', 'factory', 'turbolift'], 'the turbolift comes last'); self.assertEqual(len(self.d['closed']), 14); self.assertIn('cabin_factory', self.d['closed']); self.assertEqual((sorted(self.d['open']), len(self.d['lamps'])), (['hall', 'hill', 'way'], 6)); self.assertGreater(len(self.d['levers']), 12)
         self.assertEqual(self.d['old'], R.OLD)
 
     def test_every_job_has_its_steps(self):

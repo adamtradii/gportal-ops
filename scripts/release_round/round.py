@@ -19,28 +19,29 @@ What freeze takes: a folder that a generator has written with --ready (<name>_pa
         belongs=lift_hill:power,...    lists that belong to a pack of another name (default: to the first pack)
         lamps=x0,y0,z0,x1,y1,z1        a row of lamps whose light is counted now and then (the charge of a battery)
         stand=x,y,z           where the player stands while typing the new lines (default the Great Hall)
-        closed.<room>=x0,y0,z0,x1,y1,z1   a room in which nobody may ever be;   open.<room>=...   a room for people, but not for monsters
+        closed.<room>=x0,y0,z0,x1,y1,z1   a room in which nobody may ever be;   open.<room>=...   a room for people, but not for monsters (the rooms of everything that stands already are there anyway: ROOMS in stand.py)
 Jobs. Each one starts from the real server's files and land; first `ready` types the lines of everything that stands there (stand.py; where it stands already each just says so), then one stop, the new files in, start:
   a  an evening: vehicles weighed, new lines, 10 min, restart, 10 min, all levers on and off by hand, tick time at every step          about 40 min
   k  (k2, k3: the second, third new line) power cut `cut` seconds after the first new line, typed again, 4 min, second power cut, 4 min, everything typed once more          about 30 min
   e  a day of the colony before and a day after the new lines with all levers on, a look at everybody every 500 ticks                    about 30 min
   u  (u2: the second group of undo=) new lines, all levers on, undo while everything runs, 5 min                                                       about 20 min
   v  (v2) like u without the play; after the undo the other new lines are typed again: does each one mend what the undo took from it              about 12 min
+     (v2 takes the factory away: then `planned, but not there: 113` of the turbolift is meant, its Factory cabin goes with the factory)
   p  all lines, old and new, typed one after the other without waiting                                                                about 20 min
   t  a quick trial of an unfinished pack: new lines, look, typed again, undo                                                           about 15 min
   With a b behind the job (ab, kb, eb, ub, u2b): the owner has not started the server since the last upload: the new files go up first, then the older lines and the new ones are typed on free land.
-Proven on 25 Dec 2026 on the farm: rounds z1 and z2, and the round of the second upload (p2: factory 47d78d66, power station 8bffd740, turbolift b46a447b), sent with this program before it came into the repository;
-  its verdicts on three of those results are the same line for line. Since then no run has been sent with it: look at the first log before you send four.
+Proven on 25 Dec 2026 on the farm, sent with this program before it came into the repository: rounds z1 and z2, the round of the second upload (p2: factory 47d78d66, power station 8bffd740, turbolift b46a447b) and the
+  round of the third one (p3: power station 06756584, turbolift cefa2bc0): a, kb and ub PASS, v2 as it is meant. Its verdicts on nine of those results are the same here, line for line. Since then no run has been sent with it: look at the first log before you send four.
 A verdict LOOK AT n POINTS is not yet a fault: read the points. Known and wanted: chests with goods that an undo leaves and names; six chunks that the oil station keeps loaded (the farm itself then prints FAIL).
 At most 4 runs at a time besides the other helpers. The farm clears saved worlds of old results after half an hour: judge soon (round.py wait does it at once).
 Before the first round after an upload: farm.sh --merge-main (the farm then starts with the files of main = of the real server); newest land: farm.sh --new-real.
-After an upload of a new pack: add its name to STANDS in stand.py. Then the next round builds and checks it too."""
+After an upload of a new pack: add it to STANDS, LINES and ROOMS in stand.py. Then the next round builds and checks it too."""
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 import places, stand
 HERE = places.HERE; sys.dont_write_bytecode = True
 sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
 OLD = [l for n in stand.STANDS for l in stand.LINES[n]]                  # what the owner has typed already
-FACTORY = {'factory': [-1250, 42, 4920, -1189, 57, 4944], 'lift shaft': [-1255, 42, 4926, -1251, 88, 4930]}; HALL = [-1309, 69, 4892, -1233, 94, 4967]
+HALL = [-1309, 69, 4892, -1233, 94, 4967]
 SIX = {(-71, 294), (-70, 294), (-69, 294), (-71, 295), (-70, 295), (-69, 295)}          # the oil station keeps these chunks loaded, on purpose
 
 def together(folder):                                                    # one number for all files of the building pack
@@ -97,35 +98,35 @@ def freeze(rnd, items, keys):
         w = words.get(n, {}); e = [v for k, v in w.items() if k.startswith(('the very last line', 'finished', 'again'))]; last = [v for k, v in w.items() if k.startswith('the very last line')]
         return 'function %s:start' % n + (' => (?:%s)' % '|'.join((last or [w.get('finished', r'\] Done')])+[v for k, v in w.items() if k.startswith('again')]) if e else '')
     known = {q.split(' => ')[0]: q for q in OLD}; new = [q.strip() for q in keys['new'].split(';')] if 'new' in keys else [line(n) if n in words else known.get('function %s:start' % n, line(n)) for n, _ in packs]; xyz = lambda v: [int(q) for q in v.split(',')]
-    lv = {(l['x'], l['y'], l['z']): l for l in json.load(open(R+'/stand/levers.json'))}; lv.update({(l['x'], l['y'], l['z']): l for l in levers})
+    rooms = stand.load(R+'/stand', 'rooms.json'); lv = {(l['x'], l['y'], l['z']): l for l in stand.load(R+'/stand', 'levers.json')}; lv.update({(l['x'], l['y'], l['z']): l for l in levers})
     d = dict(round=rnd, frozen=time.strftime('%d %b %Y %H:%M UTC', time.gmtime()), files=files, old=OLD, new=new, undo=[g.split(',') for g in keys['undo'].split('/')] if 'undo' in keys else [[n for n, u in packs if u][::-1]], stand=xyz(keys.get('stand', '-1262,69,4921')), hall=HALL, levers=list(lv.values()),
-             lamps=xyz(keys['lamps']) if 'lamps' in keys else None, closed={**FACTORY, **{k[7:]: xyz(v) for k, v in keys.items() if k.startswith('closed.')}}, open={k[5:]: xyz(v) for k, v in keys.items() if k.startswith('open.')})
-    ln = [n[:-11] for n in os.listdir(R+'/lists') if n.endswith('_cells.json')]; own = [q for q, _ in packs]; more = dict(q.split(':') for q in keys['belongs'].split(',')) if 'belongs' in keys else {n: own[0] for n in ln if own and n not in own+['fuel', 'oil', 'factory']}; d['undolists'] = [[q for p in g for q in [p]+[n for n, o in more.items() if o == p]] for g in d['undo']]
+             lamps=xyz(keys['lamps']) if 'lamps' in keys else rooms['lamps'], closed={**rooms['closed'], **{k[7:]: xyz(v) for k, v in keys.items() if k.startswith('closed.')}}, open={**rooms['open'], **{k[5:]: xyz(v) for k, v in keys.items() if k.startswith('open.')}})
+    ln = [n[:-11] for n in os.listdir(R+'/lists') if n.endswith('_cells.json')]; own = [q for q, _ in packs]; more = dict(q.split(':') for q in keys['belongs'].split(',')) if 'belongs' in keys else {n: own[0] for n in ln if own and n not in own+stand.STANDS}; d['undolists'] = [[q for p in g for q in [p]+[n for n, o in more.items() if o == p]] for g in d['undo']]
     json.dump(d, open(R+'/round.json', 'w'), indent=1); print('round %s frozen:' % rnd); [print('  %s  %s' % (v, k)) for k, v in files.items()]; print('  typed after the upload:', new); print('  job u takes away:', d['undo'], 'with the lists', d['undolists'], '| levers:', len(d['levers']), '| lists of blocks:', sorted(os.listdir(R+'/lists')) or 'NONE: the judge will call the new blocks unexplained'); clash(rnd)
 
 def base(rnd, keys):
-    """power station, factory, turbolift as the generators write them now, with the rooms in which nobody may ever be. The turbolift comes last: its cabin at the oil station waits for the finished station"""
+    """power station, factory, turbolift as the generators write them now. The turbolift comes last: two of its cabins wait for the finished oil station and the finished factory"""
     with tempfile.TemporaryDirectory() as d:
         for n in ('power', 'factory', 'turbolift'): subprocess.run([sys.executable, '-B', os.path.join(places.ROOT, 'scripts', n, n+'_pack.py'), '--ready', os.path.join(d, n)], check=True, stdout=subprocess.DEVNULL)
-        rooms = dict(undo='turbolift,power/factory', lamps='-1264,70,4801,-1264,70,4815'); rooms.update({'closed.bamboo': '-1245,70,4803,-1241,75,4823', 'closed.battery': '-1261,71,4812,-1257,75,4816', 'open.hall': '-1264,69,4783,-1241,77,4828', 'open.way': '-1246,69,4829,-1241,110,4847', 'open.hill': '-1247,104,4837,-1236,112,4905'})
-        rooms.update(q.split('=') for q in json.load(open(d+'/turbolift/words.json'))['for round.py freeze (nobody of the colony, no animal, no monster may ever be in a cabin)'].split()); freeze(rnd, [d+'/power', d+'/factory', d+'/turbolift'], {**rooms, **keys})
+        freeze(rnd, [d+'/power', d+'/factory', d+'/turbolift'], {'undo': 'turbolift,power/factory', **keys})
 
 def clash(rnd):
-    """do two packs want different blocks at the same place (what stands already included)"""
+    """does a pack of this round want another block than somebody else at the same place (what stands already included)"""
     import land
-    P, seen, out = land.load(rnd), {}, {}
+    P, seen, out = land.load(rnd), {}, {}; mine = {f[:-len('_cells.json')] for f in os.listdir(places.round_(rnd, 'lists')) if f.endswith('_cells.json')}
     for n, p in P.items():
         for c, w in p['new'].items():
             for m, v in seen.get(c, []):
-                if {n, m} != {'fuel', 'oil'} and land.one(v) != land.one(w) and c not in p['moving'] and c not in P[m]['moving']: out.setdefault((m, n), []).append((c, v.split('[')[0], w.split('[')[0]))
+                if {n, m} & mine and land.one(v) != land.one(w) and c not in p['moving'] and c not in P[m]['moving']: out.setdefault((m, n), []).append((c, v.split('[')[0], w.split('[')[0]))
             seen.setdefault(c, []).append((n, w))
+    for k in [k for k, q in out.items() if stand.MEANT.get(tuple(sorted(k))) == len(q)]: print('  meant: %s and %s want different blocks at %d places (stand.py, MEANT)' % (*sorted(k), len(out.pop(k))))
     for (m, n), q in out.items(): x = list(zip(*[c for c, _, _ in q])); print('  !! CLASH: %s and %s want different blocks at %d places, x %d..%d y %d..%d z %d..%d, e.g. %s' % (m, n, len(q), min(x[0]), max(x[0]), min(x[1]), max(x[1]), min(x[2]), max(x[2]), q[:3]))
-    if not out: print('  no two lists want different blocks at one place')
+    if not out: print('  no other two lists want different blocks at one place')
 
 def steps(rnd, job, cut):
-    d = json.load(open(places.round_(rnd, 'round.json'))); free = job.endswith('b'); job = job.rstrip('b'); num = int(job[1:] or 1); job = job[0]; LP = ['run driver.py lamps'] if d.get('lamps') else []; X = 'run driver.py '; HP = 'tp -1079.5 70 4890.5'; ST = 'tp %d %d %d' % tuple(d['stand']); SV = 'console save-all flush => Saved the game'; first = d['new'][num-1 if job == 'k' else 0]
+    d = stand.load(places.round_(rnd), 'round.json'); free = job.endswith('b'); job = job.rstrip('b'); num = int(job[1:] or 1); job = job[0]; LP = ['run driver.py lamps'] if d.get('lamps') else []; X = 'run driver.py '; HP = 'tp -1079.5 70 4890.5'; ST = 'tp %d %d %d' % tuple(d['stand']); SV = 'console save-all flush => Saved the game'; first = d['new'][num-1 if job == 'k' else 0]
     pre = [X+'cars', X+'calm', HP, X+'ready', SV]; up = [X+'upload', X+'calm', HP]; end = [HP, X+'cars', X+'snapend', 'colony']
-    old = pre; pre, up = ([X+'cars']+up+[X+'ready', SV], []) if free else (pre, up)          # ...b = the owner starts the server only after the upload: free land, the old lines and the new ones are typed with the new files
+    old = pre; pre, up = ([X+'cars']+up+[X+'ready older', SV], []) if free else (pre, up)          # ...b = the owner starts the server only after the upload: free land, the old lines and the new ones are typed with the new files
     return {'a': (110, (pre if free else pre+[X+'measure before_the_new_files']+up)+[X+'measure the_older_things_stand', ST, X+'new', SV, X+'measure new_things_built', X+'fac floor', *LP, X+'play 600', *LP, HP, X+'cars', 'restart', X+'play 600', *LP, X+'new again', ST, X+'fac levers on', 'wait 60', X+'measure all_levers_on', X+'fac floor', X+'fac levers off', 'wait 20', X+'measure all_levers_off']+end),
             'k': (90, pre+up+[ST, *d['new'][:num-1], 'crash %s %s' % (cut, first), X+'new', SV, X+'play 240', 'crash', X+'play 240', X+'fac floor', X+'new again', X+'ready']+end),
             'e': (100, pre+up+[X+'fac crowd 24000 500', ST, X+'new', X+'fac levers on', 'wait 30', X+'fac crowd 24000 500', X+'fac floor', X+'measure all_levers_on', X+'fac levers off', 'wait 20', X+'measure all_levers_off']+end),

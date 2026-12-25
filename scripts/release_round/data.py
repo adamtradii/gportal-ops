@@ -21,6 +21,7 @@ def text(v):
     return q.get('text', '') if isinstance(q, dict) else q
 LIVE = {'Items', 'TankContent', 'amount', 'Fluid', 'Uninitialized', 'Window', 'Speed', 'Angle', 'Powered', 'PoweredAfterDelay', 'CurrentAmount', 'Running', 'keepPacked', 'x', 'y', 'z'}          # what a running machine changes by itself
 PROP = {'powered', 'level', 'lit', 'calling', 'powering', 'moisture', 'age', 'stage', 'leaves', 'shape', 'open', 'bottom', 'top', 'active', 'distance', 'persistent', 'waterlogged', 'running', 'snowy', 'occupied', 'extending', 'locked', 'blaze', 'enabled'}
+ALSO = {}                                                                # cell -> blocks that another standing list wants there (the turbolift's cabin in the wall of the factory)
 def cut(s): m = re.match(r'([^\[]*)(?:\[(.*)\])?$', s); return m[1], dict(q.split('=') for q in m[2].split(',')) if m[2] else {}
 def sub(want, have, path='', live=LIVE):
     out = []
@@ -43,6 +44,7 @@ def compare(world, want, moving, others, title):
         if land.one(a) != land.one(b):
             if {a, b} <= {'minecraft:grass_block', 'minecraft:dirt', 'minecraft:farmland'}: continue          # grass comes and goes by itself
             if c in moving or a.endswith('air') and (b.endswith('air') or c in others and cut(others[c])[0] == b): continue
+            if b in ALSO.get(c, ()): continue
             bad['%s should stand there, there is %s' % (a, b)].append(c); continue
         for k, v in pa.items():
             if k not in PROP and pb.get(k) != v: bad['%s: %s should be %s but is %s' % (a, k, v, pb.get(k))].append(c)
@@ -60,6 +62,7 @@ def compare(world, want, moving, others, title):
 def check(run, rnd, P, undone=()):
     world, out = places.result(run, 'world'), []; rows = lambda n: json.load(open(places.round_(rnd, 'stand', n)))
     if not os.path.exists(os.path.join(world, 'region', 'r.-3.9.mca')): print('machine data: the farm has already cleared the saved world of this run'); return out
+    ALSO.clear(); [ALSO.setdefault(c, set()).add(cut(w)[0]) for n, p in P.items() if n not in undone for c, w in p['new'].items()]; [ALSO.pop(c) for c in [c for c, w in ALSO.items() if len(w) < 2]]
     f = places.round_(rnd, 'lists', 'factory_lists'); shaft = lambda c: -1254 <= c[0] <= -1252 and 43 <= c[1] <= 74 and 4927 <= c[2] <= 4929          # in there the cabin rides
     if 'factory' not in undone:
         want = {}
