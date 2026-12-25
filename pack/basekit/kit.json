@@ -11,9 +11,10 @@
   {"kind": "datapack", "source": "pack/datapacks/garrison_pack.zip", "destination": "world4/datapacks/garrison_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
   {"kind": "datapack", "source": "pack/datapacks/hilltop_pack.zip", "destination": "world4/datapacks/hilltop_pack.zip", "reviewed": ["data/minecraft/tags/function/load.json"]},
   {"kind": "datapack", "source": "pack/datapacks/fuel_pack.zip", "destination": "world4/datapacks/fuel_pack.zip", "replace": true},
-  {"kind": "datapack", "source": "pack/datapacks/oil_pack.zip", "destination": "world4/datapacks/oil_pack.zip"},
+  {"kind": "datapack", "source": "pack/datapacks/oil_pack.zip", "destination": "world4/datapacks/oil_pack.zip", "replace": true},
+  {"kind": "datapack", "source": "pack/datapacks/factory_pack.zip", "destination": "world4/datapacks/factory_pack.zip", "reviewed": ["data/minecolonies/tags/block/dangerousblocks.json"]},
   {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js", "replace": true},
-  {"kind": "script", "source": "pack/basekit/oil_start.js", "destination": "kubejs/server_scripts/oil_start.js"},
+  {"kind": "script", "source": "pack/basekit/oil_start.js", "destination": "kubejs/server_scripts/oil_start.js", "replace": true},
   {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
   {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
  ]

@@ -372,9 +372,10 @@
   {"kind": "datapack", "source": "pack/datapacks/garrison_pack.zip", "destination": "world4/datapacks/garrison_pack.zip", "size": 232973, "sha256": "4940e61fe8f4acf204810bf1baab337234229dfa3593d7803f9efc0576cad574", "reviewed": ["data/minecraft/tags/function/load.json"]},
   {"kind": "datapack", "source": "pack/datapacks/hilltop_pack.zip", "destination": "world4/datapacks/hilltop_pack.zip", "size": 206669, "sha256": "a1a825316f5711120539a23c62628bd3d2ff06ff2c22d03f60bbbb9d58369033", "reviewed": ["data/minecraft/tags/function/load.json"]},
   {"kind": "datapack", "source": "pack/datapacks/fuel_pack.zip", "destination": "world4/datapacks/fuel_pack.zip", "size": 59324, "sha256": "343e750a71fc24920a8ec48e172e618ba8bff1e11dba6bc487609eb1964c980e", "replace": true},
-  {"kind": "datapack", "source": "pack/datapacks/oil_pack.zip", "destination": "world4/datapacks/oil_pack.zip", "size": 337912, "sha256": "00ad917937d23efdaa68d4464d18ad6914fca129501606528b58a314196a4f10"},
+  {"kind": "datapack", "source": "pack/datapacks/oil_pack.zip", "destination": "world4/datapacks/oil_pack.zip", "size": 340906, "sha256": "bb61b8086f9bf4162fcae862a77f9cef72d915d8f7195ff940e9e0aeadc50db8", "replace": true},
+  {"kind": "datapack", "source": "pack/datapacks/factory_pack.zip", "destination": "world4/datapacks/factory_pack.zip", "size": 866086, "sha256": "e270715b5f3fec10a665f5a009cca645531a1a726ab508299d4a955c4c72bffd", "reviewed": ["data/minecolonies/tags/block/dangerousblocks.json"]},
   {"kind": "script", "source": "pack/basekit/colony_base.js", "destination": "kubejs/server_scripts/colony_base.js", "size": 52471, "sha256": "a437bf32d51e6d7e160637d524be93327bca236faf398c5892e49e1598b9a3e0", "replace": true},
-  {"kind": "script", "source": "pack/basekit/oil_start.js", "destination": "kubejs/server_scripts/oil_start.js", "size": 1544, "sha256": "e96b42e7d6be518e25793b40624e299652b2577a20cc19c2a2b87516dd4a47b8"},
+  {"kind": "script", "source": "pack/basekit/oil_start.js", "destination": "kubejs/server_scripts/oil_start.js", "size": 6532, "sha256": "e3bf638e25b3344125e024dbd4c2b226f365c57731ae4b836b9e974f5b3c94ce", "replace": true},
   {"kind": "setting", "destination": "config/structurize-server.toml", "section": "gameplay", "key": "maxOperationsPerTick", "old": 1000, "new": 50},
   {"kind": "setting", "destination": "config/minecolonies-server.toml", "section": "gameplay", "key": "workersalwaysworkinrain", "old": false, "new": true}
  ]

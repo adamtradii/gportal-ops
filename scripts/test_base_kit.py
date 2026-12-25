@@ -420,7 +420,7 @@ class Manifest(Case):
         self.kit_refused('"replace" may only be true', n=1, replace='yes')
         self.kit_refused('"reviewed" only a list', n=1, reviewed='data/minecraft/tags/function/load.json')
         self.kit_refused('two entries', more=[dict(self.e.kit['entries'][1], source='pack/datapacks/colony_pack.zip')])
-        self.kit_refused('more than 2', more=[{'kind': 'script', 'source': 'pack/basekit/colony_base.js', 'destination': B.SCRIPTS + '/%s.js' % n} for n in 'bc'])
+        self.kit_refused('more than 4', more=[{'kind': 'script', 'source': 'pack/basekit/colony_base.js', 'destination': B.SCRIPTS + '/%s.js' % n} for n in 'bcde'])
         self.kit_refused('more than 5', more=[dict(self.e.kit['entries'][4], key='k%d' % i) for i in range(4)])
         self.kit_refused('one style pack at most', more=[dict(self.e.kit['entries'][0], destination='blueprints/two')])
         for kit in ({}, [], {'entries': []}, {'entries': 'x'}, {'entries': [1]}):

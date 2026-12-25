@@ -1,0 +1,27 @@
+# Read-only: how full the storage of the base is, and how much of the factory's goods it already holds.
+# This repository is public and the storage file tells what the players own and who put it there, so the file is never kept
+# or shown: scripts/storage_facts.py prints numbers for a closed list of goods and deletes its copy (tests:
+# scripts/test_storage_facts.py).
+name: Storage facts (safe read)
+on:
+  workflow_dispatch:
+concurrency:
+  group: tfg-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Print the numbers
+        env:
+          HOST: ${{ secrets.GPORTAL_FTP_SERVER }}
+          PORT: ${{ secrets.GPORTAL_FTP_PORT }}
+          FUSER: ${{ secrets.GPORTAL_FTP_USERNAME }}
+          FPASS: ${{ secrets.GPORTAL_FTP_PASSWORD }}
+        run: python3 scripts/storage_facts.py --fetch
