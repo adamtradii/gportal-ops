@@ -1,5 +1,5 @@
 {
- "name": "fuel-torn-3",
+ "name": "oil-ticks-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,22 +8,25 @@
   "name": "real"
  },
  "commands": [
-  "run fueltest.py torn"
+  "run put_station.py",
+  "wait 20",
+  "function oil:start",
+  "function oil:undo",
+  "function oil:undo => Oil. Done",
+  "function oil:start",
+  "function oil:undo",
+  "function oil:undo => Oil. Done"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 30,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json"
+  "oil_pack.zip",
+  "ticklog.js",
+  "oil_station.blueprint",
+  "put_station.py",
+  "levels.py"
  ],
- "sent": "2026-12-25 07:41:31"
+ "sent": "2026-12-25 07:45:18"
 }
