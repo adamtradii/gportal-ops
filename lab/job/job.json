@@ -1,5 +1,5 @@
 {
- "name": "turbo-6",
+ "name": "lifts-6",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,17 +8,24 @@
   "name": "real"
  },
  "commands": [
-  "run turbo_run.py build door colony rides:all busy leave"
+  "run lift_run.py list:liftp.json build rides:0-1,0-1,1-0,1-0 restart crash motor cost"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 50,
  "save_world": true,
- "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "turbo.json",
-  "turbo_run.py"
+ "stand": [
+  -1259.5,
+  104.0,
+  4900.5
  ],
- "sent": "2026-12-25 12:20:02"
+ "files": [
+  "lifts_pack.zip",
+  "oil_start.js",
+  "lift_test.js",
+  "liftp.json",
+  "lifth.json",
+  "lift_run.py"
+ ],
+ "sent": "2026-12-25 12:20:29"
 }
