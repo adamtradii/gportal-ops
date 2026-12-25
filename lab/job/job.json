@@ -1,31 +1,34 @@
 {
- "name": "fac-w6",
+ "name": "lifts-10",
  "base": {
-  "name": "fac-w1",
-  "world": 17849187568
+  "world": 17833986333,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
+  "until": "2026-12-28T07:29:20Z",
+  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
+  "name": "real"
  },
  "commands": [
-  "wait 30",
-  "function factory:undo => Are you sure",
-  "function factory:undo => \\] (Done[.,]|STOPPED)",
-  "snap undone",
-  "console rsq net -1273 69 4876 => RSQ net",
-  "colony"
+  "run lift_run.py list:liftp.json list:lifth.json factory use:lift.json rides:0-2,2-1,1-0 newscript again:stop main use:lift.json rides:0-2,2-1,1-0 use:liftp.json build use:lifth.json build alive:before again:stop alive:after_a_restart main use:lift.json rides:0-1,2-0 again:crash alive:after_a_power_cut main"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 50,
  "save_world": true,
  "stand": [
-  -1240.5,
-  69.0,
-  4920.5
+  -1259.5,
+  104.0,
+  4900.5
  ],
  "files": [
   "factory_pack.zip",
+  "lifts_pack.zip",
   "oil_start.js",
-  "rsq.js",
-  "ticklog.js"
+  "lift_test.js",
+  "lift.json",
+  "liftp.json",
+  "lifth.json",
+  "oil_new.txt",
+  "lift_run.py"
  ],
- "sent": "2026-12-25 13:05:16"
+ "sent": "2026-12-25 13:06:31"
 }
