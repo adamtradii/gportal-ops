@@ -188,5 +188,26 @@ def threads(sec='60', *_):
         st.m('helpers %s' % (n or 'as it is'), sec, i < 3, helpers=n); st.others(True); st.m('helpers %s, other dimensions paused' % (n or 'as it is'), sec, helpers=n, others='paused'); st.others(False); st.awake('F', sec, 'helpers %s, floor aircraft awake' % (n or 'as it is'), helpers=n)
 
 
-PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far, 'threads': threads}
+def shapes(sec='40', *_):
+    """is it the number of blocks or the touching? bodies of smooth stone on a stone platform high over the airfield, asleep and kept awake; everything else stays as it is"""
+    st, sec = Study(), float(sec); st.warm(45); s = st.s; X, Z, Y = -1130, 4785, 111
+    s.cmd('fill %d %d %d %d %d %d minecraft:stone' % (X - 4, Y - 1, Z - 4, X + 40, Y - 1, Z + 48)); st.at('field', 15); st.m('nothing on the platform 1', sec, shape='none')
+    def one(name, fills, box, n):
+        for a in fills: s.cmd('fill %d %d %d %d %d %d minecraft:smooth_stone' % (X + a[0], Y + a[1], Z + a[2], X + a[3], Y + a[4], Z + a[5]))
+        time.sleep(3); m = s.size(); s.cmd('sable assemble area %d %d %d %d %d %d' % (X, Y, Z, X + box[0] - 1, Y + box[1] - 1, Z + box[2] - 1)); time.sleep(12); c = (X + box[0] / 2, Y + .5, Z + box[2] / 2)
+        v = st.L.vehicles(); q = min(v, key=lambda a: abs(a[0] - c[0]) + abs(a[1] - c[1]) + abs(a[2] - c[2])) if v else None; ok = bool(q) and abs(q[1] - Y) < 8 and abs(q[0] - c[0]) < 6; farm.check('test body ' + name, ok, '%s; %s' % (q, [l[-110:] for l in s.text(m).split('\n') if 'ssembled' in l and 'CHAT' not in l][:1]))
+        if not ok: return
+        V['X'] = (name, tuple(q[:3])); st.m(name + ', asleep', sec * .75, shape=name, blocks=n, state='asleep'); st.awake('X', sec, name + ', awake', True, shape=name, blocks=n, state='awake')
+        V['X'] = (name, tuple(min(st.L.vehicles(), key=lambda a: abs(a[0] - q[0]) + abs(a[1] - q[1]) + abs(a[2] - q[2]))[:3])); st.L.remove(V['X'][1], 9); time.sleep(4); s.cmd('fill %d %d %d %d %d %d air' % (X - 4, Y, Z - 4, X + 40, Y + 16, Z + 48))
+    one('plate 35 x 43 lying flat', [(0, 0, 0, 34, 0, 42)], (35, 1, 43), 1505)
+    one('the same plate on four legs', [(0, 1, 0, 34, 1, 42), (0, 0, 0, 0, 0, 0), (34, 0, 0, 34, 0, 0), (0, 0, 42, 0, 0, 42), (34, 0, 42, 34, 0, 42)], (35, 2, 43), 1509)
+    one('block 11 x 12 x 11', [(0, 0, 0, 10, 11, 10)], (11, 12, 11), 1452)
+    one('plate 17 x 22 lying flat', [(0, 0, 0, 16, 0, 21)], (17, 1, 22), 374)
+    one('plate 35 x 43, two thick', [(0, 0, 0, 34, 1, 42)], (35, 2, 43), 3010)
+    st.m('nothing on the platform 2', sec, shape='none')
+    one('plate 35 x 43 lying flat, again', [(0, 0, 0, 34, 0, 42)], (35, 1, 43), 1505)
+    st.m('nothing on the platform 3', sec, shape='none')
+
+
+PLANS = {'main': main, 'settings': settings, 'parts': parts, 'files': files, 'far': far, 'threads': threads, 'shapes': shapes}
 if args: PLANS[args[0]](*args[1:])
