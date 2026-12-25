@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-f2x",
+ "name": "rel-oil-f2h",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -10,20 +10,23 @@
  "commands": [
   "function fuel:start",
   "function fuel:dock => \\[Fuel\\] Done",
-  "function oil:start",
-  "run oil_rel.py play 720",
-  "run oil_rel.py levers",
+  "run oil_rel.py cut 6 save",
+  "run oil_rel.py play 420",
+  "function oil:undo => Are you sure",
+  "function oil:undo => \\[Oil\\] Done",
+  "run oil_rel.py late 75",
+  "run oil_rel.py play 420",
   "run oil_rel.py snapend",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
+ "minutes": 60,
  "save_world": false,
  "files": [
   "oil_start.js",
   "oil_pack.zip",
   "oil_rel.py"
  ],
- "sent": "2026-12-25 08:25:31"
+ "sent": "2026-12-25 08:26:00"
 }
