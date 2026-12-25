@@ -1,5 +1,5 @@
 {
- "name": "link-3",
+ "name": "mach-walk-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,20 @@
   "name": "real"
  },
  "commands": [
-  "run link3.py"
+  "run m_walk.py 30"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 60,
- "save_world": true,
- "stand": [
-  -1266.0,
-  69.0,
-  4920.0
- ],
+ "save_world": false,
  "files": [
-  "flink.zip",
-  "rsq.js",
-  "link3.py",
-  "link.json",
+  "flab.zip",
+  "fwalk.js",
+  "fa.py",
+  "extras.py",
+  "mlib.py",
+  "m_walk.py",
   "factory.json"
  ],
- "sent": "2026-12-25 10:53:57"
+ "sent": "2026-12-25 10:55:56"
 }
