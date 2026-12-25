@@ -1,5 +1,5 @@
 {
- "name": "mach-up3-1",
+ "name": "rel-z1-t",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,21 +8,36 @@
   "name": "real"
  },
  "commands": [
-  "run m_up3.py"
+  "run driver.py cars",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "run driver.py ready",
+  "console save-all flush => Saved the game",
+  "run driver.py upload",
+  "run driver.py calm",
+  "tp -1079.5 70 4890.5",
+  "tp -1262 69 4921",
+  "run driver.py new",
+  "run driver.py fac floor",
+  "run driver.py new again",
+  "run driver.py undo",
+  "tp -1079.5 70 4890.5",
+  "run driver.py cars",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
- "save_world": false,
- "files": [
-  "up3.zip",
-  "fa.py",
-  "extras.py",
-  "mlib.py",
-  "m_up3.py",
-  "factory.json",
-  "factory3.json",
-  "up3.json"
+ "minutes": 50,
+ "save_world": true,
+ "stand": [
+  -1079.5,
+  70.0,
+  4890.5
  ],
- "sent": "2026-12-25 12:34:59"
+ "files": [
+  "driver.py",
+  "round.json",
+  "yard.json"
+ ],
+ "sent": "2026-12-25 12:37:42"
 }
