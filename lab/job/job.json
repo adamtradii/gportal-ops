@@ -1,5 +1,5 @@
 {
- "name": "rel-oil-h1e",
+ "name": "oil-next-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,31 +8,19 @@
   "name": "real"
  },
  "commands": [
-  "run oil_rel.py upload",
-  "run oil_rel.py calm",
-  "tp -1079.5 70 4890.5",
-  "function fuel:start",
-  "function fuel:dock => \\[Fuel\\] Done",
-  "function oil:start",
-  "run oil_rel.py folk",
-  "run oil_rel.py yard",
-  "day 24000",
-  "run oil_rel.py yard",
-  "colony",
-  "run oil_rel.py snapend"
+  "run sitetest.py put wait:30 build data pump again fewer data pump undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 40,
  "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
  "files": [
-  "oil_rel.py",
-  "yard.json"
+  "oil_pack.zip",
+  "oil_start.js",
+  "ticklog.js",
+  "oil_station.blueprint",
+  "sitetest.py",
+  "site_cells.json"
  ],
- "sent": "2026-12-25 08:58:25"
+ "sent": "2026-12-25 09:02:44"
 }
