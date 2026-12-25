@@ -44,7 +44,7 @@ class Server:
         self.d, self.heap, self.log = os.path.abspath(folder), heap, log
         self.out, self.p, self.n = os.path.join(self.d, 'out.txt'), None, 0
         self.rss_max = self.heap_max = 0
-        self.flags = ['-Xms' + heap, '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=200']           # measured 25 Dec: 92 s to start instead of 96 with a heap that has to grow
+        self.flags = ['-Xms1g', '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=200']                # the same as in the lab; a full heap from the start gains 4 s and takes 3 GB more of the machine
 
     # ---- process
     def start(self):
