@@ -44,13 +44,14 @@ class Server:
         self.d, self.heap, self.log = os.path.abspath(folder), heap, log
         self.out, self.p, self.n = os.path.join(self.d, 'out.txt'), None, 0
         self.rss_max = self.heap_max = 0
+        self.flags = ['-Xms1g', '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=200']
 
     # ---- process
     def start(self):
         if self.alive():
             raise SystemExit('the server is running already')
         self.n += 1
-        cmd = [*(os.environ.get('FARM_JAVA') or tool('java')).split(), '-Xms1g', '-Xmx' + self.heap, '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=200', '-Djava.net.preferIPv4Stack=true',
+        cmd = [*(os.environ.get('FARM_JAVA') or tool('java')).split(), '-Xmx' + self.heap, *self.flags, '-Djava.net.preferIPv4Stack=true',
                '-Dlog4j2.formatMsgNoLookups=true', ARGS, 'nogui']
         env = {k: v for k, v in os.environ.items() if not k.endswith('_TOKEN') and k not in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS')}          # the mods get no token of this job
         free, self.t0 = available(), time.time()
