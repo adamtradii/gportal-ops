@@ -158,5 +158,18 @@ class Cli(unittest.TestCase):
         self.assertIn('could not be read (network)', out)
 
 
+
+class Loops(unittest.TestCase):
+    def test_places_and_reasons(self):
+        a = '[24Dec2026 14:20:0%d.000] [Server thread/ERROR] [net.minecraft.world.level.redstone.CollectingNeighborUpdater/]: Too many chained neighbor updates. Skipping the rest. First skipped position: %s'
+        text = '\n'.join([a % (1, '-10, 70, 5'), a % (2, '-10, 70, 5'), a % (3, '7, 8, -9'),
+                          '[24Dec2026 14:21:00.000] [Server thread/ERROR] [x/]: Failed to handle packet P@1, suppressing error',
+                          'java.lang.NullPointerException: no level', '\tat a.b.c(D.java:1)'])
+        out = '\n'.join(L.report(text))
+        self.assertIn('3 time(s) "Too many chained neighbor updates" at 2 place(s)', out)
+        self.assertLess(out.index('2 x -10 70 5   24Dec2026 14:20:01 .. 24Dec2026 14:20:02'), out.index('1 x 7 8 -9'))
+        self.assertIn('because of: java.lang.NullPointerException: no level', out)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)
