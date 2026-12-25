@@ -6,7 +6,7 @@ Rules for every machine in this pack:
 - Pipes are TFMG pipes with `Locked`: they keep the openings of the file. A plain pipe joins whatever fluid block stands beside it, and when only one side is
   left it opens the opposite one and spills.
 - After any change: python src/machinecheck.py (every shaft turns, no two gears fight, every pump finds both its tanks)."""
-from nbtlib import Float
+from nbtlib import Float, IntArray
 from shapes import *
 C, G, T, D = 'create:', 'createdieselgenerators:', 'tfmg:', 'createdeco:'
 CRUDE, DIESEL, GASOLINE = G+'crude_oil', G+'diesel', G+'gasoline'
@@ -62,6 +62,16 @@ def core(b, x0, y0, z0, w, h, block=C+'fluid_tank', fluid=None, each=8000):
                 b.put(x0+dx, y0+dy, z0+dz, f'{block}[bottom={"true" if dy == 0 else "false"},shape={win},top={"true" if dy == h-1 else "false"}]')
                 if fluid and dy < h-1: b.data(x0+dx, y0+dy, z0+dz, Uninitialized=yes, Window=yes, Size=Int(1), Height=Int(1), TankContent=holds(fluid, each))
 
+MEK = 'mekanism:basic_mechanical_pipe'
+def pipeline(b, x, y, z, *pts):
+    """start of a long pipe, right below the head tank at x, y+1, z. A Create pump pushes nothing straight into a Mekanism pipe (measured), so its pump fills that small tank and the
+    first pipe draws it out: `connection` 2 = pull, on all six sides, so it is the same however the building stands. The rest are plain pipes: they join by themselves and never spill at the end"""
+    run = [(x, y, z)]
+    for p in pts:
+        q = run[-1]; n = max(abs(p[i]-q[i]) for i in range(3)); run += [tuple(q[i]+(p[i]-q[i])//n*k for i in range(3)) for k in range(1, n+1)]
+    for c in run: b.put(*c, MEK)
+    b.data(x, y, z, connection=IntArray([2]*6))
+
 # ---------- the big machines
 def pumpjack(b, tail, pivot, head, z, crank, beam, side=1):
     """walking beam along x at height crank+3 in the plane z: tail at x=tail, pivot at x=pivot, head and well at x=head. The pivot's bearing, the one to click, stands at z+side.
@@ -82,6 +92,7 @@ def pumpjack(b, tail, pivot, head, z, crank, beam, side=1):
     b.put(pivot, y, z, f'{C}radial_chassis[axis=z,sticky_east=true,sticky_north=true,sticky_south=true,sticky_west=true]')
     b.put(head, y, z, f'{G}pumpjack_head[facing={to}]')
     b.put(pivot, y, z+side, f'{G}pumpjack_bearing[facing={"north" if side > 0 else "south"}]')
+    b.marker(pivot, y, z+side, 'usmb_oil')                                                  # the small server script oil_start.js waits for it and sets the beam in motion; without the script one right click does it
     return y
 def well(b, x, y, z):
     """hole at height y, one pipe and one block of bedrock below it: the mod only asks for a pipe that ends on bedrock, how deep is all the same"""

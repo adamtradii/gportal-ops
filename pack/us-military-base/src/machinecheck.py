@@ -11,6 +11,7 @@ SIX = {'north': (0, 0, -1), 'south': (0, 0, 1), 'east': (1, 0, 0), 'west': (-1, 
 BACK = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east', 'up': 'down', 'down': 'up'}
 AXIS = {'north': 'z', 'south': 'z', 'east': 'x', 'west': 'x', 'up': 'y', 'down': 'y'}; PLUS = {'south', 'east', 'up'}
 step = lambda c, d: tuple(c[i]+SIX[d][i] for i in range(3))
+MEK = 'mekanism:basic_mechanical_pipe'
 REACH, SMALL = 16, (C+'cogwheel', C+'mechanical_pump')
 class F:
     def __init__(s, p):
@@ -30,7 +31,7 @@ class F:
     def takes(s, c, d):
         """does the block at c take or give fluid on its side d?"""
         n, p = s.b.get(c, ('', {}))
-        if n.endswith('fluid_tank') or n in (G+'distillation_tank', T+'flarestack'): return True
+        if n.endswith('fluid_tank') or n in (G+'distillation_tank', T+'flarestack'): return True          # not a Mekanism pipe: a Create pump or pipe gives it nothing
         return n == G+'pumpjack_hole' and AXIS[d] != 'y' and p[d] == 'true' or n == G+'large_diesel_engine' and d == 'up' and p['pipe'] == 'true' or n == C+'spout' and d != 'down'
     def pipe(s, c): return 'pipe' in s.n(c) and 'down' in s.p(c) and s.n(c) in MACH
 def turning(s, closed):
@@ -136,6 +137,22 @@ def check(p):
         t = s.te.get(c); cap = tank(s, q)[2]*8000
         if t is None or not 0 < float(t['OffBelowAmount']) < float(t['OnAboveAmount']) <= cap: out.append(f'switch {c}: amounts do not fit the tank of {cap} mB')
         else: info.append(f'switch {c} at {tank(s, q)[1]}: on {float(t["OnAboveAmount"])/cap:.0%}, off {float(t["OffBelowAmount"])/cap:.0%}, inverted {int(t["Inverted"])}')
+    seen = set()                                                              # pipelines: one product each, out of a small tank that one pump fills, up to the edge of the lot
+    for c in s.all(MEK):
+        if c in seen: continue
+        line = {c}; Q = [c]
+        while Q:
+            q = Q.pop()
+            for d in SIX:
+                o = step(q, d)
+                if o not in line and s.n(o) == MEK: line.add(o); Q.append(o)
+        seen |= line; pull = [q for q in sorted(line) if q in s.te and [int(i) for i in s.te[q].get('connection', [])] == [2]*6]; heads = {tank(s, step(q, d)) for q in line for d in SIX if 'tank' in s.n(step(q, d))}
+        feed = [q for q in s.all(C+'mechanical_pump') for o, _ in trace(s, q, s.p(q)['facing'])[0] if tank(s, o) in heads]; drawn = {tank(s, step(q, d)) for q in pull for d in SIX if 'tank' in s.n(step(q, d))}
+        if len(heads) != 1 or drawn != heads or len(pull) != 1: out.append(f'pipeline at {c}: wants one pipe that pulls out of one tank, has {pull} at {sorted(heads)}')
+        if len(feed) != 1: out.append(f'the head tank of the pipeline at {c} is filled by {len(feed)} pumps')
+        end = [q for q in sorted(line) if q[0] in (0, s.w-1) or q[2] in (0, s.d-1)]
+        if not end: out.append(f'pipeline at {c} does not reach the edge of the lot')
+        info.append(f'pipeline of {len(line)} blocks out of the head tank {sorted(heads)}, filled by the pump {feed}, ends at {end}')
     for m in jack(s): (info if isinstance(m, tuple) else out).append(m if isinstance(m, str) else str(m))
     return sorted(set(out)), info
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 import collections, gzip, io, json, os
 import numpy as np, nbtlib
 import connect
-from nbtlib import Compound, List, Int, Short, Byte, String, IntArray
+from nbtlib import Compound, List, Int, Short, Byte, String, IntArray, Double
 
 PACK = 'US Military Base'
 from paths import DATA as _S
@@ -64,7 +64,7 @@ def full(b):
 class BP:
     def __init__(s, path, w, d, h, f=1):
         s.path, s.w, s.d, s.h, s.f = path, w, d, h, f
-        s.b, s.tags, s.txt, s.nbt = {}, collections.defaultdict(list), {}, {}
+        s.b, s.tags, s.txt, s.nbt, s.ents = {}, collections.defaultdict(list), {}, {}, []
         s.keep = False; s.anchor = None; s.ox = s.oz = s.r = 0; s.rw = w; s.rd = d; s.clip = 0; s.lit = set(); s.stack = []; s.oy = 0
     # -- local frames: a w x d patch placed at ox,oz and turned r quarter turns clockwise
     def frame(s, ox, oz, r, w, d, oy=0): s.stack.append((s.ox, s.oz, s.r, s.rw, s.rd, s.oy)); s.ox, s.oz, s.r, s.rw, s.rd, s.oy = ox, oz, r, w, d, oy; return s
@@ -81,6 +81,9 @@ class BP:
     def get(s, x, y, z): return s.b.get(s.g(x, y, z))
     def tag(s, x, y, z, t): s.tags[s.g(x, y, z)].append(t)
     def data(s, x, y, z, **d): s.nbt[s.g(x, y, z)] = Compound(d)             # what a machine holds or is set to; nothing in it may name a direction or a place: it does not turn with the building
+    def marker(s, x, y, z, tag):
+        """invisible, does nothing by itself (entity minecraft:marker). A script on the server can wait for its tag"""
+        X, Y, Z = s.g(x, y, z); s.ents.append(Compound({'id': String('minecraft:marker'), 'Pos': List[Double]([Double(X+.5), Double(Y+s.f+.5), Double(Z+.5)]), 'Tags': List[String]([String(tag)])}))
     def box(s, x0, x1, y0, y1, z0, z1, b):
         for x in range(min(x0, x1), max(x0, x1)+1):
             for y in range(y0, y1+1):
@@ -115,6 +118,7 @@ class BP:
         for (x, y, z), b in s.b.items(): a[y+s.f, z, x] = i(b)
         return pal, a
     def save(s, root):
+        lost = [(c, s.b.get(c)) for c in s.nbt if s.b.get(c, 'air').split('[')[0] not in MACH]; assert not lost, f'{s.path}: something was built over these machines: {lost[:5]}'
         s.connect(); pal, a = s.grid(); H = s.h+s.f; file = s.path+'.blueprint'; name = s.path.split('/')[-1]
         flat = a.ravel(); n = len(flat); q = np.zeros(n+(n & 1), dtype=np.int64); q[:n] = flat
         packed = ((q[0::2] << 16) | q[1::2]); packed = np.where(packed >= 2**31, packed-2**32, packed).astype('>i4')
@@ -159,7 +163,7 @@ class BP:
         palette = List[Compound]([Compound({'Name': String(nm), **({'Properties': Compound({k: String(v) for k, v in p.items()})} if p else {})}) for nm, p in map(parse, pal)])
         mods = ['minecolonies']+sorted({nm.split(':')[0] for nm in {b.split('[')[0] for b in pal} if nm in MACH})
         root_tag = Compound({'version': Byte(1), 'size_x': Short(s.w), 'size_y': Short(H), 'size_z': Short(s.d), 'palette': palette, 'blocks': IntArray(packed),
-            'tile_entities': List[Compound](tes), 'entities': List[Compound]([]), 'required_mods': List[String]([String(i) for i in mods]), 'name': String(PACK+'/'+file),
+            'tile_entities': List[Compound](tes), 'entities': List[Compound](s.ents), 'required_mods': List[String]([String(i) for i in mods]), 'name': String(PACK+'/'+file),
             'mcversion': Int(3955), 'optional_data': Compound({'structurize': Compound({'primary_offset': P(ax, ay+s.f, az)})})})
         p = os.path.join(root, file); os.makedirs(os.path.dirname(p), exist_ok=True); o = io.BytesIO(); nbtlib.File(root_tag).write(o)
         with open(p, 'wb') as g: g.write(gzip.compress(o.getvalue(), 9, mtime=0))          # no time stamp: the same scripts always make the same files
