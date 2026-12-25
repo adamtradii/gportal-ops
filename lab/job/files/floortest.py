@@ -251,5 +251,14 @@ def p_crashdone():
     p_again()
 
 
+def calm():
+    """right after a start (and after a long way) the server has ticks of its own of 200 to 400 ms: wait until 5 seconds without one over 100 ms, so that the pack's own ticks are measured"""
+    t = time.time(); farm.ticks()
+    while time.time() - t < 120:
+        time.sleep(5); k = farm.ticks()
+        if k and k['longest_ms'] < 100: break
+    print('      the server is calm after %d s: %s' % (time.time() - t, k), flush=True)
+
+
 for part in args:
-    t = time.time(); print('=== part', part, flush=True); globals()['p_' + part](); print('=== part %s: %.0f s' % (part, time.time() - t), flush=True)
+    calm(); t = time.time(); print('=== part', part, flush=True); globals()['p_' + part](); print('=== part %s: %.0f s' % (part, time.time() - t), flush=True)
