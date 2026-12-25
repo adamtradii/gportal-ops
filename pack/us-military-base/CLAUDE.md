@@ -1,10 +1,12 @@
 # US Military Base: a MineColonies style pack
 
-340 blueprints: 52 building types at every level, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
+342 blueprints: 52 building types at every level, two oil stations with working machines, plus roads, fences, airfield pieces, fields, mine tunnels and quarry pits.
 All designs are original, based on our own airbase schematic (`src/airport.py`). Do not copy layouts from the packs that ship with MineColonies.
 
-**Status: version 4 (2026-12-24).** Passes every script check. It is version 3 with 22 changed files, so that nobody gets stuck at a gate or a door (rule 18).
-All 340 files were placed, upgraded and turned again, and hired builders built those 22 again; everything else below was tested with version 3.
+**Status: version 5 (2026-12-25).** It is version 4 with two new buildings, `decorations/oil/oil_station` (24 x 24) and `decorations/oil/oil_station_slim` (8 x 24); the 340 other files are byte for byte the same.
+On test servers both were built by hired builders, and people walked to every door, lever, sign and filling plate and back. On the complete server pack (all mods) both stood in all eight ways without a wrong block, started by themselves and went on after a normal stop and after a power cut; one station costs about 0.26 ms a tick.
+Version 4 (2026-12-24, on the server since that evening) was version 3 with 22 changed files, so that nobody gets stuck at a gate or a door (rule 18): all 340 files were placed, upgraded and turned again, and hired builders built those 22 again;
+everything else below was tested with version 3.
 On three real test servers (same Minecraft, NeoForge and MineColonies versions, one of them with all 334 mods of the server pack) every file was placed, upgraded level by level, turned, mirrored and read back; hired builders built huts from level 1 to 5; a
 town of 82 huts with 151 colonists lived for several days. In a real game client (those mods only) every building was looked at from outside and inside, and camp, town hall, builder and
 the first upgrade were done by hand. Still open: the owner's own game with all its other mods, and their opinion. The steps are in the testing guide
@@ -14,6 +16,7 @@ the first upgrade were done by hand. Still open: the owner's own game with all i
 - Minecraft 1.21.1, NeoForge, MineColonies 1.1.1368, Structurize 1.0.832
 - CurseForge pack "Create Ultimate Selection 2 _ Create Aeronautics  Create Addons & Aeronautics Addons", run on a G-Portal server
 - Client instance: `%USERPROFILE%\curseforge\minecraft\Instances\<pack name>\`
+- The oil stations also need Create 6.0.10, Create Diesel Generators 1.3.15, TFMG 1.2.0 and Mekanism 10.7.19, and the server script `oil_start.js` of the base kit (`kubejs/server_scripts/`).
 
 ## Install
 - `python src/pack.py` writes `dist/US Military Base v<VERSION>.zip`: its folder `blueprints/` goes into the server or game folder as it is; the test town and the testing guide lie beside it.
@@ -28,6 +31,7 @@ python src/build.py                       build everything into build/blueprints
 python src/build.py h_fund townhall       one module, one filter
 python src/check.py [filter] [-v]         reachability, tight spots, beds, racks, light, floating blocks, levels lining up
 python src/audit/all.py                   file format, upgrades, barracks towers
+python src/machinecheck.py [filter] [-v]  working machines: every shaft turns, no gears fight, every pump finds both tanks, no open pipe end; every door, lever, sign and filling plate reached on foot
 python src/pit_test.py                    quarry yard stacked on its pit, walked to the bottom
 python src/modwalk.py military/           second walking test with the mod's own path rules
 python src/between.py [filter]            half-built states: nothing that stops a builder in the middle of an upgrade, no falling lamp
@@ -47,6 +51,7 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 - `h_fund` core huts, `h_craft` storage, metal and stone, `h_craft2` workshops, `h_agri` farms, `h_mil` military, `h_misc` school, lab and mystic, `h_quarry` quarries, `h_deco` everything that is not a hut.
 - `data/` holds block state tables. `iso.py` is the preview renderer.
 - Coordinates: x west to east, z front (north, road side) to back, y=0 ground layer, y=1 where feet stand.
+- `h_oil` the oil stations; `machines.py` their parts (pipes, pumps, shafts, tanks, pumpjack, tower, engine, flare, start of a long pipe) with the reason beside each part; `data/machine_blocks.json` the blocks of those mods as the running game knows them.
 
 ## Rules that keep upgrades working
 1. Lot size, hut block position and hut facing are the same on every level of a hut.
@@ -110,6 +115,14 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
     - Two doors in one line have at least 3 free cells between them, and so have a door and a gate on the side where its leaf hangs. Blocks beside a door do not
       help: he waits in front of the wall, not in it. The two leaves of a double door are fine.
     `check.py` refuses both, however the building is turned. Its one exception is measured: the two doors at a right angle in the Stable, 3,702 walks, nobody stuck.
+19. Working machines (`machines.py`, checked by `machinecheck.py`). All of this was measured on a server:
+    - A building can be turned and mirrored, so no block data may name a direction. `pumpjack_bearing_b` does not turn with a building: there are two at the tail of the beam, one along it and one across it, each with its own crank.
+    - Pipes are TFMG pipes with `Locked`, so they keep the openings of the file. A plain Create pipe opens its far end by itself and spills.
+    - A Create pump gives nothing to a Mekanism pipe and gets nothing out of one. There is always a small tank between them, and the first Mekanism pipe pulls (`connection` 2 on all six sides).
+    - The engine drinks through one pulling Mekanism pipe out of a tank above it, never through a pump it has to turn itself: a hired builder sets the tank long after the engine has burnt its first bucket, and then nothing would ever turn again.
+    - Start fluid never in the top layer of a tank: the last block would stay a tank of its own.
+    - The levels of the tower stand in the file as freshly set blocks; the mod sets the rims itself. A comparison with the file always shows these 27 cells and the 22 cells of the moving beam.
+    - The refinery stops when ONE product has no room. So each tank has a flare that burns what does not fit. When both are nearly full nothing is burnt and the plant rests until somebody takes fuel.
 
 ## What the mod needs (read from its source)
 - File: gzipped NBT, `blocks` is an int array in y, z, x order with two ids per int (first in the high 16 bits), palette id 0 is air, anchor in `optional_data.structurize.primary_offset`.
@@ -123,11 +136,21 @@ Never edit `.blueprint` files by hand. Change the module and rebuild.
 - Quarry: `<name>shaft1.blueprint` in the same folder hangs two blocks below the hut block and shares its footprint.
 - Supplies must be `decorations/supplies/supplycamp` and `supplyship`.
 
+## The oil stations, for players
+- Nothing has to be done after a paste or after a builder has finished: with `oil_start.js` the pumpjack starts by itself. Without the script: right-click its big bearing with an empty hand (a second click stops it), and the gasoline flare does not burn.
+- The well needs oil below it. An operator can make the spot endless: stand in the middle of the well's chunk and type `/cdg oil set infinity`.
+- Fill a bucket: put it on the plate below a spout, wait about four seconds, take it off with an empty hand. A pipe or a truck's pump can begin at the tank beside the spout.
+- Big station only: the two big levers at the pump house, up = that fuel goes into the underground pipe, down = it stops. The pipes begin right in front of the building, two blocks below the ground.
+- The lever with the sign STOP beside the engine: pulled = the engine and all pumps stop, back = everything goes on.
+- Diesel leaves the station only above 60 buckets and stops below 30: that, and 64 buckets in the engine's own tank, stay for the station itself.
+- With nobody near the pumpjack stands still (it is a moving thing) unless its land is kept loaded; nothing is lost.
+
 ## Known limits
 - The Stable hut has no recipe in MineColonies 1.1.1368. Get it from creative.
 - Colonists can step off a few high ledges (crusher roofs, tower parapets). The mod avoids long drops, so this should be rare.
 - The sea pickle field needs live brain coral blocks.
 - The Dining Hall needs a menu ticked by the player. Without it nobody eats and after a day the colony stands still. Same in every style pack.
+- Oil stations: 1 bedrock lies under the well and has no survival source. When a builder asks for it, an operator types `/give @s minecraft:bedrock`, opens the builder's hut and presses + beside Bedrock on the page with the material list.
 
 ## Test in this order (creative copy of the world, never the live one first; details in the testing guide)
 1. Pack shows up under Local with its icon and nine category icons.
