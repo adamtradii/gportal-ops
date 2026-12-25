@@ -1,5 +1,5 @@
 {
- "name": "colony-real21",
+ "name": "floor-1",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,36 +8,18 @@
   "name": "real"
  },
  "commands": [
-  "wait 15",
-  "realcolony state",
-  "realcolony change",
-  "wait 5",
-  "realcolony state",
-  "colony start => Make your base safe tonight|hen that is solved",
-  "realcolony state",
-  "colony",
-  "colony report",
-  "wait 60",
-  "realcolony state",
-  "day 24000",
-  "realcolony state",
-  "colony",
-  "colony report",
-  "colony status => All 57 buildings|Not complete"
+  "run floortest.py vehicle far back remove whole again twice",
+  "restart",
+  "run floortest.py again"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 40,
  "save_world": true,
  "files": [
-  "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
-  "greathall_pack.zip",
-  "hilltop_pack.zip",
-  "works_pack.zip",
-  "colony_base.js",
-  "realcolony.js"
+  "airfield_floor.zip",
+  "floortest.py",
+  "floor_cells.json"
  ],
- "sent": "2026-12-25 02:36:19"
+ "sent": "2026-12-25 03:23:45"
 }
