@@ -6,7 +6,7 @@
     python3 scripts/factory/lifts.py same              proves that this builder makes the shaft of lift.py, cell for cell
 One more lift = one more function like hill() with its place, its stops, and the function of the pack that sets a new cabin (the marker names it).
 Everything is built with the doors EAST in local cells (u east, w south) and mirrored when the lift looks WEST."""
-import os, sys, json, hashlib, collections
+import os, sys, json, hashlib, collections, pathlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import lift as M
 from lift import SILL, HATCH, LANDING, BRICK, POST, LAMP, GLASS, AIR, PANE, STEPS, sign
@@ -153,5 +153,5 @@ def same():
 
 if __name__ == '__main__':
     if sys.argv[1] == 'same': same(); sys.exit()
-    j = {'hill': hill, 'power': power}[sys.argv[1]](); o = os.path.abspath(sys.argv[2]); os.makedirs(o, exist_ok=True); b = json.dumps(j, separators=(',', ':')).encode(); f = o + '/lift_%s.json' % sys.argv[1]; open(f, 'wb').write(b)
+    j = {'hill': hill, 'power': power}[sys.argv[1]](); o = os.path.abspath(sys.argv[2]); os.makedirs(o, exist_ok=True); b = json.dumps(j, separators=(',', ':')).encode(); f = o + '/lift_%s.json' % sys.argv[1]; pathlib.Path(f).write_bytes(b)
     c = collections.Counter(j['palette'][i]['step'] for *_, i in j['cells']); print('%s: cells %d %s, cabin %d, palette %d, box %s, sha256 %s, %d bytes' % (sys.argv[1], len(j['cells']), dict(c), len(j['cabin']), len(j['palette']), j['box'], hashlib.sha256(b).hexdigest(), len(b)))

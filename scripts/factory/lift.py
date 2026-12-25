@@ -6,7 +6,7 @@
 ONE parameter: CORNER (env, "x,y,z") = lowest corner of the factory's body in the world, with 7 blocks west of it for the shaft. HALL (env) = floor block of the hall above. Further stops: one more line in STOPS.
 The two lifts of the power station: lifts.py. The server script that hangs the cabins on their ropes: oil_start.js (its copy in pack/basekit/ goes onto the server).
 Local cells: u = x - cx (east +), w = z - cz (south +); ring |u| or |w| = 2, cabin |u|,|w| <= 1; v = y - floor block of the stop (0 floor, 1 and 2 the person, 4 roof)."""
-import os, sys, json, hashlib, collections
+import os, sys, json, hashlib, collections, pathlib
 CORNER = tuple(int(q) for q in os.environ.get('CORNER', '-1257,42,4920').split(','))
 HALL = int(os.environ.get('HALL', '68'))
 CX, CZ = CORNER[0] + 4, CORNER[2] + 8                       # middle of the shaft
@@ -154,6 +154,6 @@ def out():
     return j
 
 if __name__ == '__main__':
-    o = os.path.abspath(sys.argv[1]); os.makedirs(o, exist_ok=True); j = out(); b = json.dumps(j, separators=(',', ':')).encode(); open(o + '/lift.json', 'wb').write(b)
+    o = os.path.abspath(sys.argv[1]); os.makedirs(o, exist_ok=True); j = out(); b = json.dumps(j, separators=(',', ':')).encode(); pathlib.Path(o + '/lift.json').write_bytes(b)
     c = collections.Counter(j['palette'][i]['step'] for *_, i in j['cells'])
     print('cells %d %s, cabin %d, palette %d, box %s, sha256 %s, %d bytes' % (len(j['cells']), dict(c), len(j['cabin']), len(j['palette']), j['box'], hashlib.sha256(b).hexdigest(), len(b)))

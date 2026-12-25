@@ -17,7 +17,7 @@ Where everything comes from:
 
 How the pack works: one step every 2 ticks; every step can be done twice without harm, because a command only changes a place that holds what the plan expects there today (rock, earth, plants, air, or the very block
 of the hall) or nothing. So a stop or a power cut in the middle needs no special care: the line is typed again and the same steps run once more."""
-import collections, hashlib, io, itertools, json, os, re, sys, zipfile
+import collections, hashlib, io, itertools, json, os, pathlib, re, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..')); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'groundpack'), os.path.join(HERE, '..', 'factory')]
 import lifts  # noqa: E402
 import oldland  # noqa: E402
@@ -137,7 +137,7 @@ INFO = {}; WANT_ = {}
 def build():
     F, T = {}, {}
     T['block/void'] = tag(VOID); T['block/open'] = tag(OPEN); T['block/free'] = tag(['#power:open'] + SOIL + ORE + WILD + GREEN); T['block/self'] = tag(SELF); T['block/green'] = tag(['#power:open'] + GREEN); T['block/wood'] = tag(['#power:free'] + LOGS)
-    E = json.load(open(HERE + '/../groundpack/creatures.json')); T.update({'entity_type/' + k: tag(v) for k, v in E.items()})
+    E = oldland.load_json(HERE + '/../groundpack/creatures.json'); T.update({'entity_type/' + k: tag(v) for k, v in E.items()})
     where = 'the machine hall (x -1264 to -1241, z 4783 to 4828), the way behind it and the hilltop (x -1248 to -1236, z 4837 to 4905)' + (' and the lift place in the Great Hall' if any(l['key'] == '_hill' for l in LIFTS) else '')
     # ================================================================ the typed lines
     other = 'execute unless dimension minecraft:overworld run return run '
@@ -391,9 +391,9 @@ def beside(out, version, data):
     row = lambda c, q: [*c, bid(q)] + ([fix(c)] if fix(c) else [])
     files = {'power_pack.zip': data,
              'power_cells.json': flat({'pack': version, 'new': [row(c, s) for c, s in sorted(CELL.items())] + [[*c, bid(s)] for c, s in JOIN], 'touched': [list(c) for c in sorted(set(CELL) | set(LOOSE) | set(GRASS) | set(LEAVES) | {c for c, s in JOIN})], 'moving': [list(c) for c in sorted(MOVING)]}),
-             'levers.json': json.dumps(lev, indent=0).encode(), 'words.json': json.dumps(words, indent=1).encode(), 'oil_start.js': open(os.path.join(HERE, '..', 'factory', 'oil_start.js'), 'rb').read()}
+             'levers.json': json.dumps(lev, indent=0).encode(), 'words.json': json.dumps(words, indent=1).encode(), 'oil_start.js': pathlib.Path(HERE, '..', 'factory', 'oil_start.js').read_bytes()}
     files['SHA256.txt'] = ''.join('%s  %s\n' % (sha(b), n) for n, b in files.items()).encode() + ('pack %s, inputs: %s\n' % (version, ', '.join('%s %s' % (n, sha(flat(q))[:12]) for n, q in [('power', J)] + [(l['name'], l['J']) for l in LIFTS]))).encode()
-    for n, b in files.items(): open(os.path.join(out, n), 'wb').write(b)
+    for n, b in files.items(): pathlib.Path(out, n).write_bytes(b)
 
 
 def main(args):

@@ -6,7 +6,7 @@ four white fuel towers. factory_pack.py builds both; docs/airbase/FACTORY.md, "S
     OLD_LAND=<copy of the world> python3 scripts/factory/link.py --search      looks for the three buried ways anew (solid natural rock only, no pipe beside it) and prints their corners: put them into STORAGE_WAY,
                                                                               POWER_WAY and TOWERS_WAY below, then factory_pack.py --record
 Places inside the factory are written in the plan's own numbers: world = plan + OFF."""
-import collections, hashlib, heapq, json, os, sys
+import collections, hashlib, heapq, json, os, pathlib, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'groundpack'), os.path.join(HERE, '..', 'fuel')]
 import fuel_towers as FUEL_PACK  # noqa: E402
 import oldland  # noqa: E402
@@ -179,7 +179,7 @@ def main(args):
         print('POWER_WAY =', search(L, first, CUBE, set(line(st)) | set(ENDS) | set(P) - {first}, {CUBE, (-1275, 67, 4876)})); p, near = pipes(); print('TOWERS_WAY =', search(L, TOWERS_WAY[0], TOWERS_WAY[-1], p | near)); return
     for n, j in (('link', link_list(L)), ('towers', towers_list(L))):
         b = json.dumps(j, separators=(',', ':')).encode(); print('%s: %d places, box %s, sha256 %s; what lies there: %s' % (n, len(j['cells']), j['box'], hashlib.sha256(b).hexdigest(), dict(collections.Counter(j['before'][c[4]].split('[')[0] for c in j['cells']))))
-        if args: os.makedirs(args[0], exist_ok=True); open(os.path.join(args[0], n + '.json'), 'wb').write(b)
+        if args: os.makedirs(args[0], exist_ok=True); pathlib.Path(args[0], n + '.json').write_bytes(b)
 
 
 if __name__ == '__main__': main(sys.argv[1:])

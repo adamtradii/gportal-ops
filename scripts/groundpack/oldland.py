@@ -33,9 +33,13 @@ class Land:
     def isair(s, x, y, z): return bid(s.at(x, y, z)) in AIRS
 
 
+def load_json(path):
+    with open(path) as f: return json.load(f)
+
+
 class Old(Land):
     def __init__(s, path):
-        s.path, d = path, json.load(open(path)); s.box, s.ores, s.cells = d['box'], d['ores'], {}; S = d['states']
+        s.path, d = path, load_json(path); s.box, s.ores, s.cells = d['box'], d['ores'], {}; S = d['states']
         for y, z, x, *r in d['rows']:
             for k, n in zip(r[::2], r[1::2]):
                 if k >= 0: s.cells.update({(q, y, z): S[k] for q in range(x, x + n)})
@@ -134,4 +138,4 @@ def runs(l):
 
 def load(path):
     """the small file, or a copy of the world when the environment names one"""
-    f = os.environ.get('OLD_LAND'); q = json.load(open(path)) if f else {}; return World(f, q['box'], q.get('orebox')) if f else Old(path)
+    f = os.environ.get('OLD_LAND'); q = load_json(path) if f else {}; return World(f, q['box'], q.get('orebox')) if f else Old(path)

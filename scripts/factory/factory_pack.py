@@ -203,7 +203,7 @@ INFO = {}
 def build():
     F, T = {}, {}
     T['block/open'] = tag(OPEN); T['block/free'] = tag(['#factory:open'] + SOIL + ORE + WILD); T['block/self'] = tag(SELF)
-    E = json.load(open(HERE + '/../groundpack/creatures.json')); T.update({'entity_type/' + k: tag(v) for k, v in E.items()})
+    E = oldland.load_json(HERE + '/../groundpack/creatures.json'); T.update({'entity_type/' + k: tag(v) for k, v in E.items()})
     place = '(x %d to %d, y %d to %d, z %d to %d)' % (BODY[0], BODY[3], BODY[1], BODY[4], BODY[2], BODY[5])
     lift = any(w == 'lift' for w in WHO.values())
     # ================================================================ the typed lines

@@ -7,7 +7,7 @@
 Plan.c = {(x, y, z): (state, step, nbt, what)}.  Steps in this order: dig, solid, machine, bound, small, liquid, plant, last (the battery's cell: with it the battery wakes up and every comparator hears of it).
 Nets of power cables (never touch each other): SUPPLY = turbines, sun, gas generators, gas plant, battery IN; STORE = battery OUT south to the storage's energy cube; SOCKET = battery OUT north, breaker, socket wall.
 power_pack.py makes the data pack out of this. [measured], [read in the code]: docs/airbase/POWER.md, "Facts"."""
-import collections, hashlib, json, os, sys
+import collections, hashlib, json, os, pathlib, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'groundpack')]
 import oldland  # noqa: E402
 M = 'minecraft:'; AIR = M + 'air'; DS = M + 'polished_deepslate'; SB = M + 'stone_bricks'; SS = M + 'smooth_stone'; YE = M + 'yellow_concrete'; BL = M + 'black_concrete'; SL = M + 'sea_lantern'; AN = M + 'polished_andesite'
@@ -364,7 +364,7 @@ def main(out=None):
     assert all(len({c[q][0] for q in g}) == 1 for g in power), 'two nets of cables touch each other'
     print('storage nets', [len(g) for g in nets(c, lambda s: s.startswith('refinedstorage'))], '|', ', '.join('%s %s' % (k.split(':')[1], [len(g) for g in nets(c, lambda s: s == k)]) for k in (TUB, PIP, TRA))); print('put twice with another block (the later one counts):', len(p.over))
     b = json.dumps(block_list(land), separators=(',', ':')).encode(); print('block list: %d bytes, sha256 %s' % (len(b), hashlib.sha256(b).hexdigest()))
-    if out: open(out, 'wb').write(b)
+    if out: pathlib.Path(out).write_bytes(b)
 
 
 if __name__ == '__main__': main(*sys.argv[1:2])

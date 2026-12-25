@@ -4,7 +4,7 @@
     python3 scripts/power/play_power.py [file.zip] [part ...]        without a zip the pack is written fresh; parts: build changed before inside stop powercut lifts typed factory
 
 Liquids do not flow and machines do not run here: that is what the lab farm is for (docs/airbase/POWER.md, "How to change it"). scripts/test_power_pack.py plays a part of this at every test."""
-import os, random, re, sys, tempfile
+import os, pathlib, random, re, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'groundpack'), os.path.join(HERE, '..', 'factory')]
 import mcf  # noqa: E402
 import play  # noqa: E402
@@ -112,5 +112,7 @@ def main(z, parts=(), quiet=False):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; f = a.pop(0) if a and a[0].endswith('.zip') else None
-    if not f: f = os.path.join(tempfile.mkdtemp(), 'power_pack.zip'); open(f, 'wb').write(B.make()[0])
-    sys.exit(1 if main(f, a) else 0)
+    with tempfile.TemporaryDirectory() as d:
+        if not f: f = os.path.join(d, 'power_pack.zip'); pathlib.Path(f).write_bytes(B.make()[0])
+        bad = main(f, a)
+    sys.exit(1 if bad else 0)
