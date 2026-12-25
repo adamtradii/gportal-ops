@@ -1,34 +1,26 @@
 {
- "name": "colony-final-1",
+ "name": "colony-beds-1",
  "base": {
-  "world": 17804974936,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
-  "until": "2026-12-27T22:42:03Z",
-  "about": "the REAL land as copied 2026-12-24T21:39:23Z UTC (region copy ['17802808486', '17801918785']) with everything the owner has changed, living colony of the test player (20 people), records of phase 1 (test base-real)",
-  "name": "real"
+  "name": "colony-grow-2",
+  "world": 17812101251
  },
  "commands": [
-  "colony start => Building 11 of 18",
-  "restart",
-  "console say one => Building 3 of 7",
-  "crash",
-  "console say two => Make your base safe tonight",
-  "wait 60",
+  "wait 20",
   "colony",
-  "function colony:again/21 => within 30 seconds",
-  "function colony:again/21 => Once more",
-  "colony start => All 57 buildings|Not complete",
-  "day 24000",
+  "colony jobs => moved to a bed|not enough|Not enough|new job|people",
+  "wait 5",
   "colony",
-  "colony report",
-  "console tick query",
-  "restart",
-  "wait 60",
-  "colony status => All 57 buildings|Not complete"
+  "colony jobs => moved to a bed|not enough|Not enough|new job|people",
+  "wait 5",
+  "colony",
+  "colony supply",
+  "colony people 60",
+  "day 6000",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
+ "minutes": 30,
  "save_world": true,
  "files": [
   "camp_pack.zip",
@@ -39,5 +31,5 @@
   "works_pack.zip",
   "colony_base.js"
  ],
- "sent": "2026-12-25 00:30:04"
+ "sent": "2026-12-25 00:30:18"
 }

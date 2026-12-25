@@ -312,7 +312,7 @@ ServerEvents.commandRegistry(event => {
   }
 
   // ---- beds. The game hands out beds without looking at the way; over 160 blocks people complain. This finds the arrangement with the shortest ways for all together (squares of the distances, the same
-  // method as in the plan) and moves people only when it is clearly better than what is there. Guards sleep where they work. Children keep their bed, a home the owner has set to manual or locked stays as it is
+  // method as in the plan) and moves people only when it is clearly better than what is there, or when fewer of them have a long way. Guards sleep where they work. Children keep their bed, a home the owner has set to manual or locked stays as it is
   let shortest = a => {
     let n = a.length, m = n ? a[0].length : 0, INF = 1e18, u = [], v = [], p = [], way = [], i, j
     for (i = 0; i <= n; i++) u.push(0)
@@ -354,7 +354,8 @@ ServerEvents.commandRegistry(event => {
     if (!who.length) return 0
     let row = who.map(o => beds.map(i => cost(o, i)).concat(who.map(() => NONE))), r = shortest(row)
     who.forEach((o, i) => { o.next = r[i] < beds.length ? beds[r[i]] : -1; after += row[i][r[i]] })
-    if (after > before * 0.8) return 0
+    let longWays = of => who.filter(o => o.w != null && (of(o) < 0 || cost(o, of(o)) > 90000)).length                         // how many have more than 150 blocks to go (or no bed)
+    if (after > before * 0.8 && longWays(o => o.next) >= longWays(o => o.now)) return 0
     who.forEach(o => { if (o.next != o.now && o.now >= 0) H[o.now].m.removeCitizen(o.q) })
     who.forEach(o => { if (o.next != o.now && o.next >= 0 && H[o.next].m.assignCitizen(o.q)) moved++ })
     return moved
