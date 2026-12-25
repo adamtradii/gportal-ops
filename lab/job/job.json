@@ -1,5 +1,5 @@
 {
- "name": "fac-g5",
+ "name": "rel-fac-x2t",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,34 +8,36 @@
   "name": "real"
  },
  "commands": [
+  "run oil_rel.py cars",
+  "run oil_rel.py upload",
+  "run oil_rel.py calm",
+  "tp -1079.5 70 4890.5",
+  "run oil_rel.py measure before",
   "function factory:start",
-  "snap built",
-  "dress spawn spawn_q.txt spawn_a.txt",
-  "wait 30",
-  "function factory:start => \\] (All is there|Done\\. The factory is whole|PROBLEM)",
+  "run oil_rel.py measure built_levers_off",
+  "run oil_rel.py fac floor",
+  "function factory:start => (?:All is there|whole again)",
+  "run oil_rel.py fac levers on",
+  "wait 60",
+  "run oil_rel.py measure levers_on",
+  "run oil_rel.py fac levers off",
   "function factory:undo => Are you sure",
-  "function factory:undo => \\] (Done[.,]|STOPPED)",
-  "snap undone",
-  "function factory:start",
-  "wait 20",
-  "function factory:undo => Are you sure",
-  "function factory:undo => \\] (Done[.,]|STOPPED)",
+  "function factory:undo => \\[Factory\\] Done\\. The factory is gone",
+  "run oil_rel.py cars",
   "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 40,
- "save_world": true,
+ "minutes": 45,
+ "save_world": false,
  "stand": [
-  -1240.5,
-  69.0,
-  4920.5
+  -1079.5,
+  70.0,
+  4890.5
  ],
  "files": [
-  "factory_pack.zip",
-  "oil_start.js",
-  "ticklog.js",
-  "spawn_q.txt"
+  "oil_rel.py",
+  "fac.json"
  ],
- "sent": "2026-12-25 10:33:49"
+ "sent": "2026-12-25 10:34:10"
 }
