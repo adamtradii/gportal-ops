@@ -1,5 +1,5 @@
 {
- "name": "power-5",
+ "name": "mach-v3-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,34 +8,19 @@
   "name": "real"
  },
  "commands": [
-  "function factory:start => (one lever each|\\] PROBLEM|STOPPED)",
-  "wait 10",
-  "snap factory",
-  "run t4.py",
-  "function power:undo => Are you sure",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
-  "snap undone",
-  "colony"
+  "run m_v3.py"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 60,
- "save_world": true,
- "stand": [
-  -1270.5,
-  69.0,
-  4800.5
- ],
+ "save_world": false,
  "files": [
-  "factory_pack.zip",
-  "power_pack.zip",
-  "rsq.js",
-  "pwalk.js",
-  "oil_start.js",
-  "ticklog.js",
-  "pa.py",
-  "power.json",
-  "t4.py"
+  "flab3.zip",
+  "fa.py",
+  "extras.py",
+  "mlib.py",
+  "m_v3.py",
+  "factory3.json"
  ],
- "sent": "2026-12-25 12:44:47"
+ "sent": "2026-12-25 12:47:33"
 }
