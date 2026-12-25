@@ -1,5 +1,5 @@
 {
- "name": "oil-hard-1",
+ "name": "oil-hard-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,7 +8,7 @@
   "name": "real"
  },
  "commands": [
-  "run sitetest.py put nofile things vehicle people again undo twice undo"
+  "run sitetest.py put stop:6 undostop:6 crash:7 undocrash:7 crash:9 undocrash:9 far undo"
  ],
  "checks": [],
  "heap": "7g",
@@ -20,5 +20,5 @@
   "sitetest.py",
   "site_cells.json"
  ],
- "sent": "2026-12-25 07:58:49"
+ "sent": "2026-12-25 08:00:24"
 }
