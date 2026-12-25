@@ -1,5 +1,5 @@
 {
- "name": "fac-c2",
+ "name": "lift-2",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,31 +8,23 @@
   "name": "real"
  },
  "commands": [
-  "wait 20",
-  "crash 16 function factory:start",
-  "snap built",
-  "function factory:start => \\] (All is there|Done\\. The factory|PROBLEM)",
-  "console save-all flush => Saved the game",
-  "function factory:undo => Are you sure",
-  "crash 9 function factory:undo",
-  "function factory:undo => (Are you sure|no record)",
-  "function factory:undo => (\\] Done[.,]|no record|STOPPED)",
-  "snap undone",
-  "colony"
+  "run lift_run.py build look rides:0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-1,1-0,0-1,1-2,2-0,0-2,2-0 path mobs"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 40,
  "save_world": true,
  "stand": [
-  -1240.5,
+  -1246.5,
   69.0,
-  4920.5
+  4922.5
  ],
  "files": [
-  "factory_pack.zip",
+  "lift_pack.zip",
   "oil_start.js",
-  "ticklog.js"
+  "lift_test.js",
+  "lift.json",
+  "lift_run.py"
  ],
- "sent": "2026-12-25 10:36:15"
+ "sent": "2026-12-25 10:38:29"
 }
