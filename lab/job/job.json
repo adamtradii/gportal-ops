@@ -1,30 +1,23 @@
 {
- "name": "fuel-f1-upgrade",
+ "name": "oil-design-1",
  "base": {
-  "world": 17833986333,
-  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
-  "until": "2026-12-28T07:29:20Z",
-  "about": "the REAL land as copied 2026-12-25T06:14:40Z UTC (region copy [17830460101]) with everything the owner has changed, on it the living colony of the test player and the records of the packs of the start world `full` (test base-real)",
-  "name": "real"
+  "world": 17814123532,
+  "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/full-17814123532",
+  "until": "2026-12-28T01:23:03Z",
+  "about": "finished world of the test rel-g1 of 2026-12-25 01:23 UTC: started from `real`, files camp:69ce7346 colony:41fca5a1 garrison:4940e61f greathall:5608fafb hilltop:a1a82531 works:a5c1df03 colony_base.js:a437bf32",
+  "name": "full"
  },
  "commands": [
-  "run fueltest.py upgrade"
+  "run oil_d1.py"
  ],
  "checks": [],
  "heap": "7g",
  "minutes": 40,
- "save_world": false,
- "stand": [
-  -1079.5,
-  70.0,
-  4890.5
- ],
+ "save_world": true,
  "files": [
-  "fuel_pack.zip",
-  "fuellab.js",
-  "fueltest.py",
-  "fuel_cells.json",
-  "fuel_old.zip"
+  "oil_start.js",
+  "oil_cells.json",
+  "oil_d1.py"
  ],
- "sent": "2026-12-25 08:07:33"
+ "sent": "2026-12-25 08:09:05"
 }
