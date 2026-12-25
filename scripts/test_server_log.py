@@ -173,12 +173,22 @@ class Loops(unittest.TestCase):
 
 class Phases(unittest.TestCase):
     def test_every_ground_pack_is_shown(self):
-        a = '[24Dec2026 18:11:3%d.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [%s] Done. Self-check passed'
-        names = ('Camp', 'Great Hall', 'Works', 'Garrison', 'Hilltop')
-        out = '\n'.join(L.report('\n'.join([a % (i, n) for i, n in enumerate(names)] + [a % (9, 'Other mod')])))
+        a = '[24Dec2026 18:11:%02d.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] [Server] [%s] Done. Self-check passed'
+        names = ('Camp', 'Great Hall', 'Works', 'Garrison', 'Hilltop', 'Oil', 'Fuel', 'Factory', 'Power', 'Turbolift')
+        out = '\n'.join(L.report('\n'.join([a % (i, n) for i, n in enumerate(names)] + [a % (59, 'Other mod')])))
         for n in names:
             self.assertIn('[%s] Done.' % n, out)
         self.assertNotIn('[Other mod] Done.', out)
+
+    def test_who_typed_the_line_of_a_pack_is_hidden(self):
+        """The first message of a pack is said by the player who typed the command; a log that begins at midnight may hold no other line with the name."""
+        said = '[25Dec2026 18:11:30.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: %s[%s] [Turbolift] Started'
+        for first in ('[Not Secure] ', ''):
+            out = '\n'.join(L.report('\n'.join([said % (first, 'Steve01'), said % (first, 'Server'), DONE])))
+            self.assertNotIn('Steve01', out)
+            self.assertIn('[<player>] [Turbolift] Started', out)
+            self.assertIn('[Server] [Turbolift] Started', out)
+            self.assertIn('[Server thread/INFO]', out)
 
 
 if __name__ == '__main__':

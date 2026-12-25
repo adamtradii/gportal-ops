@@ -36,6 +36,7 @@ V6 = re.compile(r'(?<![0-9A-Za-z])(?:(?:%s:){4,}%s|(?:%s(?::%s)*)?::(?:%s(?::%s)
 HIDDEN = '<address>'
 COLOUR = re.compile('\x1b\\[[0-9;]*m')              # a lab console holds colour codes, the log file does not
 LOG_RE = re.compile(r'latest\.log|[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{1,2}\.log\.gz')
+PACKS = 'Airbase|Hill|Base|Camp|Great Hall|Works|Garrison|Hilltop|Oil|Fuel|Factory|Power|Turbolift'      # what our packs put before their messages
 WANTED = re.compile('|'.join((
     r'resource-pack|resource pack',                      # does the server offer the uniforms (server.properties)
     r'Starting minecraft server version', r'Preparing level "', r'Done \([0-9]',                    # the start
@@ -45,7 +46,7 @@ WANTED = re.compile('|'.join((
     r'Running function', r'Function \S+ returned', r'Failed to execute function', r'Command execution stopped',
     r'Registered structure pack', r'(Missing Mod: .* for Pack|Wrong Pack Format|Error Reading pack)',
     r'Loaded script server_scripts', r'KubeJS server scripts',                                       # the base kit
-    r'\[(?:Airbase|Hill|Base|Camp|Great Hall|Works|Garrison|Hilltop|Oil|Fuel|Factory|Power)\]', r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',  # the run
+    r'\[(?:%s)\]' % PACKS, r'Killed [0-9]+ entit', r'No entity was found', r'force loaded chunk',  # the run
     r"Can't keep up!", r'A single server tick took', r'Considering it to be crashed',
     r'(Preparing|saved to:?.*) crash.report', r'Encountered an unexpected exception', r'Exception ticking world',
     r'Stopping (the )?server', r'Saving worlds', r'Saved the game', r'Unable to save the game',
@@ -55,7 +56,8 @@ MOST = 400                  # wanted lines printed at most (the first and the la
 
 
 NAMES = (re.compile(r'\]: ([A-Za-z0-9_]{2,16}) (?:joined|left) the game'), re.compile(r'\]: ([A-Za-z0-9_]{2,16})\[[^\]\n]{0,80}\] logged in with entity id'),
-         re.compile(r'\]: ([A-Za-z0-9_]{2,16}) lost connection'), re.compile(r'\[([A-Za-z0-9_]{2,16}): '), re.compile(r'\]: <([A-Za-z0-9_]{2,16})> '))
+         re.compile(r'\]: ([A-Za-z0-9_]{2,16}) lost connection'), re.compile(r'\[([A-Za-z0-9_]{2,16}): '), re.compile(r'\]: <([A-Za-z0-9_]{2,16})> '),
+         re.compile(r'\]: (?:\[Not Secure\] )?\[(?!(?:Server|Rcon)\])([A-Za-z0-9_]{2,16})\] \[(?:%s)\]' % PACKS))     # who typed the line of a pack
 
 
 def mask(text):
