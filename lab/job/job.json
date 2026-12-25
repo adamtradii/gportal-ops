@@ -1,5 +1,5 @@
 {
- "name": "colony-owner-1",
+ "name": "hilltop-18",
  "base": {
   "world": 17811991506,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real",
@@ -8,43 +8,25 @@
   "name": "real"
  },
  "commands": [
-  "wait 10",
-  "console structurize paste -1240 120 4900 \"US Military Base\" \"fundamentals/builder1\" NONE true Tester",
-  "wait 4",
-  "console structurize paste -1150 120 4935 \"US Military Base\" \"agriculture/horticulture/farmer1\" NONE true Tester",
-  "wait 4",
-  "console structurize paste -1240 120 4935 \"US Military Base\" \"agriculture/husbandry/fisherman1\" NONE true Tester",
-  "wait 4",
-  "ownertest change",
-  "ownertest own",
-  "ownertest state",
-  "colony raids on",
-  "console time set 13800",
-  "colony start => Building 4 of 18",
-  "console minecolonies colony raid 1 now",
-  "wait 3",
-  "ownertest state",
-  "console say on => Make your base safe tonight|hen that is solved",
-  "ownertest state",
+  "function camp:start",
+  "function greathall:start",
+  "function works:start",
+  "function garrison:start",
+  "stop 16 function hilltop:start",
+  "function hilltop:start",
   "colony",
-  "day 6000",
-  "ownertest state",
-  "colony",
-  "colony status => All 57 buildings|Not complete"
+  "function hilltop:start"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 45,
+ "minutes": 40,
  "save_world": true,
  "files": [
   "camp_pack.zip",
-  "colony_pack.zip",
-  "garrison_pack.zip",
   "greathall_pack.zip",
-  "hilltop_pack.zip",
   "works_pack.zip",
-  "colony_base.js",
-  "ownertest.js"
+  "garrison_pack.zip",
+  "hilltop_pack.zip"
  ],
- "sent": "2026-12-25 00:39:52"
+ "sent": "2026-12-25 00:47:05"
 }
