@@ -1,5 +1,5 @@
 {
- "name": "oil-ticks-2",
+ "name": "oil-hard-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,17 @@
   "name": "real"
  },
  "commands": [
-  "run put_station.py",
-  "wait 20",
-  "function oil:start",
-  "function oil:undo",
-  "function oil:undo => Oil. Done",
-  "function oil:start"
+  "run sitetest.py put nofile things vehicle people again undo twice undo"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 30,
+ "minutes": 60,
  "save_world": false,
  "files": [
   "oil_pack.zip",
-  "ticklog.js",
   "oil_station.blueprint",
-  "put_station.py",
-  "levels.py"
+  "sitetest.py",
+  "site_cells.json"
  ],
- "sent": "2026-12-25 07:57:53"
+ "sent": "2026-12-25 07:58:49"
 }
