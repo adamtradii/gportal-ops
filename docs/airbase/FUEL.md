@@ -36,8 +36,10 @@ Type them as an operator, standing at the towers (x -1091, z 4895), `fuel:start`
 ## Filling, as the owner will do it
 1. Park (`fuel:park`, or by hand 3 blocks in front of the connector, 1 block of tolerance, up to 5 degrees crooked). Take the seat, press **R**: the filling port comes out.
 2. Lever at the dock: it docks.
-3. On the truck, on the side towards the dock: open the red "Pipeline valve", then turn the lever **"Switch power pump" off, wait a second, turn it on**.
+3. On the truck, standing on the yellow and black curb: **one click on the round red wheel** opens the "Pipeline valve" (clicking an open one changes nothing, Shift + click shuts it). Then the
+   lever **"Switch power pump" beside it: off, wait a second, on**.
 4. Coal into the red engine.
+5. Full: lever at the dock again, then R. The wheel may stay open, nothing runs out.
 
 26.7 mB a tick: an empty truck takes about 27 minutes and 21 pieces of coal (80 seconds each). It stops by itself at 864 buckets and nothing is lost. The engine has no switch: it
 burns all the coal it holds. `fuel:dock` and `fuel:park` print these steps.
@@ -47,9 +49,10 @@ burns all the coal it holds. `fuel:dock` and `fuel:park` print these steps.
 | what was done after docking again | diesel |
 |---|---|
 | nothing, 2 to 14 seconds | stands still, every time |
-| red valve closed and opened | stands still |
+| red wheel shut and opened again | stands still |
 | "Switch power pump" off, 0.5 to 2 seconds, on | flows, 10 of 10 times: after the lever at the dock, after key R in and out, and after full - released - emptied - docked |
 | the same within 0.1 second | flows once, stands still once: hence "wait a second" |
+| the same with the wheel left open all the time | flows |
 | pumps switched off before leaving, on after docking | flows |
 | pumps off and on while released, then docked | stands still |
 
@@ -75,7 +78,8 @@ anything; pumps that stop end it. The dock is not the cause. A restart of the se
 | four tanks form, stop at exactly 432 buckets, window and `fuel:look` seen in a real client | works |
 | the truck stands where it stood in the copy (-1059.18 74.83 4895.41, right where the dock comes), then `fuel:dock` | truck and rear arm jump 5 blocks into the bay, dock appears, nothing breaks |
 | first filling through the real pipe, tank up to exactly 864,000 mB, sum of all tanks the same before and after | works |
-| engine without coal, valve closed | no flow, nothing lost |
+| engine without coal, wheel shut, pumps off, each with everything else on | no flow, nothing runs backwards, nothing lost |
+| wheel and lever turned **by hand in the real game**, standing on the curb in survival mode | one click opens, Shift + click shuts, both in reach |
 | released while filling (lever or key R) | nothing lost |
 | server stopped while filling | goes on by itself after the start, still docked |
 | docked a second time (and again, 10 times) | flows, once the pumps are switched on after docking: "The one trap" |
@@ -99,6 +103,7 @@ anything; pumps that stop end it. The dock is not the cause. A restart of the se
 | key R out / in | `setblock 20481025 127 20487179 create:powered_toggle_latch[facing=west,powering=true,powered=false]` / `powering=false` |
 | "Pipeline valve" open | `data merge block 20481025 129 20487181 {Pointer:{Speed:0f,Target:1f,Value:1f,Force:1b}}` |
 | "Switch power pump" | the lever at 20481027 129 20487183 (`face=wall,facing=south`); not powered = the pumps run |
+| "Pipeline valve" | two red wheels, on top (20481025 130 20487181, there a plain click SHUTS) and at the side (20481026 128 20487182, there it opens). Both turn the same shaft and with it two valves: filling line 20481025 129 20487181, emptying line 20481025 127 20487181 |
 | truck's tank, port, dock | `data get block 20481023 130 20487178 TankContent.Fluid.amount`, `data get block 20481030 128 20487182 Tank.Amount`, `data get block -1066 73 4894` |
 | coal | a hopper with coal above the engine (-1064 73 4891), then take it away; `item replace` does not work on it |
 | pipe from port to tank | 20481030 128 20487181, then y 129 z 20487181 from x 20481030 to 20481024 (pumps at 29 and 26, valve at 25), then 20481024 130 20487181 |

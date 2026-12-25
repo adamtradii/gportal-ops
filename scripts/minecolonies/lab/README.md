@@ -43,6 +43,36 @@ Exit 0 clean, 1 findings, 2 something was not tested. A pack of 340 files takes 
 | `tests/prove_reload.py <pack>` | a changed blueprint is used after `lab reloadpacks`, without a restart | labtest.py |
 | `tests/acceptance.py` | the harness itself. DELETES the lab's world, 4 minutes | labctl.py |
 
+## The complete server pack
+For everything that needs the other 330 mods (Create, Refined Storage, vehicles). 8 GB of free RAM, 3 GB of disk, two minutes for a start. Make a lab as above in its **own** folder, stop it, then:
+
+    SERVERPACK=<serverpack-13.9.0.zip> STAGE=~/cus2/stage CACHE=~/cus2/cache python3 scripts/build_cus2.py      # checks the file, leaves out what only players need: 334 mods, 30 seconds
+    cp -r ~/cus2/stage/. ~/mc-full/srv/ && echo "-Xmx5G -Xms2G" > ~/mc-full/srv/user_jvm_args.txt
+    python3 ~/mc-full/labctl.py start
+
+- The server pack is the file of this repository's release `cus2-serverpack` (827 MB); its checksum stands in `scripts/build_cus2.py`.
+- The two storage add-ons are not in it: put both jars of `docs/minecolonies/ADDONS.md` into `srv/mods` when the test is about them, the real server has them.
+- A data pack goes into `srv/world/datapacks`; `reload` takes 50 seconds with all mods. A copy of the real world: put `level.dat` and `region/` into `srv/world` before the start.
+- The server loads the land around the place where the test player JOINED (`lab town player <name> x y z`), a later `tp` does not move it. Other land: `forceload add`.
+- What only a start with all mods shows: `docs/minecolonies/LAB.md`.
+
+## The game itself
+`client.py` runs the real game on a machine without screen or graphics card and takes pictures (its first lines explain every command):
+
+    python3 client.py ~/mc-game install <neoforge-21.1.268-installer.jar>          # 220 MB, one minute
+    # mods, config, kubejs, defaultconfigs into ~/mc-game/game, a world into ~/mc-game/game/saves/<name>
+    python3 client.py ~/mc-game start --quickPlaySingleplayer "<name>"
+    python3 client.py ~/mc-game cmd "/gamemode spectator" "/time set noon"
+    python3 client.py ~/mc-game look front 10 72 -20 0 66 0                        # shots/front.png
+    python3 client.py ~/mc-game stop
+
+- With the five colony mods it is in the world after half a minute and 2.6 GB are enough. With the whole pack: `start --heap 7G --wait 600`, four minutes, 11 GB of RAM in all: do not run
+  the complete server beside it on a machine with 16 GB.
+- The whole pack for the game is `mods/` of the server pack with the ending `.disabled` taken off the switched-off mods, and the two storage add-ons. For screens of a server it has to be the
+  same set of mods as there, otherwise the join is refused.
+- A world copied from the server needs commands allowed and no stored player: `python3 client.py ~/mc-game world <name>` sets that.
+- Pictures use the software renderer: right in shape, colour and light, 2 to 5 pictures a second. No shaders, no sound.
+
 ## Start, stop, one command
     python3 ~/mc-lab/labctl.py start          # boots (15-40 s), returns when the log says "Done ("; nothing happens when it runs
     python3 ~/mc-lab/labctl.py status         # "running pid 24583" / "not running"

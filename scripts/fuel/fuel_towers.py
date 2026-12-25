@@ -66,7 +66,7 @@ PORTS = {'name=%s' % TRUCK: ((-2, 0, 6), (-1, 0, 6)), ARM: ((-3, -1, 0), (-3, 0,
 IN_TO_TANK = (-7, 2, -4)                                                         # from the truck's filling port to the first block of its tank, in the truck's own blocks
 TRUCK_FULL = 864
 # The pumps of the truck have to be switched on AFTER docking: from the second time on nothing flows otherwise (docs/airbase/FUEL.md, "The one trap")
-HOW = 'To fill it: 1. Take the seat and press R. 2. Pull the lever at the dock. 3. On the truck, beside the dock: open the red valve, then turn the lever "Switch power pump" off, wait a second, turn it on. 4. Put coal into the red engine.'
+HOW = 'To fill it: 1. Take the seat and press R. 2. Pull the lever at the dock. 3. On the truck, beside the dock: click the round red wheel once, then turn the lever "Switch power pump" off, wait a second, turn it on. 4. Put coal into the red engine.'
 
 # ---- the pipe from the two diesel towers to the dock, two blocks below the ground
 DEEP = 67

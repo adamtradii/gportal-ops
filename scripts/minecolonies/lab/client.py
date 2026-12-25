@@ -6,6 +6,7 @@ It starts offline with a made-up name, so it is good for the lab's own worlds an
   python3 client.py <folder> start [--heap 2600M] [--name Commander] [--wait 300] [game arguments]
                              game arguments: --quickPlaySingleplayer "<folder in saves>"   or   --quickPlayMultiplayer 127.0.0.1:25620
   python3 client.py <folder> status | stop
+  python3 client.py <folder> world <folder in saves>      a world copied from a server: allows commands, creative mode, forgets the stored player (he then starts at the spawn point)
   python3 client.py <folder> cmd "/time set noon" "/gamemode spectator"     types commands into the chat; waits until the chat line is really open
   python3 client.py <folder> look <name> x y z lx ly lz  [<name> ...]       feet at x y z, eyes on lx ly lz, everything but the world hidden, picture shots/<name>.png
   python3 client.py <folder> do "key e , wait 1 , click 700 420 , snap menu"
@@ -230,12 +231,24 @@ class Hands:
             time.sleep(.6); s.press('F1'); time.sleep(float(os.environ.get('W', 3))); s.snap(name); s.press('F1'); time.sleep(.3)
 
 
+def world(home, name):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    import nbtio
+    path = os.path.join(home, 'game', 'saves', name, 'level.dat')
+    if not os.path.isfile(path): print('there is no %s' % path); return 1
+    if pid(home): print('stop the game first'); return 1
+    root = nbtio.load(path); d = root['Data']
+    d['allowCommands'] = nbtio.Byte(1); d['GameType'] = nbtio.Int(1); d.pop('Player', None)
+    nbtio.dump(root, path); print('commands allowed, creative mode, spawn point %s %s %s' % (d.get('SpawnX'), d.get('SpawnY'), d.get('SpawnZ'))); return 0
+
+
 def main(a):
     if len(a) < 2: print(__doc__); return 2
     home, what, rest = os.path.abspath(a[0]), a[1], a[2:]; os.makedirs(home, exist_ok=True)
     if what == 'install': return install(home, rest[0])
     if what == 'start': return start(home, rest)
     if what == 'stop': return stop(home)
+    if what == 'world': return world(home, rest[0])
     if what == 'status': print('runs, process %d' % pid(home) if pid(home) else 'does not run'); return 0
     if not pid(home): print('it does not run: client.py %s start' % a[0]); return 1
     if what == 'do': Hands(home).do(' '.join(rest))

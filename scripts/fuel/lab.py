@@ -8,11 +8,11 @@
   show              towers, small tank, truck, port and engine in one line each; docked or not; where truck and rear arm stand
   fill 1=200 3=100 truck=300      buckets of diesel into tower 1, tower 3, the truck (0 empties)
   dock | undock     key R and the lever at the dock, as the owner does it
-  valve 1 | valve 0               the truck's red "Pipeline valve"
+  valve 1 | valve 0               one click on the truck's red wheel "Pipeline valve", valve 0 = Shift + click
   pumps on | off    the truck's lever "Switch power pump"
   coal 8            pieces of coal into the red engine
   run park          any command of the pack (here fuel:park), with its answer
-  again [pumps | valve]      THE OPEN FAULT: docks a second time and says FLOWS or STANDS STILL; with "pumps" or "valve" it switches those off and on afterwards
+  again [pumps | valve]      docks a second time and says FLOWS or STANDS STILL; then switches the pumps (flows again) or the wheel (does not help) off and on
 
 The lab folder needs all mods of the server and a copy of the real world with the truck in it: docs/airbase/FUEL.md, "A test server for this"."""
 import json, math, os, re, sys, time, zipfile
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fuel_towers as F
 
 # Blocks of the truck, in the place where the vehicle mod keeps them (copy of the world of 2026-12-24, 3:14 PM Pacific). They stay the same as long as nobody takes the truck apart.
-PORT, TANK, VALVE = (20481030, 128, 20487182), (20481023, 130, 20487178), (20481025, 129, 20487181)
+PORT, TANK, VALVES = (20481030, 128, 20487182), (20481023, 130, 20487178), ((20481025, 129, 20487181), (20481025, 127, 20487181))      # filling line, emptying line: both on the shaft of the two red wheels
 KEY_R, PUMPS = (20481025, 127, 20487179), (20481027, 129, 20487183)
 LEVER, BEHIND = F.at(0, 2, 5), F.at(0, 2, 6)                                     # the dock's lever and the gray block it hangs on
 PLAYER = 'Commander'
@@ -84,7 +84,9 @@ def lever(on):                                                                  
 def key_r(on): raw('setblock %s create:powered_toggle_latch[facing=west,powering=%s,powered=false]' % (b(KEY_R), 'true' if on else 'false'), .2)
 
 
-def valve(on): raw('data merge block %s {Pointer:{Speed:0f,Target:%df,Value:%df,Force:1b}}' % (b(VALVE), on, on), .2)
+def valve(on):
+    """what a click on a red wheel does (with Shift: closes): it turns both valves"""
+    for v in VALVES: raw('data merge block %s {Pointer:{Speed:0f,Target:%df,Value:%df,Force:1b}}' % (b(v), on, on), .2)
 
 
 def pumps(on): raw('setblock %s minecraft:lever[face=wall,facing=south,powered=%s]' % (b(PUMPS), 'false' if on else 'true'), .2)      # not powered = the pumps run
@@ -132,10 +134,10 @@ def build():
 
 
 def again(then=''):
-    fill(F.corner(1), 200); fill(F.corner(3), 200); fill(TANK, 100); pumps(True); valve(1); undock(); dock(); coal(6); first = flows('docked, valve open, coal in')
+    fill(F.corner(1), 200); fill(F.corner(3), 200); fill(TANK, 100); pumps(True); valve(1); undock(); dock(); coal(6); pumps(False); time.sleep(1); pumps(True); first = flows('docked, wheel open, pumps off and on, coal in')
     undock(); dock(); second = flows('released with the lever and docked again')
-    if then == 'pumps': pumps(False); time.sleep(2); pumps(True); second = flows('"Switch power pump" off and on again')
-    if then == 'valve': valve(0); time.sleep(2); valve(1); second = flows('red valve closed and opened again')
+    if then == 'pumps': pumps(False); time.sleep(1); pumps(True); second = flows('"Switch power pump" off and on again')
+    if then == 'valve': valve(0); time.sleep(2); valve(1); second = flows('red wheel shut and opened again')
     return first and second
 
 
