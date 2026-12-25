@@ -221,7 +221,8 @@ elif part == 'fac':
             if i: m = s.size(); s.cmd('tick sprint %d' % step); s.wait(r'[Ss]print completed|not sprinting', 600, m); dead += [l[-160:] for l in s.text(m).split('\n') if re.search(r'EntityCitizen.*(?:died|death)|citizen.*(?:has died|was killed)', l)]
             s.ask('lab list '+f, r'LAB list|failed', 60); c = json.load(open(f))[0]; n0 = n0 or len(c['citizens']); day_ = c['time'] % 24000
             for z in c['citizens']:
-                q = [int(v) for v in (z.get('at') or '0 0 0').split()]; k_ = '%s %s' % (z['id'], (z.get('job') or 'nobody').split(':')[-1]); h = z.get('health') or 0; low[k_] = min(low.get(k_, 999), h); path.setdefault(k_, []).append((i*step, day_, q, bool(z.get('asleep')), z.get('ai')))
+                q = [int(v) for v in (z.get('at') or '0 0 0').split()]; k_ = '%s %s' % (z['id'], (z.get('job') or 'nobody').split(':')[-1]); h = z.get('health') or 0; low[k_] = min(low.get(k_, 999), h); wk = [int(v) for v in re.findall(r'-?\d+', (z.get('work') or '0 0 0'))[-3:]]; atwork = len(wk) == 3 and max(abs(a_-b_) for a_, b_ in zip(q, wk)) <= 4          # beside his own hut block he may stand as long as he likes
+                path.setdefault(k_, []).append((i*step, day_, q, bool(z.get('asleep')) or atwork, z.get('ai')))
                 if inb(q, F_['shaft']) or inb(q, F_['body']): wrong.append((i*step, k_, q))
         stuck = []
         for k_, l in path.items():                                       # awake, by day, in the Great Hall, on the same spot (1 block) for 4,000 ticks and more
