@@ -1,5 +1,5 @@
 {
- "name": "link-1",
+ "name": "mach-long-1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,23 +8,19 @@
   "name": "real"
  },
  "commands": [
-  "run link1.py"
+  "run m_long.py 60"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 60,
- "save_world": true,
- "stand": [
-  -1266.0,
-  69.0,
-  4920.0
- ],
+ "minutes": 65,
+ "save_world": false,
  "files": [
-  "flink.zip",
-  "rsq.js",
-  "link1.py",
-  "link.json",
+  "flab.zip",
+  "fa.py",
+  "extras.py",
+  "mlib.py",
+  "m_long.py",
   "factory.json"
  ],
- "sent": "2026-12-25 10:22:15"
+ "sent": "2026-12-25 10:22:57"
 }
