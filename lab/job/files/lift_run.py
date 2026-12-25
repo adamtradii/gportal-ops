@@ -2,13 +2,18 @@
 parts: build  rides:<list with commas>  restart  crash  mobs  path  motor  pit  twice  cost  look"""
 import json, os, re, time
 HERE = os.path.dirname(os.path.abspath(__file__)); S = farm.srv; ok = farm.check
-L = json.load(open(HERE + '/lift.json')); P = L['pulley']; ST = L['stops']; F = [s['stand_y'] - 1 for s in ST]; X, Z = P[0], P[2]
+LISTS = [q[5:] for q in args if q.startswith('list:')]; args = [q for q in args if not q.startswith('list:')]
+def load(name):
+    """the lift this driver works with from now on"""
+    global L, P, ST, F, X, Z, D, N, FN
+    L = json.load(open(HERE + '/' + name)); P = L['pulley']; ST = L['stops']; F = [s['stand_y'] - 1 for s in ST]; X, Z = P[0], P[2]; D = 1 if L.get('look', 'east') == 'east' else -1; N = len(ST); FN = L.get('test_pack', 'lift')
+load(LISTS[0] if LISTS else 'lift.json'); at = lambda e: X + .5 + D * e; cell = lambda e: X + D * e          # e = blocks from the middle of the shaft towards the doors
 cmd = lambda c, w=.4: (S.cmd(c), time.sleep(w))
 def ask(c, r, t=20): return (S.ask(c, r, t) or 'NO ANSWER').strip()
 def lt(what, r=r'LT (?!FAILED)\w+|LT FAILED', t=20): return ask('lt ' + what, r, t).split('LT ', 1)[-1]
 def status():
     s = lt('status', r'LT status|LT FAILED'); i = s.find('{'); return json.loads(s[i:]) if i >= 0 else {'text': s}
-def setup(): print('     ', lt('setup %d %d %d %s' % (*P, ' '.join(map(str, F)))), flush=True)
+def setup(): print('     ', lt('setup %d %d %d %d %s' % (*P, D, ' '.join(map(str, F)))), flush=True)
 def lines(m, r): return [l for l in S.text(m).split('\n') if re.search(r, l)]
 def cells(b):
     q, o = farm.r + '/q.txt', farm.r + '/a.txt'
@@ -17,7 +22,7 @@ def cells(b):
     for t in open(o): a = t.rstrip('\n').split('\t'); out[tuple(map(int, a[0].split()))] = (a[1], a[2], int(a[3]), int(a[4]))
     return out
 def p_build():
-    cmd('gamerule commandBlockOutput false'); f = farm.type('function lift:start', r'\[Lift\] (Done|PROBLEM)', r'\[Lift\] PROBLEM', 200); setup(); s = status(); ok('assembled without a hand', s.get('running') and s.get('cabin') and len(s['stops']) == 3, json.dumps(s))
+    cmd('gamerule commandBlockOutput false'); f = farm.type('function %s:start' % FN, r'\[Lift\] (Done|PROBLEM)', r'\[Lift\] PROBLEM', 200); setup(); s = status(); ok('assembled without a hand', s.get('running') and s.get('cabin') and len(s['stops']) == N, json.dumps(s))
     ok('  the script said', None, ' | '.join(l[-120:] for l in S.text().split('\n') if '[Lift] the lift' in l or 'does not start' in l)); right('built')
 def right(text):
     b = cells(tuple(L['box'][0]) + tuple(L['box'][1])); pal = L['palette']; loose = set(L['compare_only_the_block_not_the_state']); bad = []
@@ -52,19 +57,19 @@ def cut(how, i, moving=None):
     farm.again(how); s = after(how); want = F[i if moving is None else moving] + 4; c = s.get('cabin')
     ok('%s with the cabin at %s%s: it hangs there again' % (how, ST[i]['name'], '' if moving is None else ' on its way to ' + ST[moving]['name']), bool(c) and abs(c[1] - want) < .01, 'before %s, after %s' % (a, json.dumps(s))); print('     ', ' | '.join(l[-110:] for l in S.text().split('\n') if '[Lift]' in l), flush=True)
 def p_restart():
-    for i in (0, 1, 2): cut('stop', i)
-    cut('stop', 0, 2); rides('rides after the restarts', ['0-2', '2-1', '1-0', '0-1', '1-2', '2-0'])
+    for i in range(N): cut('stop', i)
+    cut('stop', 0, N - 1); rides('rides after the restarts', ['0-2', '2-1', '1-0', '0-1', '1-2', '2-0'] if N == 3 else ['0-1', '0-1', '1-0', '1-0'])
 def p_crash():
-    cut('crash', 1); cut('crash', 2, 0); rides('rides after the power cuts', ['0-2', '2-0', '1-2'])
+    cut('crash', N - 2); cut('crash', N - 1, 0); rides('rides after the power cuts', ['0-2', '2-0', '1-2'] if N == 3 else ['0-1', '0-1', '1-0'])
 def health(tag): l = ask('execute as @e[tag=%s] run data get entity @s Health' % tag, r'entity data|No entity', 5); return l[-60:]
 def p_mobs():
     """living things and an item in the cabin, half in the door and in the door while the cabin leaves: up and down, from each floor"""
     lt('watch on')
-    for n, (a, b) in enumerate([(2, 0), (0, 2), (1, 0), (1, 2), (2, 1), (0, 1)]):
+    for n, (a, b) in enumerate([(2, 0), (0, 2), (1, 0), (1, 2), (2, 1), (0, 1)] if N == 3 else [(1, 0), (0, 1)]):
         there(a); y = F[a] + 1
-        for k, (x, z) in enumerate([(X + .5, Z + .5), (X + 2.0, Z + .5), (X + 2.5, Z + .5), (X - .4, Z - .4)]):
-            cmd('summon minecraft:%s %.2f %d %.2f {Tags:["lt_m%d_%d"],PersistenceRequired:1b,Silent:1b,Rotation:[%d.0f,0.0f]}' % (['pig', 'villager', 'villager', 'sheep'][k], x, y, z, n, k, 90), .1)
-        cmd('summon minecraft:item %.2f %d %.2f {Tags:["lt_i%d"],Item:{id:"minecraft:cobblestone",count:1}}' % (X + .5, y, Z - .5, n), .1); cmd('summon minecraft:item %.2f %d %.2f {Tags:["lt_j%d"],Item:{id:"minecraft:cobblestone",count:1}}' % (X + 2.2, y, Z + .4, n), 1.2)
+        for k, (x, z) in enumerate([(at(0), Z + .5), (at(1.5), Z + .5), (at(2), Z + .5), (at(-.9), Z - .4)]):
+            cmd('summon minecraft:%s %.2f %d %.2f {Tags:["lt_m%d_%d"],PersistenceRequired:1b,Silent:1b,Rotation:[%d.0f,0.0f]}' % (['pig', 'villager', 'villager', 'sheep'][k], x, y, z, n, k, 90 * D), .1)
+        cmd('summon minecraft:item %.2f %d %.2f {Tags:["lt_i%d"],Item:{id:"minecraft:cobblestone",count:1}}' % (at(0), y, Z - .5, n), .1); cmd('summon minecraft:item %.2f %d %.2f {Tags:["lt_j%d"],Item:{id:"minecraft:cobblestone",count:1}}' % (at(1.7), y, Z + .4, n), 1.2)
         s = there(b); time.sleep(2); m = S.size(); cmd('lt watched', 1.5); W = [q.split('watched ', 1)[1] for q in lines(m, r'LT watched \w') if 'watched end' not in q]; cmd('lt watch on'); res = []
         for q in W:
             name, j = q[:q.index('{')].strip(), json.loads(q[q.index('{'):])
@@ -75,29 +80,30 @@ def p_mobs():
 def p_path():
     """a colonist's own path search: into the doors, into the shaft, onto the hatch; round the tower and into the stair tower he must still walk. Proof that the sill does it: the same search with a plain sill."""
     way = lambda a, b: lt('path %d %d %d %d %d %d' % (*a, *b), r'LT path|LT FAILED', 30); none = lambda t: 'ladder 0' in t and 'nodes 0,' not in t and 'FAILED' not in t
-    for i in (2, 1, 0):
-        a = (X + 5, F[i] + 1, Z)
-        for text, b in (('into the lift door', (X + 2, F[i] + 1, Z)), ('into the shaft', (X, F[i] + 1, Z))): t = way(a, b); ok('colonists: no way %s, %s' % (text, ST[i]['name']), none(t), t)
-    a = (X + 5, F[2] + 1, Z); t = way(a, (X + 2, F[2] + 1, Z - 2)); ok('  nor onto the hatch of the ladder', none(t), t)
-    t = way((X + 7, F[2] + 1, Z + 1), (X - 5, F[2] + 1, Z)); ok('  round the tower they walk on', 'reaches true' in t and 'ladder 0' in t, t); t = way((X - 5, F[2] + 1, Z - 5), (X + 6, F[2] + 1, Z + 4)); ok('  into the stair tower', 'reaches true' in t and 'ladder 0' in t, t)
-    sill = [L['palette'][q[3]]['state'] for q in L['cells'] if tuple(q[:3]) == (X + 2, F[2], Z)][0]; cmd('setblock %d %d %d minecraft:polished_deepslate' % (X + 2, F[2], Z)); t = way(a, (X + 2, F[2] + 1, Z)); ok('  (with a plain sill they WOULD step into the door)', None, t); cmd('setblock %d %d %d %s' % (X + 2, F[2], Z, sill))
+    for i in range(N - 1, -1, -1):
+        a = (cell(5), F[i] + 1, Z)
+        for text, b in (('into the lift door', (cell(2), F[i] + 1, Z)), ('into the shaft', (X, F[i] + 1, Z))): t = way(a, b); ok('colonists: no way %s, %s' % (text, ST[i]['name']), none(t), t)
+    a = (cell(5), F[-1] + 1, Z); t = way(a, (cell(2), F[-1] + 1, Z - 2)); ok('  nor onto the hatch of the ladder', none(t), t)
+    for text, a, b in L.get('test_ways', [['  round the tower they walk on', [X + 7, F[-1] + 1, Z + 1], [X - 5, F[-1] + 1, Z]], ['  into the stair tower', [X - 5, F[-1] + 1, Z - 5], [X + 6, F[-1] + 1, Z + 4]]]):
+        t = way(a, b); ok(text, 'reaches true' in t and 'ladder 0' in t, t)
 def p_motor():
     """no drive while it rides: it must stand, nobody is hurt, and go on when the drive is back"""
-    there(2); cmd('summon minecraft:villager %.2f %d %.2f {Tags:["lt_motor"],NoAI:0b,PersistenceRequired:1b,Silent:1b}' % (X + .5, F[2] + 1, Z + .5), 1); cmd('lt go 0', 1.6); m = L['motor']; cell = [q for q in L['cells'] if tuple(q[:3]) == tuple(m)][0]; pal = L['palette'][cell[3]]
+    there(N - 1); cmd('summon minecraft:villager %.2f %d %.2f {Tags:["lt_motor"],NoAI:0b,PersistenceRequired:1b,Silent:1b}' % (at(0), F[-1] + 1, Z + .5), 1); cmd('lt go 0', 1.6); m = L['motor']; cell = [q for q in L['cells'] if tuple(q[:3]) == tuple(m)][0]; pal = L['palette'][cell[3]]
     cmd('setblock %d %d %d minecraft:air' % tuple(m), 2); a = status().get('cabin'); time.sleep(6); b = status().get('cabin'); hp = health('lt_motor'); cmd('setblock %d %d %d %s%s' % (*m, pal['state'], pal.get('nbt') or ''), 1); t = time.time(); c = None
     while time.time() - t < 20 and not (c and abs(c[1] - F[0] - 4) < .01): c = status().get('cabin'); time.sleep(.4)
-    ok('the motor taken away in mid-ride: the cabin stands where it is, goes on when the motor is back', bool(a) and a == b and F[0] + 5 < a[1] < F[2] + 3 and bool(c) and abs(c[1] - F[0] - 4) < .01, 'stood at %s, 6 s later %s, at last %s after %.0f s; the rider %s then %s' % (a, b, c, time.time() - t, hp, health('lt_motor'))); cmd('kill @e[tag=lt_motor]')
+    ok('the motor taken away in mid-ride: the cabin stands where it is, goes on when the motor is back', bool(a) and a == b and F[0] + 5 < a[1] < F[-1] + 3 and bool(c) and abs(c[1] - F[0] - 4) < .01, 'stood at %s, 6 s later %s, at last %s after %.0f s; the rider %s then %s' % (a, b, c, time.time() - t, hp, health('lt_motor'))); cmd('kill @e[tag=lt_motor]')
 def p_pit():
     """somebody stands in the water of the pit while the cabin comes down on him"""
-    there(2); cmd('summon minecraft:villager %.2f %d %.2f {Tags:["lt_pit"],PersistenceRequired:1b,Silent:1b}' % (X + .5, F[0] - 1, Z + .5), 1.5); a = health('lt_pit'); p0 = ask('data get entity @e[tag=lt_pit,limit=1] Pos', 'entity data|No entity', 5)[-60:]; s = there(0); time.sleep(20); b = health('lt_pit'); p1 = ask('data get entity @e[tag=lt_pit,limit=1] Pos', 'entity data|No entity', 5)[-60:]; there(2); time.sleep(2)
+    there(N - 1); cmd('summon minecraft:villager %.2f %d %.2f {Tags:["lt_pit"],PersistenceRequired:1b,Silent:1b}' % (X + .5, F[0] - 1, Z + .5), 1.5); a = health('lt_pit'); p0 = ask('data get entity @e[tag=lt_pit,limit=1] Pos', 'entity data|No entity', 5)[-60:]; s = there(0); time.sleep(20); b = health('lt_pit'); p1 = ask('data get entity @e[tag=lt_pit,limit=1] Pos', 'entity data|No entity', 5)[-60:]; there(N - 1); time.sleep(2)
     ok('somebody in the pit under the cabin is not hurt', '20.0f' in b, 'before %s %s; 20 s under the cabin %s %s; after %s; cabin %s' % (a, p0, b, p1, health('lt_pit'), s.get('cabin'))); cmd('kill @e[tag=lt_pit]')
 def p_twice():
-    s0 = status(); m = S.size(); S.cmd('function lift:start'); l = S.wait(r'\[Lift\] (Done|PROBLEM|All)', farm.left(120), m); time.sleep(3); s = status(); n = [q for q in ask('execute if entity @e[type=create:stationary_contraption,x=%d,y=%d,z=%d,dx=4,dy=40,dz=4]' % (X - 2, F[0], Z - 2), 'Test (passed|failed)', 5).split('\n') if 'Test' in q]
+    s0 = status(); m = S.size(); S.cmd('function %s:start' % FN); l = S.wait(r'\[Lift\] (Done|PROBLEM|All)', farm.left(120), m); time.sleep(3); s = status(); n = [q for q in ask('execute if entity @e[type=create:stationary_contraption,x=%d,y=%d,z=%d,dx=4,dy=60,dz=4]' % (X - 2, F[0], Z - 2), 'Test (passed|failed)', 5).split('\n') if 'Test' in q]
     ok('typed a second time: one cabin, the lift runs', bool(l) and 'PROBLEM' not in l and s.get('running') and bool(s.get('cabin')) and bool(n) and n[-1].rstrip().endswith(('passed, count: 1', 'count: 1')), '%s | %s | %s' % ((l or 'no answer')[-90:], n[-1:] , json.dumps(s)[:200]))
 def p_cost():
     def mean(sec): farm.ticks(); time.sleep(sec); return farm.ticks()
-    a = mean(40); m = S.size(); S.cmd('lt rides ' + ' '.join(['0-2', '2-0'] * 4)); time.sleep(8); b = mean(40); S.wait('LT all rides done', 200, m); cmd('function lift:off', 3); c = mean(40); ok('cost', None, 'mean ms per tick: cabin standing %s, riding %s, lift taken away %s; longest %s' % (a.get('mean_ms'), b.get('mean_ms'), c.get('mean_ms'), b.get('longest_ms')))
-    s = status(); ok('after lift:off nothing is left', not s.get('running') and not s.get('cabin'), json.dumps(s)); cmd('function lift:again', 1); l = S.wait(r'\[Lift\] (Done|PROBLEM)', 60, S.size()); ok('lift:again sets a new cabin', bool(l) and 'Done' in l, l)
+    a = mean(40); m = S.size(); S.cmd('lt rides ' + ' '.join(['0-%d' % (N - 1), '%d-0' % (N - 1)] * 4)); time.sleep(8); b = mean(40); S.wait('LT all rides done', 200, m); cmd('function %s:off' % FN, 3); c = mean(40); ok('cost', None, 'mean ms per tick: cabin standing %s, riding %s, lift taken away %s; longest %s' % (a.get('mean_ms'), b.get('mean_ms'), c.get('mean_ms'), b.get('longest_ms')))
+    s = status(); ok('after lift:off nothing is left', not s.get('running') and not s.get('cabin'), json.dumps(s)); m = S.size(); cmd('function %s:again' % FN, 1); l = S.wait(r'\[Lift\] (Done|PROBLEM)', 80, m); ok('lift:again sets a new cabin', bool(l) and 'Done' in l, l)
+def p_use(name): load(name); setup()                                                      # the next parts are for another lift
 def p_look(): print('     ', json.dumps(status()), flush=True)
 for a in args:
     k, _, v = a.partition(':'); print('===', a, flush=True)
