@@ -1,5 +1,5 @@
 {
- "name": "turbo-11",
+ "name": "fac-x3",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -8,35 +8,55 @@
   "name": "real"
  },
  "commands": [
-  "run driver.py calm",
+  "wait 20",
   "tp -1079.5 70 4890.5",
-  "run driver.py ready",
+  "wait 5",
+  "function fuel:start => \\[Fuel\\] (Done|Next)",
+  "function fuel:dock => \\[Fuel\\] Done",
+  "function oil:start => \\[Oil\\] Done",
+  "tp -1240.5 69 4920.5",
   "console save-all flush => Saved the game",
-  "run driver.py upload",
-  "run driver.py calm",
-  "tp -1262 69 4921",
-  "function power:start => \\[Power\\] (?:Now type /save-all flush|All is there|Done\\. The power station is whole)",
-  "function factory:start => \\[Factory\\] (?:Now type /save-all flush|All is there|Done\\. The factory is (?:whole|up to date))",
+  "crash 34 function factory:start => \\[Factory\\] (All is there|Everything else is there|Done\\. The factory is (whole|up)|PROBLEM|STOPPED|Not started|Now type /save-all)",
+  "wait 10",
+  "console execute if entity @e[type=create:stationary_contraption,x=-1212,y=53,z=4921,dx=22,dy=2,dz=22] => Test passed",
+  "console execute if block -1094 69 4891 refinedstorage:external_storage => Test passed",
+  "console execute if block -1088 69 4891 refinedstorage:external_storage => Test passed",
+  "console execute if block -1094 69 4899 refinedstorage:external_storage => Test passed",
+  "console execute if block -1088 69 4899 refinedstorage:external_storage => Test passed",
+  "console execute if block -1200 42 4932 refinedstorage:cable => Test passed",
+  "console setblock -1237 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1230 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1223 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1216 48 4941 minecraft:lever[face=floor,facing=south,powered=false]",
+  "console setblock -1237 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1230 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1223 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1216 48 4923 minecraft:lever[face=floor,facing=north,powered=false]",
+  "console setblock -1203 48 4933 minecraft:lever[face=wall,facing=west,powered=false]",
+  "wait 30",
+  "snap built",
+  "function factory:start => \\[Factory\\] (All is there|Everything else is there|Done\\. The factory is (whole|up)|PROBLEM|STOPPED|Now type /save-all)",
   "console save-all flush => Saved the game",
-  "run turbo_run.py nine ways0 build ways twice check door aims colony two busy leave guest creative carry broken rides:all others:fuel,oil,power,factory undo"
+  "function factory:undo => Are you sure",
+  "crash 3 function factory:undo => (Are you sure|no record)",
+  "function factory:undo => (\\] Done[.,]|no record|STOPPED)",
+  "snap undone",
+  "colony"
  ],
  "checks": [],
  "heap": "7g",
- "minutes": 65,
+ "minutes": 60,
  "save_world": true,
  "stand": [
-  -1079.5,
-  70.0,
-  4890.5
+  -1240.5,
+  69.0,
+  4920.5
  ],
  "files": [
-  "turbolift_pack.zip",
-  "turbo_test.js",
-  "driver.py",
-  "round.json",
-  "yard.json",
-  "turbo.json",
-  "turbo_run.py"
+  "factory_pack.zip",
+  "oil_start.js",
+  "rsq.js",
+  "ticklog.js"
  ],
- "sent": "2026-12-25 13:13:48"
+ "sent": "2026-12-25 13:19:28"
 }
