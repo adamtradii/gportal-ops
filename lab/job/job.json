@@ -1,5 +1,5 @@
 {
- "name": "power-c4",
+ "name": "power-n1",
  "base": {
   "world": 17833986333,
   "local": "/tmp/claude-0/s/964308353904/scratchpad/base/phases/labfarm/base/real-17833986333",
@@ -13,24 +13,21 @@
   "wait 10",
   "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
   "wait 10",
-  "crash",
-  "function power:start => \\] (Now type /save-all|PROBLEM|STOPPED|All is there)",
-  "wait 15",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
-  "console save-all flush => Saved the game",
-  "wait 5",
-  "crash",
-  "wait 30",
-  "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
+  "snap built",
+  "console difficulty normal",
+  "console time set 13000",
+  "tp -1200.5 69 4800.5",
+  "day 11000",
+  "dress spawn spawn_q.txt spawn_day.txt",
+  "console time set 13000",
+  "tp -1290.5 104 4860.5",
+  "day 11000",
+  "snap night",
   "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
   "restart",
   "wait 30",
   "console execute if block -1264 70 4815 minecraft:redstone_lamp[lit=true] => Test passed",
   "function power:start => \\] (All is there|Done\\. The power station is whole|PROBLEM|STOPPED|Now type /save-all)",
-  "snap built",
-  "function power:undo => Are you sure",
-  "function power:undo => \\] (Now type /save-all|STOPPED|I have no record)",
-  "snap undone",
   "colony"
  ],
  "checks": [],
@@ -46,7 +43,8 @@
   "power_pack.zip",
   "ticklog.js",
   "oil_start.js",
-  "factory_pack.zip"
+  "factory_pack.zip",
+  "spawn_q.txt"
  ],
- "sent": "2026-12-25 13:07:07"
+ "sent": "2026-12-25 13:07:46"
 }
